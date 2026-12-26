@@ -23,7 +23,7 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
                 new JoinedIngredient(ingredients),
                 // It stands behind the app, so an OnError of the app covers it.
                 new RouteChoice(),
-                new LoginCheck(),
+                new AccessCheck(),
                 new RequiredLog()
             )
         )

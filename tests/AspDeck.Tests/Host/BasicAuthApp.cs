@@ -11,7 +11,7 @@ namespace AspDeck.Tests.Host;
 /// <summary>
 /// App that answers a GET request to /claims with the claims of its client ada.
 /// </summary>
-public sealed class BasicLoginApp(
+public sealed class BasicAuthApp(
     string environment,
     string secret,
     params IIngredient[] ingredients
@@ -25,7 +25,7 @@ public sealed class BasicLoginApp(
                     (ClaimsPrincipal user) => user.Claims.Select(claim => claim.Value)
                 )
             ),
-            new BasicLogin(
+            new BasicAuth(
                 new GivenSettings(("ClientId", "ada"), ("Secret", secret))
             ),
             new JoinedIngredient(ingredients)
@@ -35,6 +35,6 @@ public sealed class BasicLoginApp(
     /// <summary>
     /// App in production.
     /// </summary>
-    public BasicLoginApp(string secret, params IIngredient[] ingredients) : this("Production", secret, ingredients)
+    public BasicAuthApp(string secret, params IIngredient[] ingredients) : this("Production", secret, ingredients)
     { }
 }

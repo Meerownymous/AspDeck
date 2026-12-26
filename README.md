@@ -219,11 +219,11 @@ new WebApp(
     new Url("http://localhost:5001"),
     new Routes(new Get("/orders", () => "Green tea")),
     // It reads Login:ClientId and Login:Secret.
-    new BasicLogin(settings.Section("Login"))
+    new BasicAuth(settings.Section("Login"))
 )
 ```
 
-`BasicLogin` asks each request for a client id and a secret, by Basic authentication. A client is a
+`BasicAuth` asks each request for a client id and a secret, by Basic authentication. A client is a
 program or a person that calls the app. A request without them gets 401 on
 [every route](docs/adr/0004-a-route-is-closed-until-it-is-opened.md) and every unknown path:
 
@@ -232,7 +232,7 @@ curl -u "shop-frontend:my secret" http://localhost:5001/orders
 ```
 
 Basic authentication sends the secret along with each request, so an app in production needs HTTPS. An app may have
-several `BasicLogin`, one for each client. Without its two settings the app
+several `BasicAuth`, one for each client. Without its two settings the app
 [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
 
 A route finds the client id as the name of the `ClaimsPrincipal` it takes, and no claim holds the secret.
@@ -488,12 +488,12 @@ var contentType = response.Content.Headers.ContentType;
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
-| `BasicLogin` | 401 to a request without the right client id and secret |
+| `BasicAuth` | 401 to a request without the right client id and secret |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |
 | `FallbackOnError` | the built-in 500, also if an `OnError` fails |
 | `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
-| `LoginCheck` | the login of a request checked inside the error handling, built in |
+| `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
 | `RequiredLog` | no start without a target that writes, built in |
 | `Json` | other rules for JSON, on top of the built-in strict ones |
 | `StrictJson` | 400 to JSON with a missing or unreadable value, built in |

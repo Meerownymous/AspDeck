@@ -92,7 +92,7 @@ public sealed class WebAppTests
                 new PlaceNotingIngredient(Place.BeforeFiles),
                 new PlaceNotingIngredient(Place.BeforeLogin),
                 new PlaceNotingIngredient(Place.BeforeRoute),
-                new BasicLogin(
+                new BasicAuth(
                     new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
                 ),
                 new Routes(new Get("/places", (HttpResponse response) => $"{response.Headers["Places"]}"))

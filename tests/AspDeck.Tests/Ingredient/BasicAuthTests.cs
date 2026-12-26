@@ -15,7 +15,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
 
-public sealed class BasicLoginTests
+public sealed class BasicAuthTests
 {
     [Theory]
     [InlineData("green tea")]
@@ -25,7 +25,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.OK, """["ada","ada"]"""),
-            await new CredentialsSendingAnswers("ada", secret, new BasicLoginApp(secret))
+            await new CredentialsSendingAnswers("ada", secret, new BasicAuthApp(secret))
                 .Answer(new HttpRequestMessage(HttpMethod.Get, "/claims"))
         );
     }
@@ -40,7 +40,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new CredentialsSendingAnswers(clientId, secret, new BasicLoginApp("green tea"))
+            await new CredentialsSendingAnswers(clientId, secret, new BasicAuthApp("green tea"))
                 .Answer(new HttpRequestMessage(HttpMethod.Get, "/claims"))
         );
     }
@@ -56,7 +56,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new BasicLoginApp("green tea")
+            await new BasicAuthApp("green tea")
                 .Answer(
                     new HttpRequestMessage(HttpMethod.Get, "/claims") { Headers = { { "Authorization", header } } }
                 )
@@ -70,7 +70,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new BasicLoginApp("green tea")
+            await new BasicAuthApp("green tea")
                 .Answer(path)
         );
     }
@@ -78,7 +78,7 @@ public sealed class BasicLoginTests
     [Fact]
     public async Task AsksForBasicAuthentication()
     {
-        using var app = new BasicLoginApp("green tea");
+        using var app = new BasicAuthApp("green tea");
         await app.StartAsync();
         using var client = app.GetTestClient();
         using var response = await client.GetAsync("/claims");
@@ -91,7 +91,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "The login page"),
-            await new BasicLoginApp(
+            await new BasicAuthApp(
                 "green tea",
                 new AsIngredient(
                     Place.BeforeLogin,
@@ -111,9 +111,9 @@ public sealed class BasicLoginTests
             await new CredentialsSendingAnswers(
                 clientId,
                 secret,
-                new BasicLoginApp(
+                new BasicAuthApp(
                     "green tea",
-                    new BasicLogin(
+                    new BasicAuth(
                         new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
                     )
                 )
@@ -131,7 +131,7 @@ public sealed class BasicLoginTests
             await new CredentialsSendingAnswers(
                 "ada",
                 "green tea",
-                new BasicLoginApp(
+                new BasicAuthApp(
                     environment,
                     "green tea",
                     new AsIngredient(builder =>
@@ -151,7 +151,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.ServiceUnavailable, "Sorry"),
-            await new BasicLoginApp(
+            await new BasicAuthApp(
                 environment,
                 "green tea",
                 new Routes(
@@ -170,7 +170,7 @@ public sealed class BasicLoginTests
     {
         using var app =
             new TestedApp(
-                new BasicLogin(
+                new BasicAuth(
                     new GivenSettings((givenName, "ada"))
                 )
             );
@@ -188,13 +188,13 @@ public sealed class BasicLoginTests
     {
         using var app =
             new TestedApp(
-                new BasicLogin(
+                new BasicAuth(
                     new GivenSettings(("ClientId", clientId), ("Secret", secret))
                 )
             );
 
         Assert.Equal(
-            $"The setting \"{emptyName}\" of the BasicLogin is empty.",
+            $"The setting \"{emptyName}\" of the BasicAuth is empty.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
@@ -204,13 +204,13 @@ public sealed class BasicLoginTests
     {
         using var app =
             new TestedApp(
-                new BasicLogin(
+                new BasicAuth(
                     new GivenSettings(("ClientId", "ada:lovelace"), ("Secret", "green tea"))
                 )
             );
 
         Assert.Equal(
-            "The setting \"ClientId\" of the BasicLogin has a colon.",
+            "The setting \"ClientId\" of the BasicAuth has a colon.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
@@ -224,7 +224,7 @@ public sealed class BasicLoginTests
             var ingredients in
             new AllPermutations<IIngredient>(
                 new Routes(new Get("/orders", [Authorize] () => "Green tea")),
-                new BasicLogin(
+                new BasicAuth(
                     new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
                 ),
                 new AsIngredient(builder =>
@@ -256,7 +256,7 @@ public sealed class BasicLoginTests
             var ingredients in
             new AllPermutations<IIngredient>(
                 new Routes(new Get("/orders", () => "Green tea")),
-                new BasicLogin(
+                new BasicAuth(
                     new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
                 ),
                 new AsIngredient(builder =>
@@ -292,7 +292,7 @@ public sealed class BasicLoginTests
             await new CredentialsSendingAnswers(
                 "ada",
                 "green tea",
-                new BasicLoginApp(
+                new BasicAuthApp(
                     "green tea",
                     new Routes(
                         new Get("/closed", () => "Green tea"),
@@ -315,7 +315,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new BasicLoginApp(
+            await new BasicAuthApp(
                 "green tea",
                 new Routes(
                     new Get("/closed", () => "Green tea"),
@@ -336,7 +336,7 @@ public sealed class BasicLoginTests
     public async Task LetsUserOfDefaultSchemeIn(string path)
     {
         using var app =
-            new BasicLoginApp(
+            new BasicAuthApp(
                 "green tea",
                 new Routes(
                     new Get("/closed", () => "Green tea"),

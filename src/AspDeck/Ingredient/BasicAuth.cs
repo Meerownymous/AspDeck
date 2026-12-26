@@ -17,7 +17,7 @@ namespace AspDeck.Ingredient;
 // It reads the settings ClientId and Secret.
 // It throws as it is configured if one of them is missing or empty, or if the id has a colon.
 // An app may have several, and each lets its own client in.
-public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
+public sealed class BasicAuth(ISettings settings) : IngredientEnvelope(
     new JoinedIngredient(
         new AsIngredient(builder =>
             builder.Services.AddSingleton(
@@ -44,7 +44,7 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
     )
 )
 {
-    private const string SCHEME = nameof(BasicLogin);
+    private const string SCHEME = nameof(BasicAuth);
 
     private static void CloseRoutes(AuthorizationOptions options, IOptions<AuthenticationOptions> authentication)
     {
@@ -88,13 +88,13 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
         return
             text.Length > 0
                 ? text
-                : throw new InvalidOperationException($"The setting \"{name}\" of the BasicLogin is empty.");
+                : throw new InvalidOperationException($"The setting \"{name}\" of the BasicAuth is empty.");
     }
 
     private static string VerifiedId(string id) =>
         // Basic authentication ends the id at the first colon.
         id.Contains(':')
-            ? throw new InvalidOperationException("The setting \"ClientId\" of the BasicLogin has a colon.")
+            ? throw new InvalidOperationException("The setting \"ClientId\" of the BasicAuth has a colon.")
             : id;
 
     private static Client ClientWithHash(string id, string secret) =>

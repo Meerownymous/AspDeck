@@ -3,7 +3,7 @@
 A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
-**Purpose**, **Target**, **Place**, **Setting** and **Route group** so far.
+**Purpose**, **Target**, **Place**, **Setting**, **Login** and **Route group** so far.
 
 ## Language
 
@@ -34,10 +34,14 @@ _Avoid_: stage, phase, priority, order
 A value an app reads by name, such as the secret of its login. Settings below one name form a section.
 _Avoid_: configuration, option, parameter
 
+**Login**:
+Finding out who sends a request, for example by password or cookie. In ASP.NET: authentication.
+_Avoid_: auth, sign-in
+
 **Access**:
-A statement about who may use a route, such as everyone or the people with a certain role. A route without one is there
-for everyone who is logged in.
-_Avoid_: policy, permission, authorization, guard
+Who may use a route, for example everyone or only admins. Without a rule: everyone who is logged in. In ASP.NET:
+authorization.
+_Avoid_: policy, permission, guard
 
 **Route group**:
 Routes under one path, such as all below `/settings`. It may hold further groups.
