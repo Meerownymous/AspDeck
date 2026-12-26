@@ -114,19 +114,6 @@ public sealed class LogTests
     }
 
     [Fact]
-    public async Task RefusesLevelOfNone()
-    {
-        using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
-                new AsIngredient(builder => builder.Logging.AddFilter(_ => false)),
-                new Log(new ConsoleTarget())
-            );
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
-    }
-
-    [Fact]
     public async Task TellsOtherTargetsOfFailedTarget()
     {
         var messages = new ConcurrentQueue<string>();

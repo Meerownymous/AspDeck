@@ -14,7 +14,7 @@ namespace AspDeck;
 /// </summary>
 // Without an OnError of its own it answers 500 without details to an exception.
 // It answers 400 to JSON that lacks a value, and names the values.
-// It does not start if its log writes nothing.
+// It does not start if its log has no target that writes. It prints a warning if a level turns the log off.
 // It logs why it does not start, or prints it to the error output if the log fails too.
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
     () =>
@@ -38,6 +38,8 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
         )
 )
 {
+    private const string LOG_CATEGORY = "AspDeck.WebApp";
+
     /// <summary>
     /// Web app on a standard builder.
     /// </summary>
@@ -112,29 +114,40 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
 
     private static void LogFailedStart(IServiceProvider services, Exception exception)
     {
-        RefuseSilence(services);
-        AppLogger(services)
-            .LogCritical(exception, "The app does not start.");
+        var logger = AppLogger(services);
+        if (logger.IsEnabled(LogLevel.Critical) is false)
+            throw new InvalidOperationException("The log writes no critical line.");
+        logger.LogCritical(exception, "The app does not start.");
     }
 
-    private static void RefuseSilentLog(WebApplication app) => RefuseSilence(app.Services);
-
-    private static void RefuseSilence(IServiceProvider services)
+    private static void RefuseSilentLog(WebApplication app)
     {
+        // A provider asked by itself knows nothing of the levels in the settings.
         if (
-            AppLogger(services)
-                .IsEnabled(LogLevel.Critical) is false
+            app.Services
+                .GetServices<ILoggerProvider>()
+                .Any(provider =>
+                    provider.CreateLogger(LOG_CATEGORY)
+                        .IsEnabled(LogLevel.Critical)
+                ) is false
         )
             throw new InvalidOperationException(
-                "The log of the app has no target that writes in the environment "
-                + $"{services.GetRequiredService<IHostEnvironment>().EnvironmentName}. "
-                + "Add a Log with one, such as a ConsoleTarget, and look for a LogLevel of None in the settings."
+                $"The log of the app has no target that writes in the environment {app.Environment.EnvironmentName}. "
+                + "Add a Log with one, such as a ConsoleTarget."
+            );
+        if (
+            AppLogger(app.Services)
+                .IsEnabled(LogLevel.Critical) is false
+        )
+            Console.Error.WriteLine(
+                $"The log is turned off for {LOG_CATEGORY}, such as by a LogLevel of None in the settings "
+                + $"of the environment {app.Environment.EnvironmentName}."
             );
     }
 
     private static ILogger AppLogger(IServiceProvider services) =>
         services.GetRequiredService<ILoggerFactory>()
-            .CreateLogger("AspDeck.WebApp");
+            .CreateLogger(LOG_CATEGORY);
 
     private static void LogOrPrint(Exception exception, Action log)
     {

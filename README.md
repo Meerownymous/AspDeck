@@ -296,6 +296,7 @@ The targets we name [replace those of ASP.NET](docs/adr/0014-a-log-goes-to-named
 | What goes wrong | What we see |
 | --- | --- |
 | no target writes in the environment | the app does not start, and the exception names the environment |
+| a `LogLevel` of `None` turns the log off | the app starts, with a warning on the error output |
 | the app does not start | each working target has the reason |
 | the log fails too | the error output has both reasons |
 

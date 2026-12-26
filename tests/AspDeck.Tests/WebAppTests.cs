@@ -206,15 +206,40 @@ public sealed class WebAppTests
     }
 
     [Fact]
-    public async Task RefusesLogLevelOfNone()
+    public async Task WarnsOfLogLevelOfNone()
     {
+        var standardError = Console.Error;
+        using var printed = new StringWriter();
         using var app =
             new WebApp(
                 new Url(new UnusedUrl().Str),
-                new AsIngredient(builder => builder.Configuration["Logging:LogLevel:Default"] = "None")
+                new AsIngredient(builder => builder.Configuration["Logging:LogLevel:Default"] = "None"),
+                new Log(new ConsoleTarget())
             );
+        Console.SetError(printed);
+        await app.StartAsync();
+        Console.SetError(standardError);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
+        Assert.Contains("The log is turned off for AspDeck.WebApp", printed.ToString());
+    }
+
+    [Fact]
+    public async Task PrintsWhyItDoesNotStartAtLogLevelOfNone()
+    {
+        var standardError = Console.Error;
+        using var printed = new StringWriter();
+        using var app =
+            new WebApp(
+                new Routes(new Get("/silent/{id}/{id}", (string id) => id)),
+                new AsIngredient(builder => builder.Configuration["Logging:LogLevel:Default"] = "None"),
+                // On Windows ASP.NET has an event log that None leaves on.
+                new Log(new ConsoleTarget())
+            );
+        Console.SetError(printed);
+        await Record.ExceptionAsync(() => app.StartAsync());
+        Console.SetError(standardError);
+
+        Assert.Contains("RoutePatternException", printed.ToString());
     }
 
     [Fact]
