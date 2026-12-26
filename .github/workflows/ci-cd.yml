@@ -11,7 +11,9 @@ on:
 env:
   PROJECTS_TO_BUILD: |
     src/AspDeck/AspDeck.csproj
+    src/AspDeck.Azure/AspDeck.Azure.csproj
     tests/AspDeck.Tests/AspDeck.Tests.csproj
+    tests/AspDeck.Azure.Tests/AspDeck.Azure.Tests.csproj
 
 jobs:
   build-and-test:

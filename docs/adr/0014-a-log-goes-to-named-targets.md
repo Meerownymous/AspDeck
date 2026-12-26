@@ -23,12 +23,13 @@ We do not want to search for lost lines. They say why an app fails.
 ## Consequences
 
 - A package adds a target as an `IFeature<ILoggingBuilder>`. One that cannot work where the app runs has to say so.
+  For Azure see [ADR 0015](0015-a-log-for-azure-goes-to-the-console-too.md).
 - Without a `Log` the targets of ASP.NET stay.
 - With a `LogLevel` of `None` the app starts and prints a warning.
 - Two `Log` keep an app from starting, and the targets of both have the reason.
 - `ProviderTarget` takes a function, so the app disposes the provider and its last lines arrive.
 - A provider added by hand stays. One of ASP.NET, such as its console, goes if it stands ahead of the `Log`.
-- If one ingredient fails, the others still add their services, such as a `Log`.
+- If one ingredient fails, the others still add their services.
 - A setting read ahead of the app, or a builder that fails, shows in the exception alone.
 
 ## Rejected
