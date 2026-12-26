@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Claims;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Setting;
@@ -222,7 +223,7 @@ public sealed class BasicLoginTests
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new Routes(new Get("/orders", () => "Green tea")),
+                new Routes(new Get("/orders", [Authorize] () => "Green tea")),
                 new BasicLogin(
                     new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
                 ),
@@ -278,6 +279,95 @@ public sealed class BasicLoginTests
         Assert.Equal(
             Enumerable.Repeat(new Answer(HttpStatusCode.Forbidden, ""), PERMUTATIONS_OF_THREE),
             answers
+        );
+    }
+
+    [Theory]
+    [InlineData("/closed")]
+    [InlineData("/authorized")]
+    public async Task LetsClientInBesideSchemeWithoutDefault(string path)
+    {
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Green tea"),
+            await new CredentialsSendingAnswers(
+                "ada",
+                "green tea",
+                new BasicLoginApp(
+                    "green tea",
+                    new Routes(
+                        new Get("/closed", () => "Green tea"),
+                        new Get("/authorized", [Authorize] () => "Green tea")
+                    ),
+                    new AsIngredient(builder =>
+                        builder.Services
+                            .AddAuthentication()
+                            .AddCookie("Cookies")
+                    )
+                )
+            ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
+        );
+    }
+
+    [Theory]
+    [InlineData("/closed")]
+    [InlineData("/authorized")]
+    public async Task TurnsDownMissingLoginBesideCookies(string path)
+    {
+        Assert.Equal(
+            new Answer(HttpStatusCode.Unauthorized, ""),
+            await new BasicLoginApp(
+                "green tea",
+                new Routes(
+                    new Get("/closed", () => "Green tea"),
+                    new Get("/authorized", [Authorize] () => "Green tea")
+                ),
+                new AsIngredient(builder =>
+                    builder.Services
+                        .AddAuthentication("Cookies")
+                        .AddCookie("Cookies")
+                )
+            ).Answer(path)
+        );
+    }
+
+    [Theory]
+    [InlineData("/closed")]
+    [InlineData("/authorized")]
+    public async Task LetsUserOfDefaultSchemeIn(string path)
+    {
+        using var app =
+            new BasicLoginApp(
+                "green tea",
+                new Routes(
+                    new Get("/closed", () => "Green tea"),
+                    new Get("/authorized", [Authorize] () => "Green tea"),
+                    new Get(
+                        "/cookie",
+                        [AllowAnonymous] () =>
+                            Results.SignIn(
+                                new ClaimsPrincipal(
+                                    new ClaimsIdentity("Cookies")
+                                )
+                            )
+                    )
+                ),
+                new AsIngredient(builder =>
+                    builder.Services
+                        .AddAuthentication("Cookies")
+                        .AddCookie("Cookies")
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var signedIn = await client.GetAsync("/cookie");
+        client.DefaultRequestHeaders.Add(
+            "Cookie",
+            signedIn.Headers.GetValues("Set-Cookie")
+        );
+
+        Assert.Equal(
+            "Green tea",
+            await client.GetStringAsync(path)
         );
     }
 }

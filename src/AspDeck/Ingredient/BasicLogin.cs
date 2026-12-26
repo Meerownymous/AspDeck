@@ -22,7 +22,7 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
         new AsIngredient(builder =>
             builder.Services.AddSingleton(
                 ClientWithHash(
-                    IdWithoutColon(
+                    VerifiedId(
                         NonEmptyValue(settings, "ClientId")
                     ),
                     NonEmptyValue(settings, "Secret")
@@ -37,20 +37,27 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
         new AsIngredient(builder =>
             builder.Services
                 .AddAuthorization()
+                .AddOptions<AuthorizationOptions>()
                 // It runs behind the settings of the app, so a stricter policy of the app stays in every order.
-                .PostConfigure<AuthorizationOptions>(CloseRoutes)
+                .PostConfigure<IOptions<AuthenticationOptions>>(CloseRoutes)
         )
     )
 )
 {
     private const string SCHEME = nameof(BasicLogin);
 
-    private static void CloseRoutes(AuthorizationOptions options)
+    private static void CloseRoutes(AuthorizationOptions options, IOptions<AuthenticationOptions> authentication)
     {
         var policy =
-            new AuthorizationPolicyBuilder(SCHEME)
-                .RequireAuthenticatedUser()
+            new AuthorizationPolicyBuilder(
+                [
+                    .. DefaultSchemes(authentication.Value),
+                    // The last scheme decides the status, and a login by cookie would answer with a redirect.
+                    SCHEME
+                ]
+            ).RequireAuthenticatedUser()
                 .Build();
+        options.DefaultPolicy = AuthorizationPolicy.Combine(options.DefaultPolicy, policy);
         // ASP.NET has null here for an app without a policy of its own.
 #pragma warning disable STRICT1016
         options.FallbackPolicy =
@@ -58,6 +65,15 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
                 ? policy
                 : AuthorizationPolicy.Combine(options.FallbackPolicy, policy);
 #pragma warning restore STRICT1016
+    }
+
+    private static IEnumerable<string> DefaultSchemes(AuthenticationOptions options)
+    {
+        string?[] candidates = [options.DefaultAuthenticateScheme, options.DefaultScheme];
+        return
+            candidates
+                .OfType<string>()
+                .Take(1);
     }
 
     private static void AddScheme(AuthenticationOptions options)
@@ -75,7 +91,7 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
                 : throw new InvalidOperationException($"The setting \"{name}\" of the BasicLogin is empty.");
     }
 
-    private static string IdWithoutColon(string id) =>
+    private static string VerifiedId(string id) =>
         // Basic authentication ends the id at the first colon.
         id.Contains(':')
             ? throw new InvalidOperationException("The setting \"ClientId\" of the BasicLogin has a colon.")
