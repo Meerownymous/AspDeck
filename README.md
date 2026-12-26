@@ -13,7 +13,8 @@ This page describes the code of `main`, on its way to version 0.7.0. Version 0.6
 
 ## An app is the list of what it has
 
-As a user, I want to open an address and get an answer. As a developer, I want to see at one glance what the app has.
+> **Ada:** As a user, I want to open an address and get an answer.\
+> **Dev:** As a developer, I want to see at one glance what the app has.
 
 ```csharp
 using AspDeck;
@@ -39,7 +40,8 @@ await
 
 ## A route turns values into a result
 
-As a user, I want to see one of my orders. As a developer, I want a route to say what it answers and nothing about HTTP.
+> **Ada:** As a user, I want to see one of my orders.\
+> **Dev:** As a developer, I want a route to say what it answers and nothing about HTTP.
 
 ```csharp
 public sealed record Order(Guid Id, string Item);
@@ -57,9 +59,50 @@ new Routes(
 
 The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
 
+## Middleware names the place where it runs
+
+> **Ada:** As a user, I do not want another website to show my orders in a frame.\
+> **Dev:** As a developer, I want one piece of code to act on many requests.
+
+Middleware is such a piece: a step on the way of a request to its route.
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(new Get("/orders", () => "Green tea")),
+    new AsIngredient(
+        // It runs ahead of the routes, wherever it stands in the list.
+        Place.BeforeFiles,
+        app => app.Use((context, next) =>
+        {
+            // The browser keeps this answer out of every frame.
+            context.Response.Headers.XFrameOptions = "DENY";
+            return next(context);
+        })
+    )
+)
+```
+
+Middleware picks one of three places, and a request passes them in this order:
+
+| Place | What the middleware sees |
+| --- | --- |
+| `BeforeFiles` | every request |
+| `BeforeLogin` | each request no file answers |
+| `BeforeRoute` | each request the login lets through |
+
+In an app without files and a login, each of them sees every request. `app.Use` comes from
+`Microsoft.AspNetCore.Builder`.
+
+Two ingredients at one place run in
+[no promised order](docs/adr/0001-an-ingredient-names-its-place.md). `JoinedIngredient` keeps the order of those it is
+given.
+
 ## A part of an app becomes an ingredient
 
-As a user, I want orders to work alike in every app. As a developer, I want to use a part of one app in the next one.
+> **Ada:** As a user, I want orders to work alike in every app.\
+> **Dev:** As a developer, I want to use a part of one app in the next one.
+
 We give the part a name. `IOrders` is an interface of our own that finds the orders:
 
 ```csharp
