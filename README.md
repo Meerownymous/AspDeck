@@ -95,6 +95,31 @@ new Routes(
 [warns](docs/adr/0011-an-app-brings-its-analyzer.md) of a record only a body could fill, and the app
 [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) with one.
 
+## A group puts routes under one path
+
+> **Ada:** As a user, I want all my settings in one place.\
+> **Dev:** As a developer, I want to write a shared path once.
+
+```csharp
+new Routes(
+    new RouteGroup(
+        "/settings",
+        // GET /settings/theme answers with a text.
+        new Get("/theme", () => "dark"),
+        // A group may hold further groups.
+        new RouteGroup(
+            "/mail",
+            // GET /settings/mail/sender answers with a text.
+            new Get("/sender", () => "Ada")
+        )
+    ),
+    new Get("/hello", () => "Hello!")
+)
+```
+
+A `RouteGroup` is a route itself, so it works wherever a single route does. A value in its path, such as
+`/orders/{id}`, reaches each route inside.
+
 ## Middleware names the place where it runs
 
 > **Ada:** As a user, I do not want another website to show my orders in a frame.\
@@ -165,7 +190,7 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | Ingredient | What it gives an app |
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch` or `Delete` |
+| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
 | `JoinedIngredient` | several ingredients as one |
 | `AsIngredient` | an ingredient made of functions |
 
