@@ -7,9 +7,9 @@ namespace AspDeck.Tests.Route;
 public sealed class RoutesTests
 {
     [Fact]
-    public async Task AnswersBesideOtherRoutes()
+    public async Task AnswersFromSeveralRoutes()
     {
-        var url = new FreeUrl()
+        var url = new UnusedUrl()
             .Str();
         using var client = new HttpClient();
         using var app =

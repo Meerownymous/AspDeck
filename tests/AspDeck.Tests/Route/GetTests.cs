@@ -11,7 +11,7 @@ public sealed class GetTests
     [Fact]
     public async Task TakesValueOfPath()
     {
-        var url = new FreeUrl()
+        var url = new UnusedUrl()
             .Str();
         var orderId = Guid.NewGuid();
         using var client = new HttpClient();
@@ -36,7 +36,7 @@ public sealed class GetTests
     [Fact]
     public async Task AwaitsAnswer()
     {
-        var url = new FreeUrl()
+        var url = new UnusedUrl()
             .Str();
         using var client = new HttpClient();
         using var app =
@@ -64,7 +64,7 @@ public sealed class GetTests
     [Fact]
     public async Task RefusesOtherMethods()
     {
-        var url = new FreeUrl()
+        var url = new UnusedUrl()
             .Str();
         using var client = new HttpClient();
         using var app =

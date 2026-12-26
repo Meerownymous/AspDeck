@@ -11,9 +11,9 @@ public sealed class AsIngredient(
     Action<WebApplication> configureApp
 ) : IngredientEnvelope(
     configureBuilder,
-    (app, asked) =>
+    (app, askedPlace) =>
     {
-        if (asked == place)
+        if (askedPlace == place)
             configureApp(app);
     }
 )

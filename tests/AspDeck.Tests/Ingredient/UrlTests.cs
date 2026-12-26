@@ -7,17 +7,17 @@ namespace AspDeck.Tests.Ingredient;
 public sealed class UrlTests
 {
     [Fact]
-    public async Task ListensBesideAnother()
+    public async Task ListensOnSeveralUrls()
     {
-        var first = new FreeUrl()
+        var firstUrl = new UnusedUrl()
             .Str();
-        var second = new FreeUrl()
+        var secondUrl = new UnusedUrl()
             .Str();
         using var client = new HttpClient();
         using var app =
             new WebApp(
-                new Url(first),
-                new Url(second),
+                new Url(firstUrl),
+                new Url(secondUrl),
                 new Routes(new Get("/hello", () => "Hello!"))
             );
         await app.StartAsync();
@@ -25,8 +25,8 @@ public sealed class UrlTests
         Assert.Equal(
             ["Hello!", "Hello!"],
             await Task.WhenAll(
-                client.GetStringAsync($"{first}/hello"),
-                client.GetStringAsync($"{second}/hello")
+                client.GetStringAsync($"{firstUrl}/hello"),
+                client.GetStringAsync($"{secondUrl}/hello")
             )
         );
     }
@@ -36,7 +36,7 @@ public sealed class UrlTests
     {
         var url =
             new Uri(
-                new FreeUrl()
+                new UnusedUrl()
                     .Str()
             );
         using var client = new HttpClient();

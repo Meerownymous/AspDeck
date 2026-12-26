@@ -8,7 +8,7 @@ namespace AspDeck;
 /// Web app put together from ingredients in any order.
 /// </summary>
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
-    () => Built(builder(), new JoinedIngredient(ingredients))
+    () => ConfiguredApp(builder(), new JoinedIngredient(ingredients))
 )
 {
     /// <summary>
@@ -23,7 +23,7 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
     public WebApp(WebApplicationBuilder builder, params IIngredient[] ingredients) : this(() => builder, ingredients)
     { }
 
-    private static WebApplication Built(WebApplicationBuilder builder, IIngredient ingredient)
+    private static WebApplication ConfiguredApp(WebApplicationBuilder builder, IIngredient ingredient)
     {
         ingredient.Configure(builder);
         var app = builder.Build();

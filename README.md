@@ -51,12 +51,13 @@ new Routes(
 )
 ```
 
-The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
+`orderById` is the use case of the app that finds an order. The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
 
 ## A part of an app becomes an ingredient
 
 As a user, I want orders to work alike in every app. As a developer, I want to use a part of one app in the next one.
-We give the part a name:
+We give the part a name.
+`IOrders` is the storage of the app here:
 
 ```csharp
 public sealed class OrderRoutes(IOrders orders) : IngredientEnvelope(

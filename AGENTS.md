@@ -22,13 +22,13 @@ line.
 
 ### Exceptions of this repo
 
-[Strictify](https://github.com/Meerownymous/Strictify) fails the build of every project on the C# rules.
-`.editorconfig` names what passes:
+[Strictify](https://github.com/Meerownymous/Strictify) holds the build of every project to the C# rules, and a review holds
+the rest. `.editorconfig` names what passes:
 
 | Where | What passes | Why |
 | --- | --- | --- |
 | an ingredient, a route and `WebApp` | a name without the noun of its interface: `Url`, `Routes`, `Get` | an app reads as the list of what it has: `new WebApp(new Url(…), new Routes(…))` |
-| a class of Tonga's `IText` | a name without the noun: `FreeUrl` | Tonga names its own texts `Trimmed` and `Joined` |
+| a class of Tonga's `IText` | a name without the noun: `UnusedUrl` | Tonga names its own texts `Trimmed` and `Joined` |
 
 ## Agent skills
 

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Routing;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Route that behaves as the given one.
+/// Route that is made of the given function.
 /// </summary>
 public abstract class RouteEnvelope(Action<IEndpointRouteBuilder> map) : IRoute
 {
