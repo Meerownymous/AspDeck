@@ -1,0 +1,39 @@
+# AspDeck
+
+A web app for ASP.NET, composed of objects.
+
+## Language
+
+**Ingredient**:
+One piece an app is put together from, such as its routes, its login or a worker. Ingredients go together in any order.
+_Avoid_: part, component, module, plugin, middleware
+
+**Place**:
+Where an **Ingredient** acts on the way of a request through the app, such as authentication or the routes. Every
+**Ingredient** names its own, and the app runs its ingredients in the order of their places.
+_Avoid_: stage, phase, priority, order
+
+**Access**:
+A statement about who may use a route, such as everyone or the people with a certain role. A route without one is there
+for everyone who is logged in.
+_Avoid_: policy, permission, authorization, guard
+
+**Route group**:
+Routes under one path, such as all below `/settings`. It may hold further groups.
+_Avoid_: area, section, controller
+
+**User**:
+The person who is logged in, known by an id that stays the same at every login with the same provider.
+_Avoid_: visitor, principal, identity, account
+
+**Cycle**:
+Work an app repeats after a fixed pause, such as removing old invitations every ten minutes.
+_Avoid_: timer, cron, schedule
+
+**Job**:
+One piece of work that waits outside a request and survives a restart, such as a mail to send. The app keeps it.
+_Avoid_: task, message, event, queue item
+
+**Job worker**:
+An **Ingredient** that does the waiting **Jobs** of one kind.
+_Avoid_: background service, consumer, processor

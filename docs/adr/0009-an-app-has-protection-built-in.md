@@ -1,0 +1,26 @@
+# An app has protection built in
+
+## Decision
+
+An app has three ingredients without naming them:
+
+- Error handling logs an exception and answers 500 without details.
+- Strict JSON answers 400 to a request that lacks a value.
+- With a login by cookie, a check turns down requests that another website sends in the name of a user.
+
+An ingredient of the app for the same role replaces the built-in one.
+
+## Why
+
+We want the smallest app to be safe. Nobody notices a missing protection until someone uses the gap.
+
+## Consequences
+
+- The constructor of an app leaves these three unsaid, and the README names them.
+- Every other ingredient that is missing follows [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md): one setting
+  fits every app for these three, and none does for a login.
+
+## Rejected
+
+- Nothing built in: an app could go live without protection, and nothing would tell us.
+- No start without the check for requests of other websites: each app with a login would write the same line.
