@@ -3,7 +3,7 @@
 A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
-**Purpose**, **Place**, **Setting** and **Route group** so far.
+**Purpose**, **Target**, **Place**, **Setting** and **Route group** so far.
 
 ## Language
 
@@ -20,6 +20,10 @@ _Avoid_: option, setting, flag, extension
 What an **Ingredient** does for the whole app and only one can do, such as the error handling. An app with two
 ingredients for one purpose does not start.
 _Avoid_: role, duty, concern
+
+**Target**:
+A **Feature** that says where the lines of a log go, such as the console. A log may have several.
+_Avoid_: sink, destination, output, provider
 
 **Place**:
 Where an **Ingredient** acts on the way of a request through the app, such as authentication or the routes. Every

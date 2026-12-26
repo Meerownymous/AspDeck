@@ -264,10 +264,52 @@ new OnError(
 ```
 
 `InDevelopment()` and `InProduction()` keep a feature to one environment, and `In("Staging")` names any other. Without a
-feature `OnError` logs as an error. If two features for the log hold in one environment, the app
+feature `OnError` logs as an error. If two such features hold in one environment, the app
 [does not start](docs/adr/0012-a-feature-changes-an-ingredient.md).
 
 Features live in `AspDeck.Feature`, and `LogLevel` comes from `Microsoft.Extensions.Logging`.
+
+## A log goes to the targets we name
+
+> **Ada:** As a user, I want an app back soon after it failed.\
+> **Dev:** As a developer, I want to read why it failed, where I look for it.
+
+A target is where the lines of a log go. `Log` takes each one as a feature, so an environment may have its own:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(new Get("/hello", () => "Hello!")),
+    new Log(
+        // The console has the log everywhere.
+        new ConsoleTarget(),
+        // At our own desk an attached debugger has it too.
+        new ProviderTarget(() => new DebugLoggerProvider())
+            .InDevelopment()
+    )
+)
+```
+
+The targets we name [replace those of ASP.NET](docs/adr/0014-a-log-goes-to-named-targets.md), and an app without a
+`Log` keeps them. A log never falls silent unnoticed, with or without a `Log`:
+
+| What goes wrong | What we see |
+| --- | --- |
+| no target writes in the environment | the app does not start, and the exception names the environment |
+| a `LogLevel` of `None` turns the log off | the app starts, with a warning on the error output |
+| the app does not start | each working target has the reason |
+| the log fails too | the error output has both reasons |
+
+A setting we read ahead of the app reaches no log. A function reads it inside the app:
+
+```csharp
+new Url(() => settings.Value("Shop:Url"))
+```
+
+| Target | Where it writes |
+| --- | --- |
+| `ConsoleTarget` | the console |
+| `ProviderTarget` | any `ILoggerProvider` of .NET, such as `DebugLoggerProvider` of `Microsoft.Extensions.Logging.Debug` |
 
 ## Settings stay outside the code
 
@@ -364,6 +406,7 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
+| `Log` | a log at the named targets, in place of those of ASP.NET |
 | `Json` | other rules for JSON, on top of the built-in strict ones |
 | `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
 | `RefusedValuesReport` | the names of those values in that 400, part of `StrictJson` |
@@ -378,6 +421,8 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `Logging` | `OnError` | the level an exception is logged at |
 | `NoLogging` | `OnError` | an answered exception stays out of the log |
 | `GivenLogging` | `OnError` | a function of our own logs the exception |
+| `ConsoleTarget` | `Log` | the console has the log |
+| `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
 | `JoinedFeature` | every ingredient with features | several features as one |
 
 ## Settings

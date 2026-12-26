@@ -1,10 +1,15 @@
+using System.Collections.Concurrent;
 using System.Net;
+using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Tests.Ingredient;
+using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace AspDeck.Tests;
@@ -141,6 +146,151 @@ public sealed class WebAppTests
         }).Dispose();
 
         Assert.False(built);
+    }
+
+    [Fact]
+    public async Task LogsWhyItDoesNotStart()
+    {
+        var messages = new ConcurrentQueue<string>();
+        using var app =
+            new WebApp(
+                new Routes(new Get("/orders/{id}/{id}", (string id) => id)),
+                new Log(
+                    new ProviderTarget(() => new BufferingLoggerProvider(messages))
+                )
+            );
+        await Record.ExceptionAsync(() => app.StartAsync());
+
+        Assert.StartsWith(
+            "Critical: The app does not start. Microsoft.AspNetCore.Routing.Patterns.RoutePatternException",
+            Assert.Single(messages)
+        );
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task LogsFailureAheadOfBuiltApp(int logPosition)
+    {
+        var messages = new ConcurrentQueue<string>();
+        var ingredients =
+            new List<IIngredient>
+            {
+                // The failing ingredient is part of another one.
+                new JoinedIngredient(
+                    new AsIngredient(_ => throw new TimeoutException("no secret"))
+                )
+            };
+        ingredients.Insert(
+            logPosition,
+            new Log(
+                new ProviderTarget(() => new BufferingLoggerProvider(messages))
+            )
+        );
+        using var app = new WebApp([.. ingredients]);
+        await Record.ExceptionAsync(() => app.StartAsync());
+
+        Assert.Single(messages, message => message.Contains("no secret"));
+    }
+
+    [Fact]
+    public async Task RefusesLogWithoutTarget()
+    {
+        using var app =
+            new WebApp(
+                new Url(new UnusedUrl().Str),
+                new AsIngredient(builder => builder.Logging.ClearProviders())
+            );
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
+    }
+
+    [Fact]
+    public async Task WarnsOfLogLevelOfNone()
+    {
+        var standardError = Console.Error;
+        using var printed = new StringWriter();
+        using var app =
+            new WebApp(
+                new Url(new UnusedUrl().Str),
+                new AsIngredient(builder => builder.Configuration["Logging:LogLevel:Default"] = "None"),
+                new Log(new ConsoleTarget())
+            );
+        Console.SetError(printed);
+        await app.StartAsync();
+        Console.SetError(standardError);
+
+        Assert.Contains("The log is turned off for AspDeck.WebApp", printed.ToString());
+    }
+
+    [Fact]
+    public async Task PrintsWhyItDoesNotStartAtLogLevelOfNone()
+    {
+        var standardError = Console.Error;
+        using var printed = new StringWriter();
+        using var app =
+            new WebApp(
+                new Routes(new Get("/silent/{id}/{id}", (string id) => id)),
+                new AsIngredient(builder => builder.Configuration["Logging:LogLevel:Default"] = "None"),
+                // On Windows ASP.NET has an event log that None leaves on.
+                new Log(new ConsoleTarget())
+            );
+        Console.SetError(printed);
+        await Record.ExceptionAsync(() => app.StartAsync());
+        Console.SetError(standardError);
+
+        Assert.Contains("RoutePatternException", printed.ToString());
+    }
+
+    [Fact]
+    public async Task PrintsWhyItDoesNotStartIfLogFails()
+    {
+        var standardError = Console.Error;
+        using var printed = new StringWriter();
+        using var app =
+            new WebApp(
+                new Routes(new Get("/printed/{id}/{id}", (string id) => id)),
+                new Log(
+                    new ProviderTarget(() => new DisposeRefusingLoggerProvider())
+                )
+            );
+        Console.SetError(printed);
+        await Record.ExceptionAsync(() => app.StartAsync());
+        Console.SetError(standardError);
+
+        Assert.Matches("(?s)RoutePatternException.*TimeoutException", printed.ToString());
+    }
+
+    [Fact]
+    public async Task PrintsWhyItDoesNotStartIfTargetIsNeverMade()
+    {
+        var standardError = Console.Error;
+        using var printed = new StringWriter();
+        using var app =
+            new WebApp(
+                new Log(
+                    new ProviderTarget(() => throw new TimeoutException("no log server"))
+                )
+            );
+        Console.SetError(printed);
+        await Record.ExceptionAsync(() => app.StartAsync());
+        Console.SetError(standardError);
+
+        Assert.Contains("no log server", printed.ToString());
+    }
+
+    [Fact]
+    public async Task ThrowsWhyItDoesNotStartIfLogFails()
+    {
+        using var app =
+            new WebApp(
+                new Routes(new Get("/orders/{id}/{id}", (string id) => id)),
+                new Log(
+                    new ProviderTarget(() => new DisposeRefusingLoggerProvider())
+                )
+            );
+
+        await Assert.ThrowsAsync<RoutePatternException>(() => app.StartAsync());
     }
 
     [Fact]
