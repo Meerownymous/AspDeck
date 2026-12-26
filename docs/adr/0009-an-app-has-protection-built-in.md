@@ -9,7 +9,7 @@ An app has three ingredients without naming them:
 - With a login by cookie, a check turns down requests that another website sends in the name of a user.
 
 An ingredient of the app has the last word on its purpose: an `OnError` answers first, and a `Json` changes the strict
-settings.
+rules.
 
 ## Why
 

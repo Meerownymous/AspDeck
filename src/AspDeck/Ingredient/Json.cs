@@ -9,7 +9,7 @@ namespace AspDeck.Ingredient;
 // It throws as it is configured if the app has another one.
 public sealed class Json(Action<JsonSerializerOptions> configure) : IngredientEnvelope(
     new OnePerPurposeIngredient(
-        "JSON settings",
+        "JSON rules",
         nameof(Json),
         new AsIngredient(builder =>
             builder.Services.ConfigureHttpJsonOptions(options => Change(options.SerializerOptions, configure))

@@ -159,7 +159,7 @@ public sealed class RefusedValuesReportTests
     }
 
     [Fact]
-    public async Task NamesOnlyWhatSettingsRefuse()
+    public async Task NamesOnlyWhatRulesRefuse()
     {
         var url = new UnusedUrl()
             .Str();

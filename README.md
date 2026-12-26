@@ -132,7 +132,7 @@ public sealed record NewOrder(
 A value with a default, such as `Note`, may be missing. An enum is read and written by its name. The answer names a
 hundred values at most.
 
-If we want other settings, we add a `Json`. It starts from the strict ones and changes what we name:
+If we want other rules, we add a `Json`. It starts from the strict ones and changes what we name:
 
 ```csharp
 // We let null stand in for a text.
@@ -140,7 +140,7 @@ new Json(options => options.RespectNullableAnnotations = false)
 ```
 
 .NET does not check what a list holds, so `["Green tea", null]` still reaches a route as a `string[]`. A result follows
-the same settings: null in its `string` gets 500. JSON code made by the
+the same rules: null in its `string` gets 500. JSON code made by the
 compiler, a `JsonSerializerContext`, leaves out the check of a `struct`.
 
 ## A group puts routes under one path
@@ -364,7 +364,7 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
-| `Json` | other settings for JSON, on top of the built-in strict ones |
+| `Json` | other rules for JSON, on top of the built-in strict ones |
 | `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
 | `RefusedValuesReport` | the names of those values in that 400, part of `StrictJson` |
 | `OnePerPurposeIngredient` | an ingredient for a purpose only one can serve, such as the error handling |

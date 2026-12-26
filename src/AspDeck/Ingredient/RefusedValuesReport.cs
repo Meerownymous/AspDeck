@@ -60,7 +60,7 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
     {
         var errors = await ErrorsByPath(context.Request.Body, shape, context.RequestAborted);
         if (errors.Count > 0)
-            // The settings of the app may be unable to write this answer.
+            // The JSON rules of the app may be unable to write this answer.
             await Results.Json(
                 new HttpValidationProblemDetails(errors),
                 JsonSerializerOptions.Web,

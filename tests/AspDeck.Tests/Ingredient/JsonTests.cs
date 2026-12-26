@@ -10,7 +10,7 @@ namespace AspDeck.Tests.Ingredient;
 public sealed class JsonTests
 {
     [Fact]
-    public async Task ReplacesStrictSettings()
+    public async Task ReplacesStrictRules()
     {
         var url = new UnusedUrl()
             .Str();
@@ -39,7 +39,7 @@ public sealed class JsonTests
     }
 
     [Fact]
-    public async Task KeepsStrictSettingsItLeavesAlone()
+    public async Task KeepsStrictRulesItLeavesAlone()
     {
         var url = new UnusedUrl()
             .Str();
