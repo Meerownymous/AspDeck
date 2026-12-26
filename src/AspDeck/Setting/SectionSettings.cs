@@ -1,0 +1,13 @@
+namespace AspDeck.Setting;
+
+/// <summary>
+/// Settings below one name, each read by the rest of its name.
+/// </summary>
+public sealed class SectionSettings(string section, ISettings inner) : ISettings
+{
+    public string Value(string name) => inner.Value($"{section}:{name}");
+
+    public T Value<T>(string name) where T : IParsable<T> => inner.Value<T>($"{section}:{name}");
+
+    public T Value<T>(string name, T fallback) where T : IParsable<T> => inner.Value($"{section}:{name}", fallback);
+}

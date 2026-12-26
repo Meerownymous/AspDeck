@@ -221,6 +221,54 @@ feature `OnError` logs as an error. If two features for the log hold in one envi
 
 Features live in `AspDeck.Feature`, and `LogLevel` comes from `Microsoft.Extensions.Logging`.
 
+## Settings stay outside the code
+
+> **Ada:** As a user, I want my data behind a secret nobody finds in the code.\
+> **Dev:** As a developer, I want to change a value without a new build.
+
+`appsettings.json` holds the values of an app:
+
+```json
+{
+  "Shop": { "Url": "http://localhost:5001" },
+  "Orders": { "Limit": 10 }
+}
+```
+
+`AppSettings` reads each by its name. A colon leads into a nested object:
+
+```csharp
+var settings = new AppSettings();
+
+new WebApp(
+    new Url(settings.Value("Shop:Url")),
+    new Routes(
+        new Get(
+            "/orders/limit",
+            // Without this setting the limit is 5.
+            () => settings.Value("Orders:Limit", 5)
+        )
+    )
+)
+```
+
+`settings.Value<int>("Orders:Limit")` reads a number without a fallback. An exception names a missing value.
+
+| What holds, the first one that has the value | How it spells `Orders:Limit` |
+| --- | --- |
+| an environment variable | `Orders__Limit` |
+| a user secret, in development alone | `Orders:Limit` |
+| `appsettings.json` | a nested object |
+
+An ingredient of our own [takes an `ISettings`](docs/adr/0013-an-ingredient-reads-its-settings-by-name.md).
+`settings.Section("Orders")` hands it the values below one name, and a test hands it a `GivenSettings`:
+
+```csharp
+new GivenSettings(("Orders:Limit", "3"))
+```
+
+`AppSettings`, `GivenSettings` and `Section` live in `AspDeck.Setting`.
+
 ## A part of an app becomes an ingredient
 
 > **Ada:** As a user, I want orders to work alike in every app.\
@@ -266,6 +314,15 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `NoLogging` | `OnError` | an answered exception stays out of the log |
 | `GivenLogging` | `OnError` | a function of our own logs the exception |
 | `JoinedFeature` | every ingredient with features | several features as one |
+
+## Settings
+
+| Settings | Where the values come from |
+| --- | --- |
+| `AppSettings` | environment variables, user secrets and `appsettings.json` |
+| `ConfigurationSettings` | an `IConfiguration` of .NET |
+| `GivenSettings` | names and values in the code |
+| `SectionSettings` | other settings, below one name |
 
 [GLOSSARY.md](GLOSSARY.md) explains the words, and [docs/adr](docs/adr) holds the decisions. Both describe the next
 version, 0.7.0.
