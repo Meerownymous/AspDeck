@@ -1,7 +1,10 @@
+using System.Collections.Concurrent;
 using System.Net;
+using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Tests.Ingredient;
+using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -141,6 +144,25 @@ public sealed class WebAppTests
         }).Dispose();
 
         Assert.False(built);
+    }
+
+    [Fact]
+    public async Task LogsWhyItDoesNotStart()
+    {
+        var messages = new ConcurrentQueue<string>();
+        using var app =
+            new WebApp(
+                new Routes(new Get("/orders/{id}/{id}", (string id) => id)),
+                new Log(
+                    new ProviderTarget(() => new BufferingLoggerProvider(messages))
+                )
+            );
+        await Record.ExceptionAsync(() => app.StartAsync());
+
+        Assert.StartsWith(
+            "Critical: The app does not start. Microsoft.AspNetCore.Routing.Patterns.RoutePatternException",
+            Assert.Single(messages)
+        );
     }
 
     [Fact]

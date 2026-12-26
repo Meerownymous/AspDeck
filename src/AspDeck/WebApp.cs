@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace AspDeck;
 
@@ -12,6 +14,7 @@ namespace AspDeck;
 /// </summary>
 // Without an OnError of its own it answers 500 without details to an exception.
 // It answers 400 to JSON that lacks a value, and names the values.
+// It logs why it does not start.
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
     () =>
         ConfiguredApp(
@@ -62,9 +65,19 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
         ingredient.Configure(builder);
         var app = builder.Build();
-        // The enum declares the places in the order of a request.
-        foreach (var place in Enum.GetValues<Place>())
-            ingredient.Configure(app, place);
+        try
+        {
+            // The enum declares the places in the order of a request.
+            foreach (var place in Enum.GetValues<Place>())
+                ingredient.Configure(app, place);
+        }
+        catch (Exception exception)
+        {
+            // Its end hands on the lines that a target still holds back.
+            using IHost refusedApp = app;
+            app.Logger.LogCritical(exception, "The app does not start.");
+            throw;
+        }
         return app;
     }
 }
