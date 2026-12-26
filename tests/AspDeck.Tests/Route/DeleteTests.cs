@@ -30,4 +30,19 @@ public sealed class DeleteTests
             await response.Content.ReadAsStringAsync()
         );
     }
+
+    [Fact]
+    public async Task RefusesRecordBeforeStart()
+    {
+        using var app =
+            new WebApp(
+                new Url(new UnusedUrl().Str),
+                new Routes(new Delete("/orders", (NewOrder order) => order.Item))
+            );
+
+        Assert.Contains(
+            "DELETE /orders",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
 }

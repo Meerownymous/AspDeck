@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Builder;
-
 namespace AspDeck.Route;
 
 /// <summary>
@@ -7,5 +5,5 @@ namespace AspDeck.Route;
 /// </summary>
 // A record among the parameters takes the JSON body: (NewOrder order) => …
 public sealed class Post(string pattern, Delegate answer) : RouteEnvelope(
-    endpoints => endpoints.MapPost(pattern, answer)
+    new HttpMethodRoute("POST", pattern, answer)
 );

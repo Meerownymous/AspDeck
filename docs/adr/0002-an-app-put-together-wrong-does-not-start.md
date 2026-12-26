@@ -2,10 +2,11 @@
 
 ## Decision
 
-AspDeck checks the ingredients of an app before it takes the first request. The app does not start in two cases:
+AspDeck checks the ingredients of an app before it takes the first request. The app does not start in three cases:
 
 - An ingredient needs another one that is missing, such as a route that asks for a login in an app without one.
 - Two ingredients fill a role that only one can have, such as the error handling.
+- A route has a function that ASP.NET cannot call, such as a `Get` that takes a record from a body.
 
 The exception names the ingredients at fault. Ingredients that add to each other work together, such as routes, workers,
 logins and URLs.
