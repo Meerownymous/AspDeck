@@ -1,11 +1,9 @@
-using AspDeck;
-
-namespace Tonga.Pipe;
+namespace AspDeck.Pipe;
 
 /// <summary>
-/// Envelope for Pipes.
+/// Pipe that behaves as the given one.
 /// </summary>
-public abstract class PipeEnvelope<TPayload>(IPipe<TPayload> origin) : IPipe<TPayload>
+public abstract class PipeEnvelope<TPayload>(IPipe<TPayload> inner) : IPipe<TPayload>
 {
-    public TPayload Push(TPayload payload) => origin.Push(payload);
+    public TPayload Yield(TPayload payload) => inner.Yield(payload);
 }

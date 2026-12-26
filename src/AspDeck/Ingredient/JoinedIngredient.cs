@@ -3,26 +3,28 @@ using Tonga.Enumerable;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Multiple <see cref="IIngredient"/> as one.
+/// Several ingredients as one, in the given order.
 /// </summary>
-/// <param name="inputs"></param>
-public sealed class JoinedIngredient(IEnumerable<IIngredient> inputs) : IngredientEnvelope(
+public sealed class JoinedIngredient(IEnumerable<IIngredient> ingredients) : IngredientEnvelope(
     new AsIngredient(
         builder =>
         {
-            foreach (var input in inputs)
-                builder = input.Implement(builder);
+            foreach (var ingredient in ingredients)
+                builder = ingredient.Configured(builder);
             return builder;
         },
         app =>
         {
-            foreach (var input in inputs)
-                app = input.Implement(app);
+            foreach (var ingredient in ingredients)
+                app = ingredient.Configured(app);
             return app;
         }
     )
 )
 {
-    public JoinedIngredient(params IIngredient[] inputs) : this(inputs.AsEnumerable())
+    /// <summary>
+    /// Several ingredients as one, listed one by one.
+    /// </summary>
+    public JoinedIngredient(params IIngredient[] ingredients) : this(ingredients.AsEnumerable())
     { }
 }

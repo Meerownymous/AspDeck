@@ -1,4 +1,3 @@
-using AspDeck.Host;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -7,14 +6,14 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Periodically accomplished work.
+/// Work an app repeats after a fixed pause.
 /// </summary>
-public sealed class Cycle(string name, Func<Task> work, double intervalSeconds, IOptional<ILogger<Cycle>> log) :
+public sealed class Cycle(string name, Func<Task> work, double pauseSeconds, IOptional<ILogger<Cycle>> logger) :
     IngredientEnvelope(
         new AsIngredient(
             builder =>
             {
-                var cycle = new CycleService(name, work, intervalSeconds, log);
+                var cycle = new RepeatingBackgroundService(name, work, pauseSeconds, logger);
                 builder.Services.AddHostedService(_ => cycle);
                 return (WebApplicationBuilder)builder;
             }
@@ -22,61 +21,57 @@ public sealed class Cycle(string name, Func<Task> work, double intervalSeconds, 
     )
 {
     /// <summary>
-    /// Periodically accomplished work.
+    /// Cycle without a log.
     /// </summary>
     public Cycle(
         string name, 
         Func<Task> work, 
-        int intervalSeconds
+        int pauseSeconds
     ) : this(
-        name, work, intervalSeconds, new OptEmpty<ILogger<Cycle>>()
+        name, work, pauseSeconds, new OptEmpty<ILogger<Cycle>>()
     )
     { }
     
     /// <summary>
-    /// Periodically accomplished work.
+    /// Cycle that logs each run and each failure.
     /// </summary>
     public Cycle(
         string name, 
         Func<Task> work, 
-        double intervalSeconds,
-        ILogger<Cycle> log) : this(
-        name, work, intervalSeconds, new OptFull<ILogger<Cycle>>(log)
+        double pauseSeconds,
+        ILogger<Cycle> logger) : this(
+        name, work, pauseSeconds, new OptFull<ILogger<Cycle>>(logger)
     )
     { }
     
-    /// <summary>
-    /// Background service implementation.
-    /// </summary>
-    internal sealed class CycleService : BackgroundService
+    internal sealed class RepeatingBackgroundService : BackgroundService
     {
         private readonly string name;
         private readonly Func<Task> work;
-        private readonly IOptional<ILogger<Cycle>> log;
-        private readonly TimeSpan interval;
+        private readonly IOptional<ILogger<Cycle>> logger;
+        private readonly TimeSpan pause;
 
-        internal CycleService(string name, Func<Task> work, double intervalSeconds, IOptional<ILogger<Cycle>> log)
+        internal RepeatingBackgroundService(string name, Func<Task> work, double pauseSeconds, IOptional<ILogger<Cycle>> logger)
         {
             this.name = name;
             this.work = work;
-            this.log = log;
-            this.interval = TimeSpan.FromSeconds(intervalSeconds);
+            this.logger = logger;
+            this.pause = TimeSpan.FromSeconds(pauseSeconds);
         }
 
-        // This method will be called periodically
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                log.IfHas(l => l.LogInformation($"{name} running at: {DateTimeOffset.Now}"));
+                logger.IfHas(presentLogger => presentLogger.LogInformation($"{name} running at: {DateTimeOffset.Now}"));
                 try
                 {
                     await work();
-                }catch(Exception ex)
+                }catch(Exception exception)
                 {
-                    log.IfHas(l => l.LogError($"Error executing {this.name}: {ex.Message}\r\n{ex.StackTrace}"));
+                    logger.IfHas(presentLogger => presentLogger.LogError($"Error executing {this.name}: {exception.Message}\r\n{exception.StackTrace}"));
                 }
-                await Task.Delay(interval, stoppingToken);
+                await Task.Delay(pause, stoppingToken);
             }
         }
     }

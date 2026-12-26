@@ -1,17 +1,15 @@
-using AspDeck;
-
-namespace Tonga.Pipe;
+namespace AspDeck.Pipe;
 
 /// <summary>
-/// Add only if 
+/// Pipe that changes a payload only if a condition holds.
 /// </summary>
-public sealed class IfPipe<TPayload>(
+public sealed class ConditionalPipe<TPayload>(
     Func<TPayload, bool> condition, 
-    IPipe<TPayload> consequence
+    IPipe<TPayload> inner
 ) : PipeEnvelope<TPayload>(
     new AsPipe<TPayload>(
         payload => condition(payload) 
-        ? consequence.Push(payload)
+        ? inner.Yield(payload)
         : payload
     )
 )

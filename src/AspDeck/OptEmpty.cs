@@ -1,7 +1,7 @@
 namespace AspDeck;
 
 /// <summary>
-///     An optional that is empty.
+/// Optional without a value.
 /// </summary>
 public sealed class OptEmpty<TValue> : IOptional<TValue>
 {
@@ -14,5 +14,5 @@ public sealed class OptEmpty<TValue> : IOptional<TValue>
         return this;
     }
 
-    public TValue Out() => throw new InvalidOperationException("The Optional is empty.");
+    public TValue Value() => throw new InvalidOperationException("The Optional is empty.");
 }

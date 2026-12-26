@@ -3,15 +3,17 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+namespace AspDeck.Log;
+
 /// <summary>
-/// Adds logging to the webapp.
+/// Log of an app.
 /// </summary>
 public sealed class Logging : IngredientEnvelope
 {
     /// <summary>
-    /// Adds logging to the webapp.
+    /// Logger an app offers as a service.
     /// </summary>
-    public Logging(ILogger logger) : this(pipeWebAppBuilder: builder =>
+    public Logging(ILogger logger) : this(configuredBuilder: builder =>
     {
         builder.Services.AddSingleton(logger);
         return builder;
@@ -19,19 +21,19 @@ public sealed class Logging : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Adds logging to the webapp.
+    /// Log of an app, set up by a function.
     /// </summary>
-    public Logging(Func<ILoggingBuilder, ILoggingBuilder> pipeLoggingBuilder) : base(
+    public Logging(Func<ILoggingBuilder, ILoggingBuilder> configuredLogging) : base(
         new AsIngredient(builder =>
         {
-            _ = pipeLoggingBuilder(builder.Logging);
+            _ = configuredLogging(builder.Logging);
             return builder;
         })
     )
     { }
     
-    private Logging(Func<WebApplicationBuilder, WebApplicationBuilder> pipeWebAppBuilder) : base(
-        new AsIngredient(pipeWebAppBuilder)    
+    private Logging(Func<WebApplicationBuilder, WebApplicationBuilder> configuredBuilder) : base(
+        new AsIngredient(configuredBuilder)    
     )
     { }
 }

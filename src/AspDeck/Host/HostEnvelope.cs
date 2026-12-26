@@ -3,26 +3,23 @@
 namespace AspDeck.Host
 {
     /// <summary>
-    /// Envelope for Asp Web Hosts.
+    /// Host that behaves as the given one.
     /// </summary>
     public abstract class HostEnvelope : IHost
     {
-        private readonly IHost host;
+        private readonly IHost inner;
 
-        /// <summary>
-        /// Envelope for Asp Web Hosts.
-        /// </summary>
-        public HostEnvelope(IHost host)
+        public HostEnvelope(IHost inner)
         {
-            this.host = host;
+            this.inner = inner;
         }
 
-        public IServiceProvider Services => this.host.Services;
-        public void Dispose() => this.host.Dispose();
+        public IServiceProvider Services => this.inner.Services;
+        public void Dispose() => this.inner.Dispose();
         public Task StartAsync(CancellationToken cancellationToken = default) =>
-            this.host.StartAsync(cancellationToken);
+            this.inner.StartAsync(cancellationToken);
         public Task StopAsync(CancellationToken cancellationToken = default) =>
-            this.host.StopAsync(cancellationToken);
+            this.inner.StopAsync(cancellationToken);
     }
 }
 

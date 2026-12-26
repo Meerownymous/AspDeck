@@ -4,9 +4,9 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Host;
 
 /// <summary>
-/// Fake <see cref="IHost"/>
+/// Host that runs nothing.
 /// </summary>
-public sealed class FkHost : IHost
+public sealed class EmptyHost : IHost
 {
     public void Dispose() { }
 

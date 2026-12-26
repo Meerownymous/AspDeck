@@ -1,60 +1,60 @@
+using AspDeck.Pipe;
 using Microsoft.AspNetCore.Builder;
-using Tonga.Pipe;
 
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Input to make a host.
+/// Ingredient made of a pipe for the builder and one for the app.
 /// </summary>
-public sealed class AsIngredient(IPipe<WebApplicationBuilder> build, IPipe<WebApplication> configure) : IIngredient
+public sealed class AsIngredient(IPipe<WebApplicationBuilder> builderPipe, IPipe<WebApplication> appPipe) : IIngredient
 {
     /// <summary>
-    /// Input to make a host.
+    /// Ingredient made of a function for the builder and one for the app.
     /// </summary>
     public AsIngredient(
-        Func<WebApplicationBuilder,WebApplicationBuilder> build,
-        Func<WebApplication,WebApplication> configure
+        Func<WebApplicationBuilder,WebApplicationBuilder> configuredBuilder,
+        Func<WebApplication,WebApplication> configuredApp
     ) : this(
-        new AsPipe<WebApplicationBuilder>(build),
-        new AsPipe<WebApplication>(configure)
+        new AsPipe<WebApplicationBuilder>(configuredBuilder),
+        new AsPipe<WebApplication>(configuredApp)
     )
     { }
     
     /// <summary>
-    /// Input to make a host.
+    /// Ingredient that changes the builder alone, by a pipe.
     /// </summary>
-    public AsIngredient(IPipe<WebApplicationBuilder> build) : this(
-        build,
-        new PassivePipe<WebApplication>()
+    public AsIngredient(IPipe<WebApplicationBuilder> builderPipe) : this(
+        builderPipe,
+        new EmptyPipe<WebApplication>()
     )
     { }
     
     /// <summary>
-    /// Input to make a host.
+    /// Ingredient that changes the builder alone, by a function.
     /// </summary>
-    public AsIngredient(Func<WebApplicationBuilder,WebApplicationBuilder> build) : this(
-        new AsPipe<WebApplicationBuilder>(build)
+    public AsIngredient(Func<WebApplicationBuilder,WebApplicationBuilder> configuredBuilder) : this(
+        new AsPipe<WebApplicationBuilder>(configuredBuilder)
     )
     { }
     
     /// <summary>
-    /// Input to make a host.
+    /// Ingredient that changes the app alone, by a pipe.
     /// </summary>
-    public AsIngredient(IPipe<WebApplication> configure) : this(
-        new PassivePipe<WebApplicationBuilder>(),
-        configure
+    public AsIngredient(IPipe<WebApplication> appPipe) : this(
+        new EmptyPipe<WebApplicationBuilder>(),
+        appPipe
     )
     { }
     
     /// <summary>
-    /// Input to make a host.
+    /// Ingredient that changes the app alone, by a function.
     /// </summary>
-    public AsIngredient(Func<WebApplication,WebApplication> configure) : this(
-        new PassivePipe<WebApplicationBuilder>(),
-        new AsPipe<WebApplication>(configure)
+    public AsIngredient(Func<WebApplication,WebApplication> configuredApp) : this(
+        new EmptyPipe<WebApplicationBuilder>(),
+        new AsPipe<WebApplication>(configuredApp)
     )
     { }
     
-    public WebApplicationBuilder Implement(WebApplicationBuilder builder) => build.Push(builder);
-    public WebApplication Implement(WebApplication app) => configure.Push(app);
+    public WebApplicationBuilder Configured(WebApplicationBuilder builder) => builderPipe.Yield(builder);
+    public WebApplication Configured(WebApplication app) => appPipe.Yield(app);
 }

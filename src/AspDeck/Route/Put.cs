@@ -1,30 +1,29 @@
-using AspDeck.Routing;
+using AspDeck.Pipe;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Tonga.Pipe;
 
 namespace AspDeck.Route;
 
 /// <summary>
-/// Routing for http GET method and a pattern.
+/// Route that answers PUT requests on a path pattern.
 /// </summary>
 public sealed class Put(
     string pattern,
-    Func<HttpContext, Task<HttpResponse>> render,
+    Func<HttpContext, Task<HttpResponse>> contextAsResponse,
     bool needsAuthentication = false
 ) :
     PipeEnvelope<IEndpointRouteBuilder>(
-        new BaseRouting("PUT", pattern, render, needsAuthentication)
+        new HttpMethodRoute("PUT", pattern, contextAsResponse, needsAuthentication)
     )
 {
     /// <summary>
-    /// Routing for http PUT method and a pattern.
+    /// Route made of a function without a task.
     /// </summary>
     public Put(
         string pattern,
-        Func<HttpContext, HttpResponse> render,
+        Func<HttpContext, HttpResponse> contextAsResponse,
         bool needsAuthentication = false) : this(
-        pattern, context => Task.FromResult(render(context)), needsAuthentication
+        pattern, context => Task.FromResult(contextAsResponse(context)), needsAuthentication
     )
     {
         

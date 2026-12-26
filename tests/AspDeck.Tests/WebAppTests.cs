@@ -8,7 +8,7 @@ namespace AspDeck.Tests;
 public sealed class WebAppTests
 {
     [Fact]
-    public async Task Builds()
+    public async Task AnswersOnItsRoute()
     {
         using var app =
             new WebApp(

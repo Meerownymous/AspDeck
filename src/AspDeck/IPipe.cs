@@ -1,9 +1,12 @@
 namespace AspDeck;
 
 /// <summary>
-/// A pipe that can inspect or transform a payload.
+/// Pipe that may change what passes through it.
 /// </summary>
 public interface IPipe<TPayload>
 {
-    TPayload Push(TPayload payload);
+    /// <summary>
+    /// Payload as it leaves the pipe.
+    /// </summary>
+    TPayload Yield(TPayload payload);
 }
