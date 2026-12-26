@@ -18,9 +18,9 @@ public sealed class RouteGroup(string path, params IRoute[] routes) : RouteEnvel
                 endpoints.MapGroup(path)
             );
         }
-        catch (InvalidOperationException exception)
+        catch (Exception exception)
         {
-            // A route knows its own part of the path alone.
+            // The message of a route lacks the path of its group.
             throw new InvalidOperationException($"In the group {path}: {exception.Message}", exception);
         }
     }
