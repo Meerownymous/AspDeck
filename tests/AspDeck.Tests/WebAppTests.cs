@@ -55,17 +55,24 @@ public sealed class WebAppTests
         using var app =
             new WebApp(
                 new AsIngredient(Place.Routes, _ => actedPlaces.Add(Place.Routes)),
+                new AsIngredient(Place.BeforeRoute, _ => actedPlaces.Add(Place.BeforeRoute)),
+                new AsIngredient(Place.BeforeLogin, _ => actedPlaces.Add(Place.BeforeLogin)),
+                new AsIngredient(Place.BeforeFiles, _ => actedPlaces.Add(Place.BeforeFiles)),
                 new AsIngredient(Place.Address, _ => actedPlaces.Add(Place.Address)),
                 new Url(new UnusedUrl().Str)
             );
         await app.StartAsync();
 
-        Assert.Equal([Place.Address, Place.Routes], actedPlaces);
+        Assert.Equal(
+            [Place.Address, Place.BeforeFiles, Place.BeforeLogin, Place.BeforeRoute, Place.Routes],
+            actedPlaces
+        );
     }
 
     [Fact]
     public async Task AnswersAlikeInEveryOrder()
     {
+        const int PERMUTATIONS_OF_FIVE = 5 * 4 * 3 * 2;
         var url = new UnusedUrl()
             .Str();
         var answers = new List<string>();
@@ -89,7 +96,7 @@ public sealed class WebAppTests
         }
 
         Assert.Equal(
-            Enumerable.Repeat("BeforeFiles,BeforeLogin,BeforeRoute", 120),
+            Enumerable.Repeat("BeforeFiles,BeforeLogin,BeforeRoute", PERMUTATIONS_OF_FIVE),
             answers
         );
     }

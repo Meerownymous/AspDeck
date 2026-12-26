@@ -60,18 +60,18 @@ The parameter `id` takes the value of `{id}` in the path. The function may answe
 ## Middleware names the place where it runs
 
 As a user, I do not want another website to show my orders in a frame. As a developer, I want one piece of code to act on
-every request. Middleware is such a piece: each request passes it on the way to its route.
+many requests. Middleware is such a piece: a step on the way of a request to its route.
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
-    new Routes(new Get("/hello", () => "Hello!")),
+    new Routes(new Get("/orders", () => "Green tea")),
     new AsIngredient(
         // It runs ahead of the routes, wherever it stands in the list.
         Place.BeforeFiles,
         app => app.Use((context, next) =>
         {
-            // The browser shows no answer of this app in a frame.
+            // The browser keeps this answer out of every frame.
             context.Response.Headers.XFrameOptions = "DENY";
             return next(context);
         })
@@ -87,7 +87,12 @@ Middleware picks one of three places, and a request passes them in this order:
 | `BeforeLogin` | each request no file answers |
 | `BeforeRoute` | each request the login lets through |
 
-`app.Use` comes from `Microsoft.AspNetCore.Builder`. AspDeck promises no order for two ingredients at one place. `JoinedIngredient` keeps the order of those it is given.
+In an app without files and a login, each of them sees every request. `app.Use` comes from
+`Microsoft.AspNetCore.Builder`.
+
+Two ingredients at one place run in
+[no promised order](docs/adr/0001-an-ingredient-names-its-place.md). `JoinedIngredient` keeps the order of those it is
+given.
 
 ## A part of an app becomes an ingredient
 
