@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
+using AspDeck.Testing;
 using AspDeck.Tests.Host;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -16,26 +17,19 @@ public sealed class InEnvironmentTests
     [InlineData("Testing", "Error")]
     public async Task WorksInNamedEnvironmentAlone(string environment, string level)
     {
-        var url = new UnusedUrl()
-            .Str();
         var messages = new ConcurrentQueue<string>();
-        using var client = new HttpClient();
-        using var app =
-            new FailingApp(
-                environment,
-                url,
-                messages,
-                new OnError(
-                    new Logging(LogLevel.Information)
-                        .InDevelopment(),
-                    new Logging(LogLevel.Warning)
-                        .In("Staging"),
-                    new Logging(LogLevel.Critical)
-                        .InProduction()
-                )
-            );
-        await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        await new FailingApp(
+            environment,
+            messages,
+            new OnError(
+                new Logging(LogLevel.Information)
+                    .InDevelopment(),
+                new Logging(LogLevel.Warning)
+                    .In("Staging"),
+                new Logging(LogLevel.Critical)
+                    .InProduction()
+            )
+        ).Answer("/orders");
 
         Assert.StartsWith(
             level,

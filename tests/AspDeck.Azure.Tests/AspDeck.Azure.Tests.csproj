@@ -9,6 +9,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\AspDeck.Azure\AspDeck.Azure.csproj" />
+        <ProjectReference Include="..\..\src\AspDeck.Testing\AspDeck.Testing.csproj" />
     </ItemGroup>
 
 </Project>

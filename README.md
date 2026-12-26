@@ -413,6 +413,43 @@ public sealed class OrderRoutes(IOrders orders) : IngredientEnvelope(
 
 An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has some.
 
+## A test runs an app in memory
+
+> **Ada:** As a user, I want an app that still works after each change.\
+> **Dev:** As a developer, I want many tests at once, and none to wait for a port.
+
+A test project adds the package `AspDeck.Testing`. Its `TestedApp` takes the same ingredients as a `WebApp`:
+
+```csharp
+// The app starts, answers GET /orders and is gone again.
+Assert.Equal(
+    new Answer(HttpStatusCode.OK, "[]"),
+    await new TestedApp(new OrderRoutes(orders))
+        .Answer("/orders")
+);
+```
+
+An `Answer` is a record of status and body, so any test framework compares it. The method `Answer` works on every host
+with the test server of ASP.NET, with or without AspDeck. It takes an `HttpRequestMessage` too:
+
+```csharp
+new HttpRequestMessage(HttpMethod.Delete, "/orders/7")
+```
+
+A `TestedApp` opens no port. It may keep the `Url` of the app, and several with the same one run side by side.
+
+If a test asks an app several times or looks at a header, it takes an `HttpClient`:
+
+```csharp
+using var app = new TestedApp(new OrderRoutes(orders));
+await app.StartAsync();
+using var client = app.GetTestClient();
+using var response = await client.GetAsync("/orders");
+var contentType = response.Content.Headers.ContentType;
+```
+
+`GetTestClient()` comes from `Microsoft.AspNetCore.TestHost`. Its client follows no redirect and keeps no cookie.
+
 ---
 
 ## Ingredients

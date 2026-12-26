@@ -7,6 +7,7 @@ using AspDeck.Tests.Host;
 using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
 using Tonga.Text;
 using Xunit;
 
@@ -19,14 +20,12 @@ public sealed class RefusedValuesReportTests
     [InlineData("Development")]
     public async Task NamesEachMissingValue(string environment)
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app = new TeaApp(environment, url);
+        using var app = new TeaApp(environment);
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent("""{"tea":null}""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -61,14 +60,12 @@ public sealed class RefusedValuesReportTests
     )]
     public async Task NamesPathAndReason(string path, string json, string errors)
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app = new TeaApp(url);
+        using var app = new TeaApp();
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}{path}",
+                path,
                 new StringContent(json, new MediaTypeHeaderValue("application/json"))
             );
 
@@ -84,14 +81,12 @@ public sealed class RefusedValuesReportTests
     [InlineData("")]
     public async Task StaysEmptyWithoutValues(string json)
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app = new TeaApp(url);
+        using var app = new TeaApp();
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent(json, new MediaTypeHeaderValue("application/json"))
             );
 
@@ -104,14 +99,12 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task NamesHundredValuesAtMost()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app = new TeaApp(url);
+        using var app = new TeaApp();
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/trays",
+                "/trays",
                 new StringContent(
                     $$$"""{"table":"4","cups":[{{{new Joined(",", Enumerable.Repeat("{}", 500)).Str()}}}],"spares":{}}""",
                     new MediaTypeHeaderValue("application/json")
@@ -134,12 +127,8 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task LeavesOwn400()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
             new TeaApp(
-                url,
                 new AsIngredient(
                     Place.BeforeRoute,
                     app => app.Use((HttpContext context, RequestDelegate _) =>
@@ -149,9 +138,10 @@ public sealed class RefusedValuesReportTests
                 )
             );
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent("{}", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -161,12 +151,8 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task NamesOnlyWhatRulesRefuse()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
             new TeaApp(
-                url,
                 new Json(options =>
                 {
                     options.RespectNullableAnnotations = false;
@@ -174,9 +160,10 @@ public sealed class RefusedValuesReportTests
                 })
             );
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent("""{"tea":null,"size":"Huge"}""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -191,15 +178,13 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task NamesMissingValuesOfStruct()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new PostApp(url, (Price price) => $"{price}");
+            new PostApp((Price price) => $"{price}");
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/drinks",
+                "/drinks",
                 new StringContent("""{}""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -214,15 +199,13 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task NamesMissingValueInNullableStruct()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new PostApp(url, (Price?[] prices) => prices.Length);
+            new PostApp((Price?[] prices) => prices.Length);
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/drinks",
+                "/drinks",
                 new StringContent("""[null,{"currency":"EUR"}]""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -237,15 +220,13 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task NamesMissingValueOfDerived()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new PostApp(url, (Drink drink) => drink.Name);
+            new PostApp((Drink drink) => drink.Name);
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/drinks",
+                "/drinks",
                 new StringContent("""{"$type":"coffee","name":"Mocha"}""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -260,15 +241,13 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task LeavesNullThatJsonElementReads()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new PostApp(url, (FreeNote note) => note.Author);
+            new PostApp((FreeNote note) => note.Author);
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/drinks",
+                "/drinks",
                 new StringContent("""{"content":null}""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -283,15 +262,13 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task NamesValueAheadOfItsDouble()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new TeaApp(url);
+            new TeaApp();
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent("""{"tea":null,"tea":"Green","sugars":1,"size":"Small"}""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -306,15 +283,13 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task NamesValueItsConverterFailsAt()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new TeaApp(url, new Json(options => options.Converters.Insert(0, new FailingSizeConverter())));
+            new TeaApp(new Json(options => options.Converters.Insert(0, new FailingSizeConverter())));
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent("""{"tea":null,"size":"Small"}""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -329,15 +304,13 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task AnswersWithSourceGeneratedJson()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new TeaApp(url, new Json(options => options.TypeInfoResolver = JsonTypeInfoResolver.Combine(CupContext.Default)));
+            new TeaApp(new Json(options => options.TypeInfoResolver = JsonTypeInfoResolver.Combine(CupContext.Default)));
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent("""{"tea":"Green","size":"Small"}""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -352,12 +325,8 @@ public sealed class RefusedValuesReportTests
     [Fact]
     public async Task ReadsBodyMiddlewarePutInPlace()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
             new TeaApp(
-                url,
                 new AsIngredient(
                     Place.BeforeRoute,
                     app =>
@@ -376,9 +345,10 @@ public sealed class RefusedValuesReportTests
                 )
             );
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent("""{"drink":"Green","size":"Small"}""", new MediaTypeHeaderValue("application/json"))
             );
 

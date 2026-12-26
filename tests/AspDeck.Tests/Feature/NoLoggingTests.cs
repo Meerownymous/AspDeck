@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
+using AspDeck.Testing;
 using AspDeck.Tests.Host;
 using Microsoft.AspNetCore.Http;
 using Xunit;
@@ -12,13 +13,9 @@ public sealed class NoLoggingTests
     [Fact]
     public async Task KeepsAnsweredExceptionOutOfLog()
     {
-        var url = new UnusedUrl()
-            .Str();
         var messages = new ConcurrentQueue<string>();
-        using var client = new HttpClient();
-        using var app = new FailingApp("Production", url, messages, new OnError(new NoLogging()));
-        await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        await new FailingApp("Production", messages, new OnError(new NoLogging()))
+            .Answer("/orders");
 
         Assert.DoesNotContain(messages, message => message.Contains("sold out"));
     }
@@ -26,19 +23,12 @@ public sealed class NoLoggingTests
     [Fact]
     public async Task LogsExceptionIfAnswerFails()
     {
-        var url = new UnusedUrl()
-            .Str();
         var messages = new ConcurrentQueue<string>();
-        using var client = new HttpClient();
-        using var app =
-            new FailingApp(
-                "Production",
-                url,
-                messages,
-                new OnError(_ => throw new TimeoutException(), new NoLogging())
-            );
-        await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        await new FailingApp(
+            "Production",
+            messages,
+            new OnError(_ => throw new TimeoutException(), new NoLogging())
+        ).Answer("/orders");
 
         Assert.Contains(messages, message => message.Contains("sold out"));
     }
@@ -49,8 +39,6 @@ public sealed class NoLoggingTests
         using var app =
             new FailingApp(
                 "Production",
-                new UnusedUrl()
-                    .Str(),
                 new ConcurrentQueue<string>(),
                 new OnError(new NoLogging(), new NoLogging())
             );

@@ -1,6 +1,7 @@
 using AspDeck.Azure;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
+using AspDeck.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
@@ -14,8 +15,7 @@ public sealed class AzureTargetTests
     public async Task WritesToConsoleAloneOutsideAzure()
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new Log(
                     new ConsoleTarget(),
                     new AzureTarget()

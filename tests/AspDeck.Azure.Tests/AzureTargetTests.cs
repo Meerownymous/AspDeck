@@ -15,7 +15,6 @@ public sealed class AzureTargetTests
         var app =
             new AzureApp(
                 """{ "AzureDriveEnabled": true, "AzureDriveTraceLevel": "Information" }""",
-                new Url("http://127.0.0.1:0"),
                 new Log(
                     new ConsoleTarget(),
                     new AzureTarget()
@@ -62,7 +61,6 @@ public sealed class AzureTargetTests
         using var app =
             new AzureApp(
                 """{ "AzureDriveEnabled": false }""",
-                new Url("http://127.0.0.1:0"),
                 new Log(
                     new ConsoleTarget(),
                     new AzureTarget()

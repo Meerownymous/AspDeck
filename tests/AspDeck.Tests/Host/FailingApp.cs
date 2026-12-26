@@ -3,6 +3,7 @@ using AspDeck.Feature;
 using AspDeck.Host;
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Testing;
 using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
 
@@ -13,14 +14,12 @@ namespace AspDeck.Tests.Host;
 /// </summary>
 public sealed class FailingApp(
     string environment,
-    string url,
     ConcurrentQueue<string> messages,
     params IIngredient[] ingredients
 ) : HostEnvelope(
     () =>
-        new WebApp(
+        new TestedApp(
             () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
-            new Url(url),
             new Log(
                 new ProviderTarget(() =>
                     new GivenLoggerProvider(new MessageNotingLogger(messages))

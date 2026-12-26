@@ -1,6 +1,9 @@
+using System.Net;
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Testing;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -10,12 +13,8 @@ public sealed class RouteGroupTests
     [Fact]
     public async Task AnswersUnderItsPath()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new WebApp(
-                new Url(url),
+            new TestedApp(
                 new Routes(
                     new RouteGroup(
                         "/settings",
@@ -25,12 +24,13 @@ public sealed class RouteGroupTests
                 )
             );
         await app.StartAsync();
+        using var client = app.GetTestClient();
 
         Assert.Equal(
             ["dark", "German"],
             await Task.WhenAll(
-                client.GetStringAsync($"{url}/settings/theme"),
-                client.GetStringAsync($"{url}/settings/language")
+                client.GetStringAsync("/settings/theme"),
+                client.GetStringAsync("/settings/language")
             )
         );
     }
@@ -38,12 +38,9 @@ public sealed class RouteGroupTests
     [Fact]
     public async Task AnswersUnderPathsOfBothGroups()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app =
-            new WebApp(
-                new Url(url),
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Ada"),
+            await new TestedApp(
                 new Routes(
                     new RouteGroup(
                         "/settings",
@@ -54,36 +51,23 @@ public sealed class RouteGroupTests
                         )
                     )
                 )
-            );
-        await app.StartAsync();
-
-        Assert.Equal(
-            "Ada",
-            await client.GetStringAsync($"{url}/settings/mail/sender")
+            ).Answer("/settings/mail/sender")
         );
     }
 
     [Fact]
     public async Task FillsParameterOfRouteFromItsPath()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app =
-            new WebApp(
-                new Url(url),
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Lines of order 7"),
+            await new TestedApp(
                 new Routes(
                     new RouteGroup(
                         "/orders/{number}",
                         new Get("/lines", ([FromRoute] int number) => $"Lines of order {number}")
                     )
                 )
-            );
-        await app.StartAsync();
-
-        Assert.Equal(
-            "Lines of order 7",
-            await client.GetStringAsync($"{url}/orders/7/lines")
+            ).Answer("/orders/7/lines")
         );
     }
 
@@ -91,8 +75,7 @@ public sealed class RouteGroupTests
     public async Task NamesGroupAndRouteInError()
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new Routes(
                     new RouteGroup(
                         "/settings",
@@ -113,8 +96,7 @@ public sealed class RouteGroupTests
     public async Task RefusesUnreadablePathBeforeStart(string groupPath, string routePath)
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new Routes(
                     new RouteGroup(
                         groupPath,
@@ -132,12 +114,9 @@ public sealed class RouteGroupTests
     [Fact]
     public async Task FillsParameterFromPathOfOuterGroup()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app =
-            new WebApp(
-                new Url(url),
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Price of order 7"),
+            await new TestedApp(
                 new Routes(
                     new RouteGroup(
                         "/orders/{number}",
@@ -147,12 +126,7 @@ public sealed class RouteGroupTests
                         )
                     )
                 )
-            );
-        await app.StartAsync();
-
-        Assert.Equal(
-            "Price of order 7",
-            await client.GetStringAsync($"{url}/orders/7/lines/price")
+            ).Answer("/orders/7/lines/price")
         );
     }
 }

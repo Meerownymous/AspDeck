@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Testing;
 using AspDeck.Tests.Feature;
 using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
@@ -15,14 +16,14 @@ namespace AspDeck.Tests.Ingredient;
 public sealed class LogTests
 {
     [Fact]
-    public async Task LogsStartInEveryIngredientOrder()
+    public async Task WritesInEveryOrder()
     {
         const int PERMUTATIONS_OF_THREE = 3 * 2;
         var messages = new ConcurrentQueue<string>();
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new Url(new UnusedUrl().Str),
+                new Url("http://localhost:5001"),
                 new Routes(new Get("/hello", () => "Hello!")),
                 new Log(
                     new ProviderTarget(() => new BufferingLoggerProvider(messages))
@@ -30,13 +31,16 @@ public sealed class LogTests
             )
         )
         {
-            using var app = new WebApp(ingredients);
+            using var app = new TestedApp(ingredients);
             await app.StartAsync();
+            app.Services
+                .GetRequiredService<ILogger<IIngredient>>()
+                .LogInformation("Order sold");
         }
 
         Assert.Equal(
             PERMUTATIONS_OF_THREE,
-            messages.Count(message => message.Contains("Application started"))
+            messages.Count(message => message.Contains("Order sold"))
         );
     }
 
@@ -45,7 +49,7 @@ public sealed class LogTests
     {
         using var provider = new BufferingLoggerProvider(new ConcurrentQueue<string>());
         using var app =
-            new WebApp(
+            new TestedApp(
                 new Log(
                     new ProviderTarget(() => provider)
                 )
@@ -63,7 +67,7 @@ public sealed class LogTests
     public void KeepsTargetToItsEnvironment(string environment, int targetCount)
     {
         using var app =
-            new WebApp(
+            new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
                 new Log(
                     new ConsoleTarget()
@@ -84,9 +88,8 @@ public sealed class LogTests
     public async Task RefusesEnvironmentWithoutTarget()
     {
         using var app =
-            new WebApp(
+            new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Staging" }),
-                new Url(new UnusedUrl().Str),
                 new Log(
                     new ConsoleTarget()
                         .InDevelopment()
@@ -103,8 +106,7 @@ public sealed class LogTests
     public async Task RefusesTargetThatNeverWrites()
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new Log(
                     new ProviderTarget(() => NullLoggerProvider.Instance)
                 )
@@ -118,7 +120,7 @@ public sealed class LogTests
     {
         var messages = new ConcurrentQueue<string>();
         using var app =
-            new WebApp(
+            new TestedApp(
                 new Log(
                     new GivenTarget(_ => throw new TimeoutException("no log server")),
                     new ProviderTarget(() => new BufferingLoggerProvider(messages))
@@ -137,7 +139,7 @@ public sealed class LogTests
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new Url(new UnusedUrl().Str),
+                new Url("http://localhost:5001"),
                 new AsIngredient(builder =>
                     builder.Logging.AddProvider(
                         new GivenLoggerProvider(new MessageNotingLogger(messages))
@@ -147,13 +149,16 @@ public sealed class LogTests
             )
         )
         {
-            using var app = new WebApp(ingredients);
+            using var app = new TestedApp(ingredients);
             await app.StartAsync();
+            app.Services
+                .GetRequiredService<ILogger<IIngredient>>()
+                .LogInformation("Order sold");
         }
 
         Assert.Equal(
             PERMUTATIONS_OF_THREE,
-            messages.Count(message => message.Contains("Application started"))
+            messages.Count(message => message.Contains("Order sold"))
         );
     }
 
@@ -163,7 +168,7 @@ public sealed class LogTests
         var firstMessages = new ConcurrentQueue<string>();
         var secondMessages = new ConcurrentQueue<string>();
         using var app =
-            new WebApp(
+            new TestedApp(
                 new Log(
                     new ProviderTarget(() => new BufferingLoggerProvider(firstMessages))
                 ),
@@ -195,7 +200,7 @@ public sealed class LogTests
     [Fact]
     public async Task RefusesSecondLog()
     {
-        using var app = new WebApp(new Log(), new Log());
+        using var app = new TestedApp(new Log(), new Log());
 
         Assert.Contains(
             "log, and this one has 2: Log, Log",
