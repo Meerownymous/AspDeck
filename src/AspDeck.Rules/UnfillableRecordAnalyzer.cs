@@ -74,10 +74,23 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
         };
 
     private static bool IsUnfillable(IParameterSymbol parameter) =>
-        parameter.Type.IsRecord
+        WithoutNullable(parameter.Type).IsRecord
         // An attribute such as [FromBody] names another source.
         && parameter.GetAttributes().IsEmpty
-        && !ReadsItself(parameter.Type);
+        && !ReadsItself(
+            WithoutNullable(parameter.Type)
+        );
+
+    /// <summary>
+    /// Struct inside its Nullable, or the symbol itself.
+    /// </summary>
+    private static ITypeSymbol WithoutNullable(ITypeSymbol symbol) =>
+        Known(symbol)
+            .OfType<INamedTypeSymbol>()
+            .Where(named => named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+            .Select(named => named.TypeArguments[0])
+            .Append(symbol)
+            .First();
 
     /// <summary>
     /// Whether the record brings the method by which ASP.NET reads it from a text or a request.

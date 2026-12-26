@@ -25,8 +25,9 @@ public sealed class HttpMethodRoute(string method, string pattern, Delegate answ
                 new RequestDelegateFactoryOptions
                 {
                     ServiceProvider = services,
-                    // ASP.NET reads no body for these two unless the parameter asks for it.
-                    DisableInferBodyFromParameters = method is "GET" or "DELETE"
+                    // ASP.NET reads no body for these unless the parameter asks for it.
+                    DisableInferBodyFromParameters = method is
+                        "GET" or "DELETE" or "HEAD" or "OPTIONS" or "TRACE" or "CONNECT"
                 }
             );
         }

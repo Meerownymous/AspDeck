@@ -19,6 +19,7 @@ nothing tells us.
 ## Consequences
 
 - An ingredient says what it needs, and whether an app may have several of its kind.
+- A `[FromRoute]` value that the path lacks shows at the first request, for a group may still add it.
 - An app may spread its routes over several `Routes`, such as one for each entity.
 
 ## Rejected

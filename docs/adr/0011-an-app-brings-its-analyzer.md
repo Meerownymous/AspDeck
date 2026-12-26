@@ -22,7 +22,7 @@ We want every app to have the rule, and nobody installs a package they do not kn
 
 - A record with an attribute such as `[FromBody]`, or with a `TryParse` or a `BindAsync` of its own, passes.
 - A class or an interface passes, for it may be a service. A record that is a service gets the warning all the same.
-- A function that a variable holds passes. The check at start finds it.
+- A function that a variable holds or a condition picks passes. The check at start finds it.
 - The analyzer stays on a version of Roslyn that every SDK of .NET 10 can load.
 
 ## Rejected

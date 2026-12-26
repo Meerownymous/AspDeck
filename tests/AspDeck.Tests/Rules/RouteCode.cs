@@ -17,6 +17,8 @@ public sealed class RouteCode(string route) : TextEnvelope(
 
         public sealed record NewOrder(string Item);
 
+        public readonly record struct Quantity(int Pieces);
+
         public sealed record OrderNumber(string Digits)
         {
             public static bool TryParse(string text, out OrderNumber number)

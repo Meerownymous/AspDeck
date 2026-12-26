@@ -92,7 +92,7 @@ new Routes(
 `Patch` takes the body.
 
 `Get` and `Delete` take values of the path. The compiler
-[warns](docs/adr/0011-an-app-brings-its-analyzer.md) of a record there, and the app
+[warns](docs/adr/0011-an-app-brings-its-analyzer.md) of a record only a body could fill, and the app
 [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) with one.
 
 ## Middleware names the place where it runs

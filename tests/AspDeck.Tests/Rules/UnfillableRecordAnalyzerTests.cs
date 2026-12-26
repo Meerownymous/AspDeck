@@ -10,6 +10,7 @@ public sealed class UnfillableRecordAnalyzerTests
     [InlineData("new Delete(\"/orders\", (NewOrder order) => order.Item)", "DELETE")]
     [InlineData("new Get(\"/orders/{id}\", async (int id, NewOrder order) => order.Item)", "GET")]
     [InlineData("new Get(\"/orders\", Orders.Item)", "GET")]
+    [InlineData("new Get(\"/orders\", (Quantity? order) => \"Tea\")", "GET")]
     public void WarnsOfRecord(string route, string method)
     {
         Assert.Equal(
