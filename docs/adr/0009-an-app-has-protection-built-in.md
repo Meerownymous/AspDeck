@@ -8,7 +8,7 @@ An app has three ingredients without naming them:
 - Strict JSON answers 400 to a request that lacks a value.
 - With a login by cookie, a check turns down requests that another website sends in the name of a user.
 
-An ingredient of the app for the same role replaces the built-in one. For errors that is `OnError`.
+An ingredient of the app for the same role replaces the built-in one. For errors, an `OnError` of the app answers first.
 
 ## Why
 
@@ -17,6 +17,8 @@ We want the smallest app to be safe. Nobody notices a missing protection until s
 ## Consequences
 
 - The built-in `OnError` stands around the one of the app, and answers if that one fails.
+- An app with authorization of ASP.NET chooses its route ahead of `OnError`, so two routes that fit one request fail
+  outside of it.
 - The constructor of an app leaves these three unsaid, and the README names them.
 - Every other ingredient that is missing follows [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md): one setting
   fits every app for these three, and none does for a login.

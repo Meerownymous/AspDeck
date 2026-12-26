@@ -1,14 +1,16 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AspDeck.Tests.Logger;
 
 /// <summary>
 /// Logger that notes the level, message and exception of each entry in the given queue.
 /// </summary>
-public sealed class NotingLogger(ConcurrentQueue<string> messages) : ILogger
+public sealed class MessageNotingLogger(ConcurrentQueue<string> messages) : ILogger
 {
-    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => new MemoryStream();
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull =>
+        NullLogger.Instance.BeginScope(state);
 
     public bool IsEnabled(LogLevel logLevel) => true;
 

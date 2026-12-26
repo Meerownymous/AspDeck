@@ -263,6 +263,7 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `Logging` | `OnError` | the level an exception is logged at |
 | `NoLogging` | `OnError` | an answered exception stays out of the log |
 | `AsLogging` | `OnError` | the log of an exception, made of a function |
+| `JoinedFeature` | every ingredient with features | several features as one |
 
 [GLOSSARY.md](GLOSSARY.md) explains the words, and [docs/adr](docs/adr) holds the decisions. Both describe the next
 version, 0.7.0.

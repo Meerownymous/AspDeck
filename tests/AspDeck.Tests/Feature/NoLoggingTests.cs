@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
-using AspDeck.Tests.Ingredient;
+using AspDeck.Tests.Host;
 using Microsoft.AspNetCore.Http;
 using Xunit;
 

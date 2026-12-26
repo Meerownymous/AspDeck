@@ -6,7 +6,7 @@ using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Logging;
 
-namespace AspDeck.Tests.Ingredient;
+namespace AspDeck.Tests.Host;
 
 /// <summary>
 /// App that throws at every GET request to /orders and notes its log in the given queue.
@@ -15,7 +15,7 @@ public sealed class FailingApp(
     string environment,
     string url,
     ConcurrentQueue<string> messages,
-    IIngredient onError
+    params IIngredient[] ingredients
 ) : HostEnvelope(
     () =>
         new WebApp(
@@ -24,7 +24,7 @@ public sealed class FailingApp(
             new AsIngredient(
                 builder =>
                     builder.Logging.AddProvider(
-                        new GivenLoggerProvider(new NotingLogger(messages))
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
                     ),
                 Place.Routes,
                 _ => { }
@@ -32,6 +32,6 @@ public sealed class FailingApp(
             new Routes(
                 new Get("/orders", string () => throw new InvalidOperationException("sold out"))
             ),
-            onError
+            new JoinedIngredient(ingredients)
         )
 );

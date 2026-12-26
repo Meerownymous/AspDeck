@@ -1,5 +1,6 @@
 using AspDeck.Host;
 using AspDeck.Ingredient;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,8 +19,7 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
                 // It surrounds the error handling of the app, and answers if that one fails.
                 new OnError(),
                 new JoinedIngredient(ingredients),
-                // ASP.NET itself chooses a route ahead of any error handling.
-                new AsIngredient(Place.OnError, app => app.UseRouting())
+                new AsIngredient(Place.OnError, ChooseRoute)
             )
         )
 )
@@ -35,6 +35,17 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
     /// </summary>
     public WebApp(WebApplicationBuilder builder, params IIngredient[] ingredients) : this(() => builder, ingredients)
     { }
+
+    private static void ChooseRoute(WebApplication app)
+    {
+        // ASP.NET itself chooses a route ahead of any error handling. Its own authorization needs that order.
+        if (
+            app.Services
+                .GetRequiredService<IServiceProviderIsService>()
+                .IsService(typeof(IAuthorizationHandlerProvider)) is false
+        )
+            app.UseRouting();
+    }
 
     private static WebApplication ConfiguredApp(WebApplicationBuilder builder, IIngredient ingredient)
     {

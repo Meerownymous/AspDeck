@@ -1,3 +1,4 @@
+using System.Net;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Tests.Ingredient;
@@ -140,5 +141,34 @@ public sealed class WebAppTests
         }).Dispose();
 
         Assert.False(built);
+    }
+
+    [Fact]
+    public async Task KeepsAuthorizationOfAspNet()
+    {
+        var url = new UnusedUrl()
+            .Str();
+        using var client = new HttpClient();
+        using var app =
+            new WebApp(
+                new Url(url),
+                new AsIngredient(
+                    builder =>
+                    {
+                        builder.Services
+                            .AddAuthentication("Bearer")
+                            .AddBearerToken("Bearer");
+                        builder.Services.AddAuthorization();
+                    },
+                    Place.Routes,
+                    app =>
+                        app.MapGet("/orders", () => "Green tea")
+                            .RequireAuthorization()
+                )
+            );
+        await app.StartAsync();
+        using var response = await client.GetAsync($"{url}/orders");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }

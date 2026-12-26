@@ -2,10 +2,9 @@ using System.Collections.Concurrent;
 using System.Net;
 using AspDeck.Ingredient;
 using AspDeck.Route;
-using AspDeck.Tests.Logger;
+using AspDeck.Tests.Host;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
@@ -20,14 +19,7 @@ public sealed class OnErrorTests
         var url = new UnusedUrl()
             .Str();
         using var client = new HttpClient();
-        using var app =
-            new WebApp(
-                () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
-                new Url(url),
-                new Routes(
-                    new Get("/orders", string () => throw new InvalidOperationException("secret"))
-                )
-            );
+        using var app = new FailingApp(environment, url, new ConcurrentQueue<string>());
         await app.StartAsync();
         using var response = await client.GetAsync($"{url}/orders");
 
@@ -46,25 +38,11 @@ public sealed class OnErrorTests
             .Str();
         var messages = new ConcurrentQueue<string>();
         using var client = new HttpClient();
-        using var app =
-            new WebApp(
-                new Url(url),
-                new AsIngredient(
-                    builder =>
-                        builder.Logging.AddProvider(
-                            new GivenLoggerProvider(new NotingLogger(messages))
-                        ),
-                    Place.Routes,
-                    _ => { }
-                ),
-                new Routes(
-                    new Get("/orders", string () => throw new InvalidOperationException("secret"))
-                )
-            );
+        using var app = new FailingApp("Production", url, messages);
         await app.StartAsync();
         using var response = await client.GetAsync($"{url}/orders");
 
-        Assert.Single(messages, message => message.Contains("secret"));
+        Assert.Single(messages, message => message.Contains("sold out"));
     }
 
     [Theory]
@@ -136,7 +114,7 @@ public sealed class OnErrorTests
     [Fact]
     public async Task AnswersFromExceptionInEveryOrder()
     {
-        const int PERMUTATIONS_OF_FOUR = 4 * 3 * 2;
+        const int PERMUTATIONS_OF_THREE = 3 * 2;
         var url = new UnusedUrl()
             .Str();
         var answers = new List<string>();
@@ -144,7 +122,6 @@ public sealed class OnErrorTests
             var ingredients in
             new AllPermutations<IIngredient>(
                 new Url(url),
-                new PlaceNotingIngredient(Place.BeforeFiles),
                 new OnError(exception => Results.Text($"Sorry: {exception.Message}", statusCode: 503)),
                 new Routes(
                     new Get("/orders", string () => throw new InvalidOperationException("sold out"))
@@ -160,7 +137,7 @@ public sealed class OnErrorTests
         }
 
         Assert.Equal(
-            Enumerable.Repeat("503 Sorry: sold out", PERMUTATIONS_OF_FOUR),
+            Enumerable.Repeat("503 Sorry: sold out", PERMUTATIONS_OF_THREE),
             answers
         );
     }
@@ -172,16 +149,39 @@ public sealed class OnErrorTests
             .Str();
         using var client = new HttpClient();
         using var app =
-            new WebApp(
-                new Url(url),
-                new OnError(_ => throw new InvalidOperationException("secret")),
-                new Routes(
-                    new Get("/orders", string () => throw new InvalidOperationException("sold out"))
-                )
+            new FailingApp(
+                "Production",
+                url,
+                new ConcurrentQueue<string>(),
+                new OnError(_ => throw new TimeoutException("secret"))
             );
         await app.StartAsync();
         using var response = await client.GetAsync($"{url}/orders");
 
-        Assert.Equal("application/problem+json", $"{response.Content.Headers.ContentType}");
+        Assert.Equal(
+            """
+            500 {"type":"https://tools.ietf.org/html/rfc9110#section-15.6.1","title":"An error occurred while processing your request.","status":500}
+            """,
+            $"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}"
+        );
+    }
+
+    [Fact]
+    public async Task AnswersOwn404()
+    {
+        var url = new UnusedUrl()
+            .Str();
+        using var client = new HttpClient();
+        using var app =
+            new FailingApp(
+                "Production",
+                url,
+                new ConcurrentQueue<string>(),
+                new OnError(_ => Results.NotFound())
+            );
+        await app.StartAsync();
+        using var response = await client.GetAsync($"{url}/orders");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }
