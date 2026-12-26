@@ -1,6 +1,8 @@
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Tests.Ingredient;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -59,6 +61,37 @@ public sealed class WebAppTests
         await app.StartAsync();
 
         Assert.Equal([Place.Address, Place.Routes], actedPlaces);
+    }
+
+    [Fact]
+    public async Task AnswersAlikeInEveryOrder()
+    {
+        var url = new UnusedUrl()
+            .Str();
+        var answers = new List<string>();
+        foreach (
+            var ingredients in
+            new AllPermutations<IIngredient>(
+                new Url(url),
+                new PlaceNotingIngredient(Place.BeforeFiles),
+                new PlaceNotingIngredient(Place.BeforeLogin),
+                new PlaceNotingIngredient(Place.BeforeRoute),
+                new Routes(new Get("/places", (HttpRequest request) => $"{request.Headers["Places"]}"))
+            )
+        )
+        {
+            using var client = new HttpClient();
+            using var app = new WebApp(ingredients);
+            await app.StartAsync();
+            answers.Add(
+                await client.GetStringAsync($"{url}/places")
+            );
+        }
+
+        Assert.Equal(
+            Enumerable.Repeat("BeforeFiles,BeforeLogin,BeforeRoute", 120),
+            answers
+        );
     }
 
     [Fact]

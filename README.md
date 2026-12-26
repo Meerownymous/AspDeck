@@ -57,6 +57,38 @@ new Routes(
 
 The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
 
+## Middleware names the place where it runs
+
+As a user, I do not want another website to show my orders in a frame. As a developer, I want one piece of code to act on
+every request. Middleware is such a piece: each request passes it on the way to its route.
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(new Get("/hello", () => "Hello!")),
+    new AsIngredient(
+        // It runs ahead of the routes, wherever it stands in the list.
+        Place.BeforeFiles,
+        app => app.Use((context, next) =>
+        {
+            // The browser shows no answer of this app in a frame.
+            context.Response.Headers.XFrameOptions = "DENY";
+            return next(context);
+        })
+    )
+)
+```
+
+Middleware picks one of three places, and a request passes them in this order:
+
+| Place | What the middleware sees |
+| --- | --- |
+| `BeforeFiles` | every request |
+| `BeforeLogin` | each request no file answers |
+| `BeforeRoute` | each request the login lets through |
+
+`app.Use` comes from `Microsoft.AspNetCore.Builder`. AspDeck promises no order for two ingredients at one place. `JoinedIngredient` keeps the order of those it is given.
+
 ## A part of an app becomes an ingredient
 
 As a user, I want orders to work alike in every app. As a developer, I want to use a part of one app in the next one.
