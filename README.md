@@ -120,7 +120,7 @@ An app then lists `new OrderRoutes()`.
 | `Url` | an address to listen on |
 | `Routes` | routes, made of `Get`, `Post`, `Put`, `Patch` and `Delete` |
 | `BasicLogin` | a login with a client id and a secret |
-| `AppLog` | a log set up by a function, or an `ILogger` as a service |
+| `Logging` | a log set up by a function, or an `ILogger` as a service |
 | `ExceptionLog` | a log of exceptions that requests throw |
 | `Cycle` | work repeated after a fixed pause |
 | `JoinedIngredient` | several ingredients as one |

@@ -8,12 +8,12 @@ namespace AspDeck.Log;
 /// <summary>
 /// Log of an app.
 /// </summary>
-public sealed class AppLog : IngredientEnvelope
+public sealed class Logging : IngredientEnvelope
 {
     /// <summary>
     /// Logger an app offers as a service.
     /// </summary>
-    public AppLog(ILogger logger) : this(configuredBuilder: builder =>
+    public Logging(ILogger logger) : this(configuredBuilder: builder =>
     {
         builder.Services.AddSingleton(logger);
         return builder;
@@ -23,7 +23,7 @@ public sealed class AppLog : IngredientEnvelope
     /// <summary>
     /// Log of an app, set up by a function.
     /// </summary>
-    public AppLog(Func<ILoggingBuilder, ILoggingBuilder> configuredLogging) : base(
+    public Logging(Func<ILoggingBuilder, ILoggingBuilder> configuredLogging) : base(
         new AsIngredient(builder =>
         {
             _ = configuredLogging(builder.Logging);
@@ -32,7 +32,7 @@ public sealed class AppLog : IngredientEnvelope
     )
     { }
     
-    private AppLog(Func<WebApplicationBuilder, WebApplicationBuilder> configuredBuilder) : base(
+    private Logging(Func<WebApplicationBuilder, WebApplicationBuilder> configuredBuilder) : base(
         new AsIngredient(configuredBuilder)    
     )
     { }
