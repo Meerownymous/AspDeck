@@ -1,0 +1,31 @@
+# An app brings what its servers share
+
+## Decision
+
+An app that runs on several servers hands its ingredients an object for what the servers share. `Cycle` and `JobWorker`
+take one that says whose turn it is. A login takes one that keeps the keys of its cookies. Each is optional in the
+constructor, and without it an ingredient works for one server. AspDeck declares the interfaces.
+
+```csharp
+new Cycle("reminders", TimeSpan.FromDays(1), () => …)
+
+new Cycle("reminders", TimeSpan.FromDays(1), () => …,
+    new SharedTurn(memory)
+)
+```
+
+## Why
+
+We do not want a customer to get two reminders if the app runs on two servers. The app alone knows a place that all its
+servers reach, such as its database.
+
+## Consequences
+
+- An app moves to several servers with one more argument for each such ingredient.
+- An app in a container names a lasting place for its keys, even on one server. Otherwise each deployment logs everyone
+  out.
+
+## Rejected
+
+- One server alone: a second one would later change the constructors.
+- A lock for Postgres in AspDeck: every app would depend on one database.
