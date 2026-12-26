@@ -63,7 +63,7 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
 
     private bool IsKnown(string name) =>
         configuration.Value
-            .AsEnumerable()
+            .AsEnumerable(makePathsRelative: true)
             .Any(setting => setting.Key.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     private bool HasValue(string name) =>

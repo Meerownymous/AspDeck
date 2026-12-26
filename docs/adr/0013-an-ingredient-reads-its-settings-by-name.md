@@ -27,7 +27,7 @@ A use case shows in its constructor what it needs, and knows nothing of AspDeck.
   [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md).
 - `ISettings` has generic members, so its envelope takes another `ISettings` and no functions.
 - An exception names the setting and leaves out its value, for it may be a secret.
-- .NET joins the lists of two files place by place, so a shorter one replaces the start alone.
+- .NET joins lists and maps of two files entry by entry, so a shorter list replaces the start alone.
 - A number with a comma, such as `1,5`, is refused. .NET would read it as 15.
 
 ## Rejected

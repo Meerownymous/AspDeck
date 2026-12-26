@@ -30,5 +30,6 @@ public interface ISettings
     /// <summary>
     /// Values of the object with this name, each under its own name, or an exception if it is missing or no object.
     /// </summary>
+    // An object with the names 0, 1, 2 counts as a list.
     IReadOnlyDictionary<string, T> ValueMap<T>(string name) where T : IParsable<T>;
 }

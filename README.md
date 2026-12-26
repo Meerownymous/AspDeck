@@ -268,6 +268,8 @@ Several places can hold a setting:
 | `appsettings.Production.json`, for the environment the app runs in | a nested object |
 | `appsettings.json` | a nested object |
 
+Lists and maps of several places join entry by entry.
+
 An app on a builder of its own hands it over: `new AppSettings(builder)`.
 
 An ingredient of our own [takes an `ISettings`](docs/adr/0013-an-ingredient-reads-its-settings-by-name.md).
