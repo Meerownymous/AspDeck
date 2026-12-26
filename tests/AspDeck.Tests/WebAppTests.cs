@@ -1,12 +1,7 @@
-using System.Net;
+using AspDeck.Ingredient;
 using AspDeck.Route;
-using Tonga.IO;
-using WHyLL.AspNet.Warp;
-using WHyLL.Http.Warp;
-using WHyLL.Warp;
+using Microsoft.AspNetCore.Http;
 using Xunit;
-using HttpResponse = WHyLL.Http.Response.HttpResponse;
-using Url = AspDeck.Ingredient.Url;
 
 namespace AspDeck.Tests;
 
@@ -19,29 +14,26 @@ public sealed class WebAppTests
             new WebApp(
                 new Routes(
                     new Get("/unittest", async context =>
-                        await
-                            new HttpResponse(HttpStatusCode.OK)
-                                .WithBody(new AsStream("success"))
-                                .To(new AspResponse(context))
-                    )
+                    {
+                        await context.Response.WriteAsync("success");
+                        return context.Response;
+                    })
                 ),
                 new Url("http://localhost:5001")
             );
+        using var client = new HttpClient();
         try
         {
             await app.StartAsync();
-            await Task.Delay(1000);
 
             Assert.Equal(
                 "success",
-                await new WHyLL.Http.Request.Get("http://localhost:5001/unittest")
-                    .To(new HttpWire(new HttpClient()))
-                    .To(new BodyAsString())
+                await client.GetStringAsync("http://localhost:5001/unittest")
             );
         }
         finally
         {
-            await app.StopAsync();    
+            await app.StopAsync();
         }
-    }   
+    }
 }
