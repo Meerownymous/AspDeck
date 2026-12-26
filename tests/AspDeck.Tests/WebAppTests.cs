@@ -179,8 +179,9 @@ public sealed class WebAppTests
     [Fact]
     public async Task KeepsAuthorizationOfAspNet()
     {
-        using var app =
-            new TestedApp(
+        Assert.Equal(
+            new Answer(HttpStatusCode.Unauthorized, ""),
+            await new TestedApp(
                 new AsIngredient(
                     builder =>
                     {
@@ -194,11 +195,7 @@ public sealed class WebAppTests
                         app.MapGet("/orders", () => "Green tea")
                             .RequireAuthorization()
                 )
-            );
-        await app.StartAsync();
-        using var client = app.GetTestClient();
-        using var response = await client.GetAsync("/orders");
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            ).Answer("/orders")
+        );
     }
 }

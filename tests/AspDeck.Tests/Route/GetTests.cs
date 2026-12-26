@@ -35,8 +35,9 @@ public sealed class GetTests
     [Fact]
     public async Task AwaitsAnswer()
     {
-        using var app =
-            new TestedApp(
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Order 7"),
+            await new TestedApp(
                 new Routes(
                     new Get(
                         "/orders/{number}",
@@ -47,28 +48,19 @@ public sealed class GetTests
                         }
                     )
                 )
-            );
-        await app.StartAsync();
-        using var client = app.GetTestClient();
-
-        Assert.Equal(
-            "Order 7",
-            await client.GetStringAsync("/orders/7")
+            ).Answer("/orders/7")
         );
     }
 
     [Fact]
     public async Task RefusesOtherMethods()
     {
-        using var app =
-            new TestedApp(
+        Assert.Equal(
+            new Answer(HttpStatusCode.MethodNotAllowed, ""),
+            await new TestedApp(
                 new Routes(new Get("/hello", () => "Hello!"))
-            );
-        await app.StartAsync();
-        using var client = app.GetTestClient();
-        using var response = await client.DeleteAsync("/hello");
-
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+            ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/hello"))
+        );
     }
 
     [Fact]

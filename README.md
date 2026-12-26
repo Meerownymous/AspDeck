@@ -421,17 +421,34 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 A test project adds the package `AspDeck.Testing`. Its `TestedApp` takes the same ingredients as a `WebApp`:
 
 ```csharp
-using var app = new TestedApp(new OrderRoutes(orders));
-await app.StartAsync();
-// The client reaches this app alone, so a path is enough.
-using var client = app.GetTestClient();
-var answer = await client.GetStringAsync("/orders");
+// The app starts, answers GET /orders and is gone again.
+Assert.Equal(
+    new Answer(HttpStatusCode.OK, "[]"),
+    await new TestedApp(new OrderRoutes(orders))
+        .Answer("/orders")
+);
+```
+
+An `Answer` is a record of status and body, so any test framework compares it. The method `Answer` works on every host
+with the test server of ASP.NET, with or without AspDeck. It takes an `HttpRequestMessage` too:
+
+```csharp
+new HttpRequestMessage(HttpMethod.Delete, "/orders/7")
 ```
 
 A `TestedApp` opens no port. It may keep the `Url` of the app, and several with the same one run side by side.
 
-`GetTestClient()` comes from `Microsoft.AspNetCore.TestHost` and gives an `HttpClient`. It follows no redirect and keeps
-no cookie.
+If a test asks an app several times or looks at a header, it takes an `HttpClient`:
+
+```csharp
+using var app = new TestedApp(new OrderRoutes(orders));
+await app.StartAsync();
+using var client = app.GetTestClient();
+using var response = await client.GetAsync("/orders");
+var contentType = response.Content.Headers.ContentType;
+```
+
+`GetTestClient()` comes from `Microsoft.AspNetCore.TestHost`. Its client follows no redirect and keeps no cookie.
 
 ---
 

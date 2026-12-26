@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
+using AspDeck.Testing;
 using AspDeck.Tests.Host;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -14,15 +14,11 @@ public sealed class LoggingTests
     public async Task LogsOnceAtGivenLevel()
     {
         var messages = new ConcurrentQueue<string>();
-        using var app =
-            new FailingApp(
-                "Production",
-                messages,
-                new OnError(new Logging(LogLevel.Critical))
-            );
-        await app.StartAsync();
-        using var client = app.GetTestClient();
-        using var response = await client.GetAsync("/orders");
+        await new FailingApp(
+            "Production",
+            messages,
+            new OnError(new Logging(LogLevel.Critical))
+        ).Answer("/orders");
 
         Assert.StartsWith(
             "Critical",

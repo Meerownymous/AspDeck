@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
+using AspDeck.Testing;
 using AspDeck.Tests.Host;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
 namespace AspDeck.Tests.Feature;
@@ -14,10 +14,8 @@ public sealed class NoLoggingTests
     public async Task KeepsAnsweredExceptionOutOfLog()
     {
         var messages = new ConcurrentQueue<string>();
-        using var app = new FailingApp("Production", messages, new OnError(new NoLogging()));
-        await app.StartAsync();
-        using var client = app.GetTestClient();
-        using var response = await client.GetAsync("/orders");
+        await new FailingApp("Production", messages, new OnError(new NoLogging()))
+            .Answer("/orders");
 
         Assert.DoesNotContain(messages, message => message.Contains("sold out"));
     }
@@ -26,15 +24,11 @@ public sealed class NoLoggingTests
     public async Task LogsExceptionIfAnswerFails()
     {
         var messages = new ConcurrentQueue<string>();
-        using var app =
-            new FailingApp(
-                "Production",
-                messages,
-                new OnError(_ => throw new TimeoutException(), new NoLogging())
-            );
-        await app.StartAsync();
-        using var client = app.GetTestClient();
-        using var response = await client.GetAsync("/orders");
+        await new FailingApp(
+            "Production",
+            messages,
+            new OnError(_ => throw new TimeoutException(), new NoLogging())
+        ).Answer("/orders");
 
         Assert.Contains(messages, message => message.Contains("sold out"));
     }
