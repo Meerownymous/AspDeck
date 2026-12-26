@@ -21,3 +21,7 @@ _Avoid_: policy, permission, authorization, guard
 **Route group**:
 Routes under one path, such as all below `/settings`. It may hold further groups.
 _Avoid_: area, section, controller
+
+**User**:
+The person who is logged in, known by an id that stays the same at every login with the same provider.
+_Avoid_: visitor, principal, identity, account
