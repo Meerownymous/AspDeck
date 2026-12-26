@@ -58,13 +58,16 @@ public sealed class WebAppTests
                 new AsIngredient(Place.BeforeRoute, _ => actedPlaces.Add(Place.BeforeRoute)),
                 new AsIngredient(Place.BeforeLogin, _ => actedPlaces.Add(Place.BeforeLogin)),
                 new AsIngredient(Place.BeforeFiles, _ => actedPlaces.Add(Place.BeforeFiles)),
+                new AsIngredient(Place.OnError, _ => actedPlaces.Add(Place.OnError)),
                 new AsIngredient(Place.Address, _ => actedPlaces.Add(Place.Address)),
                 new Url(new UnusedUrl().Str)
             );
         await app.StartAsync();
 
         Assert.Equal(
-            [Place.Address, Place.BeforeFiles, Place.BeforeLogin, Place.BeforeRoute, Place.Routes],
+            [
+                Place.Address, Place.OnError, Place.BeforeFiles, Place.BeforeLogin, Place.BeforeRoute, Place.Routes
+            ],
             actedPlaces
         );
     }

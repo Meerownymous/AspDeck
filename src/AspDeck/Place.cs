@@ -11,6 +11,11 @@ public enum Place
     Address,
 
     /// <summary>
+    /// Answers to an exception from any later place.
+    /// </summary>
+    OnError,
+
+    /// <summary>
     /// Middleware that sees every request.
     /// </summary>
     BeforeFiles,
