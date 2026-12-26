@@ -7,8 +7,8 @@ Issues and specs for this repo live as GitHub issues in `Meerownymous/AspDeck`. 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies. The title is an order that begins with its verb (the Home repo's `docs/writing.md`, Issue).
 - **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
-- **Make an issue a sub-issue of a parent**: `gh issue create --parent <parent> ...`, or `gh issue edit <parent> --add-sub-issue <child>` afterwards (`gh` 2.94+). Older `gh`: `gh api --method POST repos/Meerownymous/AspDeck/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` (database id, as in **Blocking** below). Without sub-issues, put `Part of #<parent>` beneath the goal line of the child.
-- **Blocking**: GitHub's **native issue dependencies**, the canonical, UI-visible representation. Add an edge with `gh issue create --blocked-by <n>,<n> ...` or `gh issue edit <child> --add-blocked-by <blocker>` (`gh` 2.94+). Older `gh`: `gh api --method POST repos/Meerownymous/AspDeck/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`. The `<blocker-db-id>` is the blocker's numeric **database id**: `gh api repos/Meerownymous/AspDeck/issues/<n> --jq .id`. The `#number` and the `node_id` fail there. Where dependencies are off, put a `Blocked by: #<n>, #<n>` line beneath the goal line of the child. A ticket is unblocked when every blocker is closed.
+- **Make an issue a sub-issue of a parent**: `gh issue create --parent <parent> ...`, or `gh issue edit <parent> --add-sub-issue <child>` afterwards (`gh` 2.94+). Older `gh`: `gh api --method POST repos/Meerownymous/AspDeck/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` (database id, as in **Blocking** below). Without sub-issues, put `Part of #<parent>` beneath the goal of the child.
+- **Blocking**: GitHub's **native issue dependencies**, the canonical, UI-visible representation. Add an edge with `gh issue create --blocked-by <n>,<n> ...` or `gh issue edit <child> --add-blocked-by <blocker>` (`gh` 2.94+). Older `gh`: `gh api --method POST repos/Meerownymous/AspDeck/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`. The `<blocker-db-id>` is the blocker's numeric **database id**: `gh api repos/Meerownymous/AspDeck/issues/<n> --jq .id`. The `#number` and the `node_id` fail there. Where dependencies are off, put a `Blocked by: #<n>, #<n>` line beneath the goal of the child. A ticket is unblocked when every blocker is closed.
 - **Count open blockers**: `gh api repos/Meerownymous/AspDeck/issues/<n> --jq .issue_dependencies_summary.blocked_by` counts open blockers alone; 0 means startable. `gh issue view <n> --json blockedBy` also lists closed blockers, so filter it: `--jq '[.blockedBy.nodes[] | select(.state == "OPEN")] | length'`.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
@@ -16,7 +16,7 @@ Issues and specs for this repo live as GitHub issues in `Meerownymous/AspDeck`. 
 
 ## Form of a text
 
-An issue's body opens with `**Goal:** …` in a line of its own, then `## Why`, `## Today` and `## Done when`. A pull
+An issue's body opens with `## Goal`, then `## Why`, `## Today` and `## Done when`. A pull
 request states `## Goal`, `## What`, `## Why` and `## Verified`. The Home repo's `docs/writing.md` holds the form and the
 limit of both. Before `gh` sends them, run the Home repo's `scripts/prose-check issue <file>` or
 `scripts/prose-check pr <file>` on the body. Run `scripts/prose-check title "<title>"` on the title.
@@ -42,7 +42,7 @@ GitHub shares one number space across issues and PRs, so a bare `#42` may be eit
 ## When a skill says "publish to the issue tracker"
 
 Create a GitHub issue. Its body takes the form of the Home repo's `docs/writing.md`, whatever template the skill
-brings: `**Goal:** …` in a line of its own, `## Why`, `## Today` and `## Done when`, in 150 words. Run
+brings: `## Goal`, `## Why`, `## Today` and `## Done when`, in 150 words. Run
 `scripts/prose-check issue` on the body before `gh` sends it.
 
 ## When a skill says "fetch the relevant ticket"
@@ -54,7 +54,7 @@ Read it as in **Read an issue** above.
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
 
 - **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `gh issue create --label wayfinder:map`.
-- **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues are off, add the child to a task list in the map body and put `Part of #<map>` beneath the goal line of the child. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
+- **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues are off, add the child to a task list in the map body and put `Part of #<map>` beneath the goal of the child. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
 - **Blocking**: see **Blocking** under Conventions.
 - **Frontier query**: list the map's open sub-issues with no assignee and no open blocker, in map order; the first wins. `gh api --paginate repos/{owner}/{repo}/issues/<map>/sub_issues --jq '.[] | select(.state == "open" and (.assignees | length) == 0 and .issue_dependencies_summary.blocked_by == 0) | "#\(.number) \(.title)"'`. Without sub-issues, read the children from the map's task list, and drop any with an assignee or an open issue in its `Blocked by` line.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.

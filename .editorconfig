@@ -1,0 +1,6 @@
+root = true
+
+[*.cs]
+# An app reads as the list of what it has: new WebApp(new Url(…), new Routes(new Get(…)))
+# WebApp says more than its IHost, and an object of Tonga is named as Tonga names its own.
+strictify.interfaces_without_noun = IIngredient, IRoute, IHost, IText

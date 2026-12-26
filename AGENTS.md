@@ -20,15 +20,18 @@ line.
 `docs/csharp-stack.md` is for an app. AspDeck itself references neither Apia nor Eluvion, by
 [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md).
 
+AspDeck works without a further library. The README and every example outside [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md)
+use plain C# alone, without a call of Eluvion, Apia or Tonga.
+
 ### Exceptions of this repo
+
+[Strictify](https://github.com/Meerownymous/Strictify) holds the build of every project to the C# rules, and a review holds
+the rest. `.editorconfig` names what passes:
 
 | Where | What passes | Why |
 | --- | --- | --- |
 | an ingredient, a route and `WebApp` | a name without the noun of its interface: `Url`, `Routes`, `Get` | an app reads as the list of what it has: `new WebApp(new Url(…), new Routes(…))` |
-| `IPipe`, `IOptional`, `OptFull` and `OptEmpty`, with their members | the names Tonga gives them | a word means the same here as in the library beside it |
-| code from 0.6.0 whose shape no change has touched | the older form, with nullable reference types off in `src/AspDeck` | it is older than the rules, and a change brings what it touches up to them |
-
-No analyzer holds the build to the rules, so a review does.
+| a class of Tonga's `IText` | a name without the noun: `UnusedUrl` | Tonga names its own texts `Trimmed` and `Joined` |
 
 ## Agent skills
 

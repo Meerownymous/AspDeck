@@ -1,25 +1,27 @@
-﻿using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting;
 
-namespace AspDeck.Host
+namespace AspDeck.Host;
+
+/// <summary>
+/// Host that behaves as the given one.
+/// </summary>
+// The function runs once, on first use.
+public abstract class HostEnvelope(Func<IHost> inner) : IHost
 {
-    /// <summary>
-    /// Host that behaves as the given one.
-    /// </summary>
-    public abstract class HostEnvelope : IHost
+    private readonly Lazy<IHost> host = new(inner);
+
+    public IServiceProvider Services => host.Value.Services;
+
+    public Task StartAsync(CancellationToken cancellationToken = default) =>
+        host.Value.StartAsync(cancellationToken);
+
+    public Task StopAsync(CancellationToken cancellationToken = default) =>
+        host.Value.StopAsync(cancellationToken);
+
+    public void Dispose()
     {
-        private readonly IHost inner;
-
-        public HostEnvelope(IHost inner)
-        {
-            this.inner = inner;
-        }
-
-        public IServiceProvider Services => this.inner.Services;
-        public void Dispose() => this.inner.Dispose();
-        public Task StartAsync(CancellationToken cancellationToken = default) =>
-            this.inner.StartAsync(cancellationToken);
-        public Task StopAsync(CancellationToken cancellationToken = default) =>
-            this.inner.StopAsync(cancellationToken);
+        // A host nobody used holds nothing to free.
+        if (host.IsValueCreated)
+            host.Value.Dispose();
     }
 }
-
