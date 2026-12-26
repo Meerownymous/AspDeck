@@ -255,12 +255,13 @@ In an app that is closed as a whole, such routes let in
 
 A route finds the client id as the name of the `ClaimsPrincipal` it takes, and no claim holds the secret.
 
-## An open route lets people in without a login
+## An open route lets callers in without a login
 
 > **Ada:** As a user, I want to see the products before I log in.\
 > **Dev:** As a developer, I want to name the few open routes of a closed app.
 
-`Open` stands around routes and takes an access: the rule that says who may use them. `EveryoneAccess` lets everyone in:
+`Open` stands around routes and takes an access: the rule that says who may use them. `EveryoneAccess` lets
+every caller in, a person or a program:
 
 ```csharp
 new WebApp(
@@ -287,8 +288,8 @@ An access is an `IAccess`, an interface with one method:
 ```csharp
 public interface IAccess
 {
-    // The app asks it about people without a login too.
-    Task<bool> Allows(ClaimsPrincipal person);
+    // The app asks it about callers without a login too.
+    Task<bool> Allows(ClaimsPrincipal caller);
 }
 ```
 
@@ -296,12 +297,12 @@ We write one of our own for any other rule. It may answer at once or with a `Tas
 
 ```csharp
 public sealed class ClientAccess(string clientId) : AccessEnvelope(
-    person => person.HasClaim(ClaimTypes.Name, clientId)
+    caller => caller.HasClaim(ClaimTypes.Name, clientId)
 );
 ```
 
 `new Open(new ClientAccess("shop-frontend"), …)` answers 403 to every other client, and 401 without a login. Where
-several `Open` stand around a route, [each has to let the person in](docs/adr/0004-a-route-is-closed-until-it-is-opened.md).
+several `Open` stand around a route, [each has to let the caller in](docs/adr/0004-a-route-is-closed-until-it-is-opened.md).
 An app without a login needs no `Open`.
 
 `EveryoneAccess` and `AccessEnvelope` live in `AspDeck.Access`, and `ClaimTypes` in `System.Security.Claims`.

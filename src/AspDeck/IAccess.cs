@@ -8,8 +8,8 @@ namespace AspDeck;
 public interface IAccess
 {
     /// <summary>
-    /// Whether this person may use the route.
+    /// Whether this caller may use the route.
     /// </summary>
-    // A person without a login has no claims.
-    Task<bool> Allows(ClaimsPrincipal person);
+    // A caller without a login has no claims.
+    Task<bool> Allows(ClaimsPrincipal caller);
 }

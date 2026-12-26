@@ -2,7 +2,7 @@
 
 ## Decision
 
-In an app with a login for the whole app, a route answers people who are logged in. `Open` around routes changes who may
+In an app with a login for the whole app, a route answers callers who are logged in. `Open` around routes changes who may
 use them, and takes an `IAccess` that says so:
 
 ```csharp
@@ -13,9 +13,9 @@ new Open(
 ```
 
 `Open` stands around one route or a `RouteGroup`, which puts its routes under one path. Where several `Open` stand
-around a route, each of them has to let the person in.
+around a route, each of them has to let the caller in.
 
-`EveryoneAccess` opens a route to people without a login. An app without a login has no closed routes. An app writes an
+`EveryoneAccess` opens a route to callers without a login. An app without a login has no closed routes. An app writes an
 `IAccess` of its own for a rule AspDeck lacks.
 
 ## Why

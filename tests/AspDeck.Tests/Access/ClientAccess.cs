@@ -7,5 +7,5 @@ namespace AspDeck.Tests.Access;
 /// Access for the client with this id.
 /// </summary>
 public sealed class ClientAccess(string clientId) : AccessEnvelope(
-    person => person.HasClaim(ClaimTypes.Name, clientId)
+    caller => caller.HasClaim(ClaimTypes.Name, clientId)
 );

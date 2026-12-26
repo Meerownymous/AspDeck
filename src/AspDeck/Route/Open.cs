@@ -6,9 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Routes for the people an access allows.
+/// Routes for the callers an access allows.
 /// </summary>
-// A route with several around it needs each of them to allow the person.
+// A route with several around it needs each of them to allow the caller.
 // An [Authorize] on a route asks for the same as without it, and an [AllowAnonymous] opens the route for everyone.
 public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope(
     endpoints =>
@@ -34,7 +34,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         group.Finally(endpoint =>
             endpoint.Metadata.Add(
                 HasOwnRule(endpoint.Metadata)
-                    // The login of the app would let in people the rule of the route keeps out.
+                    // The login of the app would let in callers the rule of the route keeps out.
                     ? AuthorizationPolicy.Combine(
                         [
                             .. ForgottenPolicies(endpoint.Metadata, defaultPolicy),

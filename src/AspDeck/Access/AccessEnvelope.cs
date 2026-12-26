@@ -10,9 +10,9 @@ public abstract class AccessEnvelope(Func<ClaimsPrincipal, Task<bool>> allows) :
     /// <summary>
     /// Access that answers at once.
     /// </summary>
-    public AccessEnvelope(Func<ClaimsPrincipal, bool> allows) : this(person =>
+    public AccessEnvelope(Func<ClaimsPrincipal, bool> allows) : this(caller =>
         Task.FromResult(
-            allows(person)
+            allows(caller)
         )
     )
     { }
@@ -23,5 +23,5 @@ public abstract class AccessEnvelope(Func<ClaimsPrincipal, Task<bool>> allows) :
     public AccessEnvelope(IAccess inner) : this(inner.Allows)
     { }
 
-    public Task<bool> Allows(ClaimsPrincipal person) => allows(person);
+    public Task<bool> Allows(ClaimsPrincipal caller) => allows(caller);
 }
