@@ -255,6 +255,47 @@ In an app that is closed as a whole, such routes let in
 
 A route finds the client id as the name of the `ClaimsPrincipal` it takes, and no claim holds the secret.
 
+## An open route lets people in without a login
+
+> **Ada:** As a user, I want to see the products before I log in.\
+> **Dev:** As a developer, I want to name the few open routes of a closed app.
+
+`Open` stands around routes and takes an access: the rule that says who may use them. `EveryoneAccess` lets everyone in:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new BasicAuth(settings.Section("Login")),
+    new Routes(
+        // Everyone may see the products and the news.
+        new Open(
+            new EveryoneAccess(),
+            new Get("/products", () => "Green tea"),
+            new RouteGroup(
+                "/news",
+                new Get("/today", () => "Fresh tea")
+            )
+        ),
+        // This route stays closed.
+        new Get("/orders", () => "Two green teas")
+    )
+)
+```
+
+An app writes an access of its own for any other rule:
+
+```csharp
+public sealed class ClientAccess(string clientId) : AccessEnvelope(
+    person => person.HasClaim(ClaimTypes.Name, clientId)
+);
+```
+
+`new Open(new ClientAccess("shop-frontend"), …)` answers 403 to every other client, and 401 without a login. Where
+several `Open` stand around a route, [each has to let the person in](docs/adr/0004-a-route-is-closed-until-it-is-opened.md).
+An app without a login needs no `Open`.
+
+An access lives in `AspDeck.Access`, and `ClaimTypes` comes from `System.Security.Claims`.
+
 ## An error shows nothing of the inside
 
 > **Ada:** As a user, I want a clear answer if something fails.\
@@ -505,7 +546,7 @@ var contentType = response.Content.Headers.ContentType;
 | Ingredient | What it gives an app |
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
+| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup` or an `Open` of them |
 | `BasicAuth` | 401 to a request without the right client id and secret, in the whole app or on the routes it is given |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |
@@ -531,6 +572,12 @@ var contentType = response.Content.Headers.ContentType;
 | `AzureTarget` | `Log` | Azure App Service has the log |
 | `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
 | `JoinedFeature` | every ingredient with features | several features as one |
+
+## Accesses
+
+| Access | Whom it lets in |
+| --- | --- |
+| `EveryoneAccess` | everyone, with or without a login |
 
 ## Settings
 
