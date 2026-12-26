@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace AspDeck.Tests;
@@ -190,6 +191,30 @@ public sealed class WebAppTests
         await Record.ExceptionAsync(() => app.StartAsync());
 
         Assert.Single(messages, message => message.Contains("no secret"));
+    }
+
+    [Fact]
+    public async Task RefusesLogWithoutTarget()
+    {
+        using var app =
+            new WebApp(
+                new Url(new UnusedUrl().Str),
+                new AsIngredient(builder => builder.Logging.ClearProviders())
+            );
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
+    }
+
+    [Fact]
+    public async Task RefusesLogLevelOfNone()
+    {
+        using var app =
+            new WebApp(
+                new Url(new UnusedUrl().Str),
+                new AsIngredient(builder => builder.Configuration["Logging:LogLevel:Default"] = "None")
+            );
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
     }
 
     [Fact]

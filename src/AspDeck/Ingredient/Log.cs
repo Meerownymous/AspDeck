@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
@@ -11,22 +10,18 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that sends the log of an app to the given targets in place of those of ASP.NET.
 /// </summary>
-// It throws as it is configured if no target writes even a critical line, or if the app has another Log.
+// It throws as it is configured if the app has another one.
 public sealed class Log(params IFeature<ILoggingBuilder>[] targets) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "log",
         nameof(Log),
         new JoinedIngredient(
-            new AsIngredient(
-                builder =>
-                {
-                    // The targets of a first Log stay, so they too hold why an app with two does not start.
-                    if (builder.Host.Properties.TryAdd(nameof(Log), true))
-                        RemoveAspNetTargets(builder.Services);
-                },
-                Place.Address,
-                RefuseSilence
-            ),
+            new AsIngredient(builder =>
+            {
+                // The targets of a first Log stay, so they too hold why an app with two does not start.
+                if (builder.Host.Properties.TryAdd(nameof(Log), true))
+                    RemoveAspNetTargets(builder.Services);
+            }),
             // Joined, the other targets still hold the reason if one fails.
             new JoinedIngredient(
                 targets
@@ -55,19 +50,5 @@ public sealed class Log(params IFeature<ILoggingBuilder>[] targets) : Ingredient
                 .ToArray()
         )
             services.Remove(service);
-    }
-
-    private static void RefuseSilence(WebApplication app)
-    {
-        if (
-            app.Services
-                .GetRequiredService<ILoggerFactory>()
-                .CreateLogger("AspDeck.WebApp")
-                .IsEnabled(LogLevel.Critical) is false
-        )
-            throw new InvalidOperationException(
-                $"The Log has no target that writes in the environment {app.Environment.EnvironmentName}. "
-                + "Give it one, such as a ConsoleTarget, and look for a LogLevel of None in the settings."
-            );
     }
 }

@@ -291,7 +291,7 @@ new WebApp(
 ```
 
 The targets we name [replace those of ASP.NET](docs/adr/0014-a-log-goes-to-named-targets.md), and an app without a
-`Log` keeps them. A `Log` never falls silent unnoticed:
+`Log` keeps them. A log never falls silent unnoticed, with or without a `Log`:
 
 | What goes wrong | What we see |
 | --- | --- |

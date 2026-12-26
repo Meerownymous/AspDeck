@@ -14,6 +14,7 @@ namespace AspDeck;
 /// </summary>
 // Without an OnError of its own it answers 500 without details to an exception.
 // It answers 400 to JSON that lacks a value, and names the values.
+// It does not start if its log writes nothing.
 // It logs why it does not start, or prints it to the error output if the log fails too.
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
     () =>
@@ -31,7 +32,8 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
                 // It stands ahead of the app, so a Json of the app has the last word.
                 new StrictJson(),
                 new JoinedIngredient(ingredients),
-                new AsIngredient(Place.OnError, ChooseRoute)
+                new AsIngredient(Place.OnError, ChooseRoute),
+                new AsIngredient(Place.Address, RefuseSilentLog)
             )
         )
 )
@@ -110,13 +112,29 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
 
     private static void LogFailedStart(IServiceProvider services, Exception exception)
     {
-        var logger =
-            services.GetRequiredService<ILoggerFactory>()
-                .CreateLogger("AspDeck.WebApp");
-        if (logger.IsEnabled(LogLevel.Critical) is false)
-            throw new InvalidOperationException("The log has no target that writes.");
-        logger.LogCritical(exception, "The app does not start.");
+        RefuseSilence(services);
+        AppLogger(services)
+            .LogCritical(exception, "The app does not start.");
     }
+
+    private static void RefuseSilentLog(WebApplication app) => RefuseSilence(app.Services);
+
+    private static void RefuseSilence(IServiceProvider services)
+    {
+        if (
+            AppLogger(services)
+                .IsEnabled(LogLevel.Critical) is false
+        )
+            throw new InvalidOperationException(
+                "The log of the app has no target that writes in the environment "
+                + $"{services.GetRequiredService<IHostEnvironment>().EnvironmentName}. "
+                + "Add a Log with one, such as a ConsoleTarget, and look for a LogLevel of None in the settings."
+            );
+    }
+
+    private static ILogger AppLogger(IServiceProvider services) =>
+        services.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("AspDeck.WebApp");
 
     private static void LogOrPrint(Exception exception, Action log)
     {
