@@ -17,8 +17,8 @@ We want the smallest app to be safe. Nobody notices a missing protection until s
 ## Consequences
 
 - The built-in `OnError` stands around the one of the app, and answers if that one fails.
-- An app with authorization of ASP.NET chooses its route ahead of `OnError`, so two routes that fit one request fail
-  outside of it.
+- With its own authorization, ASP.NET chooses the route and checks the user ahead of `OnError`. An exception there gets an
+  empty 500, and in development a page with details.
 - The constructor of an app leaves these three unsaid, and the README names them.
 - Every other ingredient that is missing follows [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md): one setting
   fits every app for these three, and none does for a login.

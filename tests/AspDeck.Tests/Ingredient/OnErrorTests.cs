@@ -160,9 +160,9 @@ public sealed class OnErrorTests
 
         Assert.Equal(
             """
-            500 {"type":"https://tools.ietf.org/html/rfc9110#section-15.6.1","title":"An error occurred while processing your request.","status":500}
+            500 application/problem+json {"type":"https://tools.ietf.org/html/rfc9110#section-15.6.1","title":"An error occurred while processing your request.","status":500}
             """,
-            $"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}"
+            $"{(int)response.StatusCode} {response.Content.Headers.ContentType} {await response.Content.ReadAsStringAsync()}"
         );
     }
 
