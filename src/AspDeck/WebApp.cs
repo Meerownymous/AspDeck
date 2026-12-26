@@ -11,6 +11,7 @@ namespace AspDeck;
 /// Web app put together from ingredients in any order.
 /// </summary>
 // Without an OnError of its own it answers 500 without details to an exception.
+// It answers 400 to JSON that lacks a value, and names the values.
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
     () =>
         ConfiguredApp(
@@ -24,6 +25,8 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
                         new OnError()
                             .Configure(app, Place.OnError)
                 ),
+                // It stands ahead of the app, so a Json of the app has the last word.
+                new StrictJson(),
                 new JoinedIngredient(ingredients),
                 new AsIngredient(Place.OnError, ChooseRoute)
             )

@@ -95,6 +95,54 @@ new Routes(
 [warns](docs/adr/0011-an-app-brings-its-analyzer.md) of a record only a body could fill, and the app
 [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) with one.
 
+## A missing value never reaches a route
+
+> **Ada:** As a user, I want to know what I forgot to fill in.\
+> **Dev:** As a developer, I want each value of my record filled.
+
+An app has this [built in](docs/adr/0009-an-app-has-protection-built-in.md). An enum joins our order:
+
+```csharp
+public enum Size { Small, Large }
+
+public sealed record NewOrder(
+    string Item,
+    int Count,
+    Size Size,
+    // An order without a note is fine.
+    string? Note = null
+);
+```
+
+`{"item": null, "size": "Huge"}` gets 400, and the answer names each value at fault:
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "item": ["The value is missing."],
+    "count": ["The value is missing."],
+    "size": ["The value cannot be read."]
+  }
+}
+```
+
+A value with a default, such as `Note`, may be missing. An enum is read and written by its name. The answer names a
+hundred values at most.
+
+If we want other rules, we add a `Json`. It starts from the strict ones and changes what we name:
+
+```csharp
+// We let null stand in for a text.
+new Json(options => options.RespectNullableAnnotations = false)
+```
+
+.NET does not check what a list holds, so `["Green tea", null]` still reaches a route as a `string[]`. A result follows
+the same rules: null in its `string` gets 500. JSON code made by the
+compiler, a `JsonSerializerContext`, leaves out the check of a `struct`.
+
 ## A group puts routes under one path
 
 > **Ada:** As a user, I want all my settings in one place.\
@@ -316,6 +364,9 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
+| `Json` | other rules for JSON, on top of the built-in strict ones |
+| `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
+| `RefusedValuesReport` | the names of those values in that 400, part of `StrictJson` |
 | `OnePerPurposeIngredient` | an ingredient for a purpose only one can serve, such as the error handling |
 | `JoinedIngredient` | several ingredients as one |
 | `AsIngredient` | an ingredient made of functions |

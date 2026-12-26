@@ -5,11 +5,11 @@
 An app has three ingredients without naming them:
 
 - Error handling logs an exception and answers 500 without details.
-- Strict JSON answers 400 to a request that lacks a value.
+- Strict JSON answers 400 to a request that lacks a value, and names it.
 - With a login by cookie, a check turns down requests that another website sends in the name of a user.
 
-An ingredient of the app for the same purpose replaces the built-in one. For errors, an `OnError` of the app answers
-first.
+An ingredient of the app has the last word on its purpose: an `OnError` answers first, and a `Json` changes the strict
+rules.
 
 ## Why
 
@@ -20,6 +20,7 @@ We want the smallest app to be safe. Nobody notices a missing protection until s
 - The built-in `OnError` stands around the one of the app, and answers if that one fails.
 - With its own authorization, ASP.NET chooses the route and checks the user ahead of `OnError`. An exception there gets an
   empty 500, and in development a page with details.
+- AspDeck finds the missing values, for .NET names only some. ASP.NET keeps each JSON body for it, a large one on disk.
 - The constructor of an app leaves these three unsaid, and the README names them.
 - Every other ingredient that is missing follows [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md): one setting
   fits every app for these three, and none does for a login.

@@ -21,13 +21,10 @@ public sealed class FailingApp(
         new WebApp(
             () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
             new Url(url),
-            new AsIngredient(
-                builder =>
-                    builder.Logging.AddProvider(
-                        new GivenLoggerProvider(new MessageNotingLogger(messages))
-                    ),
-                Place.Routes,
-                _ => { }
+            new AsIngredient(builder =>
+                builder.Logging.AddProvider(
+                    new GivenLoggerProvider(new MessageNotingLogger(messages))
+                )
             ),
             new Routes(
                 new Get("/orders", string () => throw new InvalidOperationException("sold out"))
