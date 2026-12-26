@@ -33,6 +33,15 @@ public sealed class SectionSettingsTests
         );
 
     [Fact]
+    public void ReadsMapBelowSectionInAnyCase() =>
+        Assert.Equal(
+            10,
+            new GivenSettings(("Orders:Limits:Bob", "10"))
+                .Section("Orders")
+                .ValueMap<int>("Limits")["bob"]
+        );
+
+    [Fact]
     public void FallsBackBelowSection() =>
         Assert.Equal(
             10,

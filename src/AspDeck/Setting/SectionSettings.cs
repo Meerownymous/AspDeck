@@ -12,4 +12,7 @@ public sealed class SectionSettings(string section, ISettings inner) : ISettings
     public T Value<T>(string name, T fallback) where T : IParsable<T> => inner.Value($"{section}:{name}", fallback);
 
     public T[] Values<T>(string name) where T : IParsable<T> => inner.Values<T>($"{section}:{name}");
+
+    public IReadOnlyDictionary<string, T> ValueMap<T>(string name) where T : IParsable<T> =>
+        inner.ValueMap<T>($"{section}:{name}");
 }

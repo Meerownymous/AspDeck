@@ -12,4 +12,6 @@ public abstract class SettingsEnvelope(ISettings inner) : ISettings
     public T Value<T>(string name, T fallback) where T : IParsable<T> => inner.Value(name, fallback);
 
     public T[] Values<T>(string name) where T : IParsable<T> => inner.Values<T>(name);
+
+    public IReadOnlyDictionary<string, T> ValueMap<T>(string name) where T : IParsable<T> => inner.ValueMap<T>(name);
 }

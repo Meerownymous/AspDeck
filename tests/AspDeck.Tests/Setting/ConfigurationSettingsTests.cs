@@ -68,6 +68,57 @@ public sealed class ConfigurationSettingsTests
         );
     }
 
+    [Theory]
+    [InlineData("""{ "Limits": { "Ada": 3, "Bob": 10 } }""", "Ada=3, Bob=10")]
+    [InlineData("""{ "Limits": { "404": 3 } }""", "404=3")]
+    [InlineData("""{ "Limits": { } }""", "")]
+    public void ReadsMap(string text, string limits)
+    {
+        using var json =
+            new MemoryStream(
+                Encoding.UTF8.GetBytes(text)
+            );
+
+        Assert.Equal(
+            limits,
+            string.Join(
+                ", ",
+                new ConfigurationSettings(
+                    new ConfigurationBuilder()
+                        .AddJsonStream(json)
+                        .Build()
+                ).ValueMap<int>("Limits")
+                    .Select(limit => $"{limit.Key}={limit.Value}")
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("""{ }""", "\"Limits\" is missing")]
+    [InlineData("""{ "Limits": 3 }""", "\"Limits\" in the configuration is no object")]
+    [InlineData("""{ "Limits": [3, 5] }""", "\"Limits\" in the configuration is no object")]
+    [InlineData("""{ "Limits": [] }""", "\"Limits\" in the configuration is no object")]
+    [InlineData("""{ "Limits": { "Ada": "ten" } }""", "\"Limits:Ada\" in the configuration cannot be read as Int32")]
+    [InlineData("""{ "Limits": { "Ada": { "Day": 3 } } }""", "\"Limits:Ada\" is missing")]
+    public void RefusesBrokenMap(string text, string message)
+    {
+        using var json =
+            new MemoryStream(
+                Encoding.UTF8.GetBytes(text)
+            );
+        var settings =
+            new ConfigurationSettings(
+                new ConfigurationBuilder()
+                    .AddJsonStream(json)
+                    .Build()
+            );
+
+        Assert.Contains(
+            message,
+            Assert.Throws<InvalidOperationException>(() => settings.ValueMap<int>("Limits")).Message
+        );
+    }
+
     [Fact]
     public void RefusesNameOfObject()
     {

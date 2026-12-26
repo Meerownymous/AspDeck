@@ -28,12 +28,7 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
 
     public T[] Values<T>(string name) where T : IParsable<T>
     {
-        var positions =
-            configuration.Value
-                .GetSection(name)
-                .GetChildren()
-                .Select(child => child.Key)
-                .ToArray();
+        var positions = NamesBelow(name);
         // .NET holds an empty list as an empty text.
         if ((positions.Length == 0 && Value(name).Length > 0) || positions.Any(IsNoNumber))
             throw new InvalidOperationException($"The setting \"{name}\" in {source()} is no list.");
@@ -42,6 +37,48 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
                 .Select(position => Value<T>($"{name}:{position}"))
                 .ToArray();
     }
+
+    public IReadOnlyDictionary<string, T> ValueMap<T>(string name) where T : IParsable<T>
+    {
+        var keys = NamesBelow(name);
+        // .NET holds an empty object as a name without a value.
+        if (keys.Length == 0 && IsKnown(name) is false)
+            throw new InvalidOperationException($"The setting \"{name}\" is missing in {source()}.");
+        if ((keys.Length == 0 && HasValue(name)) || ArePositions(keys))
+            throw new InvalidOperationException($"The setting \"{name}\" in {source()} is no object.");
+        return
+            keys.ToDictionary(
+                key => key,
+                key => Value<T>($"{name}:{key}"),
+                StringComparer.OrdinalIgnoreCase
+            );
+    }
+
+    private string[] NamesBelow(string name) =>
+        configuration.Value
+            .GetSection(name)
+            .GetChildren()
+            .Select(child => child.Key)
+            .ToArray();
+
+    private bool IsKnown(string name) =>
+        configuration.Value
+            .AsEnumerable()
+            .Any(setting => setting.Key.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    private bool HasValue(string name) =>
+        // IConfiguration answers null for a name without a value.
+#pragma warning disable STRICT1016
+        configuration.Value[name] != null;
+#pragma warning restore STRICT1016
+
+    // .NET holds a list as an object with the names 0, 1, 2.
+    private static bool ArePositions(string[] keys) =>
+        keys.Length > 0
+        && keys.SequenceEqual(
+            Enumerable.Range(0, keys.Length)
+                .Select(position => $"{position}")
+        );
 
     private static bool IsNoNumber(string position) => int.TryParse(position, out _) is false;
 

@@ -26,4 +26,9 @@ public interface ISettings
     /// Values of the list with this name, or an exception if it is missing or no list.
     /// </summary>
     T[] Values<T>(string name) where T : IParsable<T>;
+
+    /// <summary>
+    /// Values of the object with this name, each under its own name, or an exception if it is missing or no object.
+    /// </summary>
+    IReadOnlyDictionary<string, T> ValueMap<T>(string name) where T : IParsable<T>;
 }
