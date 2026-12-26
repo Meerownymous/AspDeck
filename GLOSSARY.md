@@ -17,3 +17,7 @@ _Avoid_: stage, phase, priority, order
 A statement about who may use a route, such as everyone or the people with a certain role. A route without one is there
 for everyone who is logged in.
 _Avoid_: policy, permission, authorization, guard
+
+**Route group**:
+Routes under one path, such as all below `/settings`. It may hold further groups.
+_Avoid_: area, section, controller

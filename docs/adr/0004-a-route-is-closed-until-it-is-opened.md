@@ -12,6 +12,9 @@ new Open(
 )
 ```
 
+`Open` stands around one route or a `RouteGroup`, which puts its routes under one path. Where several `Open` stand
+around a route, each of them has to let the person in.
+
 `EveryoneAccess` opens a route to people without a login. An app without a login has no closed routes. An app writes an
 `IAccess` of its own for a rule AspDeck lacks.
 
@@ -23,6 +26,7 @@ others without anyone noticing.
 ## Consequences
 
 - The `bool` for authentication on `Get`, `Post` and the others goes.
+- A route for everyone stands outside a group for a role.
 - A role is one form of access among others.
 - An `Open` for a role in an app without a login keeps the app from starting, by
   [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md).
@@ -30,4 +34,5 @@ others without anyone noticing.
 ## Rejected
 
 - A wrapper that protects routes: a forgotten one leaves data open.
+- The innermost `Open` alone: a line deep in a group could open what the group closes.
 - Names of roles alone in `Open`: every other rule would need a second wrapper.
