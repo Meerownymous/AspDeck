@@ -13,17 +13,17 @@ new Log(
 )
 ```
 
-A log never falls silent unnoticed. If none of its targets writes, the app does not start, with or without a `Log`. An app that does not start
-logs the reason, and prints it to the error output if the log fails too.
+A log never falls silent unnoticed. If no target writes, the app does not start, with or without a `Log`. An app that
+does not start logs the reason, and prints it to the error output if the log fails too.
 
 ## Why
 
-We do not want to search for lines a log has lost. They say why an app fails.
+We do not want to search for lost lines. They say why an app fails.
 
 ## Consequences
 
 - A package adds a target as an `IFeature<ILoggingBuilder>`. One that cannot work where the app runs has to say so.
-- Without a `Log` those of ASP.NET stay.
+- Without a `Log` the targets of ASP.NET stay.
 - No app runs without a log.
 - Two `Log` keep an app from starting, and the targets of both have the reason.
 - `ProviderTarget` takes a function, so the app disposes the provider and its last lines arrive.
