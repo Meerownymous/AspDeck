@@ -335,26 +335,18 @@ public sealed class BasicAuthTests
     [InlineData("/authorized")]
     public async Task LetsUserOfDefaultSchemeIn(string path)
     {
-        using var app =
-            new BasicAuthApp(
-                "green tea",
-                new Routes(
-                    new Get("/closed", () => "Green tea"),
-                    new Get("/authorized", [Authorize] () => "Green tea")
-                ),
-                new CookieLogin("Cookies")
-            );
-        await app.StartAsync();
-        using var client = app.GetTestClient();
-        using var signedIn = await client.GetAsync("/cookie");
-        client.DefaultRequestHeaders.Add(
-            "Cookie",
-            signedIn.Headers.GetValues("Set-Cookie")
-        );
-
         Assert.Equal(
-            "Green tea",
-            await client.GetStringAsync(path)
+            new Answer(HttpStatusCode.OK, "Green tea"),
+            await new CookieSendingAnswers(
+                new BasicAuthApp(
+                    "green tea",
+                    new Routes(
+                        new Get("/closed", () => "Green tea"),
+                        new Get("/authorized", [Authorize] () => "Green tea")
+                    ),
+                    new CookieLogin("Cookies")
+                )
+            ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
         );
     }
 
@@ -436,27 +428,23 @@ public sealed class BasicAuthTests
     [InlineData("/admin", HttpStatusCode.Forbidden)]
     public async Task TurnsDownOtherLoginOnGivenRoutes(string path, HttpStatusCode status)
     {
-        using var app =
-            new BasicAuthApp(
-                "green tea",
-                new BasicAuth(
-                    new GivenSettings(("ClientId", "bob"), ("Secret", "black tea")),
-                    new Get("/orders", () => "Two green teas"),
-                    new Get("/admin", [Authorize(AuthenticationSchemes = "Cookies")] () => "All orders")
-                ),
-                // A cookie can hold the user of another BasicAuth.
-                new CookieLogin("BasicAuth")
-            );
-        await app.StartAsync();
-        using var client = app.GetTestClient();
-        using var signedIn = await client.GetAsync("/cookie");
-        client.DefaultRequestHeaders.Add(
-            "Cookie",
-            signedIn.Headers.GetValues("Set-Cookie")
+        Assert.Equal(
+            status,
+            (
+                await new CookieSendingAnswers(
+                    new BasicAuthApp(
+                        "green tea",
+                        new BasicAuth(
+                            new GivenSettings(("ClientId", "bob"), ("Secret", "black tea")),
+                            new Get("/orders", () => "Two green teas"),
+                            new Get("/admin", [Authorize(AuthenticationSchemes = "Cookies")] () => "All orders")
+                        ),
+                        // A cookie can hold the user of another BasicAuth.
+                        new CookieLogin("BasicAuth")
+                    )
+                ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
+            ).Status
         );
-        using var response = await client.GetAsync(path);
-
-        Assert.Equal(status, response.StatusCode);
     }
 
     [Fact]
