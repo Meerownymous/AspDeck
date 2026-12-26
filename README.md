@@ -282,7 +282,17 @@ new WebApp(
 )
 ```
 
-An app writes an access of its own for any other rule. The app asks it about people without a login too:
+An access is an `IAccess`, an interface with one method:
+
+```csharp
+public interface IAccess
+{
+    // The app asks it about people without a login too.
+    Task<bool> Allows(ClaimsPrincipal person);
+}
+```
+
+We write one of our own for any other rule. It may answer at once or with a `Task`:
 
 ```csharp
 public sealed class ClientAccess(string clientId) : AccessEnvelope(
@@ -294,7 +304,7 @@ public sealed class ClientAccess(string clientId) : AccessEnvelope(
 several `Open` stand around a route, [each has to let the person in](docs/adr/0004-a-route-is-closed-until-it-is-opened.md).
 An app without a login needs no `Open`.
 
-An access lives in `AspDeck.Access`, and `ClaimTypes` comes from `System.Security.Claims`.
+`EveryoneAccess` and `AccessEnvelope` live in `AspDeck.Access`, and `ClaimTypes` in `System.Security.Claims`.
 
 ## An error shows nothing of the inside
 

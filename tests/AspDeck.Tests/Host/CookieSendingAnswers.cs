@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// Answers of a host in memory to requests with the cookie it hands out at /cookie.
+/// Answers to requests with the cookie from /cookie.
 /// </summary>
 public sealed class CookieSendingAnswers(IHost host) : AnswersEnvelope(async request =>
     {
@@ -19,7 +19,9 @@ public sealed class CookieSendingAnswers(IHost host) : AnswersEnvelope(async req
                 signedIn.Headers.GetValues("Set-Cookie")
             );
             using var response = await client.SendAsync(request);
-            return new Answer(response.StatusCode, await response.Content.ReadAsStringAsync());
+            var body = await response.Content.ReadAsStringAsync();
+            await host.StopAsync();
+            return new Answer(response.StatusCode, body);
         }
     }
 );

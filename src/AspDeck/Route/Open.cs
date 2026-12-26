@@ -33,35 +33,40 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         // It runs behind all other settings of a route, so it sees each policy and [Authorize].
         group.Finally(endpoint =>
             endpoint.Metadata.Add(
-                NamesOwnPolicy(endpoint.Metadata)
-                    // The login of the app would let in people the policy of the route keeps out.
-                    ? AccessPolicy(access, [])
-                    : DefaultingPolicy(access, endpoint.Metadata, defaultPolicy)
+                HasOwnRule(endpoint.Metadata)
+                    // The login of the app would let in people the rule of the route keeps out.
+                    ? AuthorizationPolicy.Combine(
+                        [
+                            .. ForgottenPolicies(endpoint.Metadata, defaultPolicy),
+                            AccessPolicy(access, [])
+                        ]
+                    )
+                    : AccessPolicy(access, defaultPolicy.AuthenticationSchemes)
             )
         );
 
-    private static bool NamesOwnPolicy(IEnumerable<object> metadata) =>
-        metadata
-            .OfType<AuthorizationPolicy>()
-            .Any()
+    private static bool HasOwnRule(IEnumerable<object> metadata) =>
+        HasPolicy(metadata)
         || metadata
             .OfType<IAuthorizeData>()
-            .Any(data => $"{data.Policy}{data.Roles}".Length > 0);
+            .Any();
 
-    private static AuthorizationPolicy DefaultingPolicy(
-        IAccess access,
+    private static bool HasPolicy(IEnumerable<object> metadata) =>
+        metadata
+            .OfType<AuthorizationPolicy>()
+            .Any();
+
+    private static bool AsksForDefaultPolicy(IEnumerable<object> metadata) =>
+        metadata
+            .OfType<IAuthorizeData>()
+            .Any(data => string.IsNullOrWhiteSpace($"{data.Policy}{data.Roles}"));
+
+    // ASP.NET forgets the default policy an [Authorize] asks for, once the route has a policy.
+    private static AuthorizationPolicy[] ForgottenPolicies(
         IEnumerable<object> metadata,
         AuthorizationPolicy defaultPolicy
     ) =>
-        metadata
-            .OfType<IAuthorizeData>()
-            .Any()
-                // ASP.NET forgets the default policy of an [Authorize] once the route has another one.
-                ? AuthorizationPolicy.Combine(
-                    defaultPolicy,
-                    AccessPolicy(access, [])
-                )
-                : AccessPolicy(access, defaultPolicy.AuthenticationSchemes);
+        !HasPolicy(metadata) && AsksForDefaultPolicy(metadata) ? [defaultPolicy] : [];
 
     private static AuthorizationPolicy AccessPolicy(IAccess access, IEnumerable<string> schemes) =>
         new AuthorizationPolicyBuilder([.. schemes])
