@@ -1,0 +1,33 @@
+using System.Security.Claims;
+using AspDeck.Ingredient;
+using AspDeck.Route;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AspDeck.Tests.Ingredient;
+
+/// <summary>
+/// Login by cookie that hands one to everyone at /cookie.
+/// </summary>
+public sealed class CookieLogin(string loginName) : IngredientEnvelope(
+    new JoinedIngredient(
+        new AsIngredient(builder =>
+            builder.Services
+                .AddAuthentication("Cookies")
+                .AddCookie("Cookies")
+        ),
+        new Routes(
+            new Get(
+                "/cookie",
+                [AllowAnonymous] () =>
+                    Results.SignIn(
+                        new ClaimsPrincipal(
+                            new ClaimsIdentity(loginName)
+                        ),
+                        authenticationScheme: "Cookies"
+                    )
+            )
+        )
+    )
+);
