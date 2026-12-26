@@ -12,3 +12,8 @@ _Avoid_: part, component, module, plugin, middleware
 Where an **Ingredient** acts on the way of a request through the app, such as authentication or the routes. Every
 **Ingredient** names its own, and the app runs its ingredients in the order of their places.
 _Avoid_: stage, phase, priority, order
+
+**Access**:
+A statement about who may use a route, such as everyone or the people with a certain role. A route without one is there
+for everyone who is logged in.
+_Avoid_: policy, permission, authorization, guard
