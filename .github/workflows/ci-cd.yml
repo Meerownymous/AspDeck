@@ -25,7 +25,7 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v3
         with:
-          dotnet-version: '9.x'
+          dotnet-version: '10.0.x'
 
       - name: Restore Dependencies
         run: |
@@ -46,7 +46,7 @@ jobs:
       - name: Run Tests
         run: |
           for project in $PROJECTS_TO_BUILD; do
-            if [[ $project == *"TEST"* ]]; then
+            if [[ $project == *"Tests"* ]]; then
               echo "Running tests for $project"
               dotnet test "$project" --no-build --verbosity normal --configuration Release
             fi
@@ -80,7 +80,7 @@ jobs:
       - name: Pack NuGet Package
         run: |
           for project in $PROJECTS_TO_BUILD; do
-            if [[ $project != *"TEST"* ]]; then
+            if [[ $project != *"Tests"* ]]; then
               echo "Packing $(basename "$project" .csproj) from $project with version $CURRENT_TAG"
               dotnet pack "$project" --configuration Release --output "./artifacts" -p:PackageVersion=$CURRENT_TAG
             fi
