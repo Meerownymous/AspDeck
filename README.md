@@ -407,6 +407,9 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |
+| `FallbackOnError` | the built-in 500, also if an `OnError` fails |
+| `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
+| `RequiredLog` | no start without a target that writes, built in |
 | `Json` | other rules for JSON, on top of the built-in strict ones |
 | `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
 | `RefusedValuesReport` | the names of those values in that 400, part of `StrictJson` |
