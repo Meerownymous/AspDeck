@@ -1,0 +1,27 @@
+# An app put together wrong does not start
+
+## Decision
+
+AspDeck checks the ingredients of an app before it takes the first request. The app does not start in two cases:
+
+- An ingredient needs another one that is missing, such as a route that asks for a login in an app without one.
+- Two ingredients fill a role that only one can have, such as the error handling.
+
+The exception names the ingredients at fault. Ingredients that add to each other work together, such as routes, workers,
+logins and URLs.
+
+## Why
+
+We want to see a mistake at the first start on our own machine. In 0.6.0 the second of two `Cycle` never runs, and
+nothing tells us.
+
+## Consequences
+
+- An ingredient says what it needs, and whether an app may have several of its kind.
+- An app may spread its routes over several `Routes`, such as one for each entity.
+
+## Rejected
+
+- A standard ingredient in place of a missing one: AspDeck would have to guess how people log in.
+- A start with 401 for each such route: the mistake shows only in use.
+- The last of two ingredients wins: the order in the constructor would count again.
