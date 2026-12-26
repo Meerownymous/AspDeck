@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AspDeck.Ingredient;
@@ -12,7 +13,10 @@ namespace AspDeck.Ingredient;
 public sealed class StrictJson() : IngredientEnvelope(
     new JoinedIngredient(
         new AsIngredient(builder =>
-            builder.Services.ConfigureHttpJsonOptions(options => Tighten(options.SerializerOptions))
+            builder.Services
+                .ConfigureHttpJsonOptions(options => Tighten(options.SerializerOptions))
+                // In development ASP.NET throws at a value it cannot read, where it answers 400 elsewhere.
+                .Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false)
         ),
         new RefusedValuesReport()
     )
