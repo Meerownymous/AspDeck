@@ -23,4 +23,10 @@ public sealed class AsIngredient(
     /// </summary>
     public AsIngredient(Place place, Action<WebApplication> configureApp) : this(_ => { }, place, configureApp)
     { }
+
+    /// <summary>
+    /// Ingredient that acts at no place.
+    /// </summary>
+    public AsIngredient(Action<WebApplicationBuilder> configureBuilder) : this(configureBuilder, Place.Address, _ => { })
+    { }
 }
