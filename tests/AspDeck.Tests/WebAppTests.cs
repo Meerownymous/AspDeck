@@ -13,11 +13,14 @@ public sealed class WebAppTests
         using var app =
             new WebApp(
                 new Routes(
-                    new Get("/unittest", async context =>
-                    {
-                        await context.Response.WriteAsync("success");
-                        return context.Response;
-                    })
+                    new Get(
+                        "/unittest",
+                        async context =>
+                        {
+                            await context.Response.WriteAsync("success");
+                            return context.Response;
+                        }
+                    )
                 ),
                 new Url("http://localhost:5001")
             );
