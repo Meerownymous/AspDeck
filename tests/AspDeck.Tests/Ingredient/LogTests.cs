@@ -16,7 +16,7 @@ namespace AspDeck.Tests.Ingredient;
 public sealed class LogTests
 {
     [Fact]
-    public async Task WritesInEveryIngredientOrder()
+    public async Task WritesInEveryOrder()
     {
         const int PERMUTATIONS_OF_THREE = 3 * 2;
         var messages = new ConcurrentQueue<string>();

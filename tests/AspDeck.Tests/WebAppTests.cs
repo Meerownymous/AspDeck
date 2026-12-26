@@ -169,8 +169,7 @@ public sealed class WebAppTests
     public async Task RefusesLogWithoutTarget()
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new AsIngredient(builder => builder.Logging.ClearProviders())
             );
 

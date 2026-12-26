@@ -431,7 +431,7 @@ var answer = await client.GetStringAsync("/orders");
 A `TestedApp` opens no port. It may keep the `Url` of the app, and several with the same one run side by side.
 
 `GetTestClient()` comes from `Microsoft.AspNetCore.TestHost` and gives an `HttpClient`. It follows no redirect and keeps
-no cookie, so a test sees each answer as the app sends it.
+no cookie.
 
 ---
 
