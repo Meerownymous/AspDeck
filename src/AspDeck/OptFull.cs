@@ -1,10 +1,13 @@
 namespace AspDeck;
 
 /// <summary>
-///     An optional that is filled with a vslue.
+/// Optional with a value.
 /// </summary>
 public sealed class OptFull<TValue>(Func<TValue> value) : IOptional<TValue>
 {
+    /// <summary>
+    /// Optional with a value that is there already.
+    /// </summary>
     public OptFull(TValue value) : this(() => value)
     { }
     

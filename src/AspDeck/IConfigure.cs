@@ -3,9 +3,12 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck;
 
 /// <summary>
-/// Configure a WebApp after building it.
+/// Change to an app after it is built.
 /// </summary>
 public interface IConfigure
 {
+    /// <summary>
+    /// App with the change.
+    /// </summary>
     WebApplication Implement(WebApplication app);
 }

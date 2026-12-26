@@ -1,9 +1,3 @@
-﻿// Decompiled with JetBrains decompiler
-// Type: AspDeck.WebApp
-// Assembly: AspDeck, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null
-// MVID: 71D0B19F-B35D-4493-8CEC-6BC6E969DBE5
-// Assembly location: /Users/meerow/.nuget/packages/aspdeck/0.5.0/lib/net9.0/AspDeck.dll
-
 using AspDeck.Host;
 using AspDeck.Ingredient;
 using Microsoft.AspNetCore.Builder;
@@ -11,70 +5,70 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck;
 
 /// <summary>
-/// Webapp made from builder and ingredients.
+/// Web app put together from ingredients, on a builder made by a function.
 /// </summary>
-public sealed class WebApp(Func<WebApplicationBuilder> makeBuilder, params IIngredient[] input) : HostEnvelope(
+public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
     new AsHost(() =>
     {
-        JoinedIngredient joinedIngredient = new JoinedIngredient(input);
-        return joinedIngredient.Implement(
-            joinedIngredient.Implement(makeBuilder()).Build()
+        var joinedIngredient = new JoinedIngredient(ingredients);
+        return joinedIngredient.Configured(
+            joinedIngredient.Configured(builder()).Build()
         );
     }))
 {
     /// <summary>
-    /// Webapp made from ingredients.
+    /// Web app on a standard builder.
     /// </summary>
     public WebApp(
-        params IIngredient[] input
-    ) : this(() => WebApplication.CreateBuilder([]), input)
+        params IIngredient[] ingredients
+    ) : this(() => WebApplication.CreateBuilder([]), ingredients)
     { }
     
     /// <summary>
-    /// Webapp made from builder and ingredients.
+    /// Web app on the given builder.
     /// </summary>
     public WebApp(
         WebApplicationBuilder builder,
-        params IIngredient[] input
-    ) : this(() => builder, input)
+        params IIngredient[] ingredients
+    ) : this(() => builder, ingredients)
     { }
         
     /// <summary>
-    /// Webapp made from builder and pipes.
+    /// Web app made of pipes, on a builder made by a function.
     /// </summary>
     public WebApp(
-        Func<WebApplicationBuilder> makeBuilder,
-        IPipe<WebApplicationBuilder> build, 
-        IPipe<WebApplication> configure
+        Func<WebApplicationBuilder> builder,
+        IPipe<WebApplicationBuilder> builderPipe, 
+        IPipe<WebApplication> appPipe
     ) : this(
-        makeBuilder,
-        new AsIngredient(build, configure)
+        builder,
+        new AsIngredient(builderPipe, appPipe)
     )
     { }
         
     /// <summary>
-    /// Webapp made from builder and pipes.
+    /// Web app made of pipes, on the given builder.
     /// </summary>
     public WebApp(
         WebApplicationBuilder builder,
-        IPipe<WebApplicationBuilder> build, 
-        IPipe<WebApplication> configure
+        IPipe<WebApplicationBuilder> builderPipe, 
+        IPipe<WebApplication> appPipe
     ) : this(
         () => builder,
-        new AsIngredient(build, configure)
+        new AsIngredient(builderPipe, appPipe)
     )
     { }
     
     /// <summary>
-    /// Webapp made from pipes.
+    /// Web app made of pipes, on a standard builder.
     /// </summary>
     public WebApp(
-        IPipe<WebApplicationBuilder> build, 
-        IPipe<WebApplication> configure
+        IPipe<WebApplicationBuilder> builderPipe, 
+        IPipe<WebApplication> appPipe
     ) : this(
         () => WebApplication.CreateBuilder([]),
-        build,
-        configure
+        builderPipe,
+        appPipe
     )
     { }
 }

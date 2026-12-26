@@ -7,21 +7,18 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AspDeck.Host;
+namespace AspDeck.Auth;
 
 /// <summary>
-/// Basic authorization.
+/// Login with a client id and a secret by Basic authentication.
 /// </summary>
 public sealed class BasicAuth : IngredientEnvelope
 {
-    /// <summary>
-    /// Basic authorization.
-    /// </summary>
-    public BasicAuth(IConfiguration config) : base(
+    public BasicAuth(IConfiguration configuration) : base(
         new AsIngredient(
             builder =>
             {
-                builder.Services.AddSingleton(config);
+                builder.Services.AddSingleton(configuration);
                 builder.Services.AddAuthorization();
                 return builder;
             },
@@ -35,6 +32,9 @@ public sealed class BasicAuth : IngredientEnvelope
     )
     { }
 
+    /// <summary>
+    /// Middleware that sets the user of a request with valid credentials.
+    /// </summary>
     public sealed class BasicAuthenticationMiddleware(RequestDelegate next, IConfiguration configuration)
     {
         private readonly Lazy<string> clientId = new(() => configuration["Authentication:ClientId"]);
@@ -50,10 +50,9 @@ public sealed class BasicAuth : IngredientEnvelope
 
             try
             {
-                var authHeader = AuthenticationHeaderValue.Parse(context.Request.Headers["Authorization"]);
-                var credentials = Encoding.UTF8.GetString(Convert.FromBase64String(authHeader.Parameter)).Split(':');
+                var header = AuthenticationHeaderValue.Parse(context.Request.Headers["Authorization"]);
+                var credentials = Encoding.UTF8.GetString(Convert.FromBase64String(header.Parameter)).Split(':');
 
-                // Validate the clientId and clientSecret
                 if (clientId.Value == credentials[0] && clientSecret.Value == credentials[1])
                 {
                     var claims = new[] {
@@ -66,7 +65,7 @@ public sealed class BasicAuth : IngredientEnvelope
             }
             catch
             {
-                // Do nothing if the header is invalid
+                // A header that cannot be read leaves the request without a user.
             }
 
             await next(context);

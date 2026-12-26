@@ -1,21 +1,21 @@
 using AspDeck.Ingredient;
+using AspDeck.Pipe;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
-using Tonga.Pipe;
 
 namespace AspDeck.Route;
 
 /// <summary>
-/// An app's route configuration.
+/// Routes of an app.
 /// </summary>
-public sealed class Routes(params IPipe<IEndpointRouteBuilder>[] configure) :
+public sealed class Routes(params IPipe<IEndpointRouteBuilder>[] routes) :
     IngredientEnvelope(
         new AsIngredient(
             app =>
             {
                 app.UseRouting()
                     .UseEndpoints(endpoints =>
-                        new JoinedPipe<IEndpointRouteBuilder>(configure)
+                        new JoinedPipe<IEndpointRouteBuilder>(routes)
                             .Push(endpoints)
                     );
                 return app;

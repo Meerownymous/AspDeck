@@ -1,22 +1,20 @@
-using AspDeck;
-
-namespace Tonga.Pipe;
+namespace AspDeck.Pipe;
 
 /// <summary>
-/// Simple pipe from push function.
+/// Pipe made of a function.
 /// </summary>
-public sealed class AsPipe<TPayload>(Func<TPayload,TPayload> push) : IPipe<TPayload>
+public sealed class AsPipe<TPayload>(Func<TPayload,TPayload> pushed) : IPipe<TPayload>
 {
-    public TPayload Push(TPayload payload) => push(payload);
+    public TPayload Push(TPayload payload) => pushed(payload);
 }
 
 /// <summary>
-/// Simple pipe from push function.
+/// Pipe made of a function.
 /// </summary>
 public static class AsPipe
 {
     /// <summary>
-    /// Simple pipe from push function.
+    /// Pipe made of a function.
     /// </summary>
-    public static AsPipe<TPayload> _<TPayload>(Func<TPayload, TPayload> push) => new(push);
+    public static AsPipe<TPayload> _<TPayload>(Func<TPayload, TPayload> pushed) => new(pushed);
 }

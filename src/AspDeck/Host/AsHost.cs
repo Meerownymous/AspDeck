@@ -3,15 +3,12 @@
 namespace AspDeck.Host;
 
 /// <summary>
-/// Host from lambda.
+/// Host made of a function.
 /// </summary>
 public sealed class AsHost : IHost
 {
     private readonly Lazy<IHost> host;
 
-    /// <summary>
-    /// Host form lambda function.
-    /// </summary>
     public AsHost(Func<IHost> host) =>
         this.host = new Lazy<IHost>(host.Invoke);
 

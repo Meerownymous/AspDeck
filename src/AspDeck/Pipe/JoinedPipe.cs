@@ -1,13 +1,10 @@
-using AspDeck;
 using Tonga.Enumerable;
 
-namespace Tonga.Pipe;
+namespace AspDeck.Pipe;
 
 /// <summary>
-/// Multiple pipes joined togethers
+/// Several pipes as one, in the given order.
 /// </summary>
-/// <param name="pipes"></param>
-/// <typeparam name="TPayload"></typeparam>
 public sealed class JoinedPipe<TPayload>(IEnumerable<IPipe<TPayload>> pipes) : PipeEnvelope<TPayload>(
     new AsPipe<TPayload>(payload =>
     {
@@ -17,11 +14,20 @@ public sealed class JoinedPipe<TPayload>(IEnumerable<IPipe<TPayload>> pipes) : P
     })
 )
 {
+    /// <summary>
+    /// Several pipes as one, listed one by one.
+    /// </summary>
     public JoinedPipe(params IPipe<TPayload>[] pipes) : this(pipes.AsEnumerable())
     { }
 }
 
-public static class JoinedPipes
+/// <summary>
+/// Several pipes as one, in the given order.
+/// </summary>
+public static class JoinedPipe
 {
+    /// <summary>
+    /// Several pipes as one, in the given order.
+    /// </summary>
     public static JoinedPipe<TPayload> _<TPayload>(IEnumerable<IPipe<TPayload>> pipes) => new(pipes);
 }

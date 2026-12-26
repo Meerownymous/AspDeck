@@ -3,15 +3,15 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Envelope for Host Input bundles.
+/// Ingredient that behaves as the given one.
 /// </summary>
 public abstract class IngredientEnvelope(
-    IIngredient origin
+    IIngredient inner
 ) : IIngredient
 {
-    public WebApplicationBuilder Implement(WebApplicationBuilder builder) =>
-        origin.Implement(builder);
+    public WebApplicationBuilder Configured(WebApplicationBuilder builder) =>
+        inner.Configured(builder);
 
-    public WebApplication Implement(WebApplication app) =>
-        origin.Implement(app);
+    public WebApplication Configured(WebApplication app) =>
+        inner.Configured(app);
 }

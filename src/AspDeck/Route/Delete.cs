@@ -1,30 +1,29 @@
-using AspDeck.Routing;
+using AspDeck.Pipe;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Tonga.Pipe;
 
 namespace AspDeck.Route;
 
 /// <summary>
-/// Routing for http DELETE method and a pattern.
+/// Route that answers DELETE requests on a path pattern.
 /// </summary>
 public sealed class Delete(
     string pattern,
-    Func<HttpContext, Task<HttpResponse>> render,
+    Func<HttpContext, Task<HttpResponse>> contextAsResponse,
     bool needsAuthentication = false
 ) :
     PipeEnvelope<IEndpointRouteBuilder>(
-        new BaseRouting("DELETE", pattern, render, needsAuthentication)
+        new HttpMethodRoute("DELETE", pattern, contextAsResponse, needsAuthentication)
     )
 {
     /// <summary>
-    /// Routing for http DELETE method and a pattern.
+    /// Route made of a function that answers at once.
     /// </summary>
     public Delete(
         string pattern,
-        Func<HttpContext, HttpResponse> render,
+        Func<HttpContext, HttpResponse> contextAsResponse,
         bool needsAuthentication = false) : this(
-        pattern, context => Task.FromResult(render(context)), needsAuthentication
+        pattern, context => Task.FromResult(contextAsResponse(context)), needsAuthentication
     )
     {
         
