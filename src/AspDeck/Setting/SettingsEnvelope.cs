@@ -10,4 +10,6 @@ public abstract class SettingsEnvelope(ISettings inner) : ISettings
     public T Value<T>(string name) where T : IParsable<T> => inner.Value<T>(name);
 
     public T Value<T>(string name, T fallback) where T : IParsable<T> => inner.Value(name, fallback);
+
+    public T[] Values<T>(string name) where T : IParsable<T> => inner.Values<T>(name);
 }

@@ -26,6 +26,25 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
 
     public T Value<T>(string name, T fallback) where T : IParsable<T> => ValueOr(name, () => fallback);
 
+    public T[] Values<T>(string name) where T : IParsable<T>
+    {
+        var positions =
+            configuration.Value
+                .GetSection(name)
+                .GetChildren()
+                .Select(child => child.Key)
+                .ToArray();
+        // .NET holds an empty list as an empty text.
+        if ((positions.Length == 0 && Value(name).Length > 0) || positions.Any(IsNoNumber))
+            throw new InvalidOperationException($"The setting \"{name}\" in {source()} is no list.");
+        return
+            positions
+                .Select(position => Value<T>($"{name}:{position}"))
+                .ToArray();
+    }
+
+    private static bool IsNoNumber(string position) => int.TryParse(position, out _) is false;
+
     private T ValueOr<T>(string name, Func<T> fallback) where T : IParsable<T>
     {
         var text = configuration.Value[name];

@@ -24,6 +24,15 @@ public sealed class SectionSettingsTests
         );
 
     [Fact]
+    public void ReadsListBelowSection() =>
+        Assert.Equal(
+            ["DE", "AT"],
+            new GivenSettings(("Orders:Countries:0", "DE"), ("Orders:Countries:1", "AT"))
+                .Section("Orders")
+                .Values<string>("Countries")
+        );
+
+    [Fact]
     public void FallsBackBelowSection() =>
         Assert.Equal(
             10,

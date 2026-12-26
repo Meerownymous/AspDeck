@@ -251,6 +251,7 @@ new WebApp(
 ```
 
 `settings.Value<int>("Orders:Limit")` reads a number without a fallback. An exception names a missing value.
+`settings.Values<string>("Orders:Countries")` reads a list such as `["DE", "AT"]`.
 
 | What holds, the first one that has the value | How it spells `Orders:Limit` |
 | --- | --- |

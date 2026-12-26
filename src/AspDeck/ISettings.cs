@@ -21,4 +21,9 @@ public interface ISettings
     /// </summary>
     // A value of another form still throws.
     T Value<T>(string name, T fallback) where T : IParsable<T>;
+
+    /// <summary>
+    /// Values of the list with this name, or an exception if it is missing or no list.
+    /// </summary>
+    T[] Values<T>(string name) where T : IParsable<T>;
 }
