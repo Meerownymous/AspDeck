@@ -1,6 +1,6 @@
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Order that has no id yet.
+/// Order without an id.
 /// </summary>
 public sealed record NewOrder(string Item);

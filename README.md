@@ -59,10 +59,12 @@ new Routes(
 
 The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
 
-## A route reads its body as a record
+## A route takes what a request sends as a record
 
 > **Ada:** As a user, I want to order something, change it and cancel it.\
 > **Dev:** As a developer, I want what the user sends as a value of my own.
+
+The body of a request is the JSON it brings along. A record of our own names its values:
 
 ```csharp
 public sealed record NewOrder(string Item);
@@ -75,7 +77,8 @@ new Routes(
         "/orders",
         (NewOrder order) => new Order(Guid.NewGuid(), order.Item)
     ),
-    // PUT /orders/{id} takes the id from the path beside it.
+    // PUT /orders/{id} takes the id from the path
+    // and the order from the body.
     new Put(
         "/orders/{id}",
         (Guid id, NewOrder order) => new Order(id, order.Item)
@@ -85,7 +88,8 @@ new Routes(
 )
 ```
 
-`Patch` has the form of `Put`, for a change to a part of an order. `Get` and `Delete` read no body.
+`Patch` has the form of `Put`, for a change to a part of an order. A record among the parameters of `Post`, `Put` and
+`Patch` takes the body. `Get` and `Delete` take values of the path.
 
 ## Middleware names the place where it runs
 

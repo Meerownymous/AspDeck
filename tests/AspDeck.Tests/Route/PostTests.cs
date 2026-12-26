@@ -8,7 +8,7 @@ namespace AspDeck.Tests.Route;
 public sealed class PostTests
 {
     [Fact]
-    public async Task ReadsBody()
+    public async Task TakesBody()
     {
         var url = new UnusedUrl()
             .Str();

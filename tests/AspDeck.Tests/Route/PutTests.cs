@@ -8,7 +8,7 @@ namespace AspDeck.Tests.Route;
 public sealed class PutTests
 {
     [Fact]
-    public async Task TakesPathAndBody()
+    public async Task TakesValueOfPathAndBody()
     {
         var url = new UnusedUrl()
             .Str();
