@@ -1,3 +1,4 @@
+using System.Net;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Tests.Ingredient;
@@ -58,13 +59,16 @@ public sealed class WebAppTests
                 new AsIngredient(Place.BeforeRoute, _ => actedPlaces.Add(Place.BeforeRoute)),
                 new AsIngredient(Place.BeforeLogin, _ => actedPlaces.Add(Place.BeforeLogin)),
                 new AsIngredient(Place.BeforeFiles, _ => actedPlaces.Add(Place.BeforeFiles)),
+                new AsIngredient(Place.OnError, _ => actedPlaces.Add(Place.OnError)),
                 new AsIngredient(Place.Address, _ => actedPlaces.Add(Place.Address)),
                 new Url(new UnusedUrl().Str)
             );
         await app.StartAsync();
 
         Assert.Equal(
-            [Place.Address, Place.BeforeFiles, Place.BeforeLogin, Place.BeforeRoute, Place.Routes],
+            [
+                Place.Address, Place.OnError, Place.BeforeFiles, Place.BeforeLogin, Place.BeforeRoute, Place.Routes
+            ],
             actedPlaces
         );
     }
@@ -137,5 +141,34 @@ public sealed class WebAppTests
         }).Dispose();
 
         Assert.False(built);
+    }
+
+    [Fact]
+    public async Task KeepsAuthorizationOfAspNet()
+    {
+        var url = new UnusedUrl()
+            .Str();
+        using var client = new HttpClient();
+        using var app =
+            new WebApp(
+                new Url(url),
+                new AsIngredient(
+                    builder =>
+                    {
+                        builder.Services
+                            .AddAuthentication("Bearer")
+                            .AddBearerToken("Bearer");
+                        builder.Services.AddAuthorization();
+                    },
+                    Place.Routes,
+                    app =>
+                        app.MapGet("/orders", () => "Green tea")
+                            .RequireAuthorization()
+                )
+            );
+        await app.StartAsync();
+        using var response = await client.GetAsync($"{url}/orders");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }

@@ -1,14 +1,27 @@
 using AspDeck.Host;
 using AspDeck.Ingredient;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AspDeck;
 
 /// <summary>
 /// Web app put together from ingredients in any order.
 /// </summary>
+// Without an OnError of its own it answers 500 without details to an exception.
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
-    () => ConfiguredApp(builder(), new JoinedIngredient(ingredients))
+    () =>
+        ConfiguredApp(
+            builder(),
+            new JoinedIngredient(
+                // It surrounds the error handling of the app, and answers if that one fails.
+                new OnError(),
+                new JoinedIngredient(ingredients),
+                new AsIngredient(Place.OnError, ChooseRoute)
+            )
+        )
 )
 {
     /// <summary>
@@ -23,8 +36,21 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
     public WebApp(WebApplicationBuilder builder, params IIngredient[] ingredients) : this(() => builder, ingredients)
     { }
 
+    private static void ChooseRoute(WebApplication app)
+    {
+        // ASP.NET itself chooses a route ahead of any error handling. Its own authorization needs that order.
+        if (
+            app.Services
+                .GetRequiredService<IServiceProviderIsService>()
+                .IsService(typeof(IAuthorizationHandlerProvider)) is false
+        )
+            app.UseRouting();
+    }
+
     private static WebApplication ConfiguredApp(WebApplicationBuilder builder, IIngredient ingredient)
     {
+        // In development ASP.NET throws at a value it cannot read, where it answers 400 elsewhere.
+        builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
         ingredient.Configure(builder);
         var app = builder.Build();
         // The enum declares the places in the order of a request.
