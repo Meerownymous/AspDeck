@@ -159,6 +159,42 @@ Two ingredients at one place run in
 [no promised order](docs/adr/0001-an-ingredient-names-its-place.md). `JoinedIngredient` keeps the order of those it is
 given.
 
+## An error shows nothing of the inside
+
+> **Ada:** As a user, I want a clear answer if something fails.\
+> **Dev:** As a developer, I want the error in the log and none of it in the answer.
+
+An app has this [built in](docs/adr/0009-an-app-has-protection-built-in.md). If a route or middleware throws, the app
+logs the exception and answers 500:
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.6.1",
+  "title": "An error occurred while processing your request.",
+  "status": 500
+}
+```
+
+If we want another answer, we add an `OnError`. It makes an answer of the exception, and the log stays:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(
+        new Get(
+            "/orders",
+            string () => throw new TimeoutException()
+        )
+    ),
+    // The user reads this text, with status 503.
+    new OnError(exception =>
+        Results.Text("Please try again.", statusCode: 503)
+    )
+)
+```
+
+`Results` comes from `Microsoft.AspNetCore.Http`. If our own answer throws too, the built-in one steps in.
+
 ## A part of an app becomes an ingredient
 
 > **Ada:** As a user, I want orders to work alike in every app.\
@@ -191,6 +227,7 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
+| `OnError` | an answer to an exception, in place of the built-in 500 |
 | `JoinedIngredient` | several ingredients as one |
 | `AsIngredient` | an ingredient made of functions |
 
