@@ -20,7 +20,7 @@ comes behind `Routes`. `ConsoleErrorLog` behind `Routes` logs no error. Neither 
 - The error handling stands around all of them, at the place `OnError`.
 - Files such as the login page are open to everyone, for they come ahead of the login.
 - AspDeck promises no order for two ingredients at one place.
-- The order counts for a console log added by hand: [ADR 0014](0014-a-log-goes-to-named-targets.md).
+- The order counts for ASP.NET targets added by hand: [ADR 0014](0014-a-log-goes-to-named-targets.md).
 
 ## Rejected
 

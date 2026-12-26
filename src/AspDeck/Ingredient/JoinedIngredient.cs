@@ -19,8 +19,10 @@ public sealed class JoinedIngredient(params IIngredient[] ingredients) : Ingredi
             {
                 failures.Add(exception);
             }
-        if (failures.Count > 0)
+        if (failures.Count == 1)
             ExceptionDispatchInfo.Throw(failures[0]);
+        if (failures.Count > 1)
+            throw new AggregateException(failures);
     },
     (app, place) =>
     {

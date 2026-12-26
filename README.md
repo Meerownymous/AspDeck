@@ -283,7 +283,7 @@ new WebApp(
     new Log(
         // The console has the log everywhere.
         new ConsoleTarget(),
-        // At our own desk the debug window has it too.
+        // At our own desk an attached debugger has it too.
         new ProviderTarget(() => new DebugLoggerProvider())
             .InDevelopment()
     )
@@ -291,12 +291,12 @@ new WebApp(
 ```
 
 The targets we name [replace those of ASP.NET](docs/adr/0014-a-log-goes-to-named-targets.md), and an app without a
-`Log` keeps them. A log never falls silent unnoticed:
+`Log` keeps them. A `Log` never falls silent unnoticed:
 
 | What goes wrong | What we see |
 | --- | --- |
-| no target holds in the environment | the app does not start, and the exception names the environment |
-| the app does not start | each target has the reason |
+| no target writes in the environment | the app does not start, and the exception names the environment |
+| the app does not start | each working target has the reason |
 | the log fails too | the error output has both reasons |
 
 A setting we read ahead of the app reaches no log. A function reads it inside the app:

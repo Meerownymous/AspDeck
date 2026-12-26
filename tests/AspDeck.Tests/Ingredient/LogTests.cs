@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Tests.Feature;
 using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,15 +43,16 @@ public sealed class LogTests
     [Fact]
     public void LeavesOutTargetsOfAspNet()
     {
+        using var provider = new BufferingLoggerProvider(new ConcurrentQueue<string>());
         using var app =
             new WebApp(
                 new Log(
-                    new ProviderTarget(() => NullLoggerProvider.Instance)
+                    new ProviderTarget(() => provider)
                 )
             );
 
         Assert.Equal(
-            [NullLoggerProvider.Instance],
+            [provider],
             app.Services.GetServices<ILoggerProvider>()
         );
     }
@@ -66,7 +68,7 @@ public sealed class LogTests
                 new Log(
                     new ConsoleTarget()
                         .InDevelopment(),
-                    new ProviderTarget(() => NullLoggerProvider.Instance)
+                    new ProviderTarget(() => new BufferingLoggerProvider(new ConcurrentQueue<string>()))
                 )
             );
 
@@ -92,9 +94,52 @@ public sealed class LogTests
             );
 
         Assert.Contains(
-            "no target in the environment Staging",
+            "no target that writes in the environment Staging",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
+    }
+
+    [Fact]
+    public async Task RefusesTargetThatNeverWrites()
+    {
+        using var app =
+            new WebApp(
+                new Url(new UnusedUrl().Str),
+                new Log(
+                    new ProviderTarget(() => NullLoggerProvider.Instance)
+                )
+            );
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
+    }
+
+    [Fact]
+    public async Task RefusesLevelOfNone()
+    {
+        using var app =
+            new WebApp(
+                new Url(new UnusedUrl().Str),
+                new AsIngredient(builder => builder.Logging.AddFilter(_ => false)),
+                new Log(new ConsoleTarget())
+            );
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
+    }
+
+    [Fact]
+    public async Task TellsOtherTargetsOfFailedTarget()
+    {
+        var messages = new ConcurrentQueue<string>();
+        using var app =
+            new WebApp(
+                new Log(
+                    new GivenTarget(_ => throw new TimeoutException("no log server")),
+                    new ProviderTarget(() => new BufferingLoggerProvider(messages))
+                )
+            );
+        await Record.ExceptionAsync(() => app.StartAsync());
+
+        Assert.Single(messages, message => message.Contains("no log server"));
     }
 
     [Fact]

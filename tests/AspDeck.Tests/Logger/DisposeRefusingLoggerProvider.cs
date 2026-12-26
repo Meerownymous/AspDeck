@@ -1,5 +1,5 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AspDeck.Tests.Logger;
 
@@ -8,7 +8,7 @@ namespace AspDeck.Tests.Logger;
 /// </summary>
 public sealed class DisposeRefusingLoggerProvider : ILoggerProvider
 {
-    public ILogger CreateLogger(string categoryName) => NullLogger.Instance;
+    public ILogger CreateLogger(string categoryName) => new MessageNotingLogger(new ConcurrentQueue<string>());
 
     public void Dispose() => throw new TimeoutException();
 }

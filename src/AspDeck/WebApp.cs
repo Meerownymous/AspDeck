@@ -110,14 +110,12 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
 
     private static void LogFailedStart(IServiceProvider services, Exception exception)
     {
-        if (
-            services.GetServices<ILoggerProvider>()
-                .Any() is false
-        )
-            throw new InvalidOperationException("The log has no target.");
-        services.GetRequiredService<ILoggerFactory>()
-            .CreateLogger("AspDeck.WebApp")
-            .LogCritical(exception, "The app does not start.");
+        var logger =
+            services.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("AspDeck.WebApp");
+        if (logger.IsEnabled(LogLevel.Critical) is false)
+            throw new InvalidOperationException("The log has no target that writes.");
+        logger.LogCritical(exception, "The app does not start.");
     }
 
     private static void LogOrPrint(Exception exception, Action log)
