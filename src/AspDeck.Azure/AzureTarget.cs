@@ -8,7 +8,7 @@ namespace AspDeck.Azure;
 /// Target that writes a log to the files and blobs of Azure App Service.
 /// </summary>
 // Outside Azure it writes nothing.
-public sealed class AppServiceTarget() : FeatureEnvelope<ILoggingBuilder>(
+public sealed class AzureTarget() : FeatureEnvelope<ILoggingBuilder>(
     (logging, environment) =>
     {
         logging.AddAzureWebAppDiagnostics();

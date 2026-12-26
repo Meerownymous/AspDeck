@@ -1,3 +1,4 @@
+using AspDeck.Feature;
 using AspDeck.Ingredient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -5,7 +6,7 @@ using Xunit;
 
 namespace AspDeck.Azure.Tests;
 
-public sealed class ConsoleAndAzureTargetTests
+public sealed class AzureTargetTests
 {
     [Fact]
     public async Task WritesLastLine()
@@ -15,7 +16,10 @@ public sealed class ConsoleAndAzureTargetTests
             new AzureApp(
                 """{ "AzureDriveEnabled": true, "AzureDriveTraceLevel": "Information" }""",
                 new Url("http://127.0.0.1:0"),
-                new Log(new ConsoleAndAzureTarget())
+                new Log(
+                    new ConsoleTarget(),
+                    new AzureTarget()
+                )
             );
         await app.StartAsync();
         app.Services
@@ -37,7 +41,10 @@ public sealed class ConsoleAndAzureTargetTests
         using var app =
             new AzureApp(
                 """{ "AzureDriveEnabled": true, "AzureDriveTraceLevel": "Information" }""",
-                new Log(new ConsoleAndAzureTarget()),
+                new Log(
+                    new ConsoleTarget(),
+                    new AzureTarget()
+                ),
                 new AsIngredient(_ => throw new TimeoutException(reason))
             );
         await Record.ExceptionAsync(() => app.StartAsync());
@@ -56,7 +63,10 @@ public sealed class ConsoleAndAzureTargetTests
             new AzureApp(
                 """{ "AzureDriveEnabled": false }""",
                 new Url("http://127.0.0.1:0"),
-                new Log(new ConsoleAndAzureTarget())
+                new Log(
+                    new ConsoleTarget(),
+                    new AzureTarget()
+                )
             );
 
         Assert.Null(

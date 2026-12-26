@@ -1,4 +1,5 @@
 using AspDeck.Azure;
+using AspDeck.Feature;
 using AspDeck.Ingredient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -7,7 +8,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Azure;
 
-public sealed class ConsoleAndAzureTargetTests
+public sealed class AzureTargetTests
 {
     [Fact]
     public async Task WritesToConsoleAloneOutsideAzure()
@@ -15,7 +16,10 @@ public sealed class ConsoleAndAzureTargetTests
         using var app =
             new WebApp(
                 new Url(new UnusedUrl().Str),
-                new Log(new ConsoleAndAzureTarget())
+                new Log(
+                    new ConsoleTarget(),
+                    new AzureTarget()
+                )
             );
 
         // An app whose log has no target that writes would throw here.

@@ -306,20 +306,25 @@ A setting we read ahead of the app reaches no log. A function reads it inside th
 new Url(() => settings.Value("Shop:Url"))
 ```
 
-An app on Azure App Service takes the `ConsoleAndAzureTarget` of the package `AspDeck.Azure`:
+An app on Azure App Service adds the `AzureTarget` of the package `AspDeck.Azure`:
 
 ```csharp
-new Log(new ConsoleAndAzureTarget())
+new Log(
+    // The console has the log at our own desk too.
+    new ConsoleTarget(),
+    // The files behind the log stream of Azure have it as well.
+    new AzureTarget()
+)
 ```
 
-It writes to the console everywhere, so the app starts at our own desk too. On Azure the files behind the log stream
-have the log as well, once we turn on "Application logging" there. An app on Azure takes two seconds longer to stop, so
-its [last lines arrive](docs/adr/0015-a-log-for-azure-goes-to-the-console-too.md).
+`AzureTarget` writes on Azure alone, once we turn on "Application logging" there. Without the console beside it the app
+[does not start](docs/adr/0015-a-log-for-azure-names-the-console-beside-it.md) elsewhere. An app on Azure takes two
+seconds longer to stop, so its last lines arrive.
 
 | Target | Where it writes |
 | --- | --- |
 | `ConsoleTarget` | the console |
-| `ConsoleAndAzureTarget` | the console, and the files and blobs of Azure App Service |
+| `AzureTarget` | the files and blobs of Azure App Service |
 | `ProviderTarget` | any `ILoggerProvider` of .NET, such as `DebugLoggerProvider` of `Microsoft.Extensions.Logging.Debug` |
 
 ## Settings stay outside the code
@@ -436,8 +441,7 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `NoLogging` | `OnError` | an answered exception stays out of the log |
 | `GivenLogging` | `OnError` | a function of our own logs the exception |
 | `ConsoleTarget` | `Log` | the console has the log |
-| `ConsoleAndAzureTarget` | `Log` | the console and Azure App Service have the log |
-| `AppServiceTarget` | `Log` | Azure App Service alone has the log, part of `ConsoleAndAzureTarget` |
+| `AzureTarget` | `Log` | Azure App Service has the log |
 | `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
 | `JoinedFeature` | every ingredient with features | several features as one |
 
