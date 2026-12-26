@@ -14,7 +14,7 @@ namespace AspDeck;
 /// </summary>
 // Without an OnError of its own it answers 500 without details to an exception.
 // It answers 400 to JSON that lacks a value, and names the values.
-// It logs an exception that an ingredient throws at its place.
+// It logs why it does not start, or prints it to the error output if the log fails too.
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
     () =>
         ConfiguredApp(
@@ -61,10 +61,7 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
 
     private static WebApplication ConfiguredApp(WebApplicationBuilder builder, IIngredient ingredient)
     {
-        // In development ASP.NET throws at a value it cannot read, where it answers 400 elsewhere.
-        builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
-        ingredient.Configure(builder);
-        var app = builder.Build();
+        var app = BuiltApp(builder, ingredient);
         try
         {
             // The enum declares the places in the order of a request.
@@ -73,23 +70,67 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
         }
         catch (Exception exception)
         {
-            LogFailedStart(app, exception);
+            LogOrPrint(
+                exception,
+                () =>
+                {
+                    // A target may hold lines back until the app is disposed.
+                    using IHost failedApp = app;
+                    LogFailedStart(app.Services, exception);
+                }
+            );
             throw;
         }
         return app;
     }
 
-    private static void LogFailedStart(WebApplication app, Exception exception)
+    private static WebApplication BuiltApp(WebApplicationBuilder builder, IIngredient ingredient)
     {
         try
         {
-            // A target may hold lines back until the app is disposed.
-            using IHost failedApp = app;
-            app.Logger.LogCritical(exception, "The app does not start.");
+            // In development ASP.NET throws at a value it cannot read, where it answers 400 elsewhere.
+            builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+            ingredient.Configure(builder);
+            return builder.Build();
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            // A target that fails too would hide why the app does not start.
+            LogOrPrint(
+                exception,
+                () =>
+                {
+                    // There is no app yet, but its log is among the services.
+                    using var services = builder.Services.BuildServiceProvider();
+                    LogFailedStart(services, exception);
+                }
+            );
+            throw;
+        }
+    }
+
+    private static void LogFailedStart(IServiceProvider services, Exception exception)
+    {
+        if (
+            services.GetServices<ILoggerProvider>()
+                .Any() is false
+        )
+            throw new InvalidOperationException("The log has no target.");
+        services.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("AspDeck.WebApp")
+            .LogCritical(exception, "The app does not start.");
+    }
+
+    private static void LogOrPrint(Exception exception, Action log)
+    {
+        try
+        {
+            log();
+        }
+        catch (Exception logFailure)
+        {
+            // The error output is the last place left. The caller throws the exception itself.
+            Console.Error.WriteLine($"The app does not start. {exception}");
+            Console.Error.WriteLine($"Its log failed too. {logFailure}");
         }
     }
 }

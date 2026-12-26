@@ -166,6 +166,69 @@ public sealed class WebAppTests
         );
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task LogsFailureAheadOfBuiltApp(int logPosition)
+    {
+        var messages = new ConcurrentQueue<string>();
+        var ingredients =
+            new List<IIngredient>
+            {
+                // The failing ingredient is part of another one.
+                new JoinedIngredient(
+                    new AsIngredient(_ => throw new TimeoutException("no secret"))
+                )
+            };
+        ingredients.Insert(
+            logPosition,
+            new Log(
+                new ProviderTarget(() => new BufferingLoggerProvider(messages))
+            )
+        );
+        using var app = new WebApp([.. ingredients]);
+        await Record.ExceptionAsync(() => app.StartAsync());
+
+        Assert.Single(messages, message => message.Contains("no secret"));
+    }
+
+    [Fact]
+    public async Task PrintsWhyItDoesNotStartIfLogFails()
+    {
+        var standardError = Console.Error;
+        using var printed = new StringWriter();
+        using var app =
+            new WebApp(
+                new Routes(new Get("/printed/{id}/{id}", (string id) => id)),
+                new Log(
+                    new ProviderTarget(() => new DisposeRefusingLoggerProvider())
+                )
+            );
+        Console.SetError(printed);
+        await Record.ExceptionAsync(() => app.StartAsync());
+        Console.SetError(standardError);
+
+        Assert.Matches("(?s)RoutePatternException.*TimeoutException", printed.ToString());
+    }
+
+    [Fact]
+    public async Task PrintsWhyItDoesNotStartIfTargetIsNeverMade()
+    {
+        var standardError = Console.Error;
+        using var printed = new StringWriter();
+        using var app =
+            new WebApp(
+                new Log(
+                    new ProviderTarget(() => throw new TimeoutException("no log server"))
+                )
+            );
+        Console.SetError(printed);
+        await Record.ExceptionAsync(() => app.StartAsync());
+        Console.SetError(standardError);
+
+        Assert.Contains("no log server", printed.ToString());
+    }
+
     [Fact]
     public async Task ThrowsWhyItDoesNotStartIfLogFails()
     {

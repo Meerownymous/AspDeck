@@ -13,23 +13,22 @@ new Log(
 )
 ```
 
-If an ingredient throws at its place, the app logs the exception as critical and then throws it.
+A log never falls silent unnoticed. An app without a target in its environment does not start. An app that does not
+start logs the reason as critical, and prints it to the error output if the log fails too.
 
 ## Why
 
-We want to see in the list of an app where its log goes. We do not want to search for the reason if an app fails to start
-on a server.
+We do not want to search for lines a log has lost. They say why an app fails on a server.
 
 ## Consequences
 
-- A package adds a target as an `IFeature<ILoggingBuilder>`, and `InProduction()` works on it.
+- A package adds a target as an `IFeature<ILoggingBuilder>`. A target that cannot work where the app runs says so.
 - An app without a `Log` keeps the targets of ASP.NET.
-- Two `Log` keep an app from starting, by [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md).
+- Two `Log` keep an app from starting, and the targets of both have the reason.
 - `ProviderTarget` takes a function, so the app disposes the provider and its last lines arrive.
-- A `Log` drops a provider that the builder or an ingredient ahead of it added by hand, and one added behind it stays.
-  In a `ProviderTarget` it works in every order.
-- An app whose `Log` has no target in its environment logs nothing.
-- An exception ahead of the built app, such as one for a missing setting, reaches no log.
+- A provider added by hand stays. A console added by hand ahead of a `Log` counts as one of ASP.NET.
+- If one ingredient fails, the others still add their services, for a `Log` may be among them.
+- A setting read ahead of the app, or a builder that fails, shows in the exception alone.
 
 ## Rejected
 

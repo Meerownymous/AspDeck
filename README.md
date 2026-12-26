@@ -291,8 +291,19 @@ new WebApp(
 ```
 
 The targets we name [replace those of ASP.NET](docs/adr/0014-a-log-goes-to-named-targets.md), and an app without a
-`Log` keeps them. An app [put together wrong](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) logs why it
-does not start. A missing setting shows in the exception alone.
+`Log` keeps them. A log never falls silent unnoticed:
+
+| What goes wrong | What we see |
+| --- | --- |
+| no target holds in the environment | the app does not start, and the exception names the environment |
+| the app does not start | each target has the reason |
+| the log fails too | the error output has both reasons |
+
+A setting we read ahead of the app reaches no log. A function reads it inside the app:
+
+```csharp
+new Url(() => settings.Value("Shop:Url"))
+```
 
 | Target | Where it writes |
 | --- | --- |

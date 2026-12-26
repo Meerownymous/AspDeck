@@ -56,8 +56,8 @@ public sealed class LogTests
     }
 
     [Theory]
-    [InlineData("Development", 1)]
-    [InlineData("Production", 0)]
+    [InlineData("Development", 2)]
+    [InlineData("Production", 1)]
     public void KeepsTargetToItsEnvironment(string environment, int targetCount)
     {
         using var app =
@@ -65,7 +65,8 @@ public sealed class LogTests
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
                 new Log(
                     new ConsoleTarget()
-                        .InDevelopment()
+                        .InDevelopment(),
+                    new ProviderTarget(() => NullLoggerProvider.Instance)
                 )
             );
 
@@ -75,6 +76,88 @@ public sealed class LogTests
                 .GetServices<ILoggerProvider>()
                 .Count()
         );
+    }
+
+    [Fact]
+    public async Task RefusesEnvironmentWithoutTarget()
+    {
+        using var app =
+            new WebApp(
+                () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Staging" }),
+                new Url(new UnusedUrl().Str),
+                new Log(
+                    new ConsoleTarget()
+                        .InDevelopment()
+                )
+            );
+
+        Assert.Contains(
+            "no target in the environment Staging",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task KeepsProviderOfOtherIngredientInEveryOrder()
+    {
+        const int PERMUTATIONS_OF_THREE = 3 * 2;
+        var messages = new ConcurrentQueue<string>();
+        foreach (
+            var ingredients in
+            new AllPermutations<IIngredient>(
+                new Url(new UnusedUrl().Str),
+                new AsIngredient(builder =>
+                    builder.Logging.AddProvider(
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
+                    )
+                ),
+                new Log(new ConsoleTarget())
+            )
+        )
+        {
+            using var app = new WebApp(ingredients);
+            await app.StartAsync();
+        }
+
+        Assert.Equal(
+            PERMUTATIONS_OF_THREE,
+            messages.Count(message => message.Contains("Application started"))
+        );
+    }
+
+    [Fact]
+    public async Task TellsTargetsOfBothLogsOfRefusal()
+    {
+        var firstMessages = new ConcurrentQueue<string>();
+        var secondMessages = new ConcurrentQueue<string>();
+        using var app =
+            new WebApp(
+                new Log(
+                    new ProviderTarget(() => new BufferingLoggerProvider(firstMessages))
+                ),
+                new Log(
+                    new ProviderTarget(() => new BufferingLoggerProvider(secondMessages))
+                )
+            );
+        await Record.ExceptionAsync(() => app.StartAsync());
+
+        Assert.Equal(
+            [1, 1],
+            [
+                firstMessages.Count(message => message.Contains("this one has 2: Log, Log")),
+                secondMessages.Count(message => message.Contains("this one has 2: Log, Log"))
+            ]
+        );
+    }
+
+    [Fact]
+    public void KeepsConsoleOfFirstLog()
+    {
+        var builder = WebApplication.CreateBuilder([]);
+        new JoinedIngredient(new Log(new ConsoleTarget()), new Log())
+            .Configure(builder);
+
+        Assert.Single(builder.Services, service => service.ServiceType == typeof(ILoggerProvider));
     }
 
     [Fact]
