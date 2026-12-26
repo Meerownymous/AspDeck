@@ -5,6 +5,7 @@ using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Host;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -23,7 +24,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.OK, """["ada","ada"]"""),
-            await new BasicLoginAnswers("ada", secret, new BasicLoginApp(secret))
+            await new CredentialsSendingAnswers("ada", secret, new BasicLoginApp(secret))
                 .Answer(new HttpRequestMessage(HttpMethod.Get, "/claims"))
         );
     }
@@ -38,7 +39,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new BasicLoginAnswers(clientId, secret, new BasicLoginApp("green tea"))
+            await new CredentialsSendingAnswers(clientId, secret, new BasicLoginApp("green tea"))
                 .Answer(new HttpRequestMessage(HttpMethod.Get, "/claims"))
         );
     }
@@ -106,7 +107,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"""["{clientId}","{clientId}"]"""),
-            await new BasicLoginAnswers(
+            await new CredentialsSendingAnswers(
                 clientId,
                 secret,
                 new BasicLoginApp(
@@ -126,7 +127,7 @@ public sealed class BasicLoginTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.ServiceUnavailable, "Sorry: sold out"),
-            await new BasicLoginAnswers(
+            await new CredentialsSendingAnswers(
                 "ada",
                 "green tea",
                 new BasicLoginApp(
@@ -162,28 +163,121 @@ public sealed class BasicLoginTests
     }
 
     [Theory]
-    [InlineData("ClientId")]
-    [InlineData("Secret")]
-    public async Task RefusesMissingSettingBeforeStart(string name)
+    [InlineData("ClientId", "Secret")]
+    [InlineData("Secret", "ClientId")]
+    public async Task RefusesMissingSettingBeforeStart(string givenName, string missingName)
     {
         using var app =
             new TestedApp(
                 new BasicLogin(
-                    new GivenSettings((name, "ada"))
+                    new GivenSettings((givenName, "ada"))
                 )
             );
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
+        Assert.Contains(
+            $"\"{missingName}\" is missing",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("", "green tea", "ClientId")]
+    [InlineData("ada", "", "Secret")]
+    public async Task RefusesEmptySettingBeforeStart(string clientId, string secret, string emptyName)
+    {
+        using var app =
+            new TestedApp(
+                new BasicLogin(
+                    new GivenSettings(("ClientId", clientId), ("Secret", secret))
+                )
+            );
+
+        Assert.Equal(
+            $"The setting \"{emptyName}\" of the BasicLogin is empty.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
     }
 
     [Fact]
-    public async Task RefusesEmptySecretBeforeStart()
+    public async Task RefusesColonInClientIdBeforeStart()
     {
-        using var app = new BasicLoginApp("");
+        using var app =
+            new TestedApp(
+                new BasicLogin(
+                    new GivenSettings(("ClientId", "ada:lovelace"), ("Secret", "green tea"))
+                )
+            );
 
         Assert.Equal(
-            "The setting \"Secret\" of the BasicLogin is empty.",
+            "The setting \"ClientId\" of the BasicLogin has a colon.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task LetsClientInBesideOtherSchemeInEveryOrder()
+    {
+        const int PERMUTATIONS_OF_THREE = 3 * 2;
+        var answers = new List<Answer>();
+        foreach (
+            var ingredients in
+            new AllPermutations<IIngredient>(
+                new Routes(new Get("/orders", () => "Green tea")),
+                new BasicLogin(
+                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                ),
+                new AsIngredient(builder =>
+                    builder.Services
+                        .AddAuthentication("Cookies")
+                        .AddCookie("Cookies")
+                )
+            )
+        )
+        {
+            answers.Add(
+                await new CredentialsSendingAnswers("ada", "green tea", new TestedApp(ingredients))
+                    .Answer(new HttpRequestMessage(HttpMethod.Get, "/orders"))
+            );
+        }
+
+        Assert.Equal(
+            Enumerable.Repeat(new Answer(HttpStatusCode.OK, "Green tea"), PERMUTATIONS_OF_THREE),
+            answers
+        );
+    }
+
+    [Fact]
+    public async Task KeepsStricterPolicyInEveryOrder()
+    {
+        const int PERMUTATIONS_OF_THREE = 3 * 2;
+        var answers = new List<Answer>();
+        foreach (
+            var ingredients in
+            new AllPermutations<IIngredient>(
+                new Routes(new Get("/orders", () => "Green tea")),
+                new BasicLogin(
+                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                ),
+                new AsIngredient(builder =>
+                    builder.Services.AddAuthorization(options =>
+                        options.FallbackPolicy =
+                            new AuthorizationPolicyBuilder()
+                                .RequireRole("admin")
+                                .Build()
+                    )
+                )
+            )
+        )
+        {
+            answers.Add(
+                await new CredentialsSendingAnswers("ada", "green tea", new TestedApp(ingredients))
+                    .Answer(new HttpRequestMessage(HttpMethod.Get, "/orders"))
+            );
+        }
+
+        Assert.Equal(
+            Enumerable.Repeat(new Answer(HttpStatusCode.Forbidden, ""), PERMUTATIONS_OF_THREE),
+            answers
         );
     }
 }

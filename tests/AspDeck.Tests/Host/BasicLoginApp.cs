@@ -19,7 +19,6 @@ public sealed class BasicLoginApp(
     () =>
         new TestedApp(
             () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
-            // The login stands behind the routes, where version 0.6.0 turned every request down.
             new Routes(
                 new Get(
                     "/claims",

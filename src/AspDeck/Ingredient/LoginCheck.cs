@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that turns down a request its route is closed for.
+/// Ingredient that turns down a request without the login it needs.
 /// </summary>
 // It does nothing in an app without the authentication and authorization of ASP.NET.
 public sealed class LoginCheck() : IngredientEnvelope(
@@ -14,7 +14,7 @@ public sealed class LoginCheck() : IngredientEnvelope(
         Place.Login,
         app =>
         {
-            // ASP.NET adds each of them ahead of the error handling, unless an app does it by itself.
+            // Without these calls ASP.NET adds both by itself, ahead of the error handling.
             var services = app.Services.GetRequiredService<IServiceProviderIsService>();
             if (services.IsService(typeof(IAuthenticationSchemeProvider)))
                 app.UseAuthentication();

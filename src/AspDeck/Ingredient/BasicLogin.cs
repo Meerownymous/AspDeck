@@ -12,32 +12,53 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Login with a client id and a secret by Basic authentication, that closes every route to others.
+/// Login by Basic authentication that closes every route to requests without it.
 /// </summary>
-// It reads the settings ClientId and Secret, and throws as it is configured if one is missing or empty.
+// It reads the settings ClientId and Secret.
+// It throws as it is configured if one of them is missing or empty, or if the id has a colon.
 // An app may have several, and each lets its own client in.
 public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
-    new AsIngredient(builder =>
-    {
-        builder.Services
-            .AddSingleton(
-                KnownClient(
-                    FilledValue(settings, "ClientId"),
-                    FilledValue(settings, "Secret")
+    new JoinedIngredient(
+        new AsIngredient(builder =>
+            builder.Services.AddSingleton(
+                ClientWithHash(
+                    IdWithoutColon(
+                        NonEmptyValue(settings, "ClientId")
+                    ),
+                    NonEmptyValue(settings, "Secret")
                 )
-            ).AddAuthentication(SCHEME);
-        builder.Services
-            .Configure<AuthenticationOptions>(AddScheme)
-            .AddAuthorization(options =>
-                options.FallbackPolicy =
-                    new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .Build()
-            );
-    })
+            )
+        ),
+        new AsIngredient(builder =>
+            builder.Services
+                .Configure<AuthenticationOptions>(AddScheme)
+                .AddAuthentication()
+        ),
+        new AsIngredient(builder =>
+            builder.Services
+                .AddAuthorization()
+                // It runs behind the settings of the app, so a stricter policy of the app stays in every order.
+                .PostConfigure<AuthorizationOptions>(CloseRoutes)
+        )
+    )
 )
 {
-    private const string SCHEME = "Basic";
+    private const string SCHEME = nameof(BasicLogin);
+
+    private static void CloseRoutes(AuthorizationOptions options)
+    {
+        var policy =
+            new AuthorizationPolicyBuilder(SCHEME)
+                .RequireAuthenticatedUser()
+                .Build();
+        // ASP.NET has null here for an app without a policy of its own.
+#pragma warning disable STRICT1016
+        options.FallbackPolicy =
+            options.FallbackPolicy == null
+                ? policy
+                : AuthorizationPolicy.Combine(options.FallbackPolicy, policy);
+#pragma warning restore STRICT1016
+    }
 
     private static void AddScheme(AuthenticationOptions options)
     {
@@ -45,7 +66,7 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
             options.AddScheme(SCHEME, scheme => scheme.HandlerType = typeof(BasicAuthentication));
     }
 
-    private static string FilledValue(ISettings settings, string name)
+    private static string NonEmptyValue(ISettings settings, string name)
     {
         var text = settings.Value(name);
         return
@@ -54,7 +75,13 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
                 : throw new InvalidOperationException($"The setting \"{name}\" of the BasicLogin is empty.");
     }
 
-    private static Client KnownClient(string id, string secret) =>
+    private static string IdWithoutColon(string id) =>
+        // Basic authentication ends the id at the first colon.
+        id.Contains(':')
+            ? throw new InvalidOperationException("The setting \"ClientId\" of the BasicLogin has a colon.")
+            : id;
+
+    private static Client ClientWithHash(string id, string secret) =>
         new(
             id,
             SHA256.HashData(
@@ -71,7 +98,7 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
         IEnumerable<Client> clients
     ) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
-        private const string PREFIX = $"{SCHEME} ";
+        private const string PREFIX = "Basic ";
 
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
@@ -87,7 +114,7 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
         protected override Task HandleChallengeAsync(AuthenticationProperties properties)
         {
             Response.StatusCode = StatusCodes.Status401Unauthorized;
-            Response.Headers.Append("WWW-Authenticate", $"{SCHEME} realm=\"Login\", charset=\"UTF-8\"");
+            Response.Headers.Append("WWW-Authenticate", $"{PREFIX}realm=\"Login\", charset=\"UTF-8\"");
             return Task.CompletedTask;
         }
 
@@ -97,7 +124,7 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
             return
                 Convert.TryFromBase64String(encodedCredentials, credentials, out var length)
                     ? MatchingClients(credentials[..length])
-                        .Select(LoggedIn)
+                        .Select(SuccessfulLogin)
                         .FirstOrDefault(
                             AuthenticateResult.Fail("The client id or the secret is wrong.")
                         )
@@ -114,7 +141,7 @@ public sealed class BasicLogin(ISettings settings) : IngredientEnvelope(
                     .ToArray();
         }
 
-        private AuthenticateResult LoggedIn(Client client) =>
+        private AuthenticateResult SuccessfulLogin(Client client) =>
             AuthenticateResult.Success(
                 new AuthenticationTicket(
                     new ClaimsPrincipal(

@@ -210,7 +210,7 @@ given.
 ## A login closes every route
 
 > **Ada:** As a user, I want my orders closed to strangers.\
-> **Dev:** As a developer, I want a line I forget to lock a route.
+> **Dev:** As a developer, I want a route locked if I forget a line.
 
 ```csharp
 var settings = new AppSettings();
@@ -223,7 +223,8 @@ new WebApp(
 )
 ```
 
-`BasicLogin` asks each request for a client id and a secret, by Basic authentication. A request without them gets 401 on
+`BasicLogin` asks each request for a client id and a secret, by Basic authentication. A client is a
+program or a person that calls the app. A request without them gets 401 on
 [every route](docs/adr/0004-a-route-is-closed-until-it-is-opened.md) and every unknown path:
 
 ```bash
@@ -234,7 +235,7 @@ Basic authentication sends the secret along with each request, so an app in prod
 several `BasicLogin`, one for each client. Without its two settings the app
 [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
 
-A route finds the client id as the name of the `ClaimsPrincipal` it takes, and the secret nowhere.
+A route finds the client id as the name of the `ClaimsPrincipal` it takes, and no claim holds the secret.
 
 ## An error shows nothing of the inside
 

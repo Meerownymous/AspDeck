@@ -100,7 +100,7 @@ public sealed class WebAppTests
         )
         {
             answers.Add(
-                await new BasicLoginAnswers("ada", "green tea", new TestedApp(ingredients))
+                await new CredentialsSendingAnswers("ada", "green tea", new TestedApp(ingredients))
                     .Answer(new HttpRequestMessage(HttpMethod.Get, "/places"))
             );
         }
