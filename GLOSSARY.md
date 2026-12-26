@@ -39,7 +39,8 @@ Checks who you are. ASP.NET calls this authentication.
 _Avoid_: auth, sign-in
 
 **Access**:
-Decides which routes you may use. ASP.NET calls this authorization.
+Decides which routes you may use. ASP.NET calls this authorization. `EveryoneAccess` comes closest to
+`[AllowAnonymous]` of ASP.NET, and keeps every other rule around the route.
 _Avoid_: policy, permission, guard
 
 **Route group**:
