@@ -194,6 +194,7 @@ new WebApp(
 ```
 
 `Results` comes from `Microsoft.AspNetCore.Http`. If our own answer throws too, the built-in one steps in.
+An app with two `OnError` [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
 
 ## A feature changes how an ingredient works
 
@@ -253,6 +254,7 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
+| `OnePerPurposeIngredient` | an ingredient for a purpose only one can serve, such as the error handling |
 | `JoinedIngredient` | several ingredients as one |
 | `AsIngredient` | an ingredient made of functions |
 

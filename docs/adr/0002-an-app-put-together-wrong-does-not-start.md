@@ -5,7 +5,7 @@
 AspDeck checks the ingredients of an app before it takes the first request. The app does not start in four cases:
 
 - An ingredient needs another one that is missing, such as a route that asks for a login in an app without one.
-- Two ingredients fill a role that only one can have, such as the error handling.
+- Two ingredients serve a purpose that only one can serve, such as the error handling.
 - A route has a function that ASP.NET cannot call, such as a `Get` that takes a record from a body.
 - A route has a path that ASP.NET cannot read, such as `/orders/{id}/{id}`.
 

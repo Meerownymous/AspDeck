@@ -184,4 +184,20 @@ public sealed class OnErrorTests
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task RefusesSecondBeforeStart()
+    {
+        using var app =
+            new WebApp(
+                new Url(new UnusedUrl().Str),
+                new OnError(_ => Results.NotFound()),
+                new JoinedIngredient(new OnError())
+            );
+
+        Assert.Contains(
+            "OnError, OnError",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
 }
