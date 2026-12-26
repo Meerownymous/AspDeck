@@ -4,4 +4,10 @@
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>
 
+    <!-- The package carries the analyzer, by docs/adr/0011-an-app-brings-its-analyzer.md. -->
+    <ItemGroup>
+        <ProjectReference Include="..\AspDeck.Rules\AspDeck.Rules.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+        <None Include="..\AspDeck.Rules\bin\$(Configuration)\netstandard2.0\AspDeck.Rules.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    </ItemGroup>
+
 </Project>

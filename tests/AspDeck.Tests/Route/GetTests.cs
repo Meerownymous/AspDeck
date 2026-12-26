@@ -77,4 +77,19 @@ public sealed class GetTests
 
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
     }
+
+    [Fact]
+    public async Task RefusesRecordBeforeStart()
+    {
+        using var app =
+            new WebApp(
+                new Url(new UnusedUrl().Str),
+                new Routes(new Get("/orders", (NewOrder order) => order.Item))
+            );
+
+        Assert.Contains(
+            "GET /orders",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
 }

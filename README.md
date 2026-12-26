@@ -59,6 +59,42 @@ new Routes(
 
 The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
 
+## A route takes what a request sends as a record
+
+> **Ada:** As a user, I want to order something, change it and cancel it.\
+> **Dev:** As a developer, I want what the user sends as a value of my own.
+
+The body of a request is the JSON it brings along. A record of our own names its values:
+
+```csharp
+public sealed record NewOrder(string Item);
+```
+
+```csharp
+new Routes(
+    // POST /orders reads {"item": "Green tea"} as a NewOrder.
+    new Post(
+        "/orders",
+        (NewOrder order) => new Order(Guid.NewGuid(), order.Item)
+    ),
+    // PUT /orders/{id} takes the id from the path
+    // and the order from the body.
+    new Put(
+        "/orders/{id}",
+        (Guid id, NewOrder order) => new Order(id, order.Item)
+    ),
+    // DELETE /orders/{id} takes the id alone.
+    new Delete("/orders/{id}", (Guid id) => $"Cancelled {id}")
+)
+```
+
+`Patch` has the form of `Put`, for a change to a part of an order. A record among the parameters of `Post`, `Put` and
+`Patch` takes the body.
+
+`Get` and `Delete` take values of the path. The compiler
+[warns](docs/adr/0011-an-app-brings-its-analyzer.md) of a record only a body could fill, and the app
+[does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) with one.
+
 ## Middleware names the place where it runs
 
 > **Ada:** As a user, I do not want another website to show my orders in a frame.\
@@ -129,7 +165,7 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | Ingredient | What it gives an app |
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get` |
+| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch` or `Delete` |
 | `JoinedIngredient` | several ingredients as one |
 | `AsIngredient` | an ingredient made of functions |
 
