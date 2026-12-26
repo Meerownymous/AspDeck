@@ -282,7 +282,7 @@ new WebApp(
 )
 ```
 
-An app writes an access of its own for any other rule:
+An app writes an access of its own for any other rule. The app asks it about people without a login too:
 
 ```csharp
 public sealed class ClientAccess(string clientId) : AccessEnvelope(
