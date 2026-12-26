@@ -11,6 +11,7 @@ of its own:
 | `AspDeck.OpenId` | login with OpenID Connect |
 | `AspDeck.OpenApi` | description of the API |
 | `AspDeck.Azure` | logging to Azure |
+| `AspDeck.Testing` | an app run in memory for a test, with a user the test names |
 
 ## Why
 
@@ -20,6 +21,7 @@ that use it.
 ## Consequences
 
 - A new ingredient goes to `AspDeck` unless it needs a foreign package.
+- A login made for tests stays out of the app that goes live.
 - All packages share one version.
 
 ## Rejected
