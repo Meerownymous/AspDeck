@@ -2,8 +2,8 @@
 
 ## Decision
 
-In an app with a login, a route answers people who are logged in. `Open` around routes changes who may use them, and
-takes an `IAccess` that says so:
+In an app with a login for the whole app, a route answers people who are logged in. `Open` around routes changes who may
+use them, and takes an `IAccess` that says so:
 
 ```csharp
 new Open(

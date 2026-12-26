@@ -340,22 +340,9 @@ public sealed class BasicAuthTests
                 "green tea",
                 new Routes(
                     new Get("/closed", () => "Green tea"),
-                    new Get("/authorized", [Authorize] () => "Green tea"),
-                    new Get(
-                        "/cookie",
-                        [AllowAnonymous] () =>
-                            Results.SignIn(
-                                new ClaimsPrincipal(
-                                    new ClaimsIdentity("Cookies")
-                                )
-                            )
-                    )
+                    new Get("/authorized", [Authorize] () => "Green tea")
                 ),
-                new AsIngredient(builder =>
-                    builder.Services
-                        .AddAuthentication("Cookies")
-                        .AddCookie("Cookies")
-                )
+                new CookieLogin("Cookies")
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -437,7 +424,7 @@ public sealed class BasicAuthTests
                         // The same client id has another secret here.
                         new GivenSettings(("ClientId", "ada"), ("Secret", "black tea")),
                         new Get("/orders", () => "Two green teas"),
-                        new Get("/admin", [Authorize] () => "All orders")
+                        new Get("/admin", [Authorize(AuthenticationSchemes = "BasicAuth")] () => "All orders")
                     )
                 )
             ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
@@ -445,9 +432,9 @@ public sealed class BasicAuthTests
     }
 
     [Theory]
-    [InlineData("/orders")]
-    [InlineData("/admin")]
-    public async Task TurnsDownOtherLoginOnGivenRoutes(string path)
+    [InlineData("/orders", HttpStatusCode.Unauthorized)]
+    [InlineData("/admin", HttpStatusCode.Forbidden)]
+    public async Task TurnsDownOtherLoginOnGivenRoutes(string path, HttpStatusCode status)
     {
         using var app =
             new BasicAuthApp(
@@ -455,24 +442,10 @@ public sealed class BasicAuthTests
                 new BasicAuth(
                     new GivenSettings(("ClientId", "bob"), ("Secret", "black tea")),
                     new Get("/orders", () => "Two green teas"),
-                    new Get("/admin", [Authorize] () => "All orders")
+                    new Get("/admin", [Authorize(AuthenticationSchemes = "Cookies")] () => "All orders")
                 ),
-                new Routes(
-                    new Get(
-                        "/cookie",
-                        [AllowAnonymous] () =>
-                            Results.SignIn(
-                                new ClaimsPrincipal(
-                                    new ClaimsIdentity("Cookies")
-                                )
-                            )
-                    )
-                ),
-                new AsIngredient(builder =>
-                    builder.Services
-                        .AddAuthentication("Cookies")
-                        .AddCookie("Cookies")
-                )
+                // A cookie can hold the user of another BasicAuth.
+                new CookieLogin("BasicAuth")
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -483,7 +456,7 @@ public sealed class BasicAuthTests
         );
         using var response = await client.GetAsync(path);
 
-        Assert.False(response.IsSuccessStatusCode);
+        Assert.Equal(status, response.StatusCode);
     }
 
     [Fact]

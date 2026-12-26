@@ -18,6 +18,7 @@ namespace AspDeck.Ingredient;
 /// Login by Basic authentication for the whole app, or for the given routes alone.
 /// </summary>
 // It reads the settings ClientId and Secret.
+// Without routes it closes the whole app.
 // The app does not start if one of them is missing or empty, or if the id has a colon.
 // Several for the whole app each let their own client in. The given routes let in the client of this login alone.
 public sealed class BasicAuth(ISettings settings, params IRoute[] routes) : IngredientEnvelope(
@@ -45,8 +46,7 @@ public sealed class BasicAuth(ISettings settings, params IRoute[] routes) : Ingr
         services
             .AddSingleton(
                 KnownClient(settings)
-            )
-            .AddOptions<AuthorizationOptions>()
+            ).AddOptions<AuthorizationOptions>()
             // It runs behind the settings of the app, so a stricter policy of the app stays in every order.
             .PostConfigure<IOptions<AuthenticationOptions>>(CloseRoutes);
 
@@ -121,23 +121,24 @@ public sealed class BasicAuth(ISettings settings, params IRoute[] routes) : Ingr
 
     private sealed class ClosedRoute(ISettings settings, IRoute inner) : RouteEnvelope(
         endpoints =>
+        {
+            var client = KnownClient(settings);
             inner.Map(
                 endpoints
                     .MapGroup("")
-                    .WithMetadata(
-                        KnownClient(settings)
-                    )
+                    .WithMetadata(client)
                     .RequireAuthorization(
                         new AuthorizationPolicyBuilder(SCHEME)
-                            // Another login of the app may join through an [Authorize] of the route.
-                            .RequireAssertion(context => context.User.Identities.Any(IsBasic))
+                            // An [Authorize] of the route may let another login of the app join.
+                            .RequireAssertion(context => context.User.Identities.Any(identity => IsOf(client, identity)))
                             .Build()
                     )
-            )
+            );
+        }
     )
     {
-        private static bool IsBasic(ClaimsIdentity identity) =>
-            identity is { IsAuthenticated: true, AuthenticationType: SCHEME };
+        // A cookie keeps the claims of a login and loses its BootstrapContext.
+        private static bool IsOf(Client client, ClaimsIdentity identity) => client.Equals(identity.BootstrapContext);
     }
 
     private sealed class BasicAuthentication(
@@ -216,7 +217,7 @@ public sealed class BasicAuth(ISettings settings, params IRoute[] routes) : Ingr
                                 new Claim(ClaimTypes.Name, client.Id)
                             ],
                             SCHEME
-                        )
+                        ) { BootstrapContext = client }
                     ),
                     SCHEME
                 )
