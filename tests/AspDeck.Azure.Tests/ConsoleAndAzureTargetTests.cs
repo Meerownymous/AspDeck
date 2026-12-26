@@ -5,7 +5,7 @@ using Xunit;
 
 namespace AspDeck.Azure.Tests;
 
-public sealed class AzureTargetTests
+public sealed class ConsoleAndAzureTargetTests
 {
     [Fact]
     public async Task WritesLastLine()
@@ -15,7 +15,7 @@ public sealed class AzureTargetTests
             new AzureApp(
                 """{ "AzureDriveEnabled": true, "AzureDriveTraceLevel": "Information" }""",
                 new Url("http://127.0.0.1:0"),
-                new Log(new AzureTarget())
+                new Log(new ConsoleAndAzureTarget())
             );
         await app.StartAsync();
         app.Services
@@ -37,7 +37,7 @@ public sealed class AzureTargetTests
         using var app =
             new AzureApp(
                 """{ "AzureDriveEnabled": true, "AzureDriveTraceLevel": "Information" }""",
-                new Log(new AzureTarget()),
+                new Log(new ConsoleAndAzureTarget()),
                 new AsIngredient(_ => throw new TimeoutException(reason))
             );
         await Record.ExceptionAsync(() => app.StartAsync());
@@ -56,7 +56,7 @@ public sealed class AzureTargetTests
             new AzureApp(
                 """{ "AzureDriveEnabled": false }""",
                 new Url("http://127.0.0.1:0"),
-                new Log(new AzureTarget())
+                new Log(new ConsoleAndAzureTarget())
             );
 
         Assert.Null(

@@ -2,7 +2,7 @@
 
 ## Decision
 
-`AzureTarget` of the package `AspDeck.Azure` writes to the console and to Azure App Service. On Azure an app waits two
+`ConsoleAndAzureTarget` of the package `AspDeck.Azure` writes to the console and to Azure App Service. On Azure an app waits two
 seconds as it stops.
 
 ## Why
