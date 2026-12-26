@@ -7,6 +7,7 @@ using AspDeck.Tests.Ingredient;
 using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -163,6 +164,20 @@ public sealed class WebAppTests
             "Critical: The app does not start. Microsoft.AspNetCore.Routing.Patterns.RoutePatternException",
             Assert.Single(messages)
         );
+    }
+
+    [Fact]
+    public async Task ThrowsWhyItDoesNotStartIfLogFails()
+    {
+        using var app =
+            new WebApp(
+                new Routes(new Get("/orders/{id}/{id}", (string id) => id)),
+                new Log(
+                    new ProviderTarget(() => new DisposeRefusingLoggerProvider())
+                )
+            );
+
+        await Assert.ThrowsAsync<RoutePatternException>(() => app.StartAsync());
     }
 
     [Fact]

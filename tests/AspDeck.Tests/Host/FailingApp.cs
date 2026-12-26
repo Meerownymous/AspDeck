@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
+using AspDeck.Feature;
 using AspDeck.Host;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.Logging;
 
 namespace AspDeck.Tests.Host;
 
@@ -21,8 +21,8 @@ public sealed class FailingApp(
         new WebApp(
             () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
             new Url(url),
-            new AsIngredient(builder =>
-                builder.Logging.AddProvider(
+            new Log(
+                new ProviderTarget(() =>
                     new GivenLoggerProvider(new MessageNotingLogger(messages))
                 )
             ),

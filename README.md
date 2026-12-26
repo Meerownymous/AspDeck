@@ -264,7 +264,7 @@ new OnError(
 ```
 
 `InDevelopment()` and `InProduction()` keep a feature to one environment, and `In("Staging")` names any other. Without a
-feature `OnError` logs as an error. If two features for the log hold in one environment, the app
+feature `OnError` logs as an error. If two such features hold in one environment, the app
 [does not start](docs/adr/0012-a-feature-changes-an-ingredient.md).
 
 Features live in `AspDeck.Feature`, and `LogLevel` comes from `Microsoft.Extensions.Logging`.
@@ -290,11 +290,14 @@ new WebApp(
 )
 ```
 
-The targets we name [replace those of ASP.NET](docs/adr/0014-a-log-goes-to-named-targets.md). An app without a
-`Log` keeps them.
+The targets we name [replace those of ASP.NET](docs/adr/0014-a-log-goes-to-named-targets.md), and an app without a
+`Log` keeps them. An app [put together wrong](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) logs why it
+does not start. A missing setting shows in the exception alone.
 
-An app that [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) logs why. `ProviderTarget` takes
-any `ILoggerProvider` of .NET, such as `DebugLoggerProvider` from `Microsoft.Extensions.Logging.Debug`.
+| Target | Where it writes |
+| --- | --- |
+| `ConsoleTarget` | the console |
+| `ProviderTarget` | any `ILoggerProvider` of .NET, such as `DebugLoggerProvider` of `Microsoft.Extensions.Logging.Debug` |
 
 ## Settings stay outside the code
 

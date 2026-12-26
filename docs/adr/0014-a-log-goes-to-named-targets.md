@@ -13,7 +13,7 @@ new Log(
 )
 ```
 
-An app that is refused at its start logs the exception as critical, and then throws it.
+If an ingredient throws at its place, the app logs the exception as critical and then throws it.
 
 ## Why
 
@@ -26,7 +26,9 @@ on a server.
 - An app without a `Log` keeps the targets of ASP.NET.
 - Two `Log` keep an app from starting, by [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md).
 - `ProviderTarget` takes a function, so the app disposes the provider and its last lines arrive.
-- A `Log` drops a provider that a builder or an ingredient ahead of it has added by itself. `ProviderTarget` keeps it.
+- A `Log` drops a provider that the builder or an ingredient ahead of it added by hand, and one added behind it stays.
+  In a `ProviderTarget` it works in every order.
+- An app whose `Log` has no target in its environment logs nothing.
 - An exception ahead of the built app, such as one for a missing setting, reaches no log.
 
 ## Rejected

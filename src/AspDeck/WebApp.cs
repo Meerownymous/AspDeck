@@ -14,7 +14,7 @@ namespace AspDeck;
 /// </summary>
 // Without an OnError of its own it answers 500 without details to an exception.
 // It answers 400 to JSON that lacks a value, and names the values.
-// It logs why it does not start.
+// It logs an exception that an ingredient throws at its place.
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
     () =>
         ConfiguredApp(
@@ -73,11 +73,23 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
         }
         catch (Exception exception)
         {
-            // Its end hands on the lines that a target still holds back.
-            using IHost refusedApp = app;
-            app.Logger.LogCritical(exception, "The app does not start.");
+            LogFailedStart(app, exception);
             throw;
         }
         return app;
+    }
+
+    private static void LogFailedStart(WebApplication app, Exception exception)
+    {
+        try
+        {
+            // A target may hold lines back until the app is disposed.
+            using IHost failedApp = app;
+            app.Logger.LogCritical(exception, "The app does not start.");
+        }
+        catch (Exception)
+        {
+            // A target that fails too would hide why the app does not start.
+        }
     }
 }

@@ -10,7 +10,7 @@ namespace AspDeck.Tests.Feature;
 public sealed class ConsoleTargetTests
 {
     [Fact]
-    public void WritesToConsole()
+    public void AddsConsoleProviderAlone()
     {
         using var app = new WebApp(new Log(new ConsoleTarget()));
 

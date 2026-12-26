@@ -14,7 +14,7 @@ namespace AspDeck.Tests.Ingredient;
 public sealed class LogTests
 {
     [Fact]
-    public async Task HoldsStartOfAppInEveryOrder()
+    public async Task LogsStartInEveryIngredientOrder()
     {
         const int PERMUTATIONS_OF_THREE = 3 * 2;
         var messages = new ConcurrentQueue<string>();
@@ -24,9 +24,7 @@ public sealed class LogTests
                 new Url(new UnusedUrl().Str),
                 new Routes(new Get("/hello", () => "Hello!")),
                 new Log(
-                    new ProviderTarget(() =>
-                        new GivenLoggerProvider(new MessageNotingLogger(messages))
-                    )
+                    new ProviderTarget(() => new BufferingLoggerProvider(messages))
                 )
             )
         )
