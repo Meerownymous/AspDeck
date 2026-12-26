@@ -306,9 +306,25 @@ A setting we read ahead of the app reaches no log. A function reads it inside th
 new Url(() => settings.Value("Shop:Url"))
 ```
 
+An app on Azure App Service adds the `AzureTarget` of the package `AspDeck.Azure`:
+
+```csharp
+new Log(
+    // The console has the log at our own desk too.
+    new ConsoleTarget(),
+    // The files behind the log stream of Azure have it as well.
+    new AzureTarget()
+)
+```
+
+`AzureTarget` writes on Azure alone, once we turn on "Application logging" there. Without the console beside it the app
+[does not start](docs/adr/0015-a-log-for-azure-names-the-console-beside-it.md) elsewhere. An app on Azure takes two
+seconds longer to stop, so its last lines arrive.
+
 | Target | Where it writes |
 | --- | --- |
 | `ConsoleTarget` | the console |
+| `AzureTarget` | the files and blobs of Azure App Service |
 | `ProviderTarget` | any `ILoggerProvider` of .NET, such as `DebugLoggerProvider` of `Microsoft.Extensions.Logging.Debug` |
 
 ## Settings stay outside the code
@@ -425,6 +441,7 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `NoLogging` | `OnError` | an answered exception stays out of the log |
 | `GivenLogging` | `OnError` | a function of our own logs the exception |
 | `ConsoleTarget` | `Log` | the console has the log |
+| `AzureTarget` | `Log` | Azure App Service has the log |
 | `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
 | `JoinedFeature` | every ingredient with features | several features as one |
 
