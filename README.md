@@ -279,6 +279,8 @@ An ingredient of our own [takes an `ISettings`](docs/adr/0013-an-ingredient-read
 new GivenSettings(("Orders:Limit", "3"))
 ```
 
+A use case takes the value itself, such as `limit` above. Its constructor then shows what it needs.
+
 `AppSettings`, `GivenSettings` and `Section` live in `AspDeck.Setting`.
 
 ## A part of an app becomes an ingredient
