@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Http;
 
 namespace AspDeck.Route;
 
@@ -10,24 +10,32 @@ namespace AspDeck.Route;
 public sealed class HttpMethodRoute(string method, string pattern, Delegate answer) : RouteEnvelope(
     endpoints =>
     {
-        // A group of its own holds this route alone, so the check builds no other one.
-        var group = endpoints.MapGroup("");
-        group.MapMethods(pattern, [method], answer);
-        Verify(group, $"{method} {pattern}");
+        Verify(method, pattern, answer, endpoints.ServiceProvider);
+        endpoints.MapMethods(pattern, [method], answer);
     }
 )
 {
-    private static void Verify(IEndpointRouteBuilder endpoints, string route)
+    private static void Verify(string method, string pattern, Delegate answer, IServiceProvider services)
     {
         try
         {
-            // ASP.NET looks at the parameters once the endpoints are read, by default at the first request.
-            foreach (var source in endpoints.DataSources)
-                _ = source.Endpoints;
+            // ASP.NET itself looks at the parameters at the first request.
+            RequestDelegateFactory.Create(
+                answer,
+                new RequestDelegateFactoryOptions
+                {
+                    ServiceProvider = services,
+                    // ASP.NET reads no body for these two unless the parameter asks for it.
+                    DisableInferBodyFromParameters = method is "GET" or "DELETE"
+                }
+            );
         }
-        catch (InvalidOperationException exception)
+        catch (Exception exception)
         {
-            throw new InvalidOperationException($"The route {route} cannot be built. {exception.Message}", exception);
+            throw new InvalidOperationException(
+                $"The route {method} {pattern} cannot be built. {exception.Message}",
+                exception
+            );
         }
     }
 }

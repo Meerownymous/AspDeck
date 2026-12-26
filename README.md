@@ -91,7 +91,7 @@ new Routes(
 `Patch` has the form of `Put`, for a change to a part of an order. A record among the parameters of `Post`, `Put` and
 `Patch` takes the body.
 
-`Get` and `Delete` take values of the path. If one of them takes a record, the app
+`Get` and `Delete` take values of the path. If one of them takes a record from the body, the app
 [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) and names the route.
 
 ## Middleware names the place where it runs
