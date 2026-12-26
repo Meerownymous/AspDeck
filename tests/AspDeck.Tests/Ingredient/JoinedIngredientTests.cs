@@ -1,4 +1,5 @@
 using AspDeck.Ingredient;
+using AspDeck.Testing;
 using Microsoft.AspNetCore.Builder;
 using Xunit;
 
@@ -30,8 +31,7 @@ public sealed class JoinedIngredientTests
     {
         var actedNames = new List<string>();
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new JoinedIngredient(
                     new AsIngredient(Place.Routes, _ => actedNames.Add("login")),
                     new AsIngredient(Place.Routes, _ => actedNames.Add("orders"))

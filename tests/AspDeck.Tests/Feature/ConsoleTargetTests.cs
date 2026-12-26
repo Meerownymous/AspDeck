@@ -1,5 +1,6 @@
 using AspDeck.Feature;
 using AspDeck.Ingredient;
+using AspDeck.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
@@ -12,7 +13,7 @@ public sealed class ConsoleTargetTests
     [Fact]
     public void AddsConsoleProviderAlone()
     {
-        using var app = new WebApp(new Log(new ConsoleTarget()));
+        using var app = new TestedApp(new Log(new ConsoleTarget()));
 
         Assert.IsType<ConsoleLoggerProvider>(
             Assert.Single(app.Services.GetServices<ILoggerProvider>())

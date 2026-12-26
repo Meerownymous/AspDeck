@@ -1,5 +1,6 @@
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Testing;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -16,8 +17,7 @@ public sealed class HttpMethodRouteTests
     public async Task RefusesRecordWithoutBody(string method)
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new Routes(new HttpMethodRoute(method, "/orders", (NewOrder order) => order.Item))
             );
 
@@ -31,8 +31,7 @@ public sealed class HttpMethodRouteTests
     public async Task NamesRouteOfUnsupportedFunction()
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new Routes(new HttpMethodRoute("GET", "/orders", (ref int number) => number))
             );
 

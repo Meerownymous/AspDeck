@@ -1,5 +1,6 @@
 using AspDeck.Ingredient;
 using AspDeck.Setting;
+using AspDeck.Testing;
 using Microsoft.Extensions.Configuration.UserSecrets;
 using Xunit;
 
@@ -74,7 +75,7 @@ public sealed class AppSettingsTests
     public async Task KeepsAppWithMissingSettingFromStarting()
     {
         var settings = new AppSettings();
-        using var app = new WebApp(new Url(() => settings.Value("AspDeckTests:Missing")));
+        using var app = new TestedApp(new Url(() => settings.Value("AspDeckTests:Missing")));
 
         Assert.Contains(
             "AspDeckTests:Missing",

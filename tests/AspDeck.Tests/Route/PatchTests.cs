@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -10,12 +12,8 @@ public sealed class PatchTests
     [Fact]
     public async Task TakesValueOfPathAndBody()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new WebApp(
-                new Url(url),
+            new TestedApp(
                 new Routes(
                     new Patch(
                         "/orders/{number}",
@@ -24,7 +22,8 @@ public sealed class PatchTests
                 )
             );
         await app.StartAsync();
-        using var response = await client.PatchAsJsonAsync($"{url}/orders/7", new NewOrder("Green tea"));
+        using var client = app.GetTestClient();
+        using var response = await client.PatchAsJsonAsync("/orders/7", new NewOrder("Green tea"));
 
         Assert.Equal(
             "Order 7 is Green tea",

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using AspDeck.Ingredient;
 using AspDeck.Tests.Host;
+using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
@@ -12,12 +13,8 @@ public sealed class JsonTests
     [Fact]
     public async Task ReplacesStrictRules()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
             new TeaApp(
-                url,
                 new Json(options =>
                 {
                     options.RespectNullableAnnotations = false;
@@ -26,9 +23,10 @@ public sealed class JsonTests
                 })
             );
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent("""{"tea":null,"size":1}""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -41,18 +39,15 @@ public sealed class JsonTests
     [Fact]
     public async Task KeepsStrictRulesItLeavesAlone()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
             new TeaApp(
-                url,
                 new Json(options => options.PropertyNamingPolicy = JsonNamingPolicy.KebabCaseUpper)
             );
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent("""{"TEA":"Green","SIZE":"Small"}""", new MediaTypeHeaderValue("application/json"))
             );
 
@@ -64,8 +59,6 @@ public sealed class JsonTests
     {
         using var app =
             new TeaApp(
-                new UnusedUrl()
-                    .Str(),
                 new Json(_ => { }),
                 new Json(_ => { })
             );
@@ -79,12 +72,8 @@ public sealed class JsonTests
     [Fact]
     public async Task PrefersConverterOfApp()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
             new TeaApp(
-                url,
                 new Json(options =>
                     options.Converters.Add(
                         new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper, allowIntegerValues: false)
@@ -92,9 +81,10 @@ public sealed class JsonTests
                 )
             );
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent("""{"tea":"Green","sugars":1,"size":"EXTRA_LARGE"}""", new MediaTypeHeaderValue("application/json"))
             );
 

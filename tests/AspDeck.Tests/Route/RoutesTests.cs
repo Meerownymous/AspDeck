@@ -1,6 +1,8 @@
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Testing;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -10,22 +12,19 @@ public sealed class RoutesTests
     [Fact]
     public async Task AnswersFromSeveralRoutes()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new WebApp(
-                new Url(url),
+            new TestedApp(
                 new Routes(new Get("/orders", () => "orders")),
                 new Routes(new Get("/invoices", () => "invoices"))
             );
         await app.StartAsync();
+        using var client = app.GetTestClient();
 
         Assert.Equal(
             ["orders", "invoices"],
             await Task.WhenAll(
-                client.GetStringAsync($"{url}/orders"),
-                client.GetStringAsync($"{url}/invoices")
+                client.GetStringAsync("/orders"),
+                client.GetStringAsync("/invoices")
             )
         );
     }
@@ -34,8 +33,7 @@ public sealed class RoutesTests
     public async Task RefusesRepeatedParameterBeforeStart()
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new Routes(
                     new RouteGroup(
                         "/orders/{id}",
@@ -57,8 +55,7 @@ public sealed class RoutesTests
     public async Task RefusesParameterMissingInPath()
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new Routes(
                     new RouteGroup(
                         "/orders",

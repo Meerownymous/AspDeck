@@ -2,9 +2,11 @@ using System.Collections.Concurrent;
 using System.Net;
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Testing;
 using AspDeck.Tests.Host;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
@@ -16,12 +18,10 @@ public sealed class OnErrorTests
     [InlineData("Development")]
     public async Task AnswersWithoutDetailsUnnamed(string environment)
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app = new FailingApp(environment, url, new ConcurrentQueue<string>());
+        using var app = new FailingApp(environment, new ConcurrentQueue<string>());
         await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("/orders");
 
         Assert.Equal(
             """
@@ -34,13 +34,11 @@ public sealed class OnErrorTests
     [Fact]
     public async Task LogsExceptionUnnamed()
     {
-        var url = new UnusedUrl()
-            .Str();
         var messages = new ConcurrentQueue<string>();
-        using var client = new HttpClient();
-        using var app = new FailingApp("Production", url, messages);
+        using var app = new FailingApp("Production", messages);
         await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("/orders");
 
         Assert.Single(messages, message => message.Contains("sold out"));
     }
@@ -51,19 +49,16 @@ public sealed class OnErrorTests
     [InlineData(Place.BeforeRoute)]
     public async Task CoversMiddlewareUnnamed(Place place)
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new WebApp(
-                new Url(url),
+            new TestedApp(
                 new AsIngredient(
                     place,
                     app => app.Use((HttpContext _, RequestDelegate _) => throw new InvalidOperationException("secret"))
                 )
             );
         await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("/orders");
 
         Assert.Equal("application/problem+json", $"{response.Content.Headers.ContentType}");
     }
@@ -73,20 +68,17 @@ public sealed class OnErrorTests
     [InlineData("Development")]
     public async Task CoversChoiceOfRoute(string environment)
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new WebApp(
+            new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
-                new Url(url),
                 new Routes(
                     new Get("/orders", () => "Green tea"),
                     new Get("/orders", () => "Black tea")
                 )
             );
         await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("/orders");
 
         Assert.Equal("application/problem+json", $"{response.Content.Headers.ContentType}");
     }
@@ -96,17 +88,14 @@ public sealed class OnErrorTests
     [InlineData("Development")]
     public async Task LeavesWrongValueAt400(string environment)
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new WebApp(
+            new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
-                new Url(url),
                 new Routes(new Get("/orders/{number}", (int number) => number))
             );
         await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders/tea");
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("/orders/tea");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -115,13 +104,11 @@ public sealed class OnErrorTests
     public async Task AnswersFromExceptionInEveryOrder()
     {
         const int PERMUTATIONS_OF_THREE = 3 * 2;
-        var url = new UnusedUrl()
-            .Str();
         var answers = new List<string>();
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new Url(url),
+                new Url("http://localhost:5001"),
                 new OnError(exception => Results.Text($"Sorry: {exception.Message}", statusCode: 503)),
                 new Routes(
                     new Get("/orders", string () => throw new InvalidOperationException("sold out"))
@@ -129,10 +116,10 @@ public sealed class OnErrorTests
             )
         )
         {
-            using var client = new HttpClient();
-            using var app = new WebApp(ingredients);
+            using var app = new TestedApp(ingredients);
             await app.StartAsync();
-            using var response = await client.GetAsync($"{url}/orders");
+            using var client = app.GetTestClient();
+            using var response = await client.GetAsync("/orders");
             answers.Add($"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
         }
 
@@ -145,18 +132,15 @@ public sealed class OnErrorTests
     [Fact]
     public async Task AnswersWithoutDetailsIfOwnAnswerFails()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
             new FailingApp(
                 "Production",
-                url,
                 new ConcurrentQueue<string>(),
                 new OnError(_ => throw new TimeoutException("secret"))
             );
         await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("/orders");
 
         Assert.Equal(
             """
@@ -169,18 +153,15 @@ public sealed class OnErrorTests
     [Fact]
     public async Task AnswersOwn404()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
             new FailingApp(
                 "Production",
-                url,
                 new ConcurrentQueue<string>(),
                 new OnError(_ => Results.NotFound())
             );
         await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("/orders");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -189,8 +170,7 @@ public sealed class OnErrorTests
     public async Task RefusesSecondBeforeStart()
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new OnError(_ => Results.NotFound()),
                 new JoinedIngredient(new OnError())
             );

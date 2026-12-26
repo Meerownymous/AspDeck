@@ -1,4 +1,5 @@
 using AspDeck.Ingredient;
+using AspDeck.Testing;
 using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
@@ -9,8 +10,7 @@ public sealed class OnePerPurposeIngredientTests
     public async Task NamesEachIngredientOfPurpose()
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new OnePerPurposeIngredient("error handling", "ErrorPage", new JoinedIngredient()),
                 new OnePerPurposeIngredient("error handling", "ErrorText", new JoinedIngredient())
             );
@@ -26,7 +26,7 @@ public sealed class OnePerPurposeIngredientTests
     {
         var actedPlaces = new List<Place>();
         using var app =
-            new WebApp(
+            new TestedApp(
                 new OnePerPurposeIngredient(
                     "error handling",
                     "ErrorPage",
@@ -44,8 +44,7 @@ public sealed class OnePerPurposeIngredientTests
     {
         var actedNames = new List<string>();
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new OnePerPurposeIngredient(
                     "error handling",
                     "ErrorPage",

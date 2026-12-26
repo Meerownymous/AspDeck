@@ -3,10 +3,12 @@ using System.Net;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Testing;
 using AspDeck.Tests.Ingredient;
 using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -58,14 +60,13 @@ public sealed class WebAppTests
     {
         var actedPlaces = new List<Place>();
         using var app =
-            new WebApp(
+            new TestedApp(
                 new AsIngredient(Place.Routes, _ => actedPlaces.Add(Place.Routes)),
                 new AsIngredient(Place.BeforeRoute, _ => actedPlaces.Add(Place.BeforeRoute)),
                 new AsIngredient(Place.BeforeLogin, _ => actedPlaces.Add(Place.BeforeLogin)),
                 new AsIngredient(Place.BeforeFiles, _ => actedPlaces.Add(Place.BeforeFiles)),
                 new AsIngredient(Place.OnError, _ => actedPlaces.Add(Place.OnError)),
-                new AsIngredient(Place.Address, _ => actedPlaces.Add(Place.Address)),
-                new Url(new UnusedUrl().Str)
+                new AsIngredient(Place.Address, _ => actedPlaces.Add(Place.Address))
             );
         await app.StartAsync();
 
@@ -81,13 +82,11 @@ public sealed class WebAppTests
     public async Task AnswersAlikeInEveryOrder()
     {
         const int PERMUTATIONS_OF_FIVE = 5 * 4 * 3 * 2;
-        var url = new UnusedUrl()
-            .Str();
         var answers = new List<string>();
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new Url(url),
+                new Url("http://localhost:5001"),
                 new PlaceNotingIngredient(Place.BeforeFiles),
                 new PlaceNotingIngredient(Place.BeforeLogin),
                 new PlaceNotingIngredient(Place.BeforeRoute),
@@ -95,11 +94,11 @@ public sealed class WebAppTests
             )
         )
         {
-            using var client = new HttpClient();
-            using var app = new WebApp(ingredients);
+            using var app = new TestedApp(ingredients);
             await app.StartAsync();
+            using var client = app.GetTestClient();
             answers.Add(
-                await client.GetStringAsync($"{url}/places")
+                await client.GetStringAsync("/places")
             );
         }
 
@@ -181,12 +180,8 @@ public sealed class WebAppTests
     [Fact]
     public async Task KeepsAuthorizationOfAspNet()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new WebApp(
-                new Url(url),
+            new TestedApp(
                 new AsIngredient(
                     builder =>
                     {
@@ -202,7 +197,8 @@ public sealed class WebAppTests
                 )
             );
         await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("/orders");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

@@ -413,6 +413,26 @@ public sealed class OrderRoutes(IOrders orders) : IngredientEnvelope(
 
 An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has some.
 
+## A test runs an app in memory
+
+> **Ada:** As a user, I want an app that still works after each change.\
+> **Dev:** As a developer, I want many tests at once, and none to wait for a port.
+
+A test project adds the package `AspDeck.Testing`. Its `TestedApp` takes the same ingredients as a `WebApp`:
+
+```csharp
+using var app = new TestedApp(new OrderRoutes(orders));
+await app.StartAsync();
+// The client reaches this app alone, so a path is enough.
+using var client = app.GetTestClient();
+var answer = await client.GetStringAsync("/orders");
+```
+
+A `TestedApp` opens no port. It may keep the `Url` of the app, and several with the same one run side by side.
+
+`GetTestClient()` comes from `Microsoft.AspNetCore.TestHost` and gives an `HttpClient`. It follows no redirect and keeps
+no cookie, so a test sees each answer as the app sends it.
+
 ---
 
 ## Ingredients

@@ -1,4 +1,5 @@
 using AspDeck.Host;
+using AspDeck.Testing;
 
 namespace AspDeck.Azure.Tests;
 
@@ -29,6 +30,6 @@ public sealed class AzureApp(string logSettingsJson, params IIngredient[] ingred
             ),
             logSettingsJson
         );
-        return new WebApp(ingredients);
+        return new TestedApp(ingredients);
     }
 );

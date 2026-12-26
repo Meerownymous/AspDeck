@@ -1,5 +1,7 @@
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -9,12 +11,8 @@ public sealed class DeleteTests
     [Fact]
     public async Task TakesValueOfPath()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new WebApp(
-                new Url(url),
+            new TestedApp(
                 new Routes(
                     new Delete(
                         "/orders/{number}",
@@ -23,7 +21,8 @@ public sealed class DeleteTests
                 )
             );
         await app.StartAsync();
-        using var response = await client.DeleteAsync($"{url}/orders/7");
+        using var client = app.GetTestClient();
+        using var response = await client.DeleteAsync("/orders/7");
 
         Assert.Equal(
             "Order 7 is gone",
@@ -35,8 +34,7 @@ public sealed class DeleteTests
     public async Task RefusesRecordBeforeStart()
     {
         using var app =
-            new WebApp(
-                new Url(new UnusedUrl().Str),
+            new TestedApp(
                 new Routes(new Delete("/orders", (NewOrder order) => order.Item))
             );
 

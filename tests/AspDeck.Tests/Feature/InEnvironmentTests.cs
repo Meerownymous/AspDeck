@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Tests.Host;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -16,14 +17,10 @@ public sealed class InEnvironmentTests
     [InlineData("Testing", "Error")]
     public async Task WorksInNamedEnvironmentAlone(string environment, string level)
     {
-        var url = new UnusedUrl()
-            .Str();
         var messages = new ConcurrentQueue<string>();
-        using var client = new HttpClient();
         using var app =
             new FailingApp(
                 environment,
-                url,
                 messages,
                 new OnError(
                     new Logging(LogLevel.Information)
@@ -35,7 +32,8 @@ public sealed class InEnvironmentTests
                 )
             );
         await app.StartAsync();
-        using var response = await client.GetAsync($"{url}/orders");
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("/orders");
 
         Assert.StartsWith(
             level,

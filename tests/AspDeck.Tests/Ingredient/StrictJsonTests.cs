@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Route;
+using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
@@ -19,14 +20,12 @@ public sealed class StrictJsonTests
     [InlineData("""{"tea":"Green","sugars":1,"size":"1"}""")]
     public async Task RefusesUnnamed(string json)
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app = new TeaApp(url);
+        using var app = new TeaApp();
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent(json, new MediaTypeHeaderValue("application/json"))
             );
 
@@ -39,14 +38,12 @@ public sealed class StrictJsonTests
     [InlineData("""{"tea":"Green","sugars":1,"size":"Large","note":"Hot"}""", "Hot")]
     public async Task ReadsWholeCup(string json, string note)
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app = new TeaApp(url);
+        using var app = new TeaApp();
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/cups",
+                "/cups",
                 new StringContent(json, new MediaTypeHeaderValue("application/json"))
             );
 
@@ -59,14 +56,12 @@ public sealed class StrictJsonTests
     [Fact]
     public async Task ReadsStructWithIgnoredMember()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
-        using var app = new PostApp(url, (Tally tally) => $"{tally.Cups} cups");
+        using var app = new PostApp((Tally tally) => $"{tally.Cups} cups");
         await app.StartAsync();
+        using var client = app.GetTestClient();
         using var response =
             await client.PostAsync(
-                $"{url}/drinks",
+                "/drinks",
                 new StringContent("""{"cups":3}""", new MediaTypeHeaderValue("application/json"))
             );
 

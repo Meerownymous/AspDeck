@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -10,12 +12,8 @@ public sealed class PostTests
     [Fact]
     public async Task TakesBody()
     {
-        var url = new UnusedUrl()
-            .Str();
-        using var client = new HttpClient();
         using var app =
-            new WebApp(
-                new Url(url),
+            new TestedApp(
                 new Routes(
                     new Post(
                         "/orders",
@@ -24,7 +22,8 @@ public sealed class PostTests
                 )
             );
         await app.StartAsync();
-        using var response = await client.PostAsJsonAsync($"{url}/orders", new NewOrder("Green tea"));
+        using var client = app.GetTestClient();
+        using var response = await client.PostAsJsonAsync("/orders", new NewOrder("Green tea"));
 
         Assert.Equal(
             "Ordered Green tea",
