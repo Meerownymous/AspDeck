@@ -39,27 +39,36 @@ await
 
 ## A route turns values into a result
 
-As a user, I want to see one of my orders. As a developer, I want a route to hold its use case and nothing about HTTP.
+As a user, I want to see one of my orders. As a developer, I want a route to say what it answers and nothing about HTTP.
+
+```csharp
+public sealed record Order(Guid Id, string Item);
+```
 
 ```csharp
 new Routes(
     // GET /orders/{id} answers with the order as JSON.
     new Get(
         "/orders/{id}",
-        (Guid id) => orderById.Yield(id)
+        (Guid id) => new Order(id, "Green tea")
     )
 )
 ```
 
-`orderById` is the use case of the app that finds an order. The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
+The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
 
 ## A part of an app becomes an ingredient
 
 As a user, I want orders to work alike in every app. As a developer, I want to use a part of one app in the next one.
-We give the part a name.
-`IOrders` is the storage of the app here:
+We give the part a name. `IOrders` is an interface of our own that finds the orders:
 
 ```csharp
+public interface IOrders
+{
+    Task<Order[]> All();
+    Task<Order> Order(Guid id);
+}
+
 public sealed class OrderRoutes(IOrders orders) : IngredientEnvelope(
     new Routes(
         new Get("/orders", () => orders.All()),

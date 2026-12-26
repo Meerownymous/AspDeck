@@ -6,7 +6,7 @@ A route that needs the person who is logged in names a `User` among its paramete
 
 ```csharp
 new Get("/orders", (User user) =>
-    ordersByOwner.Yield(user.Id)
+    orders.ByOwner(user.Id)
 )
 ```
 
