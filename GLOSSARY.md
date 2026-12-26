@@ -2,14 +2,19 @@
 
 A web app for ASP.NET, composed of objects.
 
-The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Place**
-and **Route group** so far.
+The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
+**Place** and **Route group** so far.
 
 ## Language
 
 **Ingredient**:
 One piece an app is put together from, such as its routes, its login or a worker. Ingredients go together in any order.
 _Avoid_: part, component, module, plugin, middleware
+
+**Feature**:
+A change to how one **Ingredient** works, such as the level of its log. It may hold in one environment alone, such as
+development.
+_Avoid_: option, setting, flag, extension
 
 **Place**:
 Where an **Ingredient** acts on the way of a request through the app, such as authentication or the routes. Every

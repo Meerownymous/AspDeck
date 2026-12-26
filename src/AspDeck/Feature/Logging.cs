@@ -1,0 +1,17 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace AspDeck.Feature;
+
+/// <summary>
+/// Logging of an answered exception at one level.
+/// </summary>
+public sealed class Logging(LogLevel level) : FeatureEnvelope<ExceptionHandlerOptions>(
+    new AsLogging((context, exception) =>
+        context.RequestServices
+            .GetRequiredService<ILoggerFactory>()
+            .CreateLogger("AspDeck.OnError")
+            .Log(level, exception, "A request failed.")
+    )
+);

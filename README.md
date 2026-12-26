@@ -195,6 +195,31 @@ new WebApp(
 
 `Results` comes from `Microsoft.AspNetCore.Http`. If our own answer throws too, the built-in one steps in.
 
+## A feature changes how an ingredient works
+
+> **Ada:** As a user, I want an app that people keep an eye on.\
+> **Dev:** As a developer, I want a quiet log at my desk and a loud one in production.
+
+A feature is a small change to an ingredient. `OnError` takes features behind its answer, or alone if the built-in
+answer is fine:
+
+```csharp
+new OnError(
+    // At our own desk the log stays quiet.
+    new NoLogging()
+        .InDevelopment(),
+    // In production each exception is critical.
+    new Logging(LogLevel.Critical)
+        .InProduction()
+)
+```
+
+`InDevelopment()` and `InProduction()` keep a feature to one environment, and `In("Staging")` names any other. Without a
+feature `OnError` logs as an error. If two features for the log hold in one environment, the app
+[does not start](docs/adr/0012-a-feature-changes-an-ingredient.md).
+
+Features live in `AspDeck.Feature`, and `LogLevel` comes from `Microsoft.Extensions.Logging`.
+
 ## A part of an app becomes an ingredient
 
 > **Ada:** As a user, I want orders to work alike in every app.\
@@ -230,6 +255,14 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `JoinedIngredient` | several ingredients as one |
 | `AsIngredient` | an ingredient made of functions |
+
+## Features
+
+| Feature | Goes with | What it changes |
+| --- | --- | --- |
+| `Logging` | `OnError` | the level an exception is logged at |
+| `NoLogging` | `OnError` | an answered exception stays out of the log |
+| `AsLogging` | `OnError` | the log of an exception, made of a function |
 
 [GLOSSARY.md](GLOSSARY.md) explains the words, and [docs/adr](docs/adr) holds the decisions. Both describe the next
 version, 0.7.0.

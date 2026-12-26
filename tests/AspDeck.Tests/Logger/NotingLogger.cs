@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.Tests.Logger;
 
 /// <summary>
-/// Logger that notes each message with its exception in the given queue.
+/// Logger that notes the level, message and exception of each entry in the given queue.
 /// </summary>
 public sealed class NotingLogger(ConcurrentQueue<string> messages) : ILogger
 {
@@ -18,5 +18,5 @@ public sealed class NotingLogger(ConcurrentQueue<string> messages) : ILogger
         TState state,
         Exception? exception,
         Func<TState, Exception?, string> formatter
-    ) => messages.Enqueue($"{formatter(state, exception)} {exception}");
+    ) => messages.Enqueue($"{logLevel}: {formatter(state, exception)} {exception}");
 }

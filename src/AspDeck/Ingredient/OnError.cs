@@ -1,3 +1,4 @@
+using AspDeck.Feature;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
@@ -8,25 +9,35 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that logs an exception and answers with the result of a function.
 /// </summary>
-public sealed class OnError(Func<Exception, IResult> exceptionAsAnswer) : IngredientEnvelope(
+public sealed class OnError(
+    Func<Exception, IResult> exceptionAsAnswer,
+    params IFeature<ExceptionHandlerOptions>[] features
+) : IngredientEnvelope(
     new AsIngredient(
         Place.OnError,
         app =>
-            app.UseExceptionHandler(
+        {
+            var options =
                 new ExceptionHandlerOptions
                 {
                     ExceptionHandler = context =>
                         exceptionAsAnswer(
                             context.Features.GetRequiredFeature<IExceptionHandlerFeature>().Error
                         ).ExecuteAsync(context)
-                }
-            )
+                };
+            new JoinedFeature<ExceptionHandlerOptions>(features)
+                .Configure(options, app.Environment);
+            app.UseExceptionHandler(options);
+        }
     )
 )
 {
     /// <summary>
     /// Answers 500 without details.
     /// </summary>
-    public OnError() : this(_ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError))
+    public OnError(params IFeature<ExceptionHandlerOptions>[] features) : this(
+        _ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError),
+        features
+    )
     { }
 }
