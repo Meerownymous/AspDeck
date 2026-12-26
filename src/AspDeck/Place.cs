@@ -26,6 +26,11 @@ public enum Place
     BeforeLogin,
 
     /// <summary>
+    /// Check whether a request may use its route.
+    /// </summary>
+    Login,
+
+    /// <summary>
     /// Middleware that sees each request the login lets through.
     /// </summary>
     BeforeRoute,

@@ -18,8 +18,8 @@ We want the smallest app to be safe. Nobody notices a missing protection until s
 ## Consequences
 
 - The built-in `OnError` stands around the one of the app, and answers if that one fails.
-- With its own authorization, ASP.NET chooses the route and checks the user ahead of `OnError`. An exception there gets an
-  empty 500, and in development a page with details.
+- AspDeck chooses the route and checks the login behind `OnError`, so an exception there gets its answer. ASP.NET by itself
+  does both ahead of it.
 - AspDeck finds the missing values, for .NET names only some. ASP.NET keeps each JSON body for it, a large one on disk.
 - The constructor of an app leaves these three unsaid, and the README names them.
 - Every other ingredient that is missing follows [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md): one setting

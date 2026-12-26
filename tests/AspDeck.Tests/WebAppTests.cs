@@ -3,12 +3,13 @@ using System.Net;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Route;
+using AspDeck.Setting;
 using AspDeck.Testing;
+using AspDeck.Tests.Host;
 using AspDeck.Tests.Ingredient;
 using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -63,6 +64,7 @@ public sealed class WebAppTests
             new TestedApp(
                 new AsIngredient(Place.Routes, _ => actedPlaces.Add(Place.Routes)),
                 new AsIngredient(Place.BeforeRoute, _ => actedPlaces.Add(Place.BeforeRoute)),
+                new AsIngredient(Place.Login, _ => actedPlaces.Add(Place.Login)),
                 new AsIngredient(Place.BeforeLogin, _ => actedPlaces.Add(Place.BeforeLogin)),
                 new AsIngredient(Place.BeforeFiles, _ => actedPlaces.Add(Place.BeforeFiles)),
                 new AsIngredient(Place.OnError, _ => actedPlaces.Add(Place.OnError)),
@@ -72,7 +74,8 @@ public sealed class WebAppTests
 
         Assert.Equal(
             [
-                Place.Address, Place.OnError, Place.BeforeFiles, Place.BeforeLogin, Place.BeforeRoute, Place.Routes
+                Place.Address, Place.OnError, Place.BeforeFiles, Place.BeforeLogin, Place.Login, Place.BeforeRoute,
+                Place.Routes
             ],
             actedPlaces
         );
@@ -82,28 +85,28 @@ public sealed class WebAppTests
     public async Task AnswersAlikeInEveryOrder()
     {
         const int PERMUTATIONS_OF_FIVE = 5 * 4 * 3 * 2;
-        var answers = new List<string>();
+        var answers = new List<Answer>();
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new Url("http://localhost:5001"),
                 new PlaceNotingIngredient(Place.BeforeFiles),
                 new PlaceNotingIngredient(Place.BeforeLogin),
                 new PlaceNotingIngredient(Place.BeforeRoute),
+                new BasicLogin(
+                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                ),
                 new Routes(new Get("/places", (HttpResponse response) => $"{response.Headers["Places"]}"))
             )
         )
         {
-            using var app = new TestedApp(ingredients);
-            await app.StartAsync();
-            using var client = app.GetTestClient();
             answers.Add(
-                await client.GetStringAsync("/places")
+                await new BasicLoginAnswers("ada", "green tea", new TestedApp(ingredients))
+                    .Answer(new HttpRequestMessage(HttpMethod.Get, "/places"))
             );
         }
 
         Assert.Equal(
-            Enumerable.Repeat("BeforeFiles,BeforeLogin,BeforeRoute", PERMUTATIONS_OF_FIVE),
+            Enumerable.Repeat(new Answer(HttpStatusCode.OK, "BeforeFiles,BeforeLogin,BeforeRoute"), PERMUTATIONS_OF_FIVE),
             answers
         );
     }
