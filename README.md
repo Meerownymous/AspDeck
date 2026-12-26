@@ -9,11 +9,18 @@ can read, name and use again.
 dotnet add package AspDeck
 ```
 
+This page describes the code of `main`. Version 0.6.0 on NuGet has older names, such as `ConsoleErrorLog` for
+`ExceptionLog`.
+
 ## An app is the list of what it has
 
 As a user, I want to open an address and get an answer. As a developer, I want to see at one glance what the app has.
 
 ```csharp
+using AspDeck;
+using AspDeck.Ingredient;
+using AspDeck.Route;
+
 await
     new WebApp(
         // The app listens on this address.
@@ -54,6 +61,7 @@ new Routes(
 As a user, I want my orders closed to strangers. As a developer, I want to close a route where I write it.
 
 ```csharp
+// ExceptionLog is in AspDeck.Log, BasicAuth in AspDeck.Auth.
 new WebApp(
     // Failures of the routes below reach the log.
     new ExceptionLog(),
@@ -86,11 +94,11 @@ new Cycle(
 )
 ```
 
-An app runs one `Cycle`.
+An app runs its first `Cycle` alone, and a second one stays still without an error.
 
-## An ingredient of our own
+## A part of an app becomes an ingredient
 
-As a developer, I want to use a part of one app in the next one. We give the part a name:
+As a user, I want orders to work alike in every app. As a developer, I want to use a part of one app in the next one. We give the part a name:
 
 ```csharp
 public sealed class OrderRoutes() : IngredientEnvelope(
@@ -112,10 +120,10 @@ An app then lists `new OrderRoutes()`.
 | `Url` | an address to listen on |
 | `Routes` | routes, made of `Get`, `Post`, `Put`, `Patch` and `Delete` |
 | `BasicAuth` | a login with a client id and a secret |
-| `Logging` | a log, by an `ILogger` or a function that sets it up |
+| `Logging` | a log set up by a function, or an `ILogger` as a service |
 | `ExceptionLog` | a log of exceptions that requests throw |
 | `Cycle` | work repeated after a fixed pause |
 | `JoinedIngredient` | several ingredients as one |
 | `AsIngredient` | an ingredient made of functions or pipes |
 
-[GLOSSARY.md](GLOSSARY.md) explains the words, and [docs/adr](docs/adr) holds the decisions for the next version.
+[GLOSSARY.md](GLOSSARY.md) explains the words, and [docs/adr](docs/adr) holds the decisions. Both describe the next version, 0.7.0.

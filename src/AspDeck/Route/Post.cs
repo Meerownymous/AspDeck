@@ -17,7 +17,7 @@ public sealed class Post(
     )
 {
     /// <summary>
-    /// Route made of a function that answers at once.
+    /// Route made of a function without a task.
     /// </summary>
     public Post(
         string pattern,

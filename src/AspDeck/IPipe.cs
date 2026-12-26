@@ -8,5 +8,5 @@ public interface IPipe<TPayload>
     /// <summary>
     /// Payload as it leaves the pipe.
     /// </summary>
-    TPayload Push(TPayload payload);
+    TPayload Yield(TPayload payload);
 }

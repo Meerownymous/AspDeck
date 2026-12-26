@@ -14,5 +14,5 @@ public sealed class OptEmpty<TValue> : IOptional<TValue>
         return this;
     }
 
-    public TValue Out() => throw new InvalidOperationException("The Optional is empty.");
+    public TValue Value() => throw new InvalidOperationException("The Optional is empty.");
 }

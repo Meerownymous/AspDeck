@@ -17,7 +17,7 @@ public sealed class Get(
     )
 {
     /// <summary>
-    /// Route made of a function that answers at once.
+    /// Route made of a function without a task.
     /// </summary>
     public Get(
         string pattern,

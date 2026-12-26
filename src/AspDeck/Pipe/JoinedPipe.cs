@@ -9,7 +9,7 @@ public sealed class JoinedPipe<TPayload>(IEnumerable<IPipe<TPayload>> pipes) : P
     new AsPipe<TPayload>(payload =>
     {
         foreach (var pipe in pipes)
-            payload = pipe.Push(payload);
+            payload = pipe.Yield(payload);
         return payload;
     })
 )

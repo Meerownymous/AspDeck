@@ -5,11 +5,11 @@ namespace AspDeck.Pipe;
 /// </summary>
 public sealed class ConditionalPipe<TPayload>(
     Func<TPayload, bool> condition, 
-    IPipe<TPayload> consequence
+    IPipe<TPayload> inner
 ) : PipeEnvelope<TPayload>(
     new AsPipe<TPayload>(
         payload => condition(payload) 
-        ? consequence.Push(payload)
+        ? inner.Yield(payload)
         : payload
     )
 )

@@ -11,7 +11,7 @@ namespace AspDeck.Log;
 public sealed class Logging : IngredientEnvelope
 {
     /// <summary>
-    /// Log of an app, written by the given logger.
+    /// Logger an app offers as a service.
     /// </summary>
     public Logging(ILogger logger) : this(configuredBuilder: builder =>
     {

@@ -17,7 +17,7 @@ public sealed class Delete(
     )
 {
     /// <summary>
-    /// Route made of a function that answers at once.
+    /// Route made of a function without a task.
     /// </summary>
     public Delete(
         string pattern,

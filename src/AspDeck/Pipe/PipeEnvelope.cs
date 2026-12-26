@@ -5,5 +5,5 @@ namespace AspDeck.Pipe;
 /// </summary>
 public abstract class PipeEnvelope<TPayload>(IPipe<TPayload> inner) : IPipe<TPayload>
 {
-    public TPayload Push(TPayload payload) => inner.Push(payload);
+    public TPayload Yield(TPayload payload) => inner.Yield(payload);
 }

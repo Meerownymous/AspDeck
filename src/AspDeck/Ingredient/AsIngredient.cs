@@ -55,6 +55,6 @@ public sealed class AsIngredient(IPipe<WebApplicationBuilder> builderPipe, IPipe
     )
     { }
     
-    public WebApplicationBuilder Configured(WebApplicationBuilder builder) => builderPipe.Push(builder);
-    public WebApplication Configured(WebApplication app) => appPipe.Push(app);
+    public WebApplicationBuilder Configured(WebApplicationBuilder builder) => builderPipe.Yield(builder);
+    public WebApplication Configured(WebApplication app) => appPipe.Yield(app);
 }

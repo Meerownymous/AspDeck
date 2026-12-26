@@ -16,7 +16,7 @@ public sealed class Routes(params IPipe<IEndpointRouteBuilder>[] routes) :
                 app.UseRouting()
                     .UseEndpoints(endpoints =>
                         new JoinedPipe<IEndpointRouteBuilder>(routes)
-                            .Push(endpoints)
+                            .Yield(endpoints)
                     );
                 return app;
             }

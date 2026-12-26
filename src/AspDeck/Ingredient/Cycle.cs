@@ -63,13 +63,13 @@ public sealed class Cycle(string name, Func<Task> work, double pauseSeconds, IOp
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                logger.IfHas(present => present.LogInformation($"{name} running at: {DateTimeOffset.Now}"));
+                logger.IfHas(presentLogger => presentLogger.LogInformation($"{name} running at: {DateTimeOffset.Now}"));
                 try
                 {
                     await work();
                 }catch(Exception ex)
                 {
-                    logger.IfHas(present => present.LogError($"Error executing {this.name}: {ex.Message}\r\n{ex.StackTrace}"));
+                    logger.IfHas(presentLogger => presentLogger.LogError($"Error executing {this.name}: {ex.Message}\r\n{ex.StackTrace}"));
                 }
                 await Task.Delay(pause, stoppingToken);
             }

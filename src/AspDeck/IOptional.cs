@@ -21,7 +21,7 @@ public interface IOptional<TValue>
     IOptional<TValue> IfNot(Action action);
 
     /// <summary>
-    /// The value, or an exception if it is missing.
+    /// Value, or an exception if it is missing.
     /// </summary>
-    TValue Out();
+    TValue Value();
 }

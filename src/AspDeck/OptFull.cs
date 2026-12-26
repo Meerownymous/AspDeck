@@ -23,6 +23,6 @@ public sealed class OptFull<TValue>(Func<TValue> value) : IOptional<TValue>
 
     public IOptional<TValue> IfNot(Action action) => this;
 
-    public TValue Out() => value.Value;
+    public TValue Value() => value.Value;
     
 }
