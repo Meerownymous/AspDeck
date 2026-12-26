@@ -4,10 +4,10 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Logging of an answered exception, made of a function.
+/// Logging of an answered exception by the given function.
 /// </summary>
 // It throws as it is configured if another logging is there already.
-public sealed class AsLogging(Action<HttpContext, Exception> log) : FeatureEnvelope<ExceptionHandlerOptions>(
+public sealed class GivenLogging(Action<HttpContext, Exception> log) : FeatureEnvelope<ExceptionHandlerOptions>(
     (options, environment) =>
     {
         // ASP.NET has null here until somebody sets it.

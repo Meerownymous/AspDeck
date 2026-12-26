@@ -8,7 +8,7 @@ namespace AspDeck.Feature;
 /// Logging of an answered exception at one level.
 /// </summary>
 public sealed class Logging(LogLevel level) : FeatureEnvelope<ExceptionHandlerOptions>(
-    new AsLogging((context, exception) =>
+    new GivenLogging((context, exception) =>
         context.RequestServices
             .GetRequiredService<ILoggerFactory>()
             .CreateLogger("AspDeck.OnError")

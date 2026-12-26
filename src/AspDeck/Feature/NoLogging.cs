@@ -7,5 +7,5 @@ namespace AspDeck.Feature;
 /// </summary>
 // An exception still reaches the log if its answer fails.
 public sealed class NoLogging() : FeatureEnvelope<ExceptionHandlerOptions>(
-    new AsLogging((_, _) => { })
+    new GivenLogging((_, _) => { })
 );
