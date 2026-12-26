@@ -35,12 +35,11 @@ A value an app reads by name, such as the secret of its login. Settings below on
 _Avoid_: configuration, option, parameter
 
 **Login**:
-Finding out who sends a request, for example by password or cookie. In ASP.NET: authentication.
+Checks who you are. ASP.NET calls this authentication.
 _Avoid_: auth, sign-in
 
 **Access**:
-Who may use a route, for example everyone or only admins. Without a rule: everyone who is logged in. In ASP.NET:
-authorization.
+Decides which routes you may use. ASP.NET calls this authorization.
 _Avoid_: policy, permission, guard
 
 **Route group**:
