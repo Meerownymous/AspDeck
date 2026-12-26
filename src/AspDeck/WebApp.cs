@@ -17,7 +17,13 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
             builder(),
             new JoinedIngredient(
                 // It surrounds the error handling of the app, and answers if that one fails.
-                new OnError(),
+                // It leaves the purpose of an OnError free, for the app may bring one of its own.
+                new AsIngredient(
+                    Place.OnError,
+                    app =>
+                        new OnError()
+                            .Configure(app, Place.OnError)
+                ),
                 new JoinedIngredient(ingredients),
                 new AsIngredient(Place.OnError, ChooseRoute)
             )

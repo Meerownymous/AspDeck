@@ -8,7 +8,8 @@ An app has three ingredients without naming them:
 - Strict JSON answers 400 to a request that lacks a value.
 - With a login by cookie, a check turns down requests that another website sends in the name of a user.
 
-An ingredient of the app for the same role replaces the built-in one. For errors, an `OnError` of the app answers first.
+An ingredient of the app for the same purpose replaces the built-in one. For errors, an `OnError` of the app answers
+first.
 
 ## Why
 
