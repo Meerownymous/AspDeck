@@ -1,6 +1,7 @@
 using AspDeck.Ingredient;
 using AspDeck.Route;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace AspDeck.Tests;
@@ -8,35 +9,93 @@ namespace AspDeck.Tests;
 public sealed class WebAppTests
 {
     [Fact]
-    public async Task AnswersOnItsRoute()
+    public async Task AnswersWithUrlAheadOfRoutes()
+    {
+        var url = new FreeUrl()
+            .Str();
+        using var client = new HttpClient();
+        using var app =
+            new WebApp(
+                new Url(url),
+                new Routes(new Get("/hello", () => "Hello!"))
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            "Hello!",
+            await client.GetStringAsync($"{url}/hello")
+        );
+    }
+
+    [Fact]
+    public async Task AnswersWithRoutesAheadOfUrl()
+    {
+        var url = new FreeUrl()
+            .Str();
+        using var client = new HttpClient();
+        using var app =
+            new WebApp(
+                new Routes(new Get("/hello", () => "Hello!")),
+                new Url(url)
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            "Hello!",
+            await client.GetStringAsync($"{url}/hello")
+        );
+    }
+
+    [Fact]
+    public async Task ActsInOrderOfPlaces()
+    {
+        var acted = new List<Place>();
+        using var app =
+            new WebApp(
+                new AsIngredient(Place.Routes, _ => acted.Add(Place.Routes)),
+                new AsIngredient(Place.Address, _ => acted.Add(Place.Address)),
+                new Url(new FreeUrl().Str)
+            );
+        await app.StartAsync();
+
+        Assert.Equal([Place.Address, Place.Routes], acted);
+    }
+
+    [Fact]
+    public void OffersServicesOfIngredient()
     {
         using var app =
             new WebApp(
-                new Routes(
-                    new Get(
-                        "/unittest",
-                        async context =>
-                        {
-                            await context.Response.WriteAsync("success");
-                            return context.Response;
-                        }
-                    )
-                ),
-                new Url("http://localhost:5001")
+                new AsIngredient(
+                    builder => builder.Services.AddSingleton(new Uri("http://shop.example")),
+                    Place.Routes,
+                    _ => { }
+                )
             );
-        using var client = new HttpClient();
-        try
-        {
-            await app.StartAsync();
 
-            Assert.Equal(
-                "success",
-                await client.GetStringAsync("http://localhost:5001/unittest")
-            );
-        }
-        finally
+        Assert.Equal("shop.example", app.Services.GetRequiredService<Uri>().Host);
+    }
+
+    [Fact]
+    public void RunsOnGivenBuilder()
+    {
+        var builder = WebApplication.CreateBuilder([]);
+        builder.Services.AddSingleton(new Uri("http://shop.example"));
+        using var app = new WebApp(builder);
+
+        Assert.Equal("shop.example", app.Services.GetRequiredService<Uri>().Host);
+    }
+
+    [Fact]
+    public void StaysUnbuiltWithoutUse()
+    {
+        var built = false;
+        new WebApp(() =>
         {
-            await app.StopAsync();
-        }
+            built = true;
+            return WebApplication.CreateBuilder([]);
+        }).Dispose();
+
+        Assert.False(built);
     }
 }

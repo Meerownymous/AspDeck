@@ -8,12 +8,12 @@ namespace AspDeck;
 public interface IIngredient
 {
     /// <summary>
-    /// Builder with the services and settings of this piece.
+    /// Adds the services and settings of this piece.
     /// </summary>
-    WebApplicationBuilder Configured(WebApplicationBuilder builder);
+    void Configure(WebApplicationBuilder builder);
 
     /// <summary>
-    /// Built app with the middleware and routes of this piece.
+    /// Adds what this piece does at the given place, or nothing.
     /// </summary>
-    WebApplication Configured(WebApplication app);
+    void Configure(WebApplication app, Place place);
 }

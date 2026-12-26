@@ -5,70 +5,31 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck;
 
 /// <summary>
-/// Web app put together from ingredients, on a builder made by a function.
+/// Web app put together from ingredients in any order.
 /// </summary>
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
-    new AsHost(() =>
-    {
-        var joinedIngredient = new JoinedIngredient(ingredients);
-        return joinedIngredient.Configured(
-            joinedIngredient.Configured(builder()).Build()
-        );
-    }))
+    () => Built(builder(), new JoinedIngredient(ingredients))
+)
 {
     /// <summary>
     /// Web app on a standard builder.
     /// </summary>
-    public WebApp(
-        params IIngredient[] ingredients
-    ) : this(() => WebApplication.CreateBuilder([]), ingredients)
+    public WebApp(params IIngredient[] ingredients) : this(() => WebApplication.CreateBuilder([]), ingredients)
     { }
-    
+
     /// <summary>
     /// Web app on the given builder.
     /// </summary>
-    public WebApp(
-        WebApplicationBuilder builder,
-        params IIngredient[] ingredients
-    ) : this(() => builder, ingredients)
+    public WebApp(WebApplicationBuilder builder, params IIngredient[] ingredients) : this(() => builder, ingredients)
     { }
-        
-    /// <summary>
-    /// Web app made of pipes, on a builder made by a function.
-    /// </summary>
-    public WebApp(
-        Func<WebApplicationBuilder> builder,
-        IPipe<WebApplicationBuilder> builderPipe, 
-        IPipe<WebApplication> appPipe
-    ) : this(
-        builder,
-        new AsIngredient(builderPipe, appPipe)
-    )
-    { }
-        
-    /// <summary>
-    /// Web app made of pipes, on the given builder.
-    /// </summary>
-    public WebApp(
-        WebApplicationBuilder builder,
-        IPipe<WebApplicationBuilder> builderPipe, 
-        IPipe<WebApplication> appPipe
-    ) : this(
-        () => builder,
-        new AsIngredient(builderPipe, appPipe)
-    )
-    { }
-    
-    /// <summary>
-    /// Web app made of pipes, on a standard builder.
-    /// </summary>
-    public WebApp(
-        IPipe<WebApplicationBuilder> builderPipe, 
-        IPipe<WebApplication> appPipe
-    ) : this(
-        () => WebApplication.CreateBuilder([]),
-        builderPipe,
-        appPipe
-    )
-    { }
+
+    private static WebApplication Built(WebApplicationBuilder builder, IIngredient ingredient)
+    {
+        ingredient.Configure(builder);
+        var app = builder.Build();
+        // The enum declares the places in the order of a request.
+        foreach (var place in Enum.GetValues<Place>())
+            ingredient.Configure(app, place);
+        return app;
+    }
 }

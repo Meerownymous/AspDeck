@@ -1,30 +1,17 @@
-using Tonga.Enumerable;
-
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Several ingredients as one, in the given order.
+/// Several ingredients as one, in the given order at each place.
 /// </summary>
-public sealed class JoinedIngredient(IEnumerable<IIngredient> ingredients) : IngredientEnvelope(
-    new AsIngredient(
-        builder =>
-        {
-            foreach (var ingredient in ingredients)
-                builder = ingredient.Configured(builder);
-            return builder;
-        },
-        app =>
-        {
-            foreach (var ingredient in ingredients)
-                app = ingredient.Configured(app);
-            return app;
-        }
-    )
-)
-{
-    /// <summary>
-    /// Several ingredients as one, listed one by one.
-    /// </summary>
-    public JoinedIngredient(params IIngredient[] ingredients) : this(ingredients.AsEnumerable())
-    { }
-}
+public sealed class JoinedIngredient(params IIngredient[] ingredients) : IngredientEnvelope(
+    builder =>
+    {
+        foreach (var ingredient in ingredients)
+            ingredient.Configure(builder);
+    },
+    (app, place) =>
+    {
+        foreach (var ingredient in ingredients)
+            ingredient.Configure(app, place);
+    }
+);

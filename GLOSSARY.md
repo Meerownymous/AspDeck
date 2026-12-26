@@ -2,8 +2,8 @@
 
 A web app for ASP.NET, composed of objects.
 
-The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient** and **Cycle** so
-far, and its ingredients still act in the order they are listed.
+The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient** and **Place**
+so far.
 
 ## Language
 
