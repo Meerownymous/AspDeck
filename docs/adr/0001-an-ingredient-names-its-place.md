@@ -15,10 +15,14 @@ comes behind `Routes`. `ConsoleErrorLog` behind `Routes` logs no error. Neither 
 
 ## Consequences
 
-- An ingredient of an app's own names its place too.
+- Middleware of an app picks one of three places: `BeforeFiles` sees every request, `BeforeLogin` those no file answers.
+  `BeforeRoute` knows the user, and access is checked by then.
+- The error handling stands around all of them.
+- Files such as the login page are open to everyone, for they come ahead of the login.
 - AspDeck promises no order for two ingredients at one place.
 
 ## Rejected
 
 - The order of the constructor for ingredients at one place: it brings back the order we want to be free of.
+- Every inner place for middleware of an app: each one would be hard to change later.
 - Relations such as "after authentication", sorted as a graph: a contradiction shows only once the app starts.
