@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using AspDeck.Ingredient;
 using AspDeck.Route;
-using AspDeck.Tests.Log;
+using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
