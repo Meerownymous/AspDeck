@@ -25,3 +25,15 @@ _Avoid_: area, section, controller
 **User**:
 The person who is logged in, known by an id that stays the same at every login with the same provider.
 _Avoid_: visitor, principal, identity, account
+
+**Cycle**:
+Work an app repeats after a fixed pause, such as removing old invitations every ten minutes.
+_Avoid_: timer, cron, schedule
+
+**Job**:
+One piece of work that waits outside a request and survives a restart, such as a mail to send. The app keeps it.
+_Avoid_: task, message, event, queue item
+
+**Job worker**:
+An **Ingredient** that does the waiting **Jobs** of one kind.
+_Avoid_: background service, consumer, processor

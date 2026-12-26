@@ -1,0 +1,25 @@
+# An app keeps its jobs
+
+## Decision
+
+AspDeck does work outside a request in two forms. A `Cycle` repeats work after a fixed pause. A `JobWorker` does jobs that
+survive a restart. AspDeck declares the interface that gives the next job, and the app keeps the jobs in its own storage.
+
+The constructor of a `JobWorker` takes an object that says how failed jobs go on. Without one, AspDeck tries again after
+growing pauses. After a fixed number of tries the job counts as failed. It stays stored, and the log reports an error.
+
+## Why
+
+We want no order without its mail if the app stops between the two. An app with Apia saves the order and the job in one
+commit.
+
+## Consequences
+
+- A job may run twice if the app stops in the middle of it. A mail can arrive twice.
+- An app without storage has cycles alone.
+
+## Rejected
+
+- Jobs in the memory of the process: a restart loses them.
+- A storage for jobs in AspDeck: it could not share a commit with the order.
+- One fixed behaviour for failed jobs: a mail and a payment need different ones.
