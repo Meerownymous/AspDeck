@@ -235,6 +235,24 @@ Basic authentication sends the secret along with each request, so an app in prod
 several `BasicAuth`, one for each client. Without its two settings the app
 [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
 
+If only some routes need a login, we put `BasicAuth` around them. Every other route stays open:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // Everyone may see the products.
+    new Routes(new Get("/products", () => "Green tea")),
+    // Only this client may see the orders.
+    new BasicAuth(
+        settings.Section("Login"),
+        new Get("/orders", () => "Two green teas")
+    )
+)
+```
+
+In an app that is closed as a whole, such routes let in
+[their own client alone](docs/adr/0016-a-basic-auth-may-stand-around-routes.md).
+
 A route finds the client id as the name of the `ClaimsPrincipal` it takes, and no claim holds the secret.
 
 ## An error shows nothing of the inside
@@ -488,7 +506,7 @@ var contentType = response.Content.Headers.ContentType;
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
-| `BasicAuth` | 401 to a request without the right client id and secret |
+| `BasicAuth` | 401 to a request without the right client id and secret, in the whole app or on the routes it is given |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |
 | `FallbackOnError` | the built-in 500, also if an `OnError` fails |

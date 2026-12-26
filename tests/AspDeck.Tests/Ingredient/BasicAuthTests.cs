@@ -370,4 +370,136 @@ public sealed class BasicAuthTests
             await client.GetStringAsync(path)
         );
     }
+
+    [Theory]
+    [InlineData("/products", HttpStatusCode.OK, "Green tea")]
+    [InlineData("/orders", HttpStatusCode.Unauthorized, "")]
+    [InlineData("/settings/theme", HttpStatusCode.Unauthorized, "")]
+    [InlineData("/unknown", HttpStatusCode.NotFound, "")]
+    public async Task ClosesGivenRoutesAlone(string path, HttpStatusCode status, string body)
+    {
+        Assert.Equal(
+            new Answer(status, body),
+            await new TestedApp(
+                new BasicAuth(
+                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea")),
+                    new Get("/orders", () => "Two green teas"),
+                    new RouteGroup("/settings", new Get("/theme", () => "dark"))
+                ),
+                new Routes(new Get("/products", () => "Green tea"))
+            ).Answer(path)
+        );
+    }
+
+    [Theory]
+    [InlineData("/orders", "ada", "green tea", HttpStatusCode.OK)]
+    [InlineData("/orders", "bob", "black tea", HttpStatusCode.Unauthorized)]
+    [InlineData("/admin", "bob", "black tea", HttpStatusCode.OK)]
+    [InlineData("/admin", "ada", "green tea", HttpStatusCode.Unauthorized)]
+    [InlineData("/claims", "bob", "black tea", HttpStatusCode.Unauthorized)]
+    public async Task LetsInOwnClientOfRoutesAlone(string path, string clientId, string secret, HttpStatusCode status)
+    {
+        Assert.Equal(
+            status,
+            (
+                await new CredentialsSendingAnswers(
+                    clientId,
+                    secret,
+                    new BasicAuthApp(
+                        "red tea",
+                        new BasicAuth(
+                            new GivenSettings(("ClientId", "ada"), ("Secret", "green tea")),
+                            new Get("/orders", () => "Two green teas")
+                        ),
+                        new BasicAuth(
+                            new GivenSettings(("ClientId", "bob"), ("Secret", "black tea")),
+                            new Get("/admin", () => "All orders")
+                        )
+                    )
+                ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
+            ).Status
+        );
+    }
+
+    [Theory]
+    [InlineData("/orders")]
+    [InlineData("/admin")]
+    public async Task TurnsDownClientOfAppOnGivenRoutes(string path)
+    {
+        Assert.Equal(
+            new Answer(HttpStatusCode.Unauthorized, ""),
+            await new CredentialsSendingAnswers(
+                "ada",
+                "green tea",
+                new BasicAuthApp(
+                    "green tea",
+                    new BasicAuth(
+                        // The same client id has another secret here.
+                        new GivenSettings(("ClientId", "ada"), ("Secret", "black tea")),
+                        new Get("/orders", () => "Two green teas"),
+                        new Get("/admin", [Authorize] () => "All orders")
+                    )
+                )
+            ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
+        );
+    }
+
+    [Theory]
+    [InlineData("/orders")]
+    [InlineData("/admin")]
+    public async Task TurnsDownOtherLoginOnGivenRoutes(string path)
+    {
+        using var app =
+            new BasicAuthApp(
+                "green tea",
+                new BasicAuth(
+                    new GivenSettings(("ClientId", "bob"), ("Secret", "black tea")),
+                    new Get("/orders", () => "Two green teas"),
+                    new Get("/admin", [Authorize] () => "All orders")
+                ),
+                new Routes(
+                    new Get(
+                        "/cookie",
+                        [AllowAnonymous] () =>
+                            Results.SignIn(
+                                new ClaimsPrincipal(
+                                    new ClaimsIdentity("Cookies")
+                                )
+                            )
+                    )
+                ),
+                new AsIngredient(builder =>
+                    builder.Services
+                        .AddAuthentication("Cookies")
+                        .AddCookie("Cookies")
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var signedIn = await client.GetAsync("/cookie");
+        client.DefaultRequestHeaders.Add(
+            "Cookie",
+            signedIn.Headers.GetValues("Set-Cookie")
+        );
+        using var response = await client.GetAsync(path);
+
+        Assert.False(response.IsSuccessStatusCode);
+    }
+
+    [Fact]
+    public async Task RefusesMissingSettingOfGivenRoutesBeforeStart()
+    {
+        using var app =
+            new TestedApp(
+                new BasicAuth(
+                    new GivenSettings(("ClientId", "ada")),
+                    new Get("/orders", () => "Two green teas")
+                )
+            );
+
+        Assert.Contains(
+            "\"Secret\" is missing",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
 }
