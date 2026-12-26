@@ -67,9 +67,9 @@ public sealed class Cycle(string name, Func<Task> work, double pauseSeconds, IOp
                 try
                 {
                     await work();
-                }catch(Exception ex)
+                }catch(Exception exception)
                 {
-                    logger.IfHas(presentLogger => presentLogger.LogError($"Error executing {this.name}: {ex.Message}\r\n{ex.StackTrace}"));
+                    logger.IfHas(presentLogger => presentLogger.LogError($"Error executing {this.name}: {exception.Message}\r\n{exception.StackTrace}"));
                 }
                 await Task.Delay(pause, stoppingToken);
             }

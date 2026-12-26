@@ -9,8 +9,8 @@ can read, name and use again.
 dotnet add package AspDeck
 ```
 
-This page describes the code of `main`. Version 0.6.0 on NuGet has older names, such as `ConsoleErrorLog` for
-`ExceptionLog`.
+This page describes the code of `main`. Version 0.6.0 on NuGet has older names, such as `BasicAuth` for
+`BasicLogin`.
 
 ## An app is the list of what it has
 
@@ -61,12 +61,12 @@ new Routes(
 As a user, I want my orders closed to strangers. As a developer, I want to close a route where I write it.
 
 ```csharp
-// ExceptionLog is in AspDeck.Log, BasicAuth in AspDeck.Auth.
+// ExceptionLog is in AspDeck.Log, BasicLogin in AspDeck.Login.
 new WebApp(
     // Failures of the routes below reach the log.
     new ExceptionLog(),
     // The login reads its id and secret from the settings.
-    new BasicAuth(configuration),
+    new BasicLogin(configuration),
     new Routes(
         // A request without a login gets 401.
         new Get(
@@ -78,7 +78,7 @@ new WebApp(
 )
 ```
 
-`BasicAuth` reads `Authentication:ClientId` and `Authentication:ClientSecret`. It stands ahead of `Routes`, and so does
+`BasicLogin` reads `Authentication:ClientId` and `Authentication:ClientSecret`. It stands ahead of `Routes`, and so does
 `ExceptionLog`, for a request meets the ingredients in the order of the list.
 
 ## A cycle repeats work
@@ -119,8 +119,8 @@ An app then lists `new OrderRoutes()`.
 | --- | --- |
 | `Url` | an address to listen on |
 | `Routes` | routes, made of `Get`, `Post`, `Put`, `Patch` and `Delete` |
-| `BasicAuth` | a login with a client id and a secret |
-| `Logging` | a log set up by a function, or an `ILogger` as a service |
+| `BasicLogin` | a login with a client id and a secret |
+| `AppLog` | a log set up by a function, or an `ILogger` as a service |
 | `ExceptionLog` | a log of exceptions that requests throw |
 | `Cycle` | work repeated after a fixed pause |
 | `JoinedIngredient` | several ingredients as one |

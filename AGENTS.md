@@ -26,7 +26,6 @@ line.
 | --- | --- | --- |
 | an ingredient, a route and `WebApp` | a name without the noun of its interface: `Url`, `Routes`, `Get` | an app reads as the list of what it has: `new WebApp(new Url(…), new Routes(…))` |
 | `IPipe`, `IOptional`, `OptFull` and `OptEmpty`, with their members | the names Tonga gives them | a word means the same here as in the library beside it |
-| `IConfigure`, with its member | a verb as the name of an interface | nothing uses it, and [#12](https://github.com/Meerownymous/AspDeck/issues/12) takes it out |
 | code from 0.6.0 whose shape no change has touched | the older form, with nullable reference types off in `src/AspDeck` | it is older than the rules, and a change brings what it touches up to them |
 
 No analyzer holds the build to the rules, so a review does.

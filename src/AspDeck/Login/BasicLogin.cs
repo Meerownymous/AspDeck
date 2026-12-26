@@ -7,14 +7,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AspDeck.Auth;
+namespace AspDeck.Login;
 
 /// <summary>
 /// Login with a client id and a secret by Basic authentication.
 /// </summary>
-public sealed class BasicAuth : IngredientEnvelope
+public sealed class BasicLogin : IngredientEnvelope
 {
-    public BasicAuth(IConfiguration configuration) : base(
+    public BasicLogin(IConfiguration configuration) : base(
         new AsIngredient(
             builder =>
             {

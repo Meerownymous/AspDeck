@@ -30,9 +30,9 @@ public sealed class ExceptionLog() :
             {
                 await next(context);
             }
-            catch (Exception ex)
+            catch (Exception exception)
             {
-                logger.LogError(ex, "An unhandled exception has occurred.");
+                logger.LogError(exception, "An unhandled exception has occurred.");
                 throw;
             }
         }
