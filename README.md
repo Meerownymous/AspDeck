@@ -207,6 +207,54 @@ Two ingredients at one place run in
 [no promised order](docs/adr/0001-an-ingredient-names-its-place.md). `JoinedIngredient` keeps the order of those it is
 given.
 
+## A login closes every route
+
+> **Ada:** As a user, I want my orders closed to strangers.\
+> **Dev:** As a developer, I want a route locked if I forget a line.
+
+```csharp
+var settings = new AppSettings();
+
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(new Get("/orders", () => "Green tea")),
+    // It reads Login:ClientId and Login:Secret.
+    new BasicAuth(settings.Section("Login"))
+)
+```
+
+`BasicAuth` asks each request for a client id and a secret, by Basic authentication. A client is a
+program or a person that calls the app. A request without them gets 401 on
+[every route](docs/adr/0004-a-route-is-closed-until-it-is-opened.md) and every unknown path:
+
+```bash
+curl -u "shop-frontend:my secret" http://localhost:5001/orders
+```
+
+Basic authentication sends the secret along with each request, so an app in production needs HTTPS. An app may have
+several `BasicAuth`, one for each client. Without its two settings the app
+[does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
+
+If only some routes need a login, we put `BasicAuth` around them. Every other route stays open:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // Everyone may see the products.
+    new Routes(new Get("/products", () => "Green tea")),
+    // Only this client may see the orders.
+    new BasicAuth(
+        settings.Section("Login"),
+        new Get("/orders", () => "Two green teas")
+    )
+)
+```
+
+In an app that is closed as a whole, such routes let in
+[their own client alone](docs/adr/0016-a-basic-auth-may-stand-around-routes.md).
+
+A route finds the client id as the name of the `ClaimsPrincipal` it takes, and no claim holds the secret.
+
 ## An error shows nothing of the inside
 
 > **Ada:** As a user, I want a clear answer if something fails.\
@@ -458,10 +506,12 @@ var contentType = response.Content.Headers.ContentType;
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete` or a `RouteGroup` of them |
+| `BasicAuth` | 401 to a request without the right client id and secret, in the whole app or on the routes it is given |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |
 | `FallbackOnError` | the built-in 500, also if an `OnError` fails |
 | `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
+| `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
 | `RequiredLog` | no start without a target that writes, built in |
 | `Json` | other rules for JSON, on top of the built-in strict ones |
 | `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
