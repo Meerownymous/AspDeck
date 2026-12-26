@@ -11,8 +11,9 @@ new OpenIdLogin(settings.Section("Login"))
 
 A use case takes the value itself, such as `settings.Value<int>("Orders:Limit")`.
 
-`AppSettings` reads what ASP.NET reads: environment variables first, then user secrets, then `appsettings.json`. User
-secrets count in development alone.
+`AppSettings` keeps the order of ASP.NET: environment variables, user secrets, `appsettings.{Environment}.json`,
+`appsettings.json`. User secrets count in development alone. Like `WebApp`, it leaves out the command line unless the
+app hands it a builder.
 
 ## Why
 

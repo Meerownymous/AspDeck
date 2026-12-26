@@ -6,9 +6,10 @@ namespace AspDeck.Setting;
 /// <summary>
 /// Settings that a configuration of .NET holds.
 /// </summary>
-// An exception names the source, and keeps the value to itself, for it may be a secret.
 public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Func<string> source) : ISettings
 {
+    private readonly Lazy<IConfiguration> configuration = new(configuration);
+
     /// <summary>
     /// Settings of a configuration that is there already.
     /// </summary>
@@ -18,32 +19,31 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
     public string Value(string name) => Value<string>(name);
 
     public T Value<T>(string name) where T : IParsable<T> =>
-        Found(
-            configuration()[name],
-            text => Parsed<T>(name, text),
+        ValueOr<T>(
+            name,
             () => throw new InvalidOperationException($"The setting \"{name}\" is missing in {source()}.")
         );
 
-    public T Value<T>(string name, T fallback) where T : IParsable<T> =>
-        Found(
-            configuration()[name],
-            text => Parsed<T>(name, text),
-            () => fallback
-        );
+    public T Value<T>(string name, T fallback) where T : IParsable<T> => ValueOr(name, () => fallback);
 
-    private static T Found<T>(string? text, Func<string, T> textAsValue, Func<T> missing) =>
+    private T ValueOr<T>(string name, Func<T> fallback) where T : IParsable<T>
+    {
+        var text = configuration.Value[name];
         // IConfiguration answers null for a name it does not know.
 #pragma warning disable STRICT1016
-        text == null ? missing() : textAsValue(text);
+        return text == null ? fallback() : Parsed<T>(name, text);
 #pragma warning restore STRICT1016
+    }
 
     private T Parsed<T>(string name, string text) where T : IParsable<T> =>
-        T.TryParse(text, UngroupedCulture(), out var value)
+        T.TryParse(text, CultureWithoutGroupSeparator(), out var value)
             ? value
+            // The text stays out of the exception, for it may be a secret.
             : throw new InvalidOperationException(
                 $"The setting \"{name}\" in {source()} cannot be read as {typeof(T).Name}."
             );
 
     // The invariant culture alone reads "1,5" as 15.
-    private static CultureInfo UngroupedCulture() => new("") { NumberFormat = { NumberGroupSeparator = "" } };
+    private static CultureInfo CultureWithoutGroupSeparator() =>
+        new("") { NumberFormat = { NumberGroupSeparator = "" } };
 }

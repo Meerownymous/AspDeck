@@ -1,6 +1,5 @@
 using AspDeck.Ingredient;
 using AspDeck.Setting;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration.UserSecrets;
 using Xunit;
 
@@ -14,40 +13,38 @@ public sealed class AppSettingsTests
     public void PrefersFileOfEnvironment(string environment, int limit) =>
         Assert.Equal(
             limit,
-            new AppSettings(
-                WebApplication.CreateBuilder(
-                    new WebApplicationOptions
-                    {
-                        EnvironmentName = environment,
-                        ContentRootPath = Path.Combine(AppContext.BaseDirectory, "Setting", "App")
-                    }
-                )
-            ).Value<int>("Orders:Limit")
+            new TestAppSettings(environment)
+                .Value<int>("Orders:Limit")
         );
 
     [Theory]
     [InlineData("Development", "of the user")]
     [InlineData("Production", "of the file")]
-    public void ReadsUserSecretsInDevelopmentAlone(string environment, string secret)
+    public void ReadsUserSecretsInDevelopmentAlone(string environment, string expectedSecret)
     {
         var secretsPath = PathHelper.GetSecretsPathFromSecretsId("aspdeck-tests");
         Directory.CreateDirectory(
             Path.Combine(secretsPath, "..")
         );
         File.WriteAllText(secretsPath, """{ "Login:Secret": "of the user" }""");
+        var secret =
+            new TestAppSettings(environment)
+                .Value("Login:Secret");
+        // The folder of user secrets belongs to the developer.
+        File.Delete(secretsPath);
+
+        Assert.Equal(expectedSecret, secret);
+    }
+
+    [Fact]
+    public void PrefersEnvironmentVariableToFile()
+    {
+        Environment.SetEnvironmentVariable("Orders__Source", "variable");
 
         Assert.Equal(
-            secret,
-            new AppSettings(
-                WebApplication.CreateBuilder(
-                    new WebApplicationOptions
-                    {
-                        ApplicationName = "AspDeck.Tests",
-                        EnvironmentName = environment,
-                        ContentRootPath = Path.Combine(AppContext.BaseDirectory, "Setting", "App")
-                    }
-                )
-            ).Value("Login:Secret")
+            "variable",
+            new TestAppSettings("Production")
+                .Value("Orders:Source")
         );
     }
 
@@ -64,18 +61,14 @@ public sealed class AppSettingsTests
     }
 
     [Fact]
-    public void NamesEnvironmentOfMissingSetting()
-    {
-        var settings =
-            new AppSettings(
-                WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" })
-            );
-
+    public void NamesEnvironmentIfSettingIsMissing() =>
         Assert.Equal(
-            "The setting \"AspDeckTests:Missing\" is missing in the environment Production.",
-            Assert.Throws<InvalidOperationException>(() => settings.Value("AspDeckTests:Missing")).Message
+            "The setting \"Orders:Missing\" is missing in the environment Production.",
+            Assert.Throws<InvalidOperationException>(() =>
+                new TestAppSettings("Production")
+                    .Value("Orders:Missing")
+            ).Message
         );
-    }
 
     [Fact]
     public async Task KeepsAppWithMissingSettingFromStarting()

@@ -24,11 +24,10 @@ public sealed class ConfigurationSettingsTests
     [Fact]
     public void RefusesNameOfObject()
     {
-        using var json = new MemoryStream("""{ "Login": { "Secret": "abc" } }"""u8.ToArray());
         var settings =
             new ConfigurationSettings(
                 new ConfigurationBuilder()
-                    .AddJsonStream(json)
+                    .AddInMemoryCollection([new("Login:Secret", "abc")])
                     .Build()
             );
 

@@ -27,7 +27,7 @@ Where an **Ingredient** acts on the way of a request through the app, such as au
 _Avoid_: stage, phase, priority, order
 
 **Setting**:
-A value an app reads by name from outside its code, such as the secret of its login.
+A value an app reads by name, such as the secret of its login. Settings below one name form a section.
 _Avoid_: configuration, option, parameter
 
 **Access**:

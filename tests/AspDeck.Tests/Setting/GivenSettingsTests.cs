@@ -31,14 +31,14 @@ public sealed class GivenSettingsTests
         );
 
     [Fact]
-    public void ReadsBoolOfJson() =>
+    public void ReadsCapitalizedBool() =>
         Assert.True(
             new GivenSettings(("Open", "True"))
                 .Value<bool>("Open")
         );
 
     [Fact]
-    public void ReadsDateAlikeInEveryCulture()
+    public void ReadsDateAlikeInGermanCulture()
     {
         CultureInfo.CurrentCulture = new CultureInfo("de-DE");
 
@@ -50,7 +50,7 @@ public sealed class GivenSettingsTests
     }
 
     [Fact]
-    public void ReadsDecimalPointInEveryCulture()
+    public void ReadsDecimalPointInGermanCulture()
     {
         CultureInfo.CurrentCulture = new CultureInfo("de-DE");
 

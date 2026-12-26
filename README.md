@@ -239,15 +239,13 @@ Features live in `AspDeck.Feature`, and `LogLevel` comes from `Microsoft.Extensi
 
 ```csharp
 var settings = new AppSettings();
+// Without this setting the limit is 5.
+var limit = settings.Value("Orders:Limit", 5);
 
 new WebApp(
     new Url(settings.Value("Shop:Url")),
     new Routes(
-        new Get(
-            "/orders/limit",
-            // Without this setting the limit is 5.
-            () => settings.Value("Orders:Limit", 5)
-        )
+        new Get("/orders/limit", () => limit)
     )
 )
 ```
@@ -258,7 +256,10 @@ new WebApp(
 | --- | --- |
 | an environment variable | `Orders__Limit` |
 | a user secret, in development alone | `Orders:Limit` |
+| `appsettings.Production.json`, for the environment the app runs in | a nested object |
 | `appsettings.json` | a nested object |
+
+An app on a builder of its own hands it over: `new AppSettings(builder)`.
 
 An ingredient of our own [takes an `ISettings`](docs/adr/0013-an-ingredient-reads-its-settings-by-name.md).
 `settings.Section("Orders")` hands it the values below one name, and a test hands it a `GivenSettings`:
@@ -319,7 +320,7 @@ An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has som
 
 | Settings | Where the values come from |
 | --- | --- |
-| `AppSettings` | environment variables, user secrets and `appsettings.json` |
+| `AppSettings` | environment variables, user secrets and the `appsettings` files |
 | `ConfigurationSettings` | an `IConfiguration` of .NET |
 | `GivenSettings` | names and values in the code |
 | `SectionSettings` | other settings, below one name |
