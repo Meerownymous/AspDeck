@@ -13,7 +13,8 @@ This page describes the code of `main`, on its way to version 0.7.0. Version 0.6
 
 ## An app is the list of what it has
 
-As a user, I want to open an address and get an answer. As a developer, I want to see at one glance what the app has.
+> **Ada:** As a user, I want to open an address and get an answer.\
+> **Dev:** As a developer, I want to see at one glance what the app has.
 
 ```csharp
 using AspDeck;
@@ -39,7 +40,8 @@ await
 
 ## A route turns values into a result
 
-As a user, I want to see one of my orders. As a developer, I want a route to say what it answers and nothing about HTTP.
+> **Ada:** As a user, I want to see one of my orders.\
+> **Dev:** As a developer, I want a route to say what it answers and nothing about HTTP.
 
 ```csharp
 public sealed record Order(Guid Id, string Item);
@@ -59,8 +61,10 @@ The parameter `id` takes the value of `{id}` in the path. The function may answe
 
 ## Middleware names the place where it runs
 
-As a user, I do not want another website to show my orders in a frame. As a developer, I want one piece of code to act on
-many requests. Middleware is such a piece: a step on the way of a request to its route.
+> **Ada:** As a user, I do not want another website to show my orders in a frame.\
+> **Dev:** As a developer, I want one piece of code to act on many requests.
+
+Middleware is such a piece: a step on the way of a request to its route.
 
 ```csharp
 new WebApp(
@@ -96,7 +100,9 @@ given.
 
 ## A part of an app becomes an ingredient
 
-As a user, I want orders to work alike in every app. As a developer, I want to use a part of one app in the next one.
+> **Ada:** As a user, I want orders to work alike in every app.\
+> **Dev:** As a developer, I want to use a part of one app in the next one.
+
 We give the part a name. `IOrders` is an interface of our own that finds the orders:
 
 ```csharp
