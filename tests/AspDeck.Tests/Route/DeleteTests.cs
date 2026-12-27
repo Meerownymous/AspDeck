@@ -13,11 +13,13 @@ public sealed class DeleteTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "Order 7 is gone"),
-            await new TestedApp(
-                new Routes(
-                    new Delete(
-                        "/orders/{number}",
-                        (int number) => $"Order {number} is gone"
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Delete(
+                            "/orders/{number}",
+                            (int number) => $"Order {number} is gone"
+                        )
                     )
                 )
             ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/orders/7"))

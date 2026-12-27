@@ -59,7 +59,7 @@ public sealed class BasicAuthTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new BasicAuthApp("green tea")
+            await new HostAnswers(new BasicAuthApp("green tea"))
                 .Answer(
                     new HttpRequestMessage(HttpMethod.Get, "/claims") { Headers = { { "Authorization", header } } }
                 )
@@ -71,7 +71,7 @@ public sealed class BasicAuthTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new BasicAuthApp("green tea")
+            await new HostAnswers(new BasicAuthApp("green tea"))
                 .Answer("/claims")
         );
     }
@@ -92,11 +92,13 @@ public sealed class BasicAuthTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "The login page"),
-            await new BasicAuthApp(
-                "green tea",
-                new AsIngredient(
-                    Place.BeforeLogin,
-                    app => app.Run(context => context.Response.WriteAsync("The login page"))
+            await new HostAnswers(
+                new BasicAuthApp(
+                    "green tea",
+                    new AsIngredient(
+                        Place.BeforeLogin,
+                        app => app.Run(context => context.Response.WriteAsync("The login page"))
+                    )
                 )
             ).Answer("/login")
         );
@@ -134,12 +136,14 @@ public sealed class BasicAuthTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.ServiceUnavailable, "Sorry"),
-            await new BasicAuthApp(
-                environment,
-                "green tea",
-                new OnError(_ => Results.Text("Sorry", statusCode: 503)),
-                new Get("/orders", () => "Green tea"),
-                new Get("/orders", () => "Black tea")
+            await new HostAnswers(
+                new BasicAuthApp(
+                    environment,
+                    "green tea",
+                    new OnError(_ => Results.Text("Sorry", statusCode: 503)),
+                    new Get("/orders", () => "Green tea"),
+                    new Get("/orders", () => "Black tea")
+                )
             ).Answer("/orders")
         );
     }

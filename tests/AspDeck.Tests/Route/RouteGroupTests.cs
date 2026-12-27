@@ -40,14 +40,16 @@ public sealed class RouteGroupTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "Ada"),
-            await new TestedApp(
-                new Routes(
-                    new RouteGroup(
-                        "/settings",
-                        new Get("/theme", () => "dark"),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
                         new RouteGroup(
-                            "/mail",
-                            new Get("/sender", () => "Ada")
+                            "/settings",
+                            new Get("/theme", () => "dark"),
+                            new RouteGroup(
+                                "/mail",
+                                new Get("/sender", () => "Ada")
+                            )
                         )
                     )
                 )
@@ -60,11 +62,13 @@ public sealed class RouteGroupTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "Lines of order 7"),
-            await new TestedApp(
-                new Routes(
-                    new RouteGroup(
-                        "/orders/{number}",
-                        new Get("/lines", ([FromRoute] int number) => $"Lines of order {number}")
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new RouteGroup(
+                            "/orders/{number}",
+                            new Get("/lines", ([FromRoute] int number) => $"Lines of order {number}")
+                        )
                     )
                 )
             ).Answer("/orders/7/lines")
@@ -116,13 +120,15 @@ public sealed class RouteGroupTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "Price of order 7"),
-            await new TestedApp(
-                new Routes(
-                    new RouteGroup(
-                        "/orders/{number}",
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
                         new RouteGroup(
-                            "/lines",
-                            new Get("/price", ([FromRoute] int number) => $"Price of order {number}")
+                            "/orders/{number}",
+                            new RouteGroup(
+                                "/lines",
+                                new Get("/price", ([FromRoute] int number) => $"Price of order {number}")
+                            )
                         )
                     )
                 )

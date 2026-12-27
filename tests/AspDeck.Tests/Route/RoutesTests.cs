@@ -132,36 +132,38 @@ public sealed class RoutesTests
     public async Task AsksForLoginAheadOfUser(string path) =>
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new TestedApp(
-                new AsIngredient(builder =>
-                    builder.Services.AddAuthorization(options => options.FallbackPolicy = options.DefaultPolicy)
-                ),
-                new Routes(
-                    new CookieRoute("Cookies"),
-                    new Closed(
-                        new CookieReadingLogin(),
-                        new Get("/closed", (User user) => user)
+            await new HostAnswers(
+                new TestedApp(
+                    new AsIngredient(builder =>
+                        builder.Services.AddAuthorization(options => options.FallbackPolicy = options.DefaultPolicy)
                     ),
-                    new Closed(
-                        new CookieReadingLogin(),
+                    new Routes(
+                        new CookieRoute("Cookies"),
+                        new Closed(
+                            new CookieReadingLogin(),
+                            new Get("/closed", (User user) => user)
+                        ),
+                        new Closed(
+                            new CookieReadingLogin(),
+                            new Open(
+                                new EveryoneAccess(),
+                                new Open(
+                                    new RoleAccess("editor"),
+                                    new Get("/role", (User user) => user)
+                                )
+                            )
+                        ),
+                        new Get("/authorize", [Authorize] (User user) => user),
                         new Open(
                             new EveryoneAccess(),
-                            new Open(
-                                new RoleAccess("editor"),
-                                new Get("/role", (User user) => user)
-                            )
-                        )
-                    ),
-                    new Get("/authorize", [Authorize] (User user) => user),
-                    new Open(
-                        new EveryoneAccess(),
-                        new Get("/authorize-in-open", [Authorize] (User user) => user)
-                    ),
-                    new Open(
-                        new EveryoneAccess(),
-                        new Get("/requirement-in-open", [LoginRequirementData] (User user) => user)
-                    ),
-                    new Get("/fallback", (User user) => user)
+                            new Get("/authorize-in-open", [Authorize] (User user) => user)
+                        ),
+                        new Open(
+                            new EveryoneAccess(),
+                            new Get("/requirement-in-open", [LoginRequirementData] (User user) => user)
+                        ),
+                        new Get("/fallback", (User user) => user)
+                    )
                 )
             ).Answer(path)
         );

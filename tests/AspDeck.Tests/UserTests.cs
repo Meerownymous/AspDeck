@@ -96,12 +96,14 @@ public sealed class UserTests
     public async Task IsUserOfTestLogin() =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "ada"),
-            await new TestedApp(
-                new TestLogin("ada"),
-                new Routes(
-                    new Closed(
-                        new RoleGivingCookieLogin(),
-                        new Get("/me", (User user) => user.Name)
+            await new HostAnswers(
+                new TestedApp(
+                    new TestLogin("ada"),
+                    new Routes(
+                        new Closed(
+                            new RoleGivingCookieLogin(),
+                            new Get("/me", (User user) => user.Name)
+                        )
                     )
                 )
             ).Answer("/me")

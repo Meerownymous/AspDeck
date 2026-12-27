@@ -1,6 +1,7 @@
 using AspDeck.Login;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,13 +74,13 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                 .ToArray();
         foreach (var policy in policies)
             endpoint.Metadata.Add(policy);
-        endpoint.LetIn(
+        new CallerCheck(
             schemes,
             async caller =>
                 (access.NeedsLogin() is false || logins.All(login => login.Knows(caller)))
                 && await access.Allows(caller),
             async caller => needsLogin is false && await access.Allows(caller)
-        );
+        ).AddTo(endpoint);
     }
 
     private static string[] AskedSchemes(IList<object> metadata, AuthorizationPolicy defaultPolicy) =>
@@ -130,7 +131,13 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             .Any()
                 ? []
                 : Logins(metadata)
-                    .Select(login => login.Policy());
+                    .Select(login =>
+                        new AuthorizationPolicy(
+                            // An [Authorize] of the route may let another login of the app join.
+                            [new AssertionRequirement(context => login.Knows(context.User))],
+                            login.Schemes()
+                        )
+                    );
 
     private static AuthorizationPolicy DefaultPolicy(IServiceProvider services) =>
         ReadyResult(

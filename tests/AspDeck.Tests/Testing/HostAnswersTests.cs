@@ -16,9 +16,11 @@ public sealed class HostAnswersTests
     public async Task GivesStatusAndBody() =>
         Assert.Equal(
             new Answer(HttpStatusCode.Accepted, "Green tea"),
-            await new TestedApp(
-                new Routes(
-                    new Get("/orders", () => Results.Text("Green tea", statusCode: 202))
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Get("/orders", () => Results.Text("Green tea", statusCode: 202))
+                    )
                 )
             ).Answer("/orders")
         );
@@ -27,9 +29,11 @@ public sealed class HostAnswersTests
     public async Task AnswersGivenRequest() =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "Order 7 is gone"),
-            await new TestedApp(
-                new Routes(
-                    new Delete("/orders/{number}", (int number) => $"Order {number} is gone")
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Delete("/orders/{number}", (int number) => $"Order {number} is gone")
+                    )
                 )
             ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/orders/7"))
         );
@@ -44,7 +48,8 @@ public sealed class HostAnswersTests
 
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "Green tea"),
-            await app.Answer("/orders")
+            await new HostAnswers(app)
+                .Answer("/orders")
         );
     }
 
@@ -52,10 +57,12 @@ public sealed class HostAnswersTests
     public async Task StopsHost()
     {
         var stopped = false;
-        await new TestedApp(
-            new AsIngredient(
-                Place.Routes,
-                app => app.Lifetime.ApplicationStopped.Register(() => stopped = true)
+        await new HostAnswers(
+            new TestedApp(
+                new AsIngredient(
+                    Place.Routes,
+                    app => app.Lifetime.ApplicationStopped.Register(() => stopped = true)
+                )
             )
         ).Answer("/orders");
 
@@ -66,7 +73,8 @@ public sealed class HostAnswersTests
     public async Task DisposesHost()
     {
         var app = new TestedApp(new Routes());
-        await app.Answer("/orders");
+        await new HostAnswers(app)
+            .Answer("/orders");
 
         Assert.Throws<ObjectDisposedException>(() => app.Services.GetRequiredService<IServiceProvider>());
     }

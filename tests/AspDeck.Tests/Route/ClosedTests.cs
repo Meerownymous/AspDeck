@@ -26,20 +26,22 @@ public sealed class ClosedTests
         Assert.Equal(
             status,
             (
-                await new TestedApp(
-                    new Routes(
-                        new Get("/products", () => "Green tea"),
-                        new Closed(
-                            new BasicAuth(
-                                new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                            ),
-                            new RouteGroup(
-                                "/orders",
-                                new Get("/", () => "Two green teas"),
-                                new Get("/{id}", (int id) => id),
-                                new Open(
-                                    new EveryoneAccess(),
-                                    new Get("/help", () => "Ask Ada")
+                await new HostAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new Get("/products", () => "Green tea"),
+                            new Closed(
+                                new BasicAuth(
+                                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                                ),
+                                new RouteGroup(
+                                    "/orders",
+                                    new Get("/", () => "Two green teas"),
+                                    new Get("/{id}", (int id) => id),
+                                    new Open(
+                                        new EveryoneAccess(),
+                                        new Get("/help", () => "Ask Ada")
+                                    )
                                 )
                             )
                         )
@@ -108,7 +110,7 @@ public sealed class ClosedTests
         {
             Assert.Equal(
                 new Answer(HttpStatusCode.Unauthorized, ""),
-                await new BasicAuthApp("green tea", route)
+                await new HostAnswers(new BasicAuthApp("green tea", route))
                     .Answer(new HttpRequestMessage(method, "/orders"))
             );
         }
@@ -268,17 +270,19 @@ public sealed class ClosedTests
     public async Task StaysClosedBesideOpenFallbackPolicy() =>
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new BasicAuthApp(
-                "green tea",
-                new AsIngredient(builder =>
-                    builder.Services.AddAuthorization(options =>
-                        {
-                            options.DefaultPolicy =
-                                new AuthorizationPolicyBuilder()
-                                    .RequireAssertion(_ => true)
-                                    .Build();
-                            options.FallbackPolicy = options.DefaultPolicy;
-                        }
+            await new HostAnswers(
+                new BasicAuthApp(
+                    "green tea",
+                    new AsIngredient(builder =>
+                        builder.Services.AddAuthorization(options =>
+                            {
+                                options.DefaultPolicy =
+                                    new AuthorizationPolicyBuilder()
+                                        .RequireAssertion(_ => true)
+                                        .Build();
+                                options.FallbackPolicy = options.DefaultPolicy;
+                            }
+                        )
                     )
                 )
             ).Answer("/claims")

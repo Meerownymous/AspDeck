@@ -592,13 +592,14 @@ A test project adds the package `AspDeck.Testing`. Its `TestedApp` takes the sam
 // The app starts, answers GET /orders and is gone again.
 Assert.Equal(
     new Answer(HttpStatusCode.OK, "[]"),
-    await new TestedApp(new Routes(new OrderRoutes(orders)))
-        .Answer("/orders")
+    await new HostAnswers(
+        new TestedApp(new Routes(new OrderRoutes(orders)))
+    ).Answer("/orders")
 );
 ```
 
-An `Answer` is a record of status and body, so any test framework compares it. The method `Answer` works on every host
-with the test server of ASP.NET, with or without AspDeck. It takes an `HttpRequestMessage` too:
+An `Answer` is a record of status and body, so any test framework compares it. `HostAnswers` takes every
+host with the test server of ASP.NET, with or without AspDeck. Its `Answer` takes an `HttpRequestMessage` too:
 
 ```csharp
 new HttpRequestMessage(HttpMethod.Delete, "/orders/7")
@@ -638,15 +639,17 @@ var drafts =
 // Ada is an editor and reads the drafts.
 Assert.Equal(
     new Answer(HttpStatusCode.OK, "Green tea"),
-    await new TestedApp(new TestLogin("ada", "editor"), drafts)
-        .Answer("/drafts")
+    await new HostAnswers(
+        new TestedApp(new TestLogin("ada", "editor"), drafts)
+    ).Answer("/drafts")
 );
 
 // Bob has no role and gets 403.
 Assert.Equal(
     new Answer(HttpStatusCode.Forbidden, ""),
-    await new TestedApp(new TestLogin("bob"), drafts)
-        .Answer("/drafts")
+    await new HostAnswers(
+        new TestedApp(new TestLogin("bob"), drafts)
+    ).Answer("/drafts")
 );
 ```
 

@@ -18,16 +18,18 @@ public sealed class InEnvironmentTests
     public async Task WorksInNamedEnvironmentAlone(string environment, string level)
     {
         var messages = new ConcurrentQueue<string>();
-        await new FailingApp(
-            environment,
-            messages,
-            new OnError(
-                new Logging(LogLevel.Information)
-                    .InDevelopment(),
-                new Logging(LogLevel.Warning)
-                    .In("Staging"),
-                new Logging(LogLevel.Critical)
-                    .InProduction()
+        await new HostAnswers(
+            new FailingApp(
+                environment,
+                messages,
+                new OnError(
+                    new Logging(LogLevel.Information)
+                        .InDevelopment(),
+                    new Logging(LogLevel.Warning)
+                        .In("Staging"),
+                    new Logging(LogLevel.Critical)
+                        .InProduction()
+                )
             )
         ).Answer("/orders");
 
