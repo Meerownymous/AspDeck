@@ -245,9 +245,6 @@ curl -u "shop-frontend:my secret" http://localhost:5001/orders
 Basic authentication sends the secret along with each request, so an app in production needs HTTPS. Without its two
 settings the app does not start. A route finds the client id as the name of the `ClaimsPrincipal` it takes.
 
-A login of our own is an `ILogin`. `BasicAuth` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
-functions.
-
 ## An open route lets callers in without a login
 
 > **Ada:** As a user, I want to read the help before I log in.\
@@ -661,6 +658,9 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | Login | How a caller gets in |
 | --- | --- |
 | `BasicAuth` | with a client id and a secret |
+
+A login of our own is an `ILogin`. `BasicAuth` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
+functions.
 
 ## Accesses
 
