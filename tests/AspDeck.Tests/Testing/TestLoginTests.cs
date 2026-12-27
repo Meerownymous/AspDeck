@@ -1,12 +1,13 @@
 using System.Net;
-using System.Security.Claims;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Access;
 using AspDeck.Tests.Host;
+using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -20,27 +21,23 @@ public sealed class TestLoginTests
             new Answer(HttpStatusCode.OK, """["ada","ada","editor","admin"]"""),
             await new TestedApp(
                 new TestLogin("ada", "editor", "admin"),
-                new Routes(
-                    new Get("/claims", (ClaimsPrincipal user) => user.Claims.Select(claim => claim.Value))
-                )
+                new Routes(new ClaimsRoute())
             ).Answer("/claims")
         );
 
     [Fact]
-    public async Task LeavesAppWithoutItWithoutUser() =>
+    public async Task GivesNoUserToOtherApp() =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "[]"),
             await new TestedApp(
-                new Routes(
-                    new Get("/claims", (ClaimsPrincipal user) => user.Claims.Select(claim => claim.Value))
-                )
+                new Routes(new ClaimsRoute())
             ).Answer("/claims")
         );
 
     [Theory]
     [InlineData("editor", HttpStatusCode.OK)]
     [InlineData("reader", HttpStatusCode.Forbidden)]
-    public async Task LetsRoleDecideInEveryOrderBesideCookies(string role, HttpStatusCode status)
+    public async Task ChecksRoleBesideCookiesInEveryOrder(string role, HttpStatusCode status)
     {
         const int PERMUTATIONS_OF_THREE = 3 * 2;
         var statuses = new List<HttpStatusCode>();
@@ -78,7 +75,7 @@ public sealed class TestLoginTests
     [Theory]
     [InlineData("ada", HttpStatusCode.OK)]
     [InlineData("bob", HttpStatusCode.Forbidden)]
-    public async Task LetsAccessDecideBesideBasicAuth(string name, HttpStatusCode status) =>
+    public async Task AsksAccessBesideBasicAuth(string name, HttpStatusCode status) =>
         Assert.Equal(
             status,
             (
@@ -96,7 +93,7 @@ public sealed class TestLoginTests
         );
 
     [Fact]
-    public async Task EntersAppClosedByBasicAuth() =>
+    public async Task NeedsNoSecretForBasicAuth() =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, """["bob","bob"]"""),
             await new BasicAuthApp("green tea", new TestLogin("bob"))
@@ -104,7 +101,7 @@ public sealed class TestLoginTests
         );
 
     [Fact]
-    public async Task LeavesRouteInsideBasicAuthToItsClient() =>
+    public async Task KeepsRouteInsideBasicAuthClosed() =>
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
             await new TestedApp(
@@ -114,6 +111,23 @@ public sealed class TestLoginTests
                     new Get("/orders", () => "Green tea")
                 )
             ).Answer("/orders")
+        );
+
+    [Fact]
+    public async Task KeepsOnlyLoginOfAppAsItsDefault() =>
+        Assert.Equal(
+            HttpStatusCode.Redirect,
+            (
+                await new TestedApp(
+                    new TestLogin("ada"),
+                    new AsIngredient(builder =>
+                        builder.Services
+                            .AddAuthentication()
+                            .AddCookie("Cookies")
+                    ),
+                    new Routes(new Get("/login", () => Results.Challenge()))
+                ).Answer("/login")
+            ).Status
         );
 
     [Fact]

@@ -581,8 +581,9 @@ Assert.Equal(
 );
 ```
 
-The user gets into an app closed by its login, so a test needs no secret. Routes inside a `BasicAuth` still ask for
-their own client. Without a `TestLogin` nobody is logged in for the test. `[Authorize]` comes from `Microsoft.AspNetCore.Authorization`.
+The user also gets into an app that a `BasicAuth` closes, so a test needs no secret. Routes inside a `BasicAuth` still
+ask for their own client. To test a request without a user, we leave `TestLogin` out and keep the login of the app.
+`[Authorize]` comes from `Microsoft.AspNetCore.Authorization`.
 
 ---
 

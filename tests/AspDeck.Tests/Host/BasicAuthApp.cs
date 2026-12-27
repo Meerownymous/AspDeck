@@ -1,9 +1,9 @@
-using System.Security.Claims;
 using AspDeck.Host;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
+using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Builder;
 
 namespace AspDeck.Tests.Host;
@@ -19,12 +19,7 @@ public sealed class BasicAuthApp(
     () =>
         new TestedApp(
             () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
-            new Routes(
-                new Get(
-                    "/claims",
-                    (ClaimsPrincipal user) => user.Claims.Select(claim => claim.Value)
-                )
-            ),
+            new Routes(new ClaimsRoute()),
             new BasicAuth(
                 new GivenSettings(("ClientId", "ada"), ("Secret", secret))
             ),
