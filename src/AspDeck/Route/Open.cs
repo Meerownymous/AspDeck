@@ -1,3 +1,5 @@
+using AspDeck.Ingredient;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -11,6 +13,7 @@ namespace AspDeck.Route;
 // A route with several around it needs each of them to allow the caller.
 // An [Authorize] on a route asks for the same as without it, and an [AllowAnonymous] opens the route for everyone.
 // An app does not start if the access needs a login and the route has none to ask for.
+// It does not start either if a login or a policy answers later.
 public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope(
     endpoints =>
     {
@@ -18,10 +21,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         AddAccess(
             group,
             access,
-            endpoints.ServiceProvider
-                .GetRequiredService<IAuthorizationPolicyProvider>()
-                .GetDefaultPolicyAsync()
-                .ReadyResult()
+            DefaultPolicy(endpoints.ServiceProvider)
         );
         new LoginVerifyingRoute(
             access,
@@ -73,4 +73,86 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         new AuthorizationPolicyBuilder([.. schemes])
             .RequireAssertion(context => access.Allows(context.User))
             .Build();
+
+    private static AuthorizationPolicy DefaultPolicy(IServiceProvider services) =>
+        ReadyResult(
+            services
+                .GetRequiredService<IAuthorizationPolicyProvider>()
+                .GetDefaultPolicyAsync()
+        );
+
+    private static T ReadyResult<T>(Task<T> task) =>
+        task.IsCompleted
+            // The task is finished, so this waits for nothing.
+            ? task
+                .GetAwaiter()
+                .GetResult()
+            : throw new InvalidOperationException(
+                "The logins and policies of an app have to be ready as it starts, and one of them answers later. "
+                + "Load it before the app starts."
+            );
+
+    private sealed class LoginVerifyingRoute(IAccess access, IRoute inner) : RouteEnvelope(
+        endpoints =>
+        {
+            var group = endpoints.MapGroup("");
+            if (access.NeedsLogin() && HasAppLogin(endpoints.ServiceProvider) is false)
+                VerifyOwnLogins(
+                    group,
+                    endpoints.ServiceProvider
+                        .GetRequiredService<IAuthorizationPolicyProvider>()
+                );
+            inner.Map(group);
+        }
+    )
+    {
+        private static bool HasAppLogin(IServiceProvider services) =>
+            DefaultPolicy(services).AuthenticationSchemes.Count > 0
+            || services
+                .GetServices<IAuthenticationSchemeProvider>()
+                .Select(schemes =>
+                    ReadyResult(
+                        schemes.GetDefaultAuthenticateSchemeAsync()
+                    )
+                ).OfType<AuthenticationScheme>()
+                // ASP.NET takes the only scheme as default, also that of a BasicAuth around other routes.
+                // A BasicAuth for the whole app stands in the default policy.
+                .Any(scheme => scheme.Name != nameof(BasicAuth));
+
+        private static void VerifyOwnLogins(IEndpointConventionBuilder group, IAuthorizationPolicyProvider policies) =>
+            // The path and the rules of a route are complete once its groups are.
+            group.Finally(endpoint =>
+            {
+                if (IsForEveryone(endpoint.Metadata) is false && HasOwnLogin(endpoint.Metadata, policies) is false)
+                    throw new InvalidOperationException(
+                        $"The route {endpoint.DisplayName} needs a login, and no login covers it. "
+                        + "Add one for the whole app or around the route, name a default among several, "
+                        + "or let NeedsLogin of the access answer false."
+                    );
+            });
+
+        private static bool IsForEveryone(IEnumerable<object> metadata) =>
+            metadata
+                .OfType<IAllowAnonymous>()
+                .Any();
+
+        private static bool HasOwnLogin(IEnumerable<object> metadata, IAuthorizationPolicyProvider policies) =>
+            metadata
+                .OfType<AuthorizationPolicy>()
+                .Concat(
+                    NamedPolicies(metadata, policies)
+                ).Any(policy => policy.AuthenticationSchemes.Count > 0);
+
+        private static IEnumerable<AuthorizationPolicy> NamedPolicies(
+            IEnumerable<object> metadata,
+            IAuthorizationPolicyProvider policies
+        ) =>
+            metadata
+                .OfType<IAuthorizeData>()
+                .Select(data =>
+                    ReadyResult(
+                        AuthorizationPolicy.CombineAsync(policies, [data])
+                    )
+                ).OfType<AuthorizationPolicy>();
+    }
 }

@@ -304,7 +304,8 @@ public sealed class ClientAccess(string clientId) : AccessEnvelope(
 );
 ```
 
-An access of our own needs a login, unless we hand `AccessEnvelope` a `() => false` as well.
+An access of our own needs a login, unless we hand `AccessEnvelope` a `() => false` as well. In an app without a login
+such an access answers 500 to a caller it refuses.
 
 `new Open(new ClientAccess("shop-frontend"), …)` answers 403 to every other client, and 401 without a login. Where
 several `Open` stand around a route, [each has to let the caller in](docs/adr/0004-a-route-is-closed-until-it-is-opened.md).
