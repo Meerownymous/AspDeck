@@ -23,6 +23,11 @@ line.
 AspDeck works without a further library. The README and every example outside [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md)
 use plain C# alone, without a call of Eluvion, Apia or Tonga.
 
+### A new feature
+
+A new feature serves a simple and a complex app with the same objects, by the three rules of
+[ADR 0018](docs/adr/0018-an-app-grows-without-a-rewrite.md).
+
 ### Exceptions of this repo
 
 [Strictify](https://github.com/Meerownymous/Strictify) holds the build of every project to the C# rules, and a review holds
