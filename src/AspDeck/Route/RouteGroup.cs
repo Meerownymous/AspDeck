@@ -7,6 +7,7 @@ namespace AspDeck.Route;
 /// Routes under one path.
 /// </summary>
 public sealed class RouteGroup(string path, params IRoute[] routes) : RouteEnvelope(
+    new JoinedRoute(routes).Configure,
     endpoints => MapUnderPath(path, new JoinedRoute(routes), endpoints)
 )
 {

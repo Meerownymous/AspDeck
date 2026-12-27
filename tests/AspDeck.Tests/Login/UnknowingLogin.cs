@@ -5,4 +5,4 @@ namespace AspDeck.Tests.Login;
 /// <summary>
 /// Login that knows no caller.
 /// </summary>
-public sealed class UnknowingLogin(ILogin inner) : LoginEnvelope(inner.Ingredient, inner.Schemes, _ => false);
+public sealed class UnknowingLogin(ILogin inner) : LoginEnvelope(inner.Route, inner.Schemes, _ => false);

@@ -1,0 +1,24 @@
+using AspDeck.Access;
+using AspDeck.Route;
+using Microsoft.AspNetCore.Authorization;
+
+namespace AspDeck.Tests.Route;
+
+/// <summary>
+/// Route in the named blocks, the first one on the outside.
+/// </summary>
+public sealed class NestedRoute(string[] blocks, ILogin login) : RouteEnvelope(
+    blocks[0] switch
+    {
+        "Closed" => new Closed(login, new NestedRoute(blocks[1..], login)),
+        "RouteGroup" => new RouteGroup("/group", new NestedRoute(blocks[1..], login)),
+        "OpenForEveryone" => new Open(new EveryoneAccess(), new NestedRoute(blocks[1..], login)),
+        "OpenForAdmin" => new Open(new RoleAccess("admin"), new NestedRoute(blocks[1..], login)),
+        "Get" => new Get("", () => "Green tea"),
+        "Get [Authorize]" => new Get("", [Authorize] () => "Green tea"),
+        "Get [Role]" => new Get("", [Authorize(Roles = "admin")] () => "Green tea"),
+        "Get [Policy]" => new Get("", [Authorize(Policy = "any")] () => "Green tea"),
+        "Get [Cookies]" => new Get("", [Authorize(AuthenticationSchemes = "Cookies")] () => "Green tea"),
+        _ => throw new ArgumentException($"{blocks[0]} is no block of this route.", nameof(blocks))
+    }
+);

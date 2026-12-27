@@ -7,6 +7,7 @@ using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Ingredient;
+using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -65,15 +66,13 @@ public sealed class BasicAuthTests
         );
     }
 
-    [Theory]
-    [InlineData("/claims")]
-    [InlineData("/unknown")]
-    public async Task TurnsDownMissingLogin(string path)
+    [Fact]
+    public async Task TurnsDownMissingLogin()
     {
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
             await new BasicAuthApp("green tea")
-                .Answer(path)
+                .Answer("/claims")
         );
     }
 
@@ -104,26 +103,34 @@ public sealed class BasicAuthTests
     }
 
     [Theory]
-    [InlineData("ada", "green tea")]
-    [InlineData("bob", "black tea")]
-    public async Task LetsInEachClientOfSeveral(string clientId, string secret)
-    {
+    [InlineData("ada", "green tea", HttpStatusCode.OK)]
+    [InlineData("bob", "black tea", HttpStatusCode.Unauthorized)]
+    public async Task KeepsClientsApart(string clientId, string secret, HttpStatusCode status) =>
         Assert.Equal(
-            new Answer(HttpStatusCode.OK, $"""["{clientId}","{clientId}"]"""),
-            await new CredentialsSendingAnswers(
-                clientId,
-                secret,
-                new BasicAuthApp(
-                    "green tea",
-                    new Closed(
-                        new BasicAuth(
-                            new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
+            status,
+            (
+                await new CredentialsSendingAnswers(
+                    clientId,
+                    secret,
+                    new TestedApp(
+                        new Routes(
+                            new Closed(
+                                new BasicAuth(
+                                    new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
+                                ),
+                                new Get("/orders", () => "Green tea")
+                            ),
+                            new Closed(
+                                new BasicAuth(
+                                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                                ),
+                                new ClaimsRoute()
+                            )
                         )
                     )
-                )
-            ).Answer(new HttpRequestMessage(HttpMethod.Get, "/claims"))
+                ).Answer(new HttpRequestMessage(HttpMethod.Get, "/claims"))
+            ).Status
         );
-    }
 
     [Theory]
     [InlineData("Production")]
@@ -138,11 +145,13 @@ public sealed class BasicAuthTests
                 new BasicAuthApp(
                     environment,
                     "green tea",
-                    new AsIngredient(builder =>
-                        builder.Services
-                            .AddSingleton<IClaimsTransformation>(new FailingClaimsTransformation())
-                    ),
-                    new OnError(exception => Results.Text($"Sorry: {exception.Message}", statusCode: 503))
+                    new JoinedIngredient(
+                        new AsIngredient(builder =>
+                            builder.Services
+                                .AddSingleton<IClaimsTransformation>(new FailingClaimsTransformation())
+                        ),
+                        new OnError(exception => Results.Text($"Sorry: {exception.Message}", statusCode: 503))
+                    )
                 )
             ).Answer(new HttpRequestMessage(HttpMethod.Get, "/claims"))
         );
@@ -158,11 +167,9 @@ public sealed class BasicAuthTests
             await new BasicAuthApp(
                 environment,
                 "green tea",
-                new Routes(
-                    new Get("/orders", () => "Green tea"),
-                    new Get("/orders", () => "Black tea")
-                ),
-                new OnError(_ => Results.Text("Sorry", statusCode: 503))
+                new OnError(_ => Results.Text("Sorry", statusCode: 503)),
+                new Get("/orders", () => "Green tea"),
+                new Get("/orders", () => "Black tea")
             ).Answer("/orders")
         );
     }
@@ -174,9 +181,11 @@ public sealed class BasicAuthTests
     {
         using var app =
             new TestedApp(
-                new Closed(
-                    new BasicAuth(
-                        new GivenSettings((givenName, "ada"))
+                new Routes(
+                    new Closed(
+                        new BasicAuth(
+                            new GivenSettings((givenName, "ada"))
+                        )
                     )
                 )
             );
@@ -194,9 +203,11 @@ public sealed class BasicAuthTests
     {
         using var app =
             new TestedApp(
-                new Closed(
-                    new BasicAuth(
-                        new GivenSettings(("ClientId", clientId), ("Secret", secret))
+                new Routes(
+                    new Closed(
+                        new BasicAuth(
+                            new GivenSettings(("ClientId", clientId), ("Secret", secret))
+                        )
                     )
                 )
             );
@@ -212,9 +223,11 @@ public sealed class BasicAuthTests
     {
         using var app =
             new TestedApp(
-                new Closed(
-                    new BasicAuth(
-                        new GivenSettings(("ClientId", "ada:lovelace"), ("Secret", "green tea"))
+                new Routes(
+                    new Closed(
+                        new BasicAuth(
+                            new GivenSettings(("ClientId", "ada:lovelace"), ("Secret", "green tea"))
+                        )
                     )
                 )
             );
@@ -223,24 +236,5 @@ public sealed class BasicAuthTests
             "The setting \"ClientId\" of the BasicAuth has a colon.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
-    }
-
-    [Fact]
-    public async Task AsksOnceForSeveralClients()
-    {
-        using var app =
-            new BasicAuthApp(
-                "green tea",
-                new Closed(
-                    new BasicAuth(
-                        new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
-                    )
-                )
-            );
-        await app.StartAsync();
-        using var client = app.GetTestClient();
-        using var response = await client.GetAsync("/claims");
-
-        Assert.Single(response.Headers.WwwAuthenticate);
     }
 }

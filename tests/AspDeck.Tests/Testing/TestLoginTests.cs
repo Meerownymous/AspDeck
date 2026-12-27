@@ -1,4 +1,5 @@
 using System.Net;
+using AspDeck.Access;
 using AspDeck.Ingredient;
 using AspDeck.Login;
 using AspDeck.Route;
@@ -83,11 +84,9 @@ public sealed class TestLoginTests
                 await new BasicAuthApp(
                     "green tea",
                     new TestLogin(name),
-                    new Routes(
-                        new Open(
-                            new ClientAccess("ada"),
-                            new Get("/orders", () => "Green tea")
-                        )
+                    new Open(
+                        new ClientAccess("ada"),
+                        new Get("/orders", () => "Green tea")
                     )
                 ).Answer("/orders")
             ).Status
@@ -101,19 +100,22 @@ public sealed class TestLoginTests
                 .Answer("/claims")
         );
 
-    [Fact]
-    public async Task AsksForLoginOfClosed() =>
+    [Theory]
+    [InlineData("editor", HttpStatusCode.OK)]
+    [InlineData("reader", HttpStatusCode.Forbidden)]
+    public async Task ChecksRoleInsideClosed(string role, HttpStatusCode status) =>
         Assert.Equal(
-            new Answer(HttpStatusCode.Unauthorized, ""),
-            await new TestedApp(
-                new TestLogin("ada"),
-                new Closed(
-                    new BasicAuth(
-                        new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                    ),
-                    new Get("/orders", () => "Green tea")
-                )
-            ).Answer("/orders")
+            status,
+            (
+                await new BasicAuthApp(
+                    "green tea",
+                    new TestLogin("cem", role),
+                    new Open(
+                        new RoleAccess("editor"),
+                        new Get("/drafts", [Authorize] () => "Green tea")
+                    )
+                ).Answer("/drafts")
+            ).Status
         );
 
     [Fact]

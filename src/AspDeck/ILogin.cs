@@ -8,9 +8,9 @@ namespace AspDeck;
 public interface ILogin
 {
     /// <summary>
-    /// What this login adds to an app.
+    /// What this login adds to the routes of an app.
     /// </summary>
-    IIngredient Ingredient();
+    IRoute Route();
 
     /// <summary>
     /// Names of this login in ASP.NET.

@@ -93,12 +93,16 @@ public sealed class WebAppTests
                 new PlaceNotingIngredient(Place.BeforeFiles),
                 new PlaceNotingIngredient(Place.BeforeLogin),
                 new PlaceNotingIngredient(Place.BeforeRoute),
-                new Closed(
-                    new BasicAuth(
-                        new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                // It adds services as well as routes.
+                new Routes(
+                    new Closed(
+                        new BasicAuth(
+                            new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                        ),
+                        new Get("/places", (HttpResponse response) => $"{response.Headers["Places"]}")
                     )
                 ),
-                new Routes(new Get("/places", (HttpResponse response) => $"{response.Headers["Places"]}"))
+                new Json(_ => { })
             )
         )
         {

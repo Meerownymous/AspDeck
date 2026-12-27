@@ -6,7 +6,7 @@ namespace AspDeck.Login;
 /// Login that is made of the given functions.
 /// </summary>
 public abstract class LoginEnvelope(
-    Func<IIngredient> ingredient,
+    Func<IRoute> route,
     Func<string[]> schemes,
     Func<ClaimsPrincipal, bool> knows
 ) : ILogin
@@ -14,10 +14,10 @@ public abstract class LoginEnvelope(
     /// <summary>
     /// Login that behaves as the given object.
     /// </summary>
-    public LoginEnvelope(ILogin inner) : this(inner.Ingredient, inner.Schemes, inner.Knows)
+    public LoginEnvelope(ILogin inner) : this(inner.Route, inner.Schemes, inner.Knows)
     { }
 
-    public IIngredient Ingredient() => ingredient();
+    public IRoute Route() => route();
 
     public string[] Schemes() => schemes();
 

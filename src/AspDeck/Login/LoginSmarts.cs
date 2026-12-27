@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
 
 namespace AspDeck.Login;
 
@@ -11,8 +12,9 @@ public static class LoginSmarts
     /// Policy that lets in callers of this login alone.
     /// </summary>
     public static AuthorizationPolicy Policy(this ILogin login) =>
-        new AuthorizationPolicyBuilder(login.Schemes())
+        new(
             // An [Authorize] of the route may let another login of the app join.
-            .RequireAssertion(context => login.Knows(context.User))
-            .Build();
+            [new AssertionRequirement(context => login.Knows(context.User))],
+            login.Schemes()
+        );
 }

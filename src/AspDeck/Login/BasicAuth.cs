@@ -2,7 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
-using AspDeck.Ingredient;
+using AspDeck.Route;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -19,17 +19,18 @@ namespace AspDeck.Login;
 // The app does not start if one of them is missing or empty, or if the id has a colon.
 public sealed class BasicAuth(ISettings settings) : LoginEnvelope(
     // A name of its own keeps the clients of two logins apart.
-    new NamedLogin($"{nameof(BasicAuth)} {Guid.NewGuid()}", settings)
+    new SchemeLogin($"{nameof(BasicAuth)} {Guid.NewGuid()}", settings)
 )
 {
-    private sealed class NamedLogin(string scheme, ISettings settings) : LoginEnvelope(
+    private sealed class SchemeLogin(string scheme, ISettings settings) : LoginEnvelope(
         () =>
-            new AsIngredient(builder =>
+            new AsRoute(builder =>
                 builder.Services
                     .AddSingleton(
                         KnownClient(scheme, settings)
-                    ).Configure<AuthenticationOptions>(options => AddScheme(options, scheme))
-                    .AddAuthentication()
+                    ).Configure<AuthenticationOptions>(options =>
+                        options.AddScheme(scheme, added => added.HandlerType = typeof(BasicAuthentication))
+                    ).AddAuthentication()
             ),
         () => [scheme],
         caller => caller.Identities.Any(identity => IsFrom(scheme, identity))
@@ -43,13 +44,6 @@ public sealed class BasicAuth(ISettings settings) : LoginEnvelope(
     private static bool IsFrom(string scheme, ClaimsIdentity identity) =>
         new LoginMark(scheme)
             .Equals(identity.BootstrapContext);
-
-    private static void AddScheme(AuthenticationOptions options, string name)
-    {
-        // Two Closed may share one login.
-        if (options.Schemes.All(scheme => scheme.Name != name))
-            options.AddScheme(name, scheme => scheme.HandlerType = typeof(BasicAuthentication));
-    }
 
     private static string NonEmptyValue(ISettings settings, string name)
     {
@@ -92,7 +86,6 @@ public sealed class BasicAuth(ISettings settings) : LoginEnvelope(
     ) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
         private const string PREFIX = "Basic ";
-        private const string CHALLENGE = PREFIX + "realm=\"Login\", charset=\"UTF-8\"";
 
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
@@ -108,9 +101,7 @@ public sealed class BasicAuth(ISettings settings) : LoginEnvelope(
         protected override Task HandleChallengeAsync(AuthenticationProperties properties)
         {
             Response.StatusCode = StatusCodes.Status401Unauthorized;
-            // Several of these logins on one route ask once.
-            if (Response.Headers.WWWAuthenticate.Contains(CHALLENGE) is false)
-                Response.Headers.Append("WWW-Authenticate", CHALLENGE);
+            Response.Headers.Append("WWW-Authenticate", $"{PREFIX}realm=\"Login\", charset=\"UTF-8\"");
             return Task.CompletedTask;
         }
 
