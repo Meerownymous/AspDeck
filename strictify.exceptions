@@ -1,2 +1,3 @@
 # The maintainer alone approves a line: rule, file, reason.
 STRICT1016  src/AspDeck/Null/NullFallback.cs  a third-party API answers null, and this class alone takes it
+STRICT1026  src/AspDeck/Null/NullFallback.cs  a third-party API answers null, and this class takes it
