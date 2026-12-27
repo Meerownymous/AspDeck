@@ -52,3 +52,9 @@ The five canonical roles, each label string equal to its name. See `docs/agents/
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Performance review
+
+Every change to code ends with the skill `performance-review` of the Home repo, the change against `main`. It runs alone,
+once the other reviews are done. A case that got worse is fixed, or the pull request says why it stays.
+See `docs/agents/performance-review.md`.
