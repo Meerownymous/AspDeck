@@ -243,7 +243,39 @@ curl -u "shop-frontend:my secret" http://localhost:5001/orders
 | around a route with an `[AllowAnonymous]` | the app does not start |
 
 Basic authentication sends the secret along with each request, so an app in production needs HTTPS. Without its two
-settings the app does not start. A route finds the client id as the name of the `ClaimsPrincipal` it takes.
+settings the app does not start. 
+## A route knows who is logged in
+
+> **Ada:** As a user, I want to see my own orders.\
+> **Dev:** As a developer, I want to save an order under its owner.
+
+A route in a `Closed` names a `User` among its parameters:
+
+```csharp
+new Closed(
+    new BasicAuth(settings.Section("Login")),
+    // GET /me answers with the user as JSON.
+    new Get("/me", (User user) => user),
+    // POST /orders saves the order under its owner.
+    new Post(
+        "/orders",
+        (User user, NewOrder order) =>
+            orders.Save(user.Id, order.Item)
+    )
+)
+```
+
+`orders` is an object of our own. The user has three values:
+
+| Value | What it holds |
+| --- | --- |
+| `Id` | a `Guid`, [the same at every login](docs/adr/0006-a-route-takes-its-user-as-a-parameter.md) with one provider |
+| `Name` | the name, or an empty text. With `BasicAuth` it is the client id |
+| `Email` | the email, or an empty text. `BasicAuth` knows none |
+
+A person who logs in at two providers is two users. Two `BasicAuth` with the same client id share one user.
+An app [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) if a route takes a `User` and is
+open for everyone.
 
 ## An open route lets callers in without a login
 

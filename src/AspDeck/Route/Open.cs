@@ -135,22 +135,10 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                     .Select(login => login.Policy());
 
     private static AuthorizationPolicy DefaultPolicy(IServiceProvider services) =>
-        ReadyResult(
-            services
-                .GetRequiredService<IAuthorizationPolicyProvider>()
-                .GetDefaultPolicyAsync()
-        );
-
-    private static T ReadyResult<T>(Task<T> task) =>
-        task.IsCompleted
-            // The task is finished, so this waits for nothing.
-            ? task
-                .GetAwaiter()
-                .GetResult()
-            : throw new InvalidOperationException(
-                "The logins and policies of an app have to be ready as it starts, and one of them answers later. "
-                + "Load it before the app starts."
-            );
+        services
+            .GetRequiredService<IAuthorizationPolicyProvider>()
+            .GetDefaultPolicyAsync()
+            .ReadyResult();
 
     private sealed class LoginVerifyingRoute(IAccess access, IRoute inner) : RouteEnvelope(
         endpoints =>
@@ -171,9 +159,9 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             || services
                 .GetServices<IAuthenticationSchemeProvider>()
                 .Select(schemes =>
-                    ReadyResult(
-                        schemes.GetDefaultAuthenticateSchemeAsync()
-                    )
+                    schemes
+                        .GetDefaultAuthenticateSchemeAsync()
+                        .ReadyResult()
                 ).OfType<AuthenticationScheme>()
                 // A Closed makes its scheme without a login the default of the routes outside.
                 .ExceptBy(
@@ -215,9 +203,9 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             metadata
                 .OfType<IAuthorizeData>()
                 .Select(data =>
-                    ReadyResult(
-                        AuthorizationPolicy.CombineAsync(policies, [data])
-                    )
+                    AuthorizationPolicy
+                        .CombineAsync(policies, [data])
+                        .ReadyResult()
                 ).OfType<AuthorizationPolicy>();
     }
 }

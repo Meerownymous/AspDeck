@@ -32,6 +32,7 @@ public sealed class UnfillableRecordAnalyzerTests
     [InlineData("new Delete(\"/orders\", ([FromBody] NewOrder order) => order.Item)")]
     [InlineData("new Get(\"/orders/{number}\", (OrderNumber number) => number.Digits)")]
     [InlineData("new Get(\"/orders\", (Page page) => page.Number)")]
+    [InlineData("new Get(\"/orders\", (User user) => user.Name)")]
     public void LetsFillableParameterPass(string route)
     {
         Assert.Empty(

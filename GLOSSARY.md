@@ -3,7 +3,7 @@
 A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
-**Purpose**, **Target**, **Place**, **Setting**, **Login**, **Access**, **Role** and **Route group** so far.
+**Purpose**, **Target**, **Place**, **Setting**, **Login**, **Access**, **Role**, **Route group** and **User** so far.
 
 ## Language
 
@@ -52,7 +52,7 @@ Routes under one path, such as all below `/settings`. It may hold further groups
 _Avoid_: area, section, controller
 
 **User**:
-The person who is logged in, known by an id that stays the same at every login with the same provider.
+The person or program that is logged in, known by an id that stays the same at every login with the same provider.
 _Avoid_: visitor, principal, identity, account
 
 **Cycle**:

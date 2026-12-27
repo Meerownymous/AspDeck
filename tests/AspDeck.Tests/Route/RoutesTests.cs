@@ -1,8 +1,14 @@
+using System.Net;
+using AspDeck.Access;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using AspDeck.Tests.Login;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -64,4 +70,93 @@ public sealed class RoutesTests
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
+
+    [Theory]
+    [InlineData("alone")]
+    [InlineData("optional")]
+    [InlineData("in a record")]
+    [InlineData("in a group")]
+    [InlineData("in an Open")]
+    [InlineData("in an Open of a Closed")]
+    [InlineData("with [AllowAnonymous]")]
+    [InlineData("with [AllowAnonymous] and [Authorize]")]
+    [InlineData("in an Open, with [AllowAnonymous] and [Authorize]")]
+    [InlineData("from a login")]
+    public async Task RefusesUserInRouteForEveryone(string place)
+    {
+        var route = new Get("/me", (User user) => user.Name);
+        using var app =
+            new TestedApp(
+                new Routes(
+                    // The app has a login, and the route does not ask for it.
+                    new CookieRoute("Cookies"),
+                    place switch
+                    {
+                        "alone" => route,
+                        "optional" => new Get("/me", (User? user) => $"{user}"),
+                        "in a record" => new Get("/me", ([AsParameters] UserVisit visit) => visit.User.Name),
+                        "in a group" => new RouteGroup("/people", route),
+                        "in an Open" => new Open(new EveryoneAccess(), route),
+                        "in an Open of a Closed" =>
+                            new Closed(
+                                new CookieReadingLogin(),
+                                new Open(new EveryoneAccess(), route)
+                            ),
+                        "with [AllowAnonymous]" => new Get("/me", [AllowAnonymous] (User user) => user.Name),
+                        "with [AllowAnonymous] and [Authorize]" =>
+                            new Get("/me", [AllowAnonymous] [Authorize] (User user) => user.Name),
+                        "in an Open, with [AllowAnonymous] and [Authorize]" =>
+                            new Open(
+                                new EveryoneAccess(),
+                                new Get("/me", [AllowAnonymous] [Authorize] (User user) => user.Name)
+                            ),
+                        _ => new Closed(new RouteBringingLogin(route))
+                    }
+                )
+            );
+
+        Assert.Contains(
+            "/me takes a User and is open for everyone",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("/closed")]
+    [InlineData("/role")]
+    [InlineData("/authorize")]
+    [InlineData("/authorize-in-open")]
+    [InlineData("/fallback")]
+    public async Task AsksForLoginAheadOfUser(string path) =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.Unauthorized, ""),
+            await new TestedApp(
+                new AsIngredient(builder =>
+                    builder.Services.AddAuthorization(options => options.FallbackPolicy = options.DefaultPolicy)
+                ),
+                new Routes(
+                    new CookieRoute("Cookies"),
+                    new Closed(
+                        new CookieReadingLogin(),
+                        new Get("/closed", (User user) => user)
+                    ),
+                    new Closed(
+                        new CookieReadingLogin(),
+                        new Open(
+                            new EveryoneAccess(),
+                            new Open(
+                                new RoleAccess("editor"),
+                                new Get("/role", (User user) => user)
+                            )
+                        )
+                    ),
+                    new Get("/authorize", [Authorize] (User user) => user),
+                    new Open(
+                        new EveryoneAccess(),
+                        new Get("/authorize-in-open", [Authorize] (User user) => user)
+                    ),
+                    new Get("/fallback", (User user) => user)
+                )
+            ).Answer(path)
+        );
 }

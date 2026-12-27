@@ -8,7 +8,7 @@ namespace AspDeck.Tests.Route;
 /// <summary>
 /// Route that hands everyone at /cookie a cookie to log in with.
 /// </summary>
-public sealed class CookieRoute(string loginName, params string[] roles) : RouteEnvelope(
+public sealed class CookieRoute(params ClaimsIdentity[] identities) : RouteEnvelope(
     new JoinedRoute(
         new AsRoute(builder =>
             builder.Services
@@ -19,14 +19,21 @@ public sealed class CookieRoute(string loginName, params string[] roles) : Route
             "/cookie",
             () =>
                 Results.SignIn(
-                    new ClaimsPrincipal(
-                        new ClaimsIdentity(
-                            roles.Select(role => new Claim(ClaimTypes.Role, role)),
-                            loginName
-                        )
-                    ),
+                    new ClaimsPrincipal(identities),
                     authenticationScheme: "Cookies"
                 )
         )
     )
-);
+)
+{
+    /// <summary>
+    /// Route whose cookie names this login and these roles.
+    /// </summary>
+    public CookieRoute(string loginName, params string[] roles) : this(
+        new ClaimsIdentity(
+            roles.Select(role => new Claim(ClaimTypes.Role, role)),
+            loginName
+        )
+    )
+    { }
+}
