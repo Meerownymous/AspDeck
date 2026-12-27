@@ -31,7 +31,7 @@ public sealed class ClosedTests
                         new Routes(
                             new Get("/products", () => "Green tea"),
                             new Closed(
-                                new BasicAuth(
+                                new BasicAuthLogin(
                                     new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
                                 ),
                                 new RouteGroup(
@@ -66,13 +66,13 @@ public sealed class ClosedTests
                     new TestedApp(
                         new Routes(
                             new Closed(
-                                new BasicAuth(
+                                new BasicAuthLogin(
                                     new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
                                 ),
                                 new Get("/orders", () => "Two green teas")
                             ),
                             new Closed(
-                                new BasicAuth(
+                                new BasicAuthLogin(
                                     new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
                                 ),
                                 new Get("/admin", () => "All orders")
@@ -128,7 +128,7 @@ public sealed class ClosedTests
                         new Routes(
                             new CookieRoute("Cookies"),
                             new Closed(
-                                new BasicAuth(
+                                new BasicAuthLogin(
                                     new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
                                 ),
                                 new Get("/orders", () => "Two green teas"),
@@ -176,7 +176,7 @@ public sealed class ClosedTests
                             new Get("/admin", () => "Green tea")
                         ),
                         new Closed(
-                            new BasicAuth(
+                            new BasicAuthLogin(
                                 new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
                             ),
                             new Get("/orders", () => "Two green teas")
@@ -299,7 +299,7 @@ public sealed class ClosedTests
                         new Open(
                             new EveryoneAccess(),
                             new Closed(
-                                new BasicAuth(
+                                new BasicAuthLogin(
                                     new GivenSettings(("ClientId", "ada"))
                                 ),
                                 new Get("/orders", () => "Two green teas")
@@ -322,7 +322,7 @@ public sealed class ClosedTests
             new BasicAuthApp(
                 "green tea",
                 new Closed(
-                    new BasicAuth(
+                    new BasicAuthLogin(
                         new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
                     ),
                     new Get("/orders", () => "Green tea")

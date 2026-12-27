@@ -96,7 +96,7 @@ public sealed class WebAppTests
                 // It adds services as well as routes.
                 new Routes(
                     new Closed(
-                        new BasicAuth(
+                        new BasicAuthLogin(
                             new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
                         ),
                         new Get("/places", (HttpResponse response) => $"{response.Headers["Places"]}")

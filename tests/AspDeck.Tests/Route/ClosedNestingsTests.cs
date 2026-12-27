@@ -30,7 +30,7 @@ public sealed class ClosedNestingsTests
             new ClosedNestings(DEPTH)
                 .ToArray();
         var login =
-            new BasicAuth(
+            new BasicAuthLogin(
                 new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
             );
         IRoute[] routes =
@@ -41,7 +41,7 @@ public sealed class ClosedNestingsTests
                     .ToArray()
             ),
             new Closed(
-                new BasicAuth(
+                new BasicAuthLogin(
                     new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
                 ),
                 new Get("/bob", () => "Green tea")
@@ -124,7 +124,7 @@ public sealed class ClosedNestingsTests
     public void MissNoRouteAndNoLogin() =>
         Assert.Equal(
             [
-                "AsRoute", "BasicAuth", "Closed", "Delete", "Get", "HttpMethodRoute", "JoinedRoute", "LoginRoute", "Open",
+                "AsRoute", "BasicAuthLogin", "Closed", "Delete", "Get", "HttpMethodRoute", "JoinedRoute", "LoginRoute", "Open",
                 "Patch", "Post", "Put", "RouteGroup"
             ],
             typeof(IRoute).Assembly

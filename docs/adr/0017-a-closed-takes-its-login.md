@@ -11,7 +11,7 @@ decides by itself who may use its routes:
 new Routes(
     new Get("/products", () => …),
     new Closed(
-        new BasicAuth(settings.Section("Login")),
+        new BasicAuthLogin(settings.Section("Login")),
         new RouteGroup("/orders",
             new Get("/", () => …),
             new Open(
