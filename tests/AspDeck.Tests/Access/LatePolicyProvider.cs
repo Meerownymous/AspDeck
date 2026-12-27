@@ -12,7 +12,7 @@ public sealed class LatePolicyProvider(IOptions<AuthorizationOptions> options) :
 
     public async Task<AuthorizationPolicy> GetDefaultPolicyAsync()
     {
-        await Task.Yield();
+        await Task.Delay(100);
         return await inner.GetDefaultPolicyAsync();
     }
 

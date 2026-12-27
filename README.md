@@ -283,13 +283,16 @@ new WebApp(
 )
 ```
 
-An access is an `IAccess`, an interface with one method:
+An access is an `IAccess`:
 
 ```csharp
 public interface IAccess
 {
     // The app asks it about callers without a login too.
     Task<bool> Allows(ClaimsPrincipal caller);
+
+    // The app asks it as it starts.
+    bool NeedsLogin();
 }
 ```
 
@@ -301,13 +304,15 @@ public sealed class ClientAccess(string clientId) : AccessEnvelope(
 );
 ```
 
+An access of our own needs a login, unless we hand `AccessEnvelope` a `() => false` as well.
+
 `new Open(new ClientAccess("shop-frontend"), …)` answers 403 to every other client, and 401 without a login. Where
 several `Open` stand around a route, [each has to let the caller in](docs/adr/0004-a-route-is-closed-until-it-is-opened.md).
 
 | Routes that no login covers | What happens |
 | --- | --- |
 | without an `Open` | they are open |
-| in an `Open` that refuses callers without a login | the app does not start |
+| in an `Open` whose access needs a login | the app does not start |
 
 `EveryoneAccess` and `AccessEnvelope` live in `AspDeck.Access`, and `ClaimTypes` in `System.Security.Claims`.
 

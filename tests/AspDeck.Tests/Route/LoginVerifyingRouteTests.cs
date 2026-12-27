@@ -5,7 +5,6 @@ using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Access;
-using AspDeck.Tests.Host;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -105,27 +104,21 @@ public sealed class LoginVerifyingRouteTests
     }
 
     [Fact]
-    public async Task AsksLateAccessOnSingleThread()
+    public async Task WaitsForNoAccess()
     {
         using var app =
             new TestedApp(
                 new Routes(
                     new Open(
-                        new LateRefusingAccess(),
+                        new SilentAccess(),
                         new Get("/orders", () => "Green tea")
                     )
                 )
             );
 
-        // A deadlock ends in a TimeoutException.
+        // An app that waits for the access ends in a TimeoutException.
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Task.Factory
-                .StartNew(
-                    () => app.StartAsync(),
-                    CancellationToken.None,
-                    TaskCreationOptions.None,
-                    new ConcurrentExclusiveSchedulerPair().ExclusiveScheduler
-                ).Unwrap()
+            Task.Run(() => app.StartAsync())
                 .WaitAsync(
                     TimeSpan.FromSeconds(10)
                 )
@@ -159,25 +152,6 @@ public sealed class LoginVerifyingRouteTests
                     )
                 )
             ).Answer("/orders")
-        );
-
-    [Fact]
-    public async Task AsksNoAccessBehindLogin() =>
-        Assert.Equal(
-            new Answer(HttpStatusCode.OK, "Green tea"),
-            await new CredentialsSendingAnswers(
-                "ada",
-                "green tea",
-                new TestedApp(
-                    new BasicAuth(
-                        new GivenSettings(("ClientId", "ada"), ("Secret", "green tea")),
-                        new Open(
-                            new FirstClaimAccess("ada"),
-                            new Get("/orders", () => "Green tea")
-                        )
-                    )
-                )
-            ).Answer(new HttpRequestMessage(HttpMethod.Get, "/orders"))
         );
 
     [Fact]

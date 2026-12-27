@@ -10,7 +10,7 @@ namespace AspDeck.Route;
 /// </summary>
 // A route with several around it needs each of them to allow the caller.
 // An [Authorize] on a route asks for the same as without it, and an [AllowAnonymous] opens the route for everyone.
-// An app does not start if the access refuses callers without a login and the route has none to ask for.
+// An app does not start if the access needs a login and the route has none to ask for.
 public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope(
     endpoints =>
     {
@@ -18,13 +18,10 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         AddAccess(
             group,
             access,
-            // A route is added without a Task to wait for. The thread pool keeps the wait from blocking its own work.
-            Task.Run(
-                endpoints.ServiceProvider
-                    .GetRequiredService<IAuthorizationPolicyProvider>()
-                    .GetDefaultPolicyAsync
-            ).GetAwaiter()
-                .GetResult()
+            endpoints.ServiceProvider
+                .GetRequiredService<IAuthorizationPolicyProvider>()
+                .GetDefaultPolicyAsync()
+                .ReadyResult()
         );
         new LoginVerifyingRoute(
             access,

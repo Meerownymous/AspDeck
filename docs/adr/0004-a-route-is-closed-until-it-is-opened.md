@@ -28,8 +28,7 @@ others without anyone noticing.
 - The `bool` for authentication on `Get`, `Post` and the others goes.
 - A route for everyone stands outside a group for a role.
 - A role is one form of access among others.
-- An `Open` that refuses callers without a login, such as one for a role, needs a login its routes can use. The app
-  does not start without one, by
+- An access says by `NeedsLogin` whether it needs a login. The app does not start if its route has none, by
   [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md).
 
 ## Rejected
@@ -38,3 +37,4 @@ others without anyone noticing.
   [ADR 0016](0016-a-basic-auth-may-stand-around-routes.md) allows it beside this one.
 - The innermost `Open` alone: a line deep in a group could open what the group closes.
 - Names of roles alone in `Open`: every other rule would need a second wrapper.
+- A question to `Allows` at the start: the app could hang.

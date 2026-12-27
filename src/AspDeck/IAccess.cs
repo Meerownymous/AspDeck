@@ -12,4 +12,9 @@ public interface IAccess
     /// </summary>
     // A caller without a login has no claims.
     Task<bool> Allows(ClaimsPrincipal caller);
+
+    /// <summary>
+    /// Whether it allows only callers with a login.
+    /// </summary>
+    bool NeedsLogin();
 }
