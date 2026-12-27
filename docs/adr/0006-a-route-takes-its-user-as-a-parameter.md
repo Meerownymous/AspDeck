@@ -34,9 +34,11 @@ Apia.
 
 - An app stores these ids, so the way AspDeck computes them stays as it is for good.
 - A person who logs in with Google once and with Microsoft once is two users.
-- Two `BasicAuth` with one client id have the same user, for their provider is `BasicAuth`.
+- Two `BasicAuth` with one client id have the same user, for their provider is `AspDeck.BasicAuth`.
 - A user without a key gets 500.
-- An app does not start if a route takes a `User` and is open for everyone.
+- In a `Closed`, its login names the user. Elsewhere the first login with a key does.
+- A policy without a login passes the start, and its caller gets 500.
+- An app does not start if its `Routes` have an open route with a `User`.
 
 ## Rejected
 

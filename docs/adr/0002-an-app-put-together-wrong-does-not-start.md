@@ -6,7 +6,7 @@ AspDeck checks an app before its first request. The app does not start in seven 
 
 - An ingredient needs another one that is missing, such as a login for a route.
 - Two ingredients serve a purpose that only one can serve, such as the error handling or the routes.
-- A route has a function that ASP.NET cannot call, such as a `Get` that takes a record from a body.
+- A route has a function that ASP.NET cannot call, such as a `Get` with a record.
 - A route has a path that ASP.NET cannot read, such as `/orders/{id}/{id}`.
 - A login or policy answers later.
 - A route [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md) and is open for everyone.

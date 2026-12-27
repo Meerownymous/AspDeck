@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -6,32 +7,21 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck;
 
 /// <summary>
-/// Smarts for the user of a request.
+/// Users of a request, one for each login that has a key for them.
 /// </summary>
-public static class UserSmarts
+// In a Closed, only its login counts.
+public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>
 {
     private const int GUID_BYTES = 16;
 
-    /// <summary>
-    /// User who sent the request, or an exception without one.
-    /// </summary>
-    public static User LoggedInUser(this HttpContext request)
-    {
-        var users =
-            Identities(request)
-                .SelectMany(Users)
-                .Take(1)
-                .ToArray();
-        return
-            users.Length > 0
-                ? users[0]
-                : throw new InvalidOperationException(
-                    $"The request to {request.Request.Path} has no user. "
-                    + "Its login has to bring a claim NameIdentifier or \"sub\"."
-                );
-    }
+    public IEnumerator<User> GetEnumerator() =>
+        Identities(request)
+            .SelectMany(Users)
+            .GetEnumerator();
 
-    // A rule of a route may let a second login join, and the one of the Closed says who the user is.
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    // A route may let a second login join, and only the one of its Closed says who the user is.
     private static IEnumerable<ClaimsIdentity> Identities(HttpContext request)
     {
         var logins =
@@ -42,8 +32,8 @@ public static class UserSmarts
         return
             request.User.Identities
                 .Where(identity => identity.IsAuthenticated)
-                .OrderByDescending(identity =>
-                    logins.Any(login =>
+                .Where(identity =>
+                    logins.All(login =>
                         login.Knows(
                             new ClaimsPrincipal(identity)
                         )
@@ -53,11 +43,12 @@ public static class UserSmarts
 
     private static IEnumerable<User> Users(ClaimsIdentity identity) =>
         Claims(identity, ClaimTypes.NameIdentifier, "sub")
-            .Select(key =>
+            .Take(1)
+            .Select(userKey =>
                 new User(
                     Id(
-                        Provider(key, identity),
-                        key.Value
+                        Provider(userKey, identity),
+                        userKey.Value
                     ),
                     FirstValue(identity, identity.NameClaimType, "name"),
                     FirstValue(identity, ClaimTypes.Email, "email")
@@ -65,8 +56,8 @@ public static class UserSmarts
             );
 
     // A claim without an issuer of its own has the one of .NET, which every login shares.
-    private static string Provider(Claim key, ClaimsIdentity identity) =>
-        key.Issuer == ClaimsIdentity.DefaultIssuer ? $"{identity.AuthenticationType}" : key.Issuer;
+    private static string Provider(Claim userKey, ClaimsIdentity identity) =>
+        userKey.Issuer == ClaimsIdentity.DefaultIssuer ? $"{identity.AuthenticationType}" : userKey.Issuer;
 
     // Apps store these ids, so this computation never changes.
     private static Guid Id(string provider, string key)

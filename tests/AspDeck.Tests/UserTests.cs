@@ -1,8 +1,6 @@
 using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
-using AspDeck.Access;
-using AspDeck.Ingredient;
 using AspDeck.Login;
 using AspDeck.Route;
 using AspDeck.Setting;
@@ -11,9 +9,7 @@ using AspDeck.Tests.Host;
 using AspDeck.Tests.Login;
 using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace AspDeck.Tests;
@@ -84,7 +80,7 @@ public sealed class UserTests
         Assert.Equal(
             new Answer(
                 HttpStatusCode.OK,
-                """{"id":"4c5bf211-a526-8f4c-8f84-6e08ba88eb0a","name":"ada","email":""}"""
+                """{"id":"49cb00ca-da5c-8679-b3f0-05a486b89982","name":"ada","email":""}"""
             ),
             await new CredentialsSendingAnswers(
                 "ada",
@@ -157,5 +153,46 @@ public sealed class UserTests
                     )
                 ).Answer(new HttpRequestMessage(HttpMethod.Get, "/me"))
             ).Status
+        );
+
+    [Fact]
+    public async Task IsMissingWithoutKeyFromLoginOfClosed() =>
+        Assert.Equal(
+            HttpStatusCode.InternalServerError,
+            (
+                await new CookieSendingAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new CookieRoute(
+                                new ClaimsIdentity([new Claim("name", "Ada")], "Cookies"),
+                                new ClaimsIdentity([new Claim("sub", "2"), new Claim("name", "Bob")], "Other")
+                            ),
+                            new Closed(
+                                new CookieReadingLogin(),
+                                new Get("/me", (User user) => user.Name)
+                            )
+                        )
+                    )
+                ).Answer(new HttpRequestMessage(HttpMethod.Get, "/me"))
+            ).Status
+        );
+
+    [Fact]
+    // A claims transformation may add an identity nobody has checked.
+    public void LeavesOutIdentityWithoutLogin() =>
+        Assert.Equal(
+            "Ada",
+            new LoggedInUsers(
+                new DefaultHttpContext
+                {
+                    User =
+                        new ClaimsPrincipal(
+                            [
+                                new ClaimsIdentity([new Claim("sub", "1"), new Claim("name", "Bob")]),
+                                new ClaimsIdentity([new Claim("sub", "2"), new Claim("name", "Ada")], "Google")
+                            ]
+                        )
+                }
+            ).First().Name
         );
 }

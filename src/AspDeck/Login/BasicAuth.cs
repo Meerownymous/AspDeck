@@ -16,8 +16,8 @@ namespace AspDeck.Login;
 /// Login of one client by Basic authentication.
 /// </summary>
 // It reads the settings ClientId and Secret.
-// Two of them with one client id have the same user.
 // The app does not start if one of them is missing or empty, or if the id has a colon.
+// Two BasicAuth with one client id have the same user.
 public sealed class BasicAuth(ISettings settings) : LoginEnvelope(
     // A name of its own keeps the clients of two logins apart.
     new SchemeLogin($"{nameof(BasicAuth)} {Guid.NewGuid()}", settings)
@@ -88,6 +88,9 @@ public sealed class BasicAuth(ISettings settings) : LoginEnvelope(
     {
         private const string PREFIX = "Basic ";
 
+        // Apps store ids made of this name, so it never changes.
+        private const string ISSUER = "AspDeck.BasicAuth";
+
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             var header = Request.Headers.Authorization.ToString();
@@ -141,7 +144,7 @@ public sealed class BasicAuth(ISettings settings) : LoginEnvelope(
                                     ClaimTypes.NameIdentifier,
                                     client.Id,
                                     ClaimValueTypes.String,
-                                    nameof(BasicAuth)
+                                    ISSUER
                                 ),
                                 new Claim(ClaimTypes.Name, client.Id)
                             ],

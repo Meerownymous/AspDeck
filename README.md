@@ -243,7 +243,8 @@ curl -u "shop-frontend:my secret" http://localhost:5001/orders
 | around a route with an `[AllowAnonymous]` | the app does not start |
 
 Basic authentication sends the secret along with each request, so an app in production needs HTTPS. Without its two
-settings the app does not start. 
+settings the app does not start.
+
 ## A route knows who is logged in
 
 > **Ada:** As a user, I want to see my own orders.\

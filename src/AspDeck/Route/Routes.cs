@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace AspDeck.Route;
 
@@ -22,15 +23,13 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
             Place.Routes,
             app =>
             {
-                new UserVerifyingRoute(
+                new UserLoginVerifyingRoute(
                     new JoinedRoute(
-                        // A login brings routes that stand outside every group and every Open.
-                        new JoinedRoute(
-                            app.Services
-                                .GetKeyedServices<IRoute>(typeof(Routes))
-                                .ToArray()
-                        ),
-                        new JoinedRoute(routes)
+                        [
+                            // A login brings routes that stand outside every group and every Open.
+                            .. app.Services.GetKeyedServices<IRoute>(typeof(Routes)),
+                            .. routes
+                        ]
                     )
                 ).Map(app);
                 VerifyPaths(app);
@@ -56,17 +55,16 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
         }
     }
 
-    private sealed class UserVerifyingRoute(IRoute inner) : RouteEnvelope(
-        inner.Configure,
+    private sealed class UserLoginVerifyingRoute(IRoute inner) : RouteEnvelope(
         endpoints =>
         {
             var group = endpoints.MapGroup("");
-            RefuseOpenUser(group, endpoints.ServiceProvider);
+            RefuseUserWithoutLogin(group, endpoints.ServiceProvider);
             inner.Map(group);
         }
     )
     {
-        private static void RefuseOpenUser(IEndpointConventionBuilder group, IServiceProvider services) =>
+        private static void RefuseUserWithoutLogin(IEndpointConventionBuilder group, IServiceProvider services) =>
             // It runs behind each Open and Closed inside.
             group.Finally(endpoint =>
             {
@@ -91,25 +89,18 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
                 .Select(opened => opened.NeedsLogin is false)
                 // The outermost Open knows of each one inside.
                 .LastOrDefault(
-                    HasRule(metadata) is false && HasFallbackPolicy(services) is false
+                    HasRule(metadata, services) is false
                 );
 
-        private static bool HasRule(IEnumerable<object> metadata) =>
-            metadata
-                .OfType<IAuthorizeData>()
+        private static bool HasRule(IEnumerable<object> metadata, IServiceProvider services) =>
+            new AccessRules(metadata)
                 .Any()
-            || metadata
-                .OfType<AuthorizationPolicy>()
-                .Any();
-
-        // ASP.NET asks for this policy on each route without a rule.
-        private static bool HasFallbackPolicy(IServiceProvider services) =>
-            new[]
+            // ASP.NET asks for the fallback policy on each route without a rule.
+            || new[]
                 {
                     services
-                        .GetRequiredService<IAuthorizationPolicyProvider>()
-                        .GetFallbackPolicyAsync()
-                        .ReadyResult()
+                        .GetRequiredService<IOptions<AuthorizationOptions>>()
+                        .Value.FallbackPolicy
                 }.OfType<AuthorizationPolicy>()
                 .Any();
     }

@@ -3,6 +3,7 @@ using AspDeck.Access;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using AspDeck.Tests.Access;
 using AspDeck.Tests.Login;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -126,6 +127,7 @@ public sealed class RoutesTests
     [InlineData("/role")]
     [InlineData("/authorize")]
     [InlineData("/authorize-in-open")]
+    [InlineData("/requirement-in-open")]
     [InlineData("/fallback")]
     public async Task AsksForLoginAheadOfUser(string path) =>
         Assert.Equal(
@@ -154,6 +156,10 @@ public sealed class RoutesTests
                     new Open(
                         new EveryoneAccess(),
                         new Get("/authorize-in-open", [Authorize] (User user) => user)
+                    ),
+                    new Open(
+                        new EveryoneAccess(),
+                        new Get("/requirement-in-open", [LoginRequirementData] (User user) => user)
                     ),
                     new Get("/fallback", (User user) => user)
                 )

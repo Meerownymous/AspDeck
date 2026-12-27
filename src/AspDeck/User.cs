@@ -14,6 +14,13 @@ public sealed record User(Guid Id, string Name, string Email) : IBindableFromHtt
     /// </summary>
     public static ValueTask<User?> BindAsync(HttpContext context, ParameterInfo parameter) =>
         ValueTask.FromResult<User?>(
-            context.LoggedInUser()
+            new LoggedInUsers(context)
+                .Take(1)
+                .ToArray() is [var user]
+                    ? user
+                    : throw new InvalidOperationException(
+                        $"The request to {context.Request.Path} has no user. "
+                        + "Its login has to bring a claim NameIdentifier or \"sub\"."
+                    )
         );
 }

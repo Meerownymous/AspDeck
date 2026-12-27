@@ -93,9 +93,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
     private static IEnumerable<ILogin> Logins(IEnumerable<object> metadata) => metadata.OfType<ILogin>();
 
     private static bool HasOwnRule(IEnumerable<object> metadata) =>
-        HasPolicy(metadata)
-        || metadata
-            .OfType<IAuthorizeData>()
+        new AccessRules(metadata)
             .Any();
 
     private static bool HasPolicy(IEnumerable<object> metadata) =>
@@ -135,10 +133,22 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                     .Select(login => login.Policy());
 
     private static AuthorizationPolicy DefaultPolicy(IServiceProvider services) =>
-        services
-            .GetRequiredService<IAuthorizationPolicyProvider>()
-            .GetDefaultPolicyAsync()
-            .ReadyResult();
+        ReadyResult(
+            services
+                .GetRequiredService<IAuthorizationPolicyProvider>()
+                .GetDefaultPolicyAsync()
+        );
+
+    private static T ReadyResult<T>(Task<T> task) =>
+        task.IsCompleted
+            // The task is finished, so this waits for nothing.
+            ? task
+                .GetAwaiter()
+                .GetResult()
+            : throw new InvalidOperationException(
+                "The logins and policies of an app have to be ready as it starts, and one of them answers later. "
+                + "Load it before the app starts."
+            );
 
     private sealed class LoginVerifyingRoute(IAccess access, IRoute inner) : RouteEnvelope(
         endpoints =>
@@ -159,9 +169,9 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             || services
                 .GetServices<IAuthenticationSchemeProvider>()
                 .Select(schemes =>
-                    schemes
-                        .GetDefaultAuthenticateSchemeAsync()
-                        .ReadyResult()
+                    ReadyResult(
+                        schemes.GetDefaultAuthenticateSchemeAsync()
+                    )
                 ).OfType<AuthenticationScheme>()
                 // A Closed makes its scheme without a login the default of the routes outside.
                 .ExceptBy(
@@ -203,9 +213,9 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             metadata
                 .OfType<IAuthorizeData>()
                 .Select(data =>
-                    AuthorizationPolicy
-                        .CombineAsync(policies, [data])
-                        .ReadyResult()
+                    ReadyResult(
+                        AuthorizationPolicy.CombineAsync(policies, [data])
+                    )
                 ).OfType<AuthorizationPolicy>();
     }
 }
