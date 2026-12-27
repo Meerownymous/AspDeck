@@ -15,9 +15,10 @@ public sealed class LoginVerifyingRoute(IAccess access, IRoute inner) : RouteEnv
     endpoints =>
     {
         var group = endpoints.MapGroup("");
-        if (HasAppLogin(endpoints.ServiceProvider) is false && RefusesCallerWithoutLogin(access))
+        if (HasAppLogin(endpoints.ServiceProvider) is false)
             VerifyOwnLogins(
                 group,
+                access,
                 endpoints.ServiceProvider
                     .GetRequiredService<IAuthorizationPolicyProvider>()
             );
@@ -47,14 +48,24 @@ public sealed class LoginVerifyingRoute(IAccess access, IRoute inner) : RouteEnv
             )
         ) is false;
 
-    private static void VerifyOwnLogins(IEndpointConventionBuilder group, IAuthorizationPolicyProvider policies) =>
+    private static void VerifyOwnLogins(
+        IEndpointConventionBuilder group,
+        IAccess access,
+        IAuthorizationPolicyProvider policies
+    ) =>
         // The path and the rules of a route are complete once its groups are.
         group.Finally(endpoint =>
         {
-            if (IsForEveryone(endpoint.Metadata) is false && HasOwnLogin(endpoint.Metadata, policies) is false)
+            if (
+                IsForEveryone(endpoint.Metadata) is false
+                && HasOwnLogin(endpoint.Metadata, policies) is false
+                // An access may throw for a caller without a login, so it is asked last.
+                && RefusesCallerWithoutLogin(access)
+            )
                 throw new InvalidOperationException(
-                    $"The route {endpoint.DisplayName} refuses callers without a login, and the app has no login for "
-                    + "it. Add a login for the whole app, name a default among several, or open the route for everyone."
+                    $"The route {endpoint.DisplayName} refuses callers without a login, and no login covers it. "
+                    + "Add one for the whole app or around the route, name a default among several, "
+                    + "or open the route for everyone."
                 );
         });
 
