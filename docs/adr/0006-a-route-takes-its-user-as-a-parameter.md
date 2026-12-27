@@ -32,16 +32,17 @@ Apia.
 
 ## Consequences
 
-- An app stores these ids, so the way AspDeck computes them stays as it is for good.
-- A person who logs in with Google once and with Microsoft once is two users.
-- Two `BasicAuth` with one client id have the same user, for their provider is `AspDeck.BasicAuth`.
+- An app stores these ids, so AspDeck computes them this way for good.
+- A person who logs in with Google and with Microsoft is two users.
+- Two `BasicAuth` with one client id have the same user, by their provider `AspDeck.BasicAuth`.
 - A user without a key gets 500.
 - In a `Closed`, its login names the user. Elsewhere the first login with a key does.
-- A policy without a login passes the start, and its caller gets 500.
-- An app does not start if its `Routes` have an open route with a `User`.
+- A `User` is a service of its request. No singleton takes one.
+- An app does not start if an open route takes a `User`. A policy without a login passes the start.
 
 ## Rejected
 
-- A decorator that hands a function `user()` to its routes: it fails outside a request, and reads hidden global state.
+- A decorator that hands a function `user()` to its routes: it fails outside a request.
+- A `BindAsync` in `User`: a record is data.
 - The id of the person in the path: a forgotten check shows the orders of others.
 - `ClaimsPrincipal`: each provider names the key and the email in its own way.

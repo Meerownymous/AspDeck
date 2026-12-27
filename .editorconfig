@@ -9,8 +9,3 @@ strictify.interfaces_without_noun = IIngredient, IRoute, IFeature, IHost, IText
 [src/AspDeck/Login/BasicAuth.cs]
 # Developers know this login by the name of its scheme.
 dotnet_diagnostic.STRICT4001.severity = none
-
-[src/AspDeck/User.cs]
-# ASP.NET fills a parameter by a static BindAsync of its own class, so the record carries this one method.
-dotnet_diagnostic.STRICT1009.severity = none
-dotnet_diagnostic.STRICT4001.severity = none

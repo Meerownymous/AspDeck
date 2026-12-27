@@ -1,6 +1,7 @@
 using AspDeck.Ingredient;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
@@ -18,7 +19,12 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
         "routes",
         nameof(Routes),
         new AsIngredient(
-            new JoinedRoute(routes).Configure,
+            builder =>
+            {
+                AddUser(builder.Services);
+                new JoinedRoute(routes)
+                    .Configure(builder);
+            },
             Place.Routes,
             app =>
             {
@@ -37,6 +43,28 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     )
 )
 {
+    // ASP.NET fills a parameter by itself if its services know what it is.
+    private static void AddUser(IServiceCollection services)
+    {
+        services.AddHttpContextAccessor();
+        services.AddScoped(request =>
+            RequestUser(
+                request.GetRequiredService<IHttpContextAccessor>()
+            )
+        );
+    }
+
+    private static User RequestUser(IHttpContextAccessor accessor) =>
+        new[] { accessor.HttpContext }
+            .OfType<HttpContext>()
+            .SelectMany(request => new LoggedInUsers(request))
+            .Take(1)
+            .ToArray() is [var user]
+                ? user
+                : throw new InvalidOperationException(
+                    "The request has no user. Its login has to bring a claim NameIdentifier or \"sub\"."
+                );
+
     private static void VerifyPaths(IEndpointRouteBuilder endpoints)
     {
         try

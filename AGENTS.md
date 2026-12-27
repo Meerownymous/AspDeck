@@ -32,7 +32,6 @@ the rest. `.editorconfig` names what passes:
 | --- | --- | --- |
 | an ingredient, a route, a feature and `WebApp` | a name without the noun of its interface: `Url`, `Routes`, `Get`, `NoLogging` | an app reads as the list of what it has: `new WebApp(new Url(…), new Routes(…))` |
 | `BasicAuth` | a name without the noun `Login` of its interface | developers know this login by that name |
-| `User` | a record with a `BindAsync`, and a name without the noun of its interface | ASP.NET fills a parameter by that method of its own class |
 | a class of Tonga's `IText` | a name without the noun: `UnusedUrl` | Tonga names its own texts `Trimmed` and `Joined` |
 
 ## Pull requests
