@@ -220,4 +220,23 @@ public sealed class ClosedLoopholeTests
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
+
+    [Fact]
+    public async Task RefusesLoginWithHiddenSchemes()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Closed(
+                        new HiddenSchemeLogin(),
+                        new Get("/orders", () => "Green tea")
+                    )
+                )
+            );
+
+        Assert.Contains(
+            "cannot see its schemes",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
 }

@@ -10,6 +10,7 @@ public interface ILogin
     /// <summary>
     /// What this login adds to the routes of an app.
     /// </summary>
+    // A sign-in names its scheme, also as the SignInScheme of a provider, for no login of a Closed is a default.
     IRoute Route();
 
     /// <summary>

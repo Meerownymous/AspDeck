@@ -14,7 +14,7 @@ namespace AspDeck.Route;
 // An app does not start with a Closed inside another one, or with a route inside that ASP.NET would open.
 public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope(
     new JoinedRoute(
-        new AddedLogin(login),
+        new LoginRoute(login),
         new GuardedRoute(
             login,
             new JoinedRoute(routes)
@@ -55,7 +55,8 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
                         caller =>
                             Task.FromResult(
                                 login.Knows(caller)
-                            )
+                            ),
+                        _ => Task.FromResult(false)
                     );
             });
         }

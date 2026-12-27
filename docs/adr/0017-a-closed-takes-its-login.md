@@ -35,7 +35,7 @@ An app may have a login for customers, one for staff and one for programs, each 
 - A `Closed` lets in callers of its own login alone, also through an `[Authorize]` or an `Open` that needs a login.
 - A login of a `Closed` is no default of the app, with each scheme it adds. A sign-in names its scheme.
 - An app does not start with a `Closed` inside another one, or with a route inside that ASP.NET would open.
-- If ASP.NET skips the check of a caller, the route answers 500.
+- If ASP.NET skips the check of a caller, a closed route answers 500.
 - The routes of a login stand at the root, outside each group and `Open`.
 - An unknown path gets 404.
 - A test asks each nesting of the routes AspDeck has, and fails for a new route or login it lacks.

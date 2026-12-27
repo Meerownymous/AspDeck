@@ -12,7 +12,7 @@ namespace AspDeck.Route;
 /// Login that is there for the routes in a Closed alone.
 /// </summary>
 // Several of one login add it once. The Routes of the app map its own routes, outside every group.
-public sealed class AddedLogin(ILogin login) : RouteEnvelope(
+public sealed class LoginRoute(ILogin login) : RouteEnvelope(
     builder =>
     {
         AddOnce(builder.Services, typeof(NoAuthentication), () => AddDefaults(builder.Services));
@@ -51,17 +51,25 @@ public sealed class AddedLogin(ILogin login) : RouteEnvelope(
     }
 
     // A login may add more schemes than it asks, such as one for a provider behind its cookie.
-    private static IEnumerable<string> AddedSchemes(IEnumerable<ServiceDescriptor> services)
+    private static IEnumerable<string> AddedSchemes(IEnumerable<ServiceDescriptor> addedServices)
     {
         var options = new AuthenticationOptions();
-        foreach (
-            var configuration in
+        var services =
+            addedServices
+                .Where(service => service.ServiceType == typeof(IConfigureOptions<AuthenticationOptions>))
+                .ToArray();
+        var configurations =
             services
-                .Where(service => service.IsKeyedService is false)
                 .Select(service => service.ImplementationInstance)
                 .OfType<IConfigureOptions<AuthenticationOptions>>()
-        )
+                .ToArray();
+        foreach (var configuration in configurations)
             configuration.Configure(options);
+        if (configurations.Length < services.Length)
+            throw new InvalidOperationException(
+                "A login of a Closed sets its AuthenticationOptions by a service, so the Closed cannot see its schemes. "
+                + "Set them by AddAuthentication."
+            );
         return options.Schemes.Select(scheme => scheme.Name);
     }
 

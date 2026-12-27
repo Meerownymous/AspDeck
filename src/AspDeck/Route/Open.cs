@@ -36,14 +36,19 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         // It runs behind all other settings of a route, so it sees each policy and [Authorize].
         group.Finally(endpoint =>
         {
+            var needsLogin = access.NeedsLogin() || HasRuleWithLogin(endpoint.Metadata);
             if (IsAnonymous(endpoint.Metadata) is false)
-                AddPolicies(endpoint, access, defaultPolicy);
-            endpoint.Metadata.Add(
-                new Opened(
-                    access.NeedsLogin()
-                )
-            );
+                AddPolicies(endpoint, access, needsLogin, defaultPolicy);
+            endpoint.Metadata.Add(new Opened(needsLogin));
         });
+
+    private static bool HasRuleWithLogin(IList<object> metadata) =>
+        metadata
+            .OfType<Opened>()
+            .Select(opened => opened.NeedsLogin)
+            .LastOrDefault(
+                HasOwnRule(metadata)
+            );
 
     // A Closed around it refuses the attribute.
     private static bool IsAnonymous(IEnumerable<object> metadata) =>
@@ -51,7 +56,12 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             .OfType<IAllowAnonymous>()
             .Any();
 
-    private static void AddPolicies(EndpointBuilder endpoint, IAccess access, AuthorizationPolicy defaultPolicy)
+    private static void AddPolicies(
+        EndpointBuilder endpoint,
+        IAccess access,
+        bool needsLogin,
+        AuthorizationPolicy defaultPolicy
+    )
     {
         // The policies below count as a rule of the route, so the schemes come first.
         var schemes = AskedSchemes(endpoint.Metadata, defaultPolicy);
@@ -67,7 +77,8 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             schemes,
             async caller =>
                 (access.NeedsLogin() is false || logins.All(login => login.Knows(caller)))
-                && await access.Allows(caller)
+                && await access.Allows(caller),
+            async caller => needsLogin is false && await access.Allows(caller)
         );
     }
 

@@ -124,7 +124,7 @@ public sealed class ClosedNestingsTests
     public void MissNoRouteAndNoLogin() =>
         Assert.Equal(
             [
-                "AddedLogin", "AsRoute", "BasicAuth", "Closed", "Delete", "Get", "HttpMethodRoute", "JoinedRoute", "Open",
+                "AsRoute", "BasicAuth", "Closed", "Delete", "Get", "HttpMethodRoute", "JoinedRoute", "LoginRoute", "Open",
                 "Patch", "Post", "Put", "RouteGroup"
             ],
             typeof(IRoute).Assembly
