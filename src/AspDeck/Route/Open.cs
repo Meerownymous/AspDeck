@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -12,55 +10,29 @@ namespace AspDeck.Route;
 /// </summary>
 // A route with several around it needs each of them to allow the caller.
 // An [Authorize] on a route asks for the same as without it, and an [AllowAnonymous] opens the route for everyone.
-// In an app without a login it throws as it is mapped if the access turns down a caller without one.
+// An app does not start if the access refuses callers without a login and the route has none to ask for.
 public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope(
     endpoints =>
     {
         var group = endpoints.MapGroup("");
-        if (LacksLogin(endpoints.ServiceProvider) && TurnsDownAnonymous(access))
-            RefuseRoutes(group);
         AddAccess(
             group,
             access,
-            endpoints.ServiceProvider
-                .GetRequiredService<IAuthorizationPolicyProvider>()
-                .GetDefaultPolicyAsync()
-                // A route is added without a Task to wait for.
-                .GetAwaiter()
+            // A route is added without a Task to wait for. The thread pool keeps the wait from blocking its own work.
+            Task.Run(
+                endpoints.ServiceProvider
+                    .GetRequiredService<IAuthorizationPolicyProvider>()
+                    .GetDefaultPolicyAsync
+            ).GetAwaiter()
                 .GetResult()
         );
-        new JoinedRoute(routes)
-            .Map(group);
+        new LoginVerifyingRoute(
+            access,
+            new JoinedRoute(routes)
+        ).Map(group);
     }
 )
 {
-    private static bool LacksLogin(IServiceProvider services) =>
-        services
-            .GetServices<IAuthenticationSchemeProvider>()
-            .All(schemes =>
-                schemes
-                    .GetAllSchemesAsync()
-                    .GetAwaiter()
-                    .GetResult()
-                    .Any() is false
-            );
-
-    private static bool TurnsDownAnonymous(IAccess access) =>
-        access
-            // ASP.NET gives a request without a login the same empty identity.
-            .Allows(new ClaimsPrincipal(new ClaimsIdentity()))
-            .GetAwaiter()
-            .GetResult() is false;
-
-    private static void RefuseRoutes(IEndpointConventionBuilder group) =>
-        // The full path of a route is known once its groups are complete.
-        group.Finally(endpoint =>
-            throw new InvalidOperationException(
-                $"The route {endpoint.DisplayName} turns down a caller without a login, and the app has no login. "
-                + "Add one, or open the route for everyone."
-            )
-        );
-
     private static void AddAccess(IEndpointConventionBuilder group, IAccess access, AuthorizationPolicy defaultPolicy) =>
         // It runs behind all other settings of a route, so it sees each policy and [Authorize].
         group.Finally(endpoint =>

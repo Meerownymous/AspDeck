@@ -28,7 +28,8 @@ others without anyone noticing.
 - The `bool` for authentication on `Get`, `Post` and the others goes.
 - A route for everyone stands outside a group for a role.
 - A role is one form of access among others.
-- An app without a login does not start with an `Open` that turns down such callers, as one for a role does, by
+- An `Open` that refuses callers without a login, such as one for a role, needs a login its routes can use. The app
+  does not start without one, by
   [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md).
 
 ## Rejected

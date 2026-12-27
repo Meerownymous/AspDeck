@@ -303,9 +303,11 @@ public sealed class ClientAccess(string clientId) : AccessEnvelope(
 
 `new Open(new ClientAccess("shop-frontend"), …)` answers 403 to every other client, and 401 without a login. Where
 several `Open` stand around a route, [each has to let the caller in](docs/adr/0004-a-route-is-closed-until-it-is-opened.md).
-An app without a login needs no `Open`, and it
-[does not start](docs/adr/0004-a-route-is-closed-until-it-is-opened.md) with one that turns down callers without a
-login.
+
+| An app without a login and with | What happens |
+| --- | --- |
+| no `Open` | every route is open |
+| an `Open` that refuses callers without a login | the app does not start |
 
 `EveryoneAccess` and `AccessEnvelope` live in `AspDeck.Access`, and `ClaimTypes` in `System.Security.Claims`.
 
@@ -334,8 +336,14 @@ new Routes(
 )
 ```
 
-`NewArticle` and `Theme` are records of our own. A user without the role gets 403, and a caller without a login gets
-401. The roles come from the login. A `BasicAuth` knows none, so its clients get 403 here.
+`NewArticle` and `Theme` are records of our own. The roles come from the login. A `BasicAuth` knows none, so its
+clients get 403 here.
+
+| Login of the app | Caller without a login | User without the role |
+| --- | --- | --- |
+| `BasicAuth` | 401 | 403 |
+| a cookie of ASP.NET, on a route that answers with JSON | 401 | 403 |
+| a cookie of ASP.NET, on any other route | a redirect to its login page | a redirect to its page for denied access |
 
 ## An error shows nothing of the inside
 
