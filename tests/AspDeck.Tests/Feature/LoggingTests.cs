@@ -14,10 +14,12 @@ public sealed class LoggingTests
     public async Task LogsOnceAtGivenLevel()
     {
         var messages = new ConcurrentQueue<string>();
-        await new FailingApp(
-            "Production",
-            messages,
-            new OnError(new Logging(LogLevel.Critical))
+        await new HostAnswers(
+            new FailingApp(
+                "Production",
+                messages,
+                new OnError(new Logging(LogLevel.Critical))
+            )
         ).Answer("/orders");
 
         Assert.StartsWith(

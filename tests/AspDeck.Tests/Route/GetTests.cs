@@ -37,15 +37,17 @@ public sealed class GetTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "Order 7"),
-            await new TestedApp(
-                new Routes(
-                    new Get(
-                        "/orders/{number}",
-                        async (int number) =>
-                        {
-                            await Task.Yield();
-                            return $"Order {number}";
-                        }
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Get(
+                            "/orders/{number}",
+                            async (int number) =>
+                            {
+                                await Task.Yield();
+                                return $"Order {number}";
+                            }
+                        )
                     )
                 )
             ).Answer("/orders/7")
@@ -57,8 +59,10 @@ public sealed class GetTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.MethodNotAllowed, ""),
-            await new TestedApp(
-                new Routes(new Get("/hello", () => "Hello!"))
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(new Get("/hello", () => "Hello!"))
+                )
             ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/hello"))
         );
     }

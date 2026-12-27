@@ -27,14 +27,16 @@ public sealed class ClosedLoopholeTests
         Assert.Equal(
             HttpStatusCode.InternalServerError,
             (
-                await new BasicAuthApp(
-                    "green tea",
-                    new AsRoute(
-                        _ => { },
-                        endpoints =>
-                            endpoints
-                                .MapGet("/orders", () => "Green tea")
-                                .ShortCircuit()
+                await new HostAnswers(
+                    new BasicAuthApp(
+                        "green tea",
+                        new AsRoute(
+                            _ => { },
+                            endpoints =>
+                                endpoints
+                                    .MapGet("/orders", () => "Green tea")
+                                    .ShortCircuit()
+                        )
                     )
                 ).Answer("/orders")
             ).Status
@@ -45,16 +47,18 @@ public sealed class ClosedLoopholeTests
         Assert.Equal(
             HttpStatusCode.InternalServerError,
             (
-                await new BasicAuthApp(
-                    "green tea",
-                    new Open(
-                        new RoleAccess("admin"),
-                        new AsRoute(
-                            _ => { },
-                            endpoints =>
-                                endpoints
-                                    .MapGet("/orders", () => "Green tea")
-                                    .ShortCircuit()
+                await new HostAnswers(
+                    new BasicAuthApp(
+                        "green tea",
+                        new Open(
+                            new RoleAccess("admin"),
+                            new AsRoute(
+                                _ => { },
+                                endpoints =>
+                                    endpoints
+                                        .MapGet("/orders", () => "Green tea")
+                                        .ShortCircuit()
+                            )
                         )
                     )
                 ).Answer("/orders")
@@ -73,16 +77,18 @@ public sealed class ClosedLoopholeTests
         Assert.Equal(
             HttpStatusCode.InternalServerError,
             (
-                await new TestedApp(
-                    new Routes(
-                        new AsRoute(
-                            closed.Configure,
-                            endpoints =>
-                            {
-                                var group = endpoints.MapGroup("");
-                                AllowAnonymousAtLast(group);
-                                closed.Map(group);
-                            }
+                await new HostAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new AsRoute(
+                                closed.Configure,
+                                endpoints =>
+                                {
+                                    var group = endpoints.MapGroup("");
+                                    AllowAnonymousAtLast(group);
+                                    closed.Map(group);
+                                }
+                            )
                         )
                     )
                 ).Answer("/orders")
@@ -99,14 +105,16 @@ public sealed class ClosedLoopholeTests
     public async Task StaysClosedToAccessInMetadata() =>
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new BasicAuthApp(
-                "green tea",
-                new AsRoute(
-                    _ => { },
-                    endpoints =>
-                        endpoints
-                            .MapGet("/orders", () => "Green tea")
-                            .WithMetadata(new ClientAccess("bob"))
+            await new HostAnswers(
+                new BasicAuthApp(
+                    "green tea",
+                    new AsRoute(
+                        _ => { },
+                        endpoints =>
+                            endpoints
+                                .MapGet("/orders", () => "Green tea")
+                                .WithMetadata(new ClientAccess("bob"))
+                    )
                 )
             ).Answer("/orders")
         );

@@ -18,12 +18,14 @@ public sealed class RoleAccessTests
         Assert.Equal(
             status,
             (
-                await new TestedApp(
-                    new TestLogin("ada", roles),
-                    new Routes(
-                        new Open(
-                            new RoleAccess("editor", "admin"),
-                            new Get("/articles", () => "Green tea")
+                await new HostAnswers(
+                    new TestedApp(
+                        new TestLogin("ada", roles),
+                        new Routes(
+                            new Open(
+                                new RoleAccess("editor", "admin"),
+                                new Get("/articles", () => "Green tea")
+                            )
                         )
                     )
                 ).Answer("/articles")
@@ -34,11 +36,13 @@ public sealed class RoleAccessTests
     public async Task AnswersUnauthorizedWithoutLogin() =>
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new BasicAuthApp(
-                "green tea",
-                new Open(
-                    new RoleAccess("admin"),
-                    new Get("/settings", () => "dark")
+            await new HostAnswers(
+                new BasicAuthApp(
+                    "green tea",
+                    new Open(
+                        new RoleAccess("admin"),
+                        new Get("/settings", () => "dark")
+                    )
                 )
             ).Answer("/settings")
         );
@@ -51,16 +55,18 @@ public sealed class RoleAccessTests
         Assert.Equal(
             status,
             (
-                await new TestedApp(
-                    new TestLogin("ada", roles),
-                    new Routes(
-                        new Open(
-                            new RoleAccess("editor"),
-                            new RouteGroup(
-                                "/articles",
-                                new Open(
-                                    new RoleAccess("admin"),
-                                    new Get("/drafts", () => "Green tea")
+                await new HostAnswers(
+                    new TestedApp(
+                        new TestLogin("ada", roles),
+                        new Routes(
+                            new Open(
+                                new RoleAccess("editor"),
+                                new RouteGroup(
+                                    "/articles",
+                                    new Open(
+                                        new RoleAccess("admin"),
+                                        new Get("/drafts", () => "Green tea")
+                                    )
                                 )
                             )
                         )

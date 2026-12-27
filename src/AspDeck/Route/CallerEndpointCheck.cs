@@ -1,25 +1,18 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 
 namespace AspDeck.Route;
 
 /// <summary>
-/// Smarts for an endpoint that is being built.
+/// Check that lets in callers of the given schemes if a function allows them.
 /// </summary>
-public static class EndpointSmarts
-{
-    /// <summary>
-    /// Lets in the callers of these schemes that the function allows.
-    /// </summary>
-    // ASP.NET can skip its authorization. The second function then decides, and a caller it refuses gets an exception.
-    public static void LetIn(
-        this EndpointBuilder endpoint,
-        IEnumerable<string> schemes,
-        Func<ClaimsPrincipal, Task<bool>> allows,
-        Func<ClaimsPrincipal, Task<bool>> allowsUnchecked
-    )
+// ASP.NET can skip its authorization. The second function then decides, and a caller it refuses gets an exception.
+public sealed class CallerEndpointCheck(
+    IEnumerable<string> schemes,
+    Func<ClaimsPrincipal, Task<bool>> allows,
+    Func<ClaimsPrincipal, Task<bool>> allowsUnchecked
+) : EndpointCheckEnvelope(endpoint =>
     {
         var passedKey = new object();
         endpoint.Metadata.Add(
@@ -50,4 +43,4 @@ public static class EndpointSmarts
             };
         }
     }
-}
+);

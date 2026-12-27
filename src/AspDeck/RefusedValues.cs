@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using AspDeck.Null;
 
 namespace AspDeck;
 
@@ -85,38 +86,33 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
 
     private static JsonTypeInfo[] ElementShapes(JsonTypeInfo shape) =>
         // System.Text.Json has null here for a collection without a type argument.
-#pragma warning disable STRICT1016
-        shape.ElementType == null
-            ? []
-            :
+        new NullFallback<Type, JsonTypeInfo[]>(
+            shape.ElementType,
+            element =>
             [
-                shape.Options.GetTypeInfo(shape.ElementType)
-            ];
-#pragma warning restore STRICT1016
+                shape.Options.GetTypeInfo(element)
+            ],
+            () => []
+        ).Value();
 
     /// <summary>
     /// Shape whose members the JSON fills: the one its discriminator names, or the one inside a Nullable.
     /// </summary>
-    private static JsonTypeInfo FilledShape(JsonElement json, JsonTypeInfo shape)
-    {
-        // .NET has null here for a type that is not Nullable, and System.Text.Json for one without derived ones.
-#pragma warning disable STRICT1016
-        Type?[] candidates =
-        [
-            .. shape.PolymorphismOptions == null
-                ? []
-                : NamedDerived(json, shape.PolymorphismOptions),
-            Nullable.GetUnderlyingType(shape.Type),
-            shape.Type
-        ];
-#pragma warning restore STRICT1016
-        return
-            shape.Options.GetTypeInfo(
-                candidates
-                    .OfType<Type>()
-                    .First()
-            );
-    }
+    private static JsonTypeInfo FilledShape(JsonElement json, JsonTypeInfo shape) =>
+        shape.Options.GetTypeInfo(
+            // System.Text.Json has null here for a type without derived ones, and .NET for one that is not Nullable.
+            new NullFallback<JsonPolymorphismOptions, IEnumerable<Type>>(
+                shape.PolymorphismOptions,
+                polymorphism => NamedDerived(json, polymorphism),
+                () => []
+            ).Value()
+                .Append(
+                    new NullFallback<Type>(
+                        Nullable.GetUnderlyingType(shape.Type),
+                        () => shape.Type
+                    ).Value()
+                ).First()
+        );
 
     private static IEnumerable<Type> NamedDerived(JsonElement json, JsonPolymorphismOptions polymorphism) =>
         json.TryGetProperty(polymorphism.TypeDiscriminatorPropertyName, out var discriminator)
@@ -145,10 +141,24 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
 
     private static bool IsFilled(JsonPropertyInfo property) =>
         // System.Text.Json has null here for what it cannot set, get or hand to a constructor.
-#pragma warning disable STRICT1016
         property.IsExtensionData is false
-        && (property.Set != null || (property.Get != null && property.AssociatedParameter != null));
-#pragma warning restore STRICT1016
+        && new NullFallback<Action<object, object?>, bool>(
+            property.Set,
+            _ => true,
+            () => IsSetByConstructor(property)
+        ).Value();
+
+    private static bool IsSetByConstructor(JsonPropertyInfo property) =>
+        new NullFallback<Func<object, object?>, bool>(
+            property.Get,
+            _ =>
+                new NullFallback<JsonParameterInfo, bool>(
+                    property.AssociatedParameter,
+                    _ => true,
+                    () => false
+                ).Value(),
+            () => false
+        ).Value();
 
     private static bool RefusesNull(JsonElement json, JsonPropertyInfo property, JsonTypeInfo shape) =>
         CanRead(json, shape) is false
@@ -156,21 +166,23 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
 
     private static bool StaysNull(JsonElement json, JsonTypeInfo shape) =>
         // System.Text.Json answers null for the JSON literal null, unless a converter makes a value of it.
-#pragma warning disable STRICT1016
-        json.Deserialize(shape) == null;
-#pragma warning restore STRICT1016
+        new NullFallback<object, bool>(
+            json.Deserialize(shape),
+            _ => false,
+            () => true
+        ).Value();
 
     private static bool AllowsNull(JsonPropertyInfo property) =>
         // System.Text.Json has null here for a member no constructor takes.
-#pragma warning disable STRICT1016
-        property.AssociatedParameter == null
-#pragma warning restore STRICT1016
-            ? property.IsSetNullable
-            : property.AssociatedParameter.IsNullable;
+        new NullFallback<JsonParameterInfo, bool>(
+            property.AssociatedParameter,
+            parameter => parameter.IsNullable,
+            () => property.IsSetNullable
+        ).Value();
 
     private static bool HasOwnFormat(JsonPropertyInfo property, JsonTypeInfo shape) =>
         // System.Text.Json has null here for a member without an attribute for it.
-#pragma warning disable STRICT1016
-        property.CustomConverter != null || property.NumberHandling != null || shape.NumberHandling != null;
-#pragma warning restore STRICT1016
+        new object?[] { property.CustomConverter, property.NumberHandling, shape.NumberHandling }
+            .OfType<object>()
+            .Any();
 }

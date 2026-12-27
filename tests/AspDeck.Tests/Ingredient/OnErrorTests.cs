@@ -35,7 +35,7 @@ public sealed class OnErrorTests
     public async Task LogsExceptionUnnamed()
     {
         var messages = new ConcurrentQueue<string>();
-        await new FailingApp("Production", messages)
+        await new HostAnswers(new FailingApp("Production", messages))
             .Answer("/orders");
 
         Assert.Single(messages, message => message.Contains("sold out"));
@@ -88,9 +88,11 @@ public sealed class OnErrorTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.BadRequest, ""),
-            await new TestedApp(
-                () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
-                new Routes(new Get("/orders/{number}", (int number) => number))
+            await new HostAnswers(
+                new TestedApp(
+                    () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
+                    new Routes(new Get("/orders/{number}", (int number) => number))
+                )
             ).Answer("/orders/tea")
         );
     }
@@ -112,7 +114,7 @@ public sealed class OnErrorTests
         )
         {
             answers.Add(
-                await new TestedApp(ingredients)
+                await new HostAnswers(new TestedApp(ingredients))
                     .Answer("/orders")
             );
         }
@@ -149,10 +151,12 @@ public sealed class OnErrorTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.NotFound, ""),
-            await new FailingApp(
-                "Production",
-                new ConcurrentQueue<string>(),
-                new OnError(_ => Results.NotFound())
+            await new HostAnswers(
+                new FailingApp(
+                    "Production",
+                    new ConcurrentQueue<string>(),
+                    new OnError(_ => Results.NotFound())
+                )
             ).Answer("/orders")
         );
     }

@@ -75,6 +75,9 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
 
     private static bool IsUnfillable(IParameterSymbol parameter) =>
         WithoutNullable(parameter.Type).IsRecord
+        // The login fills it.
+        && WithoutNullable(parameter.Type)
+            .ToDisplayString() is not "AspDeck.User"
         // An attribute such as [FromBody] names another source.
         && parameter.GetAttributes().IsEmpty
         && !ReadsItself(

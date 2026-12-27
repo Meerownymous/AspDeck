@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using AspDeck.Null;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Json;
@@ -43,14 +44,15 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
 
     private static IEnumerable<Type> AcceptedBodies(Endpoint? endpoint) =>
         // ASP.NET has null here for a request no route answers.
-#pragma warning disable STRICT1016
-        endpoint == null
-#pragma warning restore STRICT1016
-            ? []
-            : endpoint.Metadata
-                .GetOrderedMetadata<IAcceptsMetadata>()
-                .Select(metadata => metadata.RequestType)
-                .OfType<Type>();
+        new NullFallback<Endpoint, IEnumerable<Type>>(
+            endpoint,
+            answering =>
+                answering.Metadata
+                    .GetOrderedMetadata<IAcceptsMetadata>()
+                    .Select(metadata => metadata.RequestType)
+                    .OfType<Type>(),
+            () => []
+        ).Value();
 
     private static bool IsEmpty400(HttpResponse response) =>
         response is { StatusCode: StatusCodes.Status400BadRequest, HasStarted: false }

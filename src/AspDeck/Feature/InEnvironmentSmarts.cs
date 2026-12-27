@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Hosting;
-
 namespace AspDeck.Feature;
 
 /// <summary>
@@ -17,11 +15,11 @@ public static class InEnvironmentSmarts
     /// Feature that works in development alone.
     /// </summary>
     public static IFeature<TOptions> InDevelopment<TOptions>(this IFeature<TOptions> feature) =>
-        new InEnvironment<TOptions>(Environments.Development, feature);
+        new InDevelopment<TOptions>(feature);
 
     /// <summary>
     /// Feature that works in production alone.
     /// </summary>
     public static IFeature<TOptions> InProduction<TOptions>(this IFeature<TOptions> feature) =>
-        new InEnvironment<TOptions>(Environments.Production, feature);
+        new InProduction<TOptions>(feature);
 }

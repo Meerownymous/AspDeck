@@ -243,7 +243,40 @@ curl -u "shop-frontend:my secret" http://localhost:5001/orders
 | around a route with an `[AllowAnonymous]` | the app does not start |
 
 Basic authentication sends the secret along with each request, so an app in production needs HTTPS. Without its two
-settings the app does not start. A route finds the client id as the name of the `ClaimsPrincipal` it takes.
+settings the app does not start.
+
+## A route knows who is logged in
+
+> **Ada:** As a user, I want to see my own orders.\
+> **Dev:** As a developer, I want to save an order under its owner.
+
+A route in a `Closed` names a `User` among its parameters:
+
+```csharp
+new Closed(
+    new BasicAuth(settings.Section("Login")),
+    // GET /me answers with the user as JSON.
+    new Get("/me", (User user) => user),
+    // POST /orders saves the order under its owner.
+    new Post(
+        "/orders",
+        (User user, NewOrder order) =>
+            orders.Save(user.Id, order.Item)
+    )
+)
+```
+
+`orders` is an object of our own. The user has three values:
+
+| Value | What it holds |
+| --- | --- |
+| `Id` | a `Guid`, [the same at every login](docs/adr/0006-a-route-takes-its-user-as-a-parameter.md) with one provider |
+| `Name` | the name, or an empty text. With `BasicAuth` it is the client id |
+| `Email` | the email, or an empty text. `BasicAuth` knows none |
+
+A person who logs in at two providers is two users. Two `BasicAuth` with the same client id share one user.
+An app [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) if a route takes a `User` and is
+open for everyone.
 
 ## An open route lets callers in without a login
 
@@ -559,13 +592,14 @@ A test project adds the package `AspDeck.Testing`. Its `TestedApp` takes the sam
 // The app starts, answers GET /orders and is gone again.
 Assert.Equal(
     new Answer(HttpStatusCode.OK, "[]"),
-    await new TestedApp(new Routes(new OrderRoutes(orders)))
-        .Answer("/orders")
+    await new HostAnswers(
+        new TestedApp(new Routes(new OrderRoutes(orders)))
+    ).Answer("/orders")
 );
 ```
 
-An `Answer` is a record of status and body, so any test framework compares it. The method `Answer` works on every host
-with the test server of ASP.NET, with or without AspDeck. It takes an `HttpRequestMessage` too:
+An `Answer` is a record of status and body, so any test framework compares it. `HostAnswers` takes every
+host with the test server of ASP.NET, with or without AspDeck. Its `Answer` takes an `HttpRequestMessage` too:
 
 ```csharp
 new HttpRequestMessage(HttpMethod.Delete, "/orders/7")
@@ -605,15 +639,17 @@ var drafts =
 // Ada is an editor and reads the drafts.
 Assert.Equal(
     new Answer(HttpStatusCode.OK, "Green tea"),
-    await new TestedApp(new TestLogin("ada", "editor"), drafts)
-        .Answer("/drafts")
+    await new HostAnswers(
+        new TestedApp(new TestLogin("ada", "editor"), drafts)
+    ).Answer("/drafts")
 );
 
 // Bob has no role and gets 403.
 Assert.Equal(
     new Answer(HttpStatusCode.Forbidden, ""),
-    await new TestedApp(new TestLogin("bob"), drafts)
-        .Answer("/drafts")
+    await new HostAnswers(
+        new TestedApp(new TestLogin("bob"), drafts)
+    ).Answer("/drafts")
 );
 ```
 

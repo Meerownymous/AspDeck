@@ -21,9 +21,11 @@ public sealed class TestLoginTests
     public async Task RunsRequestAsUserWithRoles() =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, """["ada","ada","editor","admin"]"""),
-            await new TestedApp(
-                new TestLogin("ada", "editor", "admin"),
-                new Routes(new ClaimsRoute())
+            await new HostAnswers(
+                new TestedApp(
+                    new TestLogin("ada", "editor", "admin"),
+                    new Routes(new ClaimsRoute())
+                )
             ).Answer("/claims")
         );
 
@@ -31,8 +33,10 @@ public sealed class TestLoginTests
     public async Task GivesNoUserToOtherApp() =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "[]"),
-            await new TestedApp(
-                new Routes(new ClaimsRoute())
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(new ClaimsRoute())
+                )
             ).Answer("/claims")
         );
 
@@ -62,7 +66,7 @@ public sealed class TestLoginTests
         {
             statuses.Add(
                 (
-                    await new TestedApp(ingredients)
+                    await new HostAnswers(new TestedApp(ingredients))
                         .Answer("/drafts")
                 ).Status
             );
@@ -81,12 +85,14 @@ public sealed class TestLoginTests
         Assert.Equal(
             status,
             (
-                await new BasicAuthApp(
-                    "green tea",
-                    new TestLogin(name),
-                    new Open(
-                        new ClientAccess("ada"),
-                        new Get("/orders", () => "Green tea")
+                await new HostAnswers(
+                    new BasicAuthApp(
+                        "green tea",
+                        new TestLogin(name),
+                        new Open(
+                            new ClientAccess("ada"),
+                            new Get("/orders", () => "Green tea")
+                        )
                     )
                 ).Answer("/orders")
             ).Status
@@ -96,8 +102,9 @@ public sealed class TestLoginTests
     public async Task NeedsNoSecretForBasicAuth() =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, """["bob","bob"]"""),
-            await new BasicAuthApp("green tea", new TestLogin("bob"))
-                .Answer("/claims")
+            await new HostAnswers(
+                new BasicAuthApp("green tea", new TestLogin("bob"))
+            ).Answer("/claims")
         );
 
     [Theory]
@@ -107,12 +114,14 @@ public sealed class TestLoginTests
         Assert.Equal(
             status,
             (
-                await new BasicAuthApp(
-                    "green tea",
-                    new TestLogin("cem", role),
-                    new Open(
-                        new RoleAccess("editor"),
-                        new Get("/drafts", [Authorize] () => "Green tea")
+                await new HostAnswers(
+                    new BasicAuthApp(
+                        "green tea",
+                        new TestLogin("cem", role),
+                        new Open(
+                            new RoleAccess("editor"),
+                            new Get("/drafts", [Authorize] () => "Green tea")
+                        )
                     )
                 ).Answer("/drafts")
             ).Status
@@ -123,14 +132,16 @@ public sealed class TestLoginTests
         Assert.Equal(
             HttpStatusCode.Redirect,
             (
-                await new TestedApp(
-                    new TestLogin("ada"),
-                    new AsIngredient(builder =>
-                        builder.Services
-                            .AddAuthentication()
-                            .AddCookie("Cookies")
-                    ),
-                    new Routes(new Get("/login", () => Results.Challenge()))
+                await new HostAnswers(
+                    new TestedApp(
+                        new TestLogin("ada"),
+                        new AsIngredient(builder =>
+                            builder.Services
+                                .AddAuthentication()
+                                .AddCookie("Cookies")
+                        ),
+                        new Routes(new Get("/login", () => Results.Challenge()))
+                    )
                 ).Answer("/login")
             ).Status
         );

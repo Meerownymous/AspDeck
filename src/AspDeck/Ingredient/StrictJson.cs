@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using AspDeck.Null;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,10 +29,12 @@ public sealed class StrictJson() : IngredientEnvelope(
         options.RespectRequiredConstructorParameters = true;
         options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
         // System.Text.Json has null here in an app without reflection.
-#pragma warning disable STRICT1016
-        if (options.TypeInfoResolver != null)
-#pragma warning restore STRICT1016
-            options.TypeInfoResolver = options.TypeInfoResolver.WithAddedModifier(RequireStructValues);
+        foreach (
+            var resolver in
+                new[] { options.TypeInfoResolver }
+                    .OfType<IJsonTypeInfoResolver>()
+        )
+            options.TypeInfoResolver = resolver.WithAddedModifier(RequireStructValues);
     }
 
     // System.Text.Json fills a struct without its constructor, and so misses what that one demands.
@@ -48,9 +51,11 @@ public sealed class StrictJson() : IngredientEnvelope(
 
     private static bool CanBeRequired(JsonPropertyInfo property) =>
         // System.Text.Json has null here for a member it cannot set.
-#pragma warning disable STRICT1016
-        property.Set != null && property.IsExtensionData is false;
-#pragma warning restore STRICT1016
+        new NullFallback<Action<object, object?>, bool>(
+            property.Set,
+            _ => property.IsExtensionData is false,
+            () => false
+        ).Value();
 
     private static ICustomAttributeProvider?[] DemandedMembers(Type given)
     {

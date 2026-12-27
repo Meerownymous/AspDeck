@@ -191,19 +191,21 @@ public sealed class WebAppTests
     {
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
-            await new TestedApp(
-                new AsIngredient(
-                    builder =>
-                    {
-                        builder.Services
-                            .AddAuthentication("Bearer")
-                            .AddBearerToken("Bearer");
-                        builder.Services.AddAuthorization();
-                    },
-                    Place.Routes,
-                    app =>
-                        app.MapGet("/orders", () => "Green tea")
-                            .RequireAuthorization()
+            await new HostAnswers(
+                new TestedApp(
+                    new AsIngredient(
+                        builder =>
+                        {
+                            builder.Services
+                                .AddAuthentication("Bearer")
+                                .AddBearerToken("Bearer");
+                            builder.Services.AddAuthorization();
+                        },
+                        Place.Routes,
+                        app =>
+                            app.MapGet("/orders", () => "Green tea")
+                                .RequireAuthorization()
+                    )
                 )
             ).Answer("/orders")
         );

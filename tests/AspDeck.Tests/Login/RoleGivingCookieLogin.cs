@@ -8,6 +8,6 @@ namespace AspDeck.Tests.Login;
 /// </summary>
 public sealed class RoleGivingCookieLogin(params string[] roles) : LoginEnvelope(
     () => new CookieRoute("Cookies", roles),
-    () => ["Cookies"],
-    caller => caller.Identities.Any(identity => identity.AuthenticationType == "Cookies")
+    new CookieReadingLogin().Schemes,
+    new CookieReadingLogin().Knows
 );
