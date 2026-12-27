@@ -1,4 +1,5 @@
 using System.Globalization;
+using AspDeck.Null;
 using Microsoft.Extensions.Configuration;
 
 namespace AspDeck.Setting;
@@ -68,9 +69,11 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
 
     private bool HasValue(string name) =>
         // IConfiguration answers null for a name without a value.
-#pragma warning disable STRICT1016
-        configuration.Value[name] != null;
-#pragma warning restore STRICT1016
+        new NullFallback<string, bool>(
+            configuration.Value[name],
+            _ => true,
+            () => false
+        ).Value();
 
     // .NET holds a list as an object with the names 0, 1, 2.
     private static bool ArePositions(string[] keys) =>
@@ -82,14 +85,13 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
 
     private static bool IsNoNumber(string position) => int.TryParse(position, out _) is false;
 
-    private T ValueOr<T>(string name, Func<T> fallback) where T : IParsable<T>
-    {
-        var text = configuration.Value[name];
+    private T ValueOr<T>(string name, Func<T> fallback) where T : IParsable<T> =>
         // IConfiguration answers null for a name it does not know.
-#pragma warning disable STRICT1016
-        return text == null ? fallback() : Parsed<T>(name, text);
-#pragma warning restore STRICT1016
-    }
+        new NullFallback<string, T>(
+            configuration.Value[name],
+            text => Parsed<T>(name, text),
+            fallback
+        ).Value();
 
     private T Parsed<T>(string name, string text) where T : IParsable<T> =>
         T.TryParse(text, CultureWithoutGroupSeparator(), out var value)

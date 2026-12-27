@@ -1,4 +1,6 @@
+using AspDeck.Null;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 
 namespace AspDeck.Feature;
@@ -11,18 +13,19 @@ public sealed class GivenLogging(Action<HttpContext, Exception> log) : FeatureEn
     (options, environment) =>
     {
         // ASP.NET has null here until somebody sets it.
-#pragma warning disable STRICT1016
-        if (options.SuppressDiagnosticsCallback != null)
-#pragma warning restore STRICT1016
-            throw new InvalidOperationException(
-                "An OnError has two features for its log, such as Logging and NoLogging. "
-                + $"Keep one of them in the environment {environment.EnvironmentName}."
-            );
-        options.SuppressDiagnosticsCallback = answered =>
-        {
-            log(answered.HttpContext, answered.Exception);
-            // ASP.NET then leaves out its own log.
-            return true;
-        };
+        options.SuppressDiagnosticsCallback =
+            new NullFallback<Func<ExceptionHandlerSuppressDiagnosticsContext, bool>, Func<ExceptionHandlerSuppressDiagnosticsContext, bool>>(
+                options.SuppressDiagnosticsCallback,
+                _ => throw new InvalidOperationException(
+                    "An OnError has two features for its log, such as Logging and NoLogging. "
+                    + $"Keep one of them in the environment {environment.EnvironmentName}."
+                ),
+                () => answered =>
+                {
+                    log(answered.HttpContext, answered.Exception);
+                    // ASP.NET then leaves out its own log.
+                    return true;
+                }
+            ).Value();
     }
 );
