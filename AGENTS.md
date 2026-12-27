@@ -34,6 +34,11 @@ the rest. `.editorconfig` names what passes:
 | `BasicAuth` | a name without the noun `Login` of its interface | developers know this login by that name |
 | a class of Tonga's `IText` | a name without the noun: `UnusedUrl` | Tonga names its own texts `Trimmed` and `Joined` |
 
+## Pull requests
+
+The session that built a change opens its pull request with a title and a text, or writes them if it is open already.
+The workflow `prose` turns a pull request red without them. `scripts/prose-check` is a copy of the one in the Home repo.
+
 ## Agent skills
 
 ### Issue tracker
