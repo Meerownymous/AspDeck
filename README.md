@@ -150,13 +150,11 @@ compiler, a `JsonSerializerContext`, leaves out the check of a `struct`.
 
 ```csharp
 new Routes(
-    new RouteGroup(
-        "/settings",
+    new RouteGroup("/settings",
         // GET /settings/theme answers with a text.
         new Get("/theme", () => "dark"),
         // A group may hold further groups.
-        new RouteGroup(
-            "/mail",
+        new RouteGroup("/mail",
             // GET /settings/mail/sender answers with a text.
             new Get("/sender", () => "Ada")
         )
@@ -207,7 +205,7 @@ Two ingredients at one place run in
 [no promised order](docs/adr/0001-an-ingredient-names-its-place.md). `JoinedIngredient` keeps the order of those it is
 given.
 
-## A login closes every route
+## A login closes routes
 
 > **Ada:** As a user, I want my orders closed to strangers.\
 > **Dev:** As a developer, I want a route locked if I forget a line.
@@ -217,48 +215,40 @@ var settings = new AppSettings();
 
 new WebApp(
     new Url("http://localhost:5001"),
-    new Routes(new Get("/orders", () => "Green tea")),
-    // It reads Login:ClientId and Login:Secret.
-    new BasicAuth(settings.Section("Login"))
+    new Routes(
+        // Everyone may see the products.
+        new Get("/products", () => "Green tea"),
+        new Closed(
+            // It reads Login:ClientId and Login:Secret.
+            new BasicAuth(settings.Section("Login")),
+            // Only this client may see the orders.
+            new Get("/orders", () => "Two green teas")
+        )
+    )
 )
 ```
 
-`BasicAuth` asks each request for a client id and a secret, by Basic authentication. A client is a
-program or a person that calls the app. A request without them gets 401 on
-[every route](docs/adr/0004-a-route-is-closed-until-it-is-opened.md) and every unknown path:
+`Closed` says what is closed, and the login inside says how to get in. `BasicAuth` asks each request for a client id and
+a secret. A client is a program or a person that calls the app. A request without them gets 401 on every route inside:
 
 ```bash
 curl -u "shop-frontend:my secret" http://localhost:5001/orders
 ```
 
-Basic authentication sends the secret along with each request, so an app in production needs HTTPS. An app may have
-several `BasicAuth`, one for each client. Without its two settings the app
-[does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
+| Where a `Closed` stands | What happens |
+| --- | --- |
+| around all routes | a route we forget to open [stays locked](docs/adr/0004-a-route-is-closed-until-it-is-opened.md) |
+| beside another `Closed` | each lets in [callers of its own login alone](docs/adr/0017-a-closed-takes-its-login.md) |
+| inside another `Closed` | the app [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) |
+| around a route with an `[AllowAnonymous]` | the app does not start |
 
-If only some routes need a login, we put `BasicAuth` around them. Every other route stays open:
-
-```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    // Everyone may see the products.
-    new Routes(new Get("/products", () => "Green tea")),
-    // Only this client may see the orders.
-    new BasicAuth(
-        settings.Section("Login"),
-        new Get("/orders", () => "Two green teas")
-    )
-)
-```
-
-In an app that is closed as a whole, such routes let in
-[their own client alone](docs/adr/0016-a-basic-auth-may-stand-around-routes.md).
-
-A route finds the client id as the name of the `ClaimsPrincipal` it takes, and no claim holds the secret.
+Basic authentication sends the secret along with each request, so an app in production needs HTTPS. Without its two
+settings the app does not start. A route finds the client id as the name of the `ClaimsPrincipal` it takes.
 
 ## An open route lets callers in without a login
 
-> **Ada:** As a user, I want to see the products before I log in.\
-> **Dev:** As a developer, I want to name the few open routes of a closed app.
+> **Ada:** As a user, I want to read the help before I log in.\
+> **Dev:** As a developer, I want to name the few open routes among closed ones.
 
 `Open` stands around routes and takes an access: the rule that says who may use them. `EveryoneAccess` lets
 every caller in, a person or a program:
@@ -266,19 +256,19 @@ every caller in, a person or a program:
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
-    new BasicAuth(settings.Section("Login")),
     new Routes(
-        // Everyone may see the products and the news.
-        new Open(
-            new EveryoneAccess(),
-            new Get("/products", () => "Green tea"),
-            new RouteGroup(
-                "/news",
-                new Get("/today", () => "Fresh tea")
+        new Closed(
+            new BasicAuth(settings.Section("Login")),
+            new RouteGroup("/orders",
+                // GET /orders asks for the login.
+                new Get("/", () => "Two green teas"),
+                // GET /orders/help is open for everyone.
+                new Open(
+                    new EveryoneAccess(),
+                    new Get("/help", () => "Ask Ada")
+                )
             )
-        ),
-        // This route stays closed.
-        new Get("/orders", () => "Two green teas")
+        )
     )
 )
 ```
@@ -325,7 +315,8 @@ several `Open` stand around a route, [each has to let the caller in](docs/adr/00
 A role is a name for what a user may do. `RoleAccess` lets in each user with at least one of the roles it names:
 
 ```csharp
-new Routes(
+new Closed(
+    login,
     // Editors and admins may write articles.
     new Open(
         new RoleAccess("editor", "admin"),
@@ -334,18 +325,17 @@ new Routes(
     // Only admins may change the settings.
     new Open(
         new RoleAccess("admin"),
-        new RouteGroup(
-            "/settings",
+        new RouteGroup("/settings",
             new Put("/theme", (Theme theme) => theme)
         )
     )
 )
 ```
 
-`NewArticle` and `Theme` are records of our own. The roles come from the login. A `BasicAuth` knows none, so its
+`NewArticle` and `Theme` are records of our own. The roles come from the `login`, an `ILogin` of our own. A `BasicAuth` knows none, so its
 clients get 403 here.
 
-| Login of the app | Caller without a login | User without the role |
+| Login | Caller without a login | User without the role |
 | --- | --- | --- |
 | `BasicAuth` | 401 | 403 |
 | a cookie of ASP.NET, on a route whose function takes or returns a record | 401 | 403 |
@@ -533,7 +523,7 @@ A use case takes the value itself, such as `limit` above. Its constructor then s
 
 `AppSettings`, `GivenSettings` and `Section` live in `AspDeck.Setting`.
 
-## A part of an app becomes an ingredient
+## A part of an app becomes an object
 
 > **Ada:** As a user, I want orders to work alike in every app.\
 > **Dev:** As a developer, I want to use a part of one app in the next one.
@@ -547,15 +537,16 @@ public interface IOrders
     Task<Order> Order(Guid id);
 }
 
-public sealed class OrderRoutes(IOrders orders) : IngredientEnvelope(
-    new Routes(
-        new Get("/orders", () => orders.All()),
-        new Get("/orders/{id}", (Guid id) => orders.Order(id))
+public sealed class OrderRoutes(IOrders orders) : RouteEnvelope(
+    new RouteGroup("/orders",
+        new Get("/", () => orders.All()),
+        new Get("/{id}", (Guid id) => orders.Order(id))
     )
 );
 ```
 
-An app then lists `new OrderRoutes(orders)`, beside other `Routes` if it has some.
+An app then lists `new OrderRoutes(orders)` in its `Routes`, beside other routes or in a `Closed`. A part that is more
+than routes wears an `IngredientEnvelope`.
 
 ## A test runs an app in memory
 
@@ -568,7 +559,7 @@ A test project adds the package `AspDeck.Testing`. Its `TestedApp` takes the sam
 // The app starts, answers GET /orders and is gone again.
 Assert.Equal(
     new Answer(HttpStatusCode.OK, "[]"),
-    await new TestedApp(new OrderRoutes(orders))
+    await new TestedApp(new Routes(new OrderRoutes(orders)))
         .Answer("/orders")
 );
 ```
@@ -585,7 +576,8 @@ A `TestedApp` opens no port. It may keep the `Url` of the app, and several with 
 If a test asks an app several times or looks at a header, it takes an `HttpClient`:
 
 ```csharp
-using var app = new TestedApp(new OrderRoutes(orders));
+using var app =
+    new TestedApp(new Routes(new OrderRoutes(orders)));
 await app.StartAsync();
 using var client = app.GetTestClient();
 using var response = await client.GetAsync("/orders");
@@ -625,8 +617,7 @@ Assert.Equal(
 );
 ```
 
-The user also gets into an app that a `BasicAuth` closes, so a test needs no secret. Routes inside a `BasicAuth` still
-ask for their own client. To test a request without a user, we leave `TestLogin` out and keep the login of the app.
+The user also gets into each `Closed`, whatever login it takes, so a test needs no secret. To test a request without a user, we leave `TestLogin` out and keep the login of the app.
 
 ---
 
@@ -635,8 +626,7 @@ ask for their own client. To test a request without a user, we leave `TestLogin`
 | Ingredient | What it gives an app |
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup` or an `Open` of them |
-| `BasicAuth` | 401 to a request without the right client id and secret, in the whole app or on the routes it is given |
+| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup`, an `Open` or a `Closed` of them |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |
@@ -662,6 +652,15 @@ ask for their own client. To test a request without a user, we leave `TestLogin`
 | `AzureTarget` | `Log` | Azure App Service has the log |
 | `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
 | `JoinedFeature` | every ingredient with features | several features as one |
+
+## Logins
+
+| Login | How a caller gets in |
+| --- | --- |
+| `BasicAuth` | with a client id and a secret |
+
+A login of our own is an `ILogin`. `BasicAuth` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
+functions.
 
 ## Accesses
 

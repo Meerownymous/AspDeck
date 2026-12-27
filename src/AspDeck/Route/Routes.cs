@@ -1,22 +1,34 @@
 using AspDeck.Ingredient;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AspDeck.Route;
 
 /// <summary>
-/// Routes of an app.
+/// All routes of an app.
 /// </summary>
-// It throws as it is configured if ASP.NET cannot build the full path of a route.
+// It throws as it is configured if ASP.NET cannot build the full path of a route, or if an app has a second one.
 public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
-    new AsIngredient(
-        Place.Routes,
-        app =>
-        {
-            new JoinedRoute(routes)
-                .Map(app);
-            VerifyPaths(app);
-        }
+    new OnePerPurposeIngredient(
+        "routes",
+        nameof(Routes),
+        new AsIngredient(
+            new JoinedRoute(routes).Configure,
+            Place.Routes,
+            app =>
+            {
+                // A login brings routes that stand outside every group and every Open.
+                new JoinedRoute(
+                    app.Services
+                        .GetKeyedServices<IRoute>(typeof(Routes))
+                        .ToArray()
+                ).Map(app);
+                new JoinedRoute(routes)
+                    .Map(app);
+                VerifyPaths(app);
+            }
+        )
     )
 )
 {

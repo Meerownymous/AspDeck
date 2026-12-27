@@ -2,16 +2,16 @@
 
 ## Decision
 
-AspDeck checks the ingredients of an app before it takes the first request. The app does not start in five cases:
+AspDeck checks the ingredients of an app before it takes the first request. The app does not start in six cases:
 
 - An ingredient needs another one that is missing, such as a login for a route.
-- Two ingredients serve a purpose that only one can serve, such as the error handling.
+- Two ingredients serve a purpose that only one can serve, such as the error handling or the routes.
 - A route has a function that ASP.NET cannot call, such as a `Get` that takes a record from a body.
 - A route has a path that ASP.NET cannot read, such as `/orders/{id}/{id}`.
 - A login or policy answers later.
+- ASP.NET would open a route in a `Closed`, such as by an `[AllowAnonymous]`.
 
-The exception names the ingredients at fault. Ingredients that add to each other work together, such as routes, workers,
-logins and URLs.
+The exception names the ingredients at fault.
 
 ## Why
 
@@ -21,8 +21,8 @@ nothing tells us.
 ## Consequences
 
 - An ingredient says what it needs, and whether an app may have several of its kind.
-- `Routes` checks each path once its groups are complete, for a group may add a `[FromRoute]` value or repeat one.
-- An app may spread its routes over several `Routes`, such as one for each entity.
+- `Routes` checks each path once its groups are complete, for a group may add a value or repeat one.
+- An app has one `Routes`, and its parts are routes themselves.
 
 ## Rejected
 

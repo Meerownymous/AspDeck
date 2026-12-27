@@ -35,7 +35,7 @@ A value an app reads by name, such as the secret of its login. Settings below on
 _Avoid_: configuration, option, parameter
 
 **Login**:
-Checks who you are. ASP.NET calls this authentication.
+Checks who you are. ASP.NET calls this authentication. A `Closed` takes one, and the routes inside ask for it.
 _Avoid_: auth, sign-in
 
 **Access**:

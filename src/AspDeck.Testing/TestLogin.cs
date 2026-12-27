@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using AspDeck.Ingredient;
+using AspDeck.Login;
+using AspDeck.Route;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -11,8 +13,8 @@ namespace AspDeck.Testing;
 /// <summary>
 /// Login that runs every request as one user with the given roles.
 /// </summary>
-// A route that names a login of its own, such as one inside a BasicAuth, still asks for that login.
-// A request with credentials for a BasicAuth of the whole app has the claims of that client too.
+// A Closed takes it in place of the login it was given.
+// A route that names a login of its own by an [Authorize] still asks for that login.
 // A request the user has no access to gets 403, also in an app that would redirect it.
 public sealed class TestLogin(string userName, params string[] roles) : IngredientEnvelope(
     new OnePerPurposeIngredient(
@@ -21,6 +23,7 @@ public sealed class TestLogin(string userName, params string[] roles) : Ingredie
         new AsIngredient(builder =>
             builder.Services
                 .AddSingleton(new TestUser(userName, roles))
+                .AddKeyedSingleton<ILogin>(typeof(Closed), new UserLogin())
                 // It runs behind the settings of the app, so it replaces the default login of the app in every order.
                 .PostConfigure<AuthenticationOptions>(AddSchemeAsDefault)
                 .AddAuthentication()
@@ -39,6 +42,12 @@ public sealed class TestLogin(string userName, params string[] roles) : Ingredie
         options.DefaultAuthenticateScheme = SCHEME;
         options.DefaultForbidScheme = SCHEME;
     }
+
+    private sealed class UserLogin() : LoginEnvelope(
+        () => new JoinedRoute(),
+        () => [SCHEME],
+        caller => caller.Identities.Any(identity => identity.AuthenticationType == SCHEME)
+    );
 
     private sealed record TestUser(string Name, string[] Roles);
 

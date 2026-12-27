@@ -31,7 +31,13 @@ the rest. `.editorconfig` names what passes:
 | Where | What passes | Why |
 | --- | --- | --- |
 | an ingredient, a route, a feature and `WebApp` | a name without the noun of its interface: `Url`, `Routes`, `Get`, `NoLogging` | an app reads as the list of what it has: `new WebApp(new Url(…), new Routes(…))` |
+| `BasicAuth` | a name without the noun `Login` of its interface | developers know this login by that name |
 | a class of Tonga's `IText` | a name without the noun: `UnusedUrl` | Tonga names its own texts `Trimmed` and `Joined` |
+
+## Pull requests
+
+The session that built a change opens its pull request with a title and a text, or writes them if it is open already.
+The workflow `prose` turns a pull request red without them. `scripts/prose-check` is a copy of the one in the Home repo.
 
 ## Agent skills
 
@@ -46,3 +52,9 @@ The five canonical roles, each label string equal to its name. See `docs/agents/
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Performance review
+
+Every change to code ends with the skill `performance-review` of the Home repo, the change against `main`. It runs alone,
+once the other reviews are done. A case that got worse is fixed, or the pull request says why it stays.
+See `docs/agents/performance-review.md`.

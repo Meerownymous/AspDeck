@@ -2,8 +2,8 @@
 
 ## Decision
 
-In an app with a login for the whole app, a route answers callers who are logged in. `Open` around routes changes who may
-use them, and takes an `IAccess` that says so:
+A route in a `Closed` answers callers who are logged in, by [ADR 0017](0017-a-closed-takes-its-login.md). `Open` around
+routes changes who may use them, and takes an `IAccess` that says so:
 
 ```csharp
 new Open(
@@ -15,12 +15,12 @@ new Open(
 `Open` stands around one route or a `RouteGroup`, which puts its routes under one path. Where several `Open` stand
 around a route, each of them has to let the caller in.
 
-`EveryoneAccess` opens a route to callers without a login. An app without a login has no closed routes. An app writes an
+`EveryoneAccess` opens a route to callers without a login. A route outside a `Closed` is open. An app writes an
 `IAccess` of its own for a rule AspDeck lacks.
 
 ## Why
 
-We want a forgotten line to lock a route. A locked route shows at the first call, and an open one shows the data of
+We want a forgotten line inside a `Closed` to lock a route. A locked route shows at the first call, and an open one shows the data of
 others without anyone noticing.
 
 ## Consequences
@@ -33,8 +33,7 @@ others without anyone noticing.
 
 ## Rejected
 
-- A wrapper that protects routes, as the only way: a forgotten one leaves data open.
-  [ADR 0016](0016-a-basic-auth-may-stand-around-routes.md) allows it beside this one.
+- A wrapper around each closed route: a forgotten one leaves data open. One `Closed` around all of them has no such gap.
 - The innermost `Open` alone: a line deep in a group could open what the group closes.
 - Names of roles alone in `Open`: every other rule would need a second wrapper.
 - A question to `Allows` at the start: the app could hang.

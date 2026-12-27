@@ -5,3 +5,7 @@ root = true
 # and new OnError(new NoLogging()).
 # WebApp says more than its IHost, and an object of Tonga is named as Tonga names its own.
 strictify.interfaces_without_noun = IIngredient, IRoute, IFeature, IHost, IText
+
+[src/AspDeck/Login/BasicAuth.cs]
+# Developers know this login by the name of its scheme.
+dotnet_diagnostic.STRICT4001.severity = none

@@ -36,11 +36,9 @@ public sealed class RoleAccessTests
             new Answer(HttpStatusCode.Unauthorized, ""),
             await new BasicAuthApp(
                 "green tea",
-                new Routes(
-                    new Open(
-                        new RoleAccess("admin"),
-                        new Get("/settings", () => "dark")
-                    )
+                new Open(
+                    new RoleAccess("admin"),
+                    new Get("/settings", () => "dark")
                 )
             ).Answer("/settings")
         );

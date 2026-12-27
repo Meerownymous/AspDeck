@@ -1,5 +1,7 @@
 # A Basic Auth may stand around routes
 
+[ADR 0017](0017-a-closed-takes-its-login.md) replaces it.
+
 ## Decision
 
 The place of a `BasicAuth` shows what it closes. As an ingredient without routes it closes the whole app. With routes it

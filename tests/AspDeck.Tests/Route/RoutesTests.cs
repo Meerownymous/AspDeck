@@ -10,22 +10,17 @@ namespace AspDeck.Tests.Route;
 public sealed class RoutesTests
 {
     [Fact]
-    public async Task AnswersFromSeveralRoutes()
+    public async Task RefusesSecondOneBeforeStart()
     {
         using var app =
             new TestedApp(
                 new Routes(new Get("/orders", () => "orders")),
                 new Routes(new Get("/invoices", () => "invoices"))
             );
-        await app.StartAsync();
-        using var client = app.GetTestClient();
 
-        Assert.Equal(
-            ["orders", "invoices"],
-            await Task.WhenAll(
-                client.GetStringAsync("/orders"),
-                client.GetStringAsync("/invoices")
-            )
+        Assert.Contains(
+            "Routes, Routes",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
 

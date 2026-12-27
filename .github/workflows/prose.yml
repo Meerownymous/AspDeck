@@ -1,0 +1,24 @@
+name: prose
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  pull-request:
+    runs-on: ubuntu-latest
+    env:
+      # The script gets both from the environment, so no word of them is read as a command.
+      BODY: ${{ github.event.pull_request.body }}
+      TITLE: ${{ github.event.pull_request.title }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          printf '%s' "$BODY" > "$RUNNER_TEMP/body.md"
+          scripts/prose-check pr "$RUNNER_TEMP/body.md"
+      # The title is checked too where the text failed, so one run names every fault.
+      - if: ${{ !cancelled() }}
+        run: scripts/prose-check title "$TITLE"
