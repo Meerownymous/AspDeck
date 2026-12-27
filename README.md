@@ -5,6 +5,9 @@ A web app for ASP.NET, composed of objects.
 We list what an app has, and the list is the app. A setup file that grows with every feature becomes a few objects we
 can read, name and use again.
 
+AspDeck joins the strengths of minimal and complex approaches: an app starts with one route and
+[grows into named parts without a rewrite](docs/adr/0018-an-app-grows-without-a-rewrite.md).
+
 ```bash
 dotnet add package AspDeck
 ```
