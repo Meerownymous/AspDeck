@@ -235,23 +235,17 @@ a secret. A client is a program or a person that calls the app. A request withou
 curl -u "shop-frontend:my secret" http://localhost:5001/orders
 ```
 
-| Where a `Closed` stands | What it does |
+| Where a `Closed` stands | What happens |
 | --- | --- |
 | around all routes | a route we forget to open [stays locked](docs/adr/0004-a-route-is-closed-until-it-is-opened.md) |
 | beside another `Closed` | each lets in [callers of its own login alone](docs/adr/0017-a-closed-takes-its-login.md) |
 | inside another `Closed` | the app [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) |
+| around a route with an `[AllowAnonymous]` | the app does not start |
 
 Basic authentication sends the secret along with each request, so an app in production needs HTTPS. Without its two
-settings the app does not start.
+settings the app does not start. A route finds the client id as the name of the `ClaimsPrincipal` it takes.
 
-A route finds the client id as the name of the `ClaimsPrincipal` it takes, and no claim holds the secret.
-
-| Login | How a caller gets in |
-| --- | --- |
-| `BasicAuth` | with a client id and a secret |
-| an `ILogin` of our own | by any login of ASP.NET, such as a cookie |
-
-`BasicAuth` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
+A login of our own is an `ILogin`. `BasicAuth` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
 functions.
 
 ## An open route lets callers in without a login

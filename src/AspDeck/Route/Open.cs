@@ -12,7 +12,7 @@ namespace AspDeck.Route;
 /// </summary>
 // A route with several around it needs each of them to allow the caller.
 // Inside a Closed, callers use the login of that Closed.
-// An [Authorize] on a route asks for the same as without it, and an [AllowAnonymous] opens the route for everyone.
+// An [Authorize] on a route asks for the same as without it, and outside a Closed an [AllowAnonymous] opens the route for everyone.
 // An app does not start if the access needs a login and the route has none to ask for.
 // It does not start either if a login or a policy answers later.
 public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope(
@@ -36,33 +36,48 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         // It runs behind all other settings of a route, so it sees each policy and [Authorize].
         group.Finally(endpoint =>
         {
+            if (IsAnonymous(endpoint.Metadata) is false)
+                AddPolicies(endpoint, access, defaultPolicy);
             endpoint.Metadata.Add(
-                PolicyWithAccess(access, endpoint.Metadata, defaultPolicy)
+                new Opened(
+                    access.NeedsLogin()
+                )
             );
-            // A Closed around it reads that an access decides here.
-            endpoint.Metadata.Add(access);
         });
 
-    private static AuthorizationPolicy PolicyWithAccess(
-        IAccess access,
-        IList<object> metadata,
-        AuthorizationPolicy defaultPolicy
-    ) =>
+    // A Closed around it refuses the attribute.
+    private static bool IsAnonymous(IEnumerable<object> metadata) =>
+        metadata
+            .OfType<IAllowAnonymous>()
+            .Any();
+
+    private static void AddPolicies(EndpointBuilder endpoint, IAccess access, AuthorizationPolicy defaultPolicy)
+    {
+        // The policies below count as a rule of the route, so the schemes come first.
+        var schemes = AskedSchemes(endpoint.Metadata, defaultPolicy);
+        var policies =
+            PoliciesToKeep(endpoint.Metadata, defaultPolicy)
+                .ToArray();
+        var logins =
+            Logins(endpoint.Metadata)
+                .ToArray();
+        foreach (var policy in policies)
+            endpoint.Metadata.Add(policy);
+        endpoint.LetIn(
+            schemes,
+            async caller =>
+                (access.NeedsLogin() is false || logins.All(login => login.Knows(caller)))
+                && await access.Allows(caller)
+        );
+    }
+
+    private static string[] AskedSchemes(IList<object> metadata, AuthorizationPolicy defaultPolicy) =>
         HasOwnRule(metadata)
             // The login of the app would let in callers the rule of the route keeps out.
-            ? AuthorizationPolicy.Combine(
-                [
-                    .. ForgottenPolicies(metadata, defaultPolicy),
-                    AccessPolicy(access, metadata, [])
-                ]
-            )
-            : AccessPolicy(
-                access,
-                metadata,
-                Logins(metadata)
-                    .Select(login => login.Schemes())
-                    .LastOrDefault([.. defaultPolicy.AuthenticationSchemes])
-            );
+            ? []
+            : Logins(metadata)
+                .Select(login => login.Schemes())
+                .LastOrDefault([.. defaultPolicy.AuthenticationSchemes]);
 
     private static IEnumerable<ILogin> Logins(IEnumerable<object> metadata) => metadata.OfType<ILogin>();
 
@@ -82,7 +97,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             .OfType<IAuthorizeData>()
             .Any(data => string.IsNullOrWhiteSpace($"{data.Policy}{data.Roles}"));
 
-    private static IEnumerable<AuthorizationPolicy> ForgottenPolicies(
+    private static IEnumerable<AuthorizationPolicy> PoliciesToKeep(
         IList<object> metadata,
         AuthorizationPolicy defaultPolicy
     ) =>
@@ -101,29 +116,12 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
     // The rule of the route may name another login, and that of the Closed still counts.
     private static IEnumerable<AuthorizationPolicy> PoliciesOfClosed(IList<object> metadata) =>
         // An Open inside has added them already.
-        metadata
-            .OfType<IAccess>()
+        HasOwnRule(metadata) is false || metadata
+            .OfType<Opened>()
             .Any()
                 ? []
                 : Logins(metadata)
                     .Select(login => login.Policy());
-
-    private static AuthorizationPolicy AccessPolicy(
-        IAccess access,
-        IEnumerable<object> metadata,
-        IEnumerable<string> schemes
-    )
-    {
-        var logins =
-            Logins(metadata)
-                .ToArray();
-        return
-            new AuthorizationPolicyBuilder([.. schemes])
-                .RequireAssertion(async context =>
-                    (access.NeedsLogin() is false || logins.All(login => login.Knows(context.User)))
-                    && await access.Allows(context.User)
-                ).Build();
-    }
 
     private static AuthorizationPolicy DefaultPolicy(IServiceProvider services) =>
         ReadyResult(
@@ -166,33 +164,28 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                         schemes.GetDefaultAuthenticateSchemeAsync()
                     )
                 ).OfType<AuthenticationScheme>()
-                // ASP.NET takes the only scheme as default, also that of a login around other routes.
+                // A Closed makes its scheme without a login the default of the routes outside.
                 .ExceptBy(
-                    SchemesOfOtherRoutes(services),
+                    ClosedNames(services),
                     scheme => scheme.Name
                 ).Any();
 
-        private static IEnumerable<string> SchemesOfOtherRoutes(IServiceProvider services) =>
+        private static IEnumerable<string> ClosedNames(IServiceProvider services) =>
             services
-                .GetServices<ILogin>()
-                .SelectMany(login => login.Schemes());
+                .GetServices<ClosedSchemes>()
+                .SelectMany(schemes => schemes.Names);
 
         private static void VerifyOwnLogins(IEndpointConventionBuilder group, IAuthorizationPolicyProvider policies) =>
             // The path and the rules of a route are complete once its groups are.
             group.Finally(endpoint =>
             {
-                if (IsForEveryone(endpoint.Metadata) is false && HasOwnLogin(endpoint.Metadata, policies) is false)
+                if (IsAnonymous(endpoint.Metadata) is false && HasOwnLogin(endpoint.Metadata, policies) is false)
                     throw new InvalidOperationException(
                         $"The route {endpoint.DisplayName} needs a login, and no login covers it. "
                         + "Put a Closed with a login around it, name a default among several, "
                         + "or let NeedsLogin of the access answer false."
                     );
             });
-
-        private static bool IsForEveryone(IEnumerable<object> metadata) =>
-            metadata
-                .OfType<IAllowAnonymous>()
-                .Any();
 
         private static bool HasOwnLogin(IEnumerable<object> metadata, IAuthorizationPolicyProvider policies) =>
             metadata

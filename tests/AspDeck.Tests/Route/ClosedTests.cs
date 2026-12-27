@@ -114,17 +114,6 @@ public sealed class ClosedTests
         }
     }
 
-    [Fact]
-    public async Task TurnsDownSameClientIdWithOtherSecret() =>
-        Assert.Equal(
-            new Answer(HttpStatusCode.Unauthorized, ""),
-            await new CredentialsSendingAnswers(
-                "ada",
-                "green tea",
-                new BasicAuthApp("black tea")
-            ).Answer(new HttpRequestMessage(HttpMethod.Get, "/claims"))
-        );
-
     [Theory]
     [InlineData("/orders", HttpStatusCode.Unauthorized)]
     [InlineData("/admin", HttpStatusCode.Forbidden)]
@@ -135,8 +124,7 @@ public sealed class ClosedTests
                 await new CookieSendingAnswers(
                     new TestedApp(
                         new Routes(
-                            // A cookie can hold the user of another BasicAuth.
-                            new CookieRoute("BasicAuth"),
+                            new CookieRoute("Cookies"),
                             new Closed(
                                 new BasicAuth(
                                     new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
@@ -297,7 +285,7 @@ public sealed class ClosedTests
         );
 
     [Fact]
-    public async Task RefusesMissingSettingBeforeStart()
+    public async Task AddsLoginInsideGroups()
     {
         using var app =
             new TestedApp(

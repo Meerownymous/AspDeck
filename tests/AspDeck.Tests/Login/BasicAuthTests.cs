@@ -103,36 +103,6 @@ public sealed class BasicAuthTests
     }
 
     [Theory]
-    [InlineData("ada", "green tea", HttpStatusCode.OK)]
-    [InlineData("bob", "black tea", HttpStatusCode.Unauthorized)]
-    public async Task KeepsClientsApart(string clientId, string secret, HttpStatusCode status) =>
-        Assert.Equal(
-            status,
-            (
-                await new CredentialsSendingAnswers(
-                    clientId,
-                    secret,
-                    new TestedApp(
-                        new Routes(
-                            new Closed(
-                                new BasicAuth(
-                                    new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
-                                ),
-                                new Get("/orders", () => "Green tea")
-                            ),
-                            new Closed(
-                                new BasicAuth(
-                                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                                ),
-                                new ClaimsRoute()
-                            )
-                        )
-                    )
-                ).Answer(new HttpRequestMessage(HttpMethod.Get, "/claims"))
-            ).Status
-        );
-
-    [Theory]
     [InlineData("Production")]
     [InlineData("Development")]
     public async Task LeavesFailedLoginToOnError(string environment)

@@ -9,7 +9,6 @@ namespace AspDeck.Tests.Route;
 
 public sealed class RoutesTests
 {
-
     [Fact]
     public async Task RefusesSecondOneBeforeStart()
     {

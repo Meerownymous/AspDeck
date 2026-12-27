@@ -1,6 +1,7 @@
 using AspDeck.Ingredient;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AspDeck.Route;
 
@@ -17,6 +18,12 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
             Place.Routes,
             app =>
             {
+                // A login brings routes that stand outside every group and every Open.
+                new JoinedRoute(
+                    app.Services
+                        .GetKeyedServices<IRoute>(typeof(Routes))
+                        .ToArray()
+                ).Map(app);
                 new JoinedRoute(routes)
                     .Map(app);
                 VerifyPaths(app);

@@ -32,11 +32,12 @@ An app may have a login for customers, one for staff and one for programs, each 
 ## Consequences
 
 - An `IRoute` has a second method, `Configure`, for the services a login adds.
-- A `Closed` lets in callers of its own login alone, also through an `Open` or an `[Authorize]` inside.
-- A route outside gives a login of a `Closed` no weight, even if ASP.NET made it the default.
-- An app does not start with a `Closed` inside another one, or with an `[AllowAnonymous]` inside a `Closed`.
+- A `Closed` lets in callers of its own login alone, also through an `[Authorize]` or an `Open` that needs a login.
+- A login of a `Closed` is no default of the app, with each scheme it adds. A sign-in names its scheme.
+- An app does not start with a `Closed` inside another one, or with a route inside that ASP.NET would open.
+- If ASP.NET skips the check of a caller, the route answers 500.
+- The routes of a login stand at the root, outside each group and `Open`.
 - An unknown path gets 404.
-- ASP.NET leaves out a `FallbackPolicy` of the app on routes in a `Closed`.
 - A test asks each nesting of the routes AspDeck has, and fails for a new route or login it lacks.
 
 ## Rejected

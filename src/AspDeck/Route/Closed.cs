@@ -1,10 +1,8 @@
-using System.Text.Encodings.Web;
-using AspDeck.Login;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace AspDeck.Route;
@@ -13,11 +11,10 @@ namespace AspDeck.Route;
 /// Routes for callers of the given login alone.
 /// </summary>
 // An Open inside decides by itself who may use its routes.
-// An app does not start with a Closed inside another one, or with an [AllowAnonymous] on a route inside.
+// An app does not start with a Closed inside another one, or with a route inside that ASP.NET would open.
 public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope(
     new JoinedRoute(
-        new AsRoute(builder => AddServices(builder.Services, login)),
-        new OnceAddedRoute(login, login.Route()),
+        new AddedLogin(login),
         new GuardedRoute(
             login,
             new JoinedRoute(routes)
@@ -25,108 +22,11 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
     )
 )
 {
-    private const string NO_LOGIN = "NoLogin";
-
-    private static void AddServices(IServiceCollection services, ILogin login)
-    {
-        services.AddAuthorization();
-        services.AddAuthentication();
-        services
-            .AddSingleton(login)
-            .AddSingleton<ILogin>(new NoLogin())
-            .Configure<AuthenticationOptions>(AddNoLogin)
-            // It runs behind the settings of the app and its logins, so it sees each default they name.
-            .AddOptions<AuthenticationOptions>()
-            .PostConfigure<IEnumerable<ILogin>>(KeepOutOfDefaults);
-    }
-
-    private static void AddNoLogin(AuthenticationOptions options)
-    {
-        if (options.Schemes.All(scheme => scheme.Name != NO_LOGIN))
-            options.AddScheme(NO_LOGIN, scheme => scheme.HandlerType = typeof(NoAuthentication));
-    }
-
-    // A login that ASP.NET takes as default would let its callers into routes outside.
-    private static void KeepOutOfDefaults(AuthenticationOptions options, IEnumerable<ILogin> logins)
-    {
-        var closedSchemes =
-            logins
-                .SelectMany(given => given.Schemes())
-                .ToArray();
-        var fallback = FallbackScheme(options, closedSchemes);
-        options.DefaultAuthenticateScheme =
-            OuterScheme([options.DefaultAuthenticateScheme, options.DefaultScheme], closedSchemes, fallback);
-        options.DefaultChallengeScheme =
-            OuterScheme([options.DefaultChallengeScheme, options.DefaultScheme], closedSchemes, fallback);
-        options.DefaultForbidScheme =
-            OuterScheme(
-                [options.DefaultForbidScheme, options.DefaultChallengeScheme, options.DefaultScheme],
-                closedSchemes,
-                fallback
-            );
-    }
-
-    // ASP.NET takes the only scheme of an app as default, so the only one outside stays it.
-    private static string FallbackScheme(AuthenticationOptions options, string[] closedSchemes)
-    {
-        var outerSchemes =
-            options.Schemes
-                .Select(scheme => scheme.Name)
-                .Except(closedSchemes)
-                .ToArray();
-        return outerSchemes.Length == 1 ? outerSchemes[0] : NO_LOGIN;
-    }
-
-    private static string OuterScheme(IEnumerable<string?> candidates, string[] closedSchemes, string fallback) =>
-        candidates
-            .OfType<string>()
-            .Take(1)
-            .Except(closedSchemes)
-            .FirstOrDefault(fallback);
-
-    private sealed class NoLogin() : LoginEnvelope(
-        () => new JoinedRoute(),
-        () => [NO_LOGIN],
-        _ => false
-    );
-
-    private sealed class NoAuthentication(
-        IOptionsMonitor<AuthenticationSchemeOptions> options,
-        ILoggerFactory logger,
-        UrlEncoder encoder
-    ) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
-    {
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync() =>
-            Task.FromResult(
-                AuthenticateResult.NoResult()
-            );
-    }
-
-    // Several Closed may share one login.
-    private sealed class OnceAddedRoute(ILogin login, IRoute inner) : RouteEnvelope(
-        builder =>
-        {
-            if (builder.Services.All(service => login.Equals(service.ServiceKey) is false))
-            {
-                builder.Services.AddKeyedSingleton(login, inner);
-                inner.Configure(builder);
-            }
-        },
-        endpoints =>
-        {
-            if (
-                endpoints.ServiceProvider
-                    .GetRequiredKeyedService<IRoute>(login)
-                    .Equals(inner)
-            )
-                inner.Map(endpoints);
-        }
-    );
-
     private sealed class GuardedRoute(ILogin login, IRoute inner) : RouteEnvelope(
         inner.Configure,
         endpoints =>
         {
+            RefuseLoginInPolicies(endpoints.ServiceProvider);
             var group = endpoints.MapGroup("");
             Guard(
                 group,
@@ -148,11 +48,40 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
             {
                 RefuseSecondLogin(endpoint);
                 RefuseAllowAnonymous(endpoint);
+                RefuseDynamicEndpoint(endpoint);
                 if (IsOpened(endpoint.Metadata) is false)
-                    endpoint.Metadata.Add(
-                        login.Policy()
+                    endpoint.LetIn(
+                        login.Schemes(),
+                        caller =>
+                            Task.FromResult(
+                                login.Knows(caller)
+                            )
                     );
             });
+        }
+
+        // These policies hold for the whole app, and a login in them would let its callers in outside.
+        private static void RefuseLoginInPolicies(IServiceProvider services)
+        {
+            var options =
+                services
+                    .GetRequiredService<IOptions<AuthorizationOptions>>()
+                    .Value;
+            var closedNames =
+                services
+                    .GetServices<ClosedSchemes>()
+                    .SelectMany(schemes => schemes.Names);
+            if (
+                new[] { options.DefaultPolicy, options.FallbackPolicy }
+                    .OfType<AuthorizationPolicy>()
+                    .SelectMany(policy => policy.AuthenticationSchemes)
+                    .Intersect(closedNames)
+                    .Any()
+            )
+                throw new InvalidOperationException(
+                    "The default or the fallback policy of the app names the login of a Closed. "
+                    + "Leave the login to the Closed alone."
+                );
         }
 
         private static void RefuseSecondLogin(EndpointBuilder endpoint)
@@ -180,9 +109,22 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
                 );
         }
 
+        private static void RefuseDynamicEndpoint(EndpointBuilder endpoint)
+        {
+            if (
+                endpoint.Metadata
+                    .OfType<IDynamicEndpointMetadata>()
+                    .Any(metadata => metadata.IsDynamic)
+            )
+                throw new InvalidOperationException(
+                    $"The route {endpoint.DisplayName} is in a Closed and hands its requests to another endpoint, "
+                    + "which the Closed cannot guard. Map that endpoint itself."
+                );
+        }
+
         private static bool IsOpened(IEnumerable<object> metadata) =>
             metadata
-                .OfType<IAccess>()
+                .OfType<Opened>()
                 .Any();
     }
 }
