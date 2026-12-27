@@ -8,6 +8,7 @@ using AspDeck.Testing;
 using AspDeck.Tests.Access;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Login;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -151,7 +152,7 @@ public sealed class ClosedTests
                         new Get("/closed", () => "Green tea"),
                         new Get("/authorized", [Authorize] () => "Green tea")
                     ),
-                    new CookieLogin("Cookies")
+                    new CookieIngredient("Cookies")
                 )
             ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
         );
@@ -257,7 +258,7 @@ public sealed class ClosedTests
                             new Get("/admin", [Authorize(AuthenticationSchemes = "Cookies")] () => "All orders")
                         ),
                         // A cookie can hold the user of another BasicAuth.
-                        new CookieLogin("BasicAuth")
+                        new CookieIngredient("BasicAuth")
                     )
                 ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
             ).Status
@@ -284,9 +285,10 @@ public sealed class ClosedTests
     }
 
     [Theory]
-    [InlineData("/help", HttpStatusCode.OK)]
+    [InlineData("/orders/help", HttpStatusCode.OK)]
+    [InlineData("/orders/nested", HttpStatusCode.OK)]
     [InlineData("/orders", HttpStatusCode.Unauthorized)]
-    public async Task LetsOpenInsideOpenRoute(string path, HttpStatusCode status) =>
+    public async Task LetsEveryoneIntoOpenedRoute(string path, HttpStatusCode status) =>
         Assert.Equal(
             status,
             (
@@ -295,10 +297,14 @@ public sealed class ClosedTests
                         new BasicAuth(
                             new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
                         ),
-                        new Get("/orders", () => "Two green teas"),
-                        new Open(
-                            new EveryoneAccess(),
-                            new Get("/help", () => "Ask Ada")
+                        new RouteGroup(
+                            "/orders",
+                            new Get("/", () => "Two green teas"),
+                            new Open(
+                                new EveryoneAccess(),
+                                new Get("/help", () => "Ask Ada"),
+                                new Open(new EveryoneAccess(), new Get("/nested", () => "Ask Bob"))
+                            )
                         )
                     )
                 ).Answer(path)
@@ -354,7 +360,7 @@ public sealed class ClosedTests
                 await new CookieSendingAnswers(
                     new TestedApp(
                         new Closed(
-                            new NamedCookieLogin("editor"),
+                            new RoleGivingCookieLogin("editor"),
                             new Get("/orders", () => "Green tea"),
                             new Open(
                                 new RoleAccess("editor"),
@@ -379,7 +385,7 @@ public sealed class ClosedTests
     [Theory]
     [InlineData("/orders")]
     [InlineData("/invoices")]
-    public async Task SharesLoginWithOther(string path)
+    public async Task SharesLoginWithOtherClosed(string path)
     {
         var login =
             new BasicAuth(
@@ -398,4 +404,220 @@ public sealed class ClosedTests
             ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
         );
     }
+
+    [Theory]
+    [InlineData("/closed")]
+    [InlineData("/role")]
+    [InlineData("/authorized")]
+    [InlineData("/authorized-role")]
+    [InlineData("/api")]
+    [InlineData("/api/role")]
+    [InlineData("/api/authorized-role")]
+    public async Task KeepsLoginOfOtherRoutesOut(string path) =>
+        Assert.NotEqual(
+            HttpStatusCode.OK,
+            (
+                await new CookieSendingAnswers(
+                    new TestedApp(
+                        new Closed(
+                            new RoleGivingCookieLogin("admin"),
+                            new Get("/in", () => "Green tea")
+                        ),
+                        new Closed(
+                            new BasicAuth(
+                                new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                            )
+                        ),
+                        new Closed(
+                            new BasicAuth(
+                                new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
+                            ),
+                            new RouteGroup(
+                                "/api",
+                                new Get("/", () => "Green tea"),
+                                new Open(
+                                    new RoleAccess("admin"),
+                                    new Get("/role", () => "Green tea")
+                                ),
+                                new Open(
+                                    new EveryoneAccess(),
+                                    new Get("/authorized-role", [Authorize(Roles = "admin")] () => "Green tea")
+                                )
+                            )
+                        ),
+                        new Routes(
+                            new Get("/closed", () => "Green tea"),
+                            new Get("/authorized", [Authorize] () => "Green tea"),
+                            new Get("/authorized-role", [Authorize(Roles = "admin")] () => "Green tea"),
+                            new Open(
+                                new RoleAccess("admin"),
+                                new Get("/role", () => "Green tea")
+                            )
+                        )
+                    )
+                ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("/authorized-role", "ada", "green tea", HttpStatusCode.OK)]
+    [InlineData("/authorized-role", "cem", "red tea", HttpStatusCode.OK)]
+    [InlineData("/authorized-role", "bob", "black tea", HttpStatusCode.Unauthorized)]
+    [InlineData("/api", "bob", "black tea", HttpStatusCode.OK)]
+    [InlineData("/api", "ada", "green tea", HttpStatusCode.Unauthorized)]
+    public async Task AsksForRoleOfFittingClient(string path, string clientId, string secret, HttpStatusCode status) =>
+        Assert.Equal(
+            status,
+            (
+                await new CredentialsSendingAnswers(
+                    clientId,
+                    secret,
+                    new BasicAuthApp(
+                        "green tea",
+                        new AsIngredient(builder =>
+                            builder.Services
+                                .AddSingleton<IClaimsTransformation>(new RoleGivingTransformation("admin"))
+                        ),
+                        new Closed(
+                            new BasicAuth(
+                                new GivenSettings(("ClientId", "cem"), ("Secret", "red tea"))
+                            )
+                        ),
+                        new Closed(
+                            new BasicAuth(
+                                new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
+                            ),
+                            new Open(
+                                new RoleAccess("admin"),
+                                new Get("/api", [Authorize(Roles = "admin")] () => "Green tea")
+                            )
+                        ),
+                        new Routes(
+                            new Get("/authorized-role", [Authorize(Roles = "admin")] () => "Green tea")
+                        )
+                    )
+                ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("/orders", "bob", "black tea")]
+    [InlineData("/authorized", "bob", "black tea")]
+    [InlineData("/authorized", "ada", "green tea")]
+    public async Task KeepsAuthorizedRouteBesideItClosed(string path, string clientId, string secret) =>
+        Assert.Equal(
+            path == "/orders" ? HttpStatusCode.OK : HttpStatusCode.Unauthorized,
+            (
+                await new CredentialsSendingAnswers(
+                    clientId,
+                    secret,
+                    new TestedApp(
+                        new Closed(
+                            new BasicAuth(
+                                new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
+                            ),
+                            new Get("/orders", () => "Green tea")
+                        ),
+                        new Closed(
+                            new BasicAuth(
+                                new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                            ),
+                            new Get("/invoices", () => "Green tea")
+                        ),
+                        new Routes(new Get("/authorized", [Authorize] () => "Green tea"))
+                    )
+                ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("/orders")]
+    [InlineData("/role")]
+    public async Task TurnsDownUnknownCallerOnGivenRoutes(string path) =>
+        Assert.Equal(
+            HttpStatusCode.Redirect,
+            (
+                await new CookieSendingAnswers(
+                    new TestedApp(
+                        new Closed(
+                            new UnknowingLogin(
+                                new RoleGivingCookieLogin("admin")
+                            ),
+                            new Get("/orders", () => "Green tea"),
+                            new Open(
+                                new RoleAccess("admin"),
+                                new Get("/role", () => "Green tea")
+                            )
+                        )
+                    )
+                ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("/orders")]
+    [InlineData("/role")]
+    [InlineData("/authorized-role")]
+    public async Task TurnsDownUnknownCallerInWholeApp(string path) =>
+        Assert.Equal(
+            HttpStatusCode.Redirect,
+            (
+                await new CookieSendingAnswers(
+                    new TestedApp(
+                        new Closed(
+                            new UnknowingLogin(
+                                new RoleGivingCookieLogin("admin")
+                            )
+                        ),
+                        new Routes(
+                            new Get("/orders", () => "Green tea"),
+                            new Get("/authorized-role", [Authorize(Roles = "admin")] () => "Green tea"),
+                            new Open(
+                                new RoleAccess("admin"),
+                                new Get("/role", () => "Green tea")
+                            )
+                        )
+                    )
+                ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("/orders")]
+    [InlineData("/invoices")]
+    public async Task AddsSharedLoginOnce(string path)
+    {
+        var login = new RoleGivingCookieLogin();
+
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Green tea"),
+            await new CookieSendingAnswers(
+                new TestedApp(
+                    new Closed(login, new Get("/orders", () => "Green tea")),
+                    new Closed(login, new Get("/invoices", () => "Green tea"))
+                )
+            ).Answer(new HttpRequestMessage(HttpMethod.Get, path))
+        );
+    }
+
+    [Fact]
+    public async Task LetsTestUserIntoWholeAppOfSeveral() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Green tea"),
+            await new BasicAuthApp(
+                "green tea",
+                new Closed(
+                    new BasicAuth(
+                        new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
+                    )
+                ),
+                new TestLogin("cem", "admin"),
+                new Routes(
+                    new Open(
+                        new RoleAccess("admin"),
+                        new Get("/orders", [Authorize(Roles = "admin")] () => "Green tea")
+                    )
+                )
+            ).Answer("/orders")
+        );
 }

@@ -8,9 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Tests.Ingredient;
 
 /// <summary>
-/// Login by cookie that hands one to everyone at /cookie.
+/// Ingredient that logs in by cookie and hands one to everyone at /cookie.
 /// </summary>
-public sealed class CookieLogin(string loginName, params string[] roles) : IngredientEnvelope(
+public sealed class CookieIngredient(string loginName, params string[] roles) : IngredientEnvelope(
     new JoinedIngredient(
         new AsIngredient(builder =>
             builder.Services
