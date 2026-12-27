@@ -550,6 +550,40 @@ var contentType = response.Content.Headers.ContentType;
 
 `GetTestClient()` comes from `Microsoft.AspNetCore.TestHost`. Its client follows no redirect and keeps no cookie.
 
+## A test logs in the user it names
+
+> **Ada:** As a user, I want my drafts closed to everyone but editors.\
+> **Dev:** As a developer, I want a test to show who may use which route.
+
+`TestLogin` runs every request as one user with the roles we give it. A role is a name for what a user may do:
+
+```csharp
+var drafts =
+    new Routes(
+        new Get(
+            "/drafts",
+            [Authorize(Roles = "editor")] () => "Green tea"
+        )
+    );
+
+// Ada is an editor and reads the drafts.
+Assert.Equal(
+    new Answer(HttpStatusCode.OK, "Green tea"),
+    await new TestedApp(new TestLogin("ada", "editor"), drafts)
+        .Answer("/drafts")
+);
+
+// Bob has no role and gets 403.
+Assert.Equal(
+    new Answer(HttpStatusCode.Forbidden, ""),
+    await new TestedApp(new TestLogin("bob"), drafts)
+        .Answer("/drafts")
+);
+```
+
+The user gets into an app closed by its login, so a test needs no secret. Routes inside a `BasicAuth` still ask for
+their own client. Without a `TestLogin` nobody is logged in for the test. `[Authorize]` comes from `Microsoft.AspNetCore.Authorization`.
+
 ---
 
 ## Ingredients
@@ -559,6 +593,7 @@ var contentType = response.Content.Headers.ContentType;
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup` or an `Open` of them |
 | `BasicAuth` | 401 to a request without the right client id and secret, in the whole app or on the routes it is given |
+| `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |
 | `FallbackOnError` | the built-in 500, also if an `OnError` fails |

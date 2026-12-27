@@ -1,0 +1,125 @@
+using System.Net;
+using System.Security.Claims;
+using AspDeck.Ingredient;
+using AspDeck.Route;
+using AspDeck.Setting;
+using AspDeck.Testing;
+using AspDeck.Tests.Access;
+using AspDeck.Tests.Host;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace AspDeck.Tests.Testing;
+
+public sealed class TestLoginTests
+{
+    [Fact]
+    public async Task RunsRequestAsUserWithRoles() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, """["ada","ada","editor","admin"]"""),
+            await new TestedApp(
+                new TestLogin("ada", "editor", "admin"),
+                new Routes(
+                    new Get("/claims", (ClaimsPrincipal user) => user.Claims.Select(claim => claim.Value))
+                )
+            ).Answer("/claims")
+        );
+
+    [Fact]
+    public async Task LeavesAppWithoutItWithoutUser() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "[]"),
+            await new TestedApp(
+                new Routes(
+                    new Get("/claims", (ClaimsPrincipal user) => user.Claims.Select(claim => claim.Value))
+                )
+            ).Answer("/claims")
+        );
+
+    [Theory]
+    [InlineData("editor", HttpStatusCode.OK)]
+    [InlineData("reader", HttpStatusCode.Forbidden)]
+    public async Task LetsRoleDecideInEveryOrderBesideCookies(string role, HttpStatusCode status)
+    {
+        const int PERMUTATIONS_OF_THREE = 3 * 2;
+        var statuses = new List<HttpStatusCode>();
+        foreach (
+            var ingredients in
+            new AllPermutations<IIngredient>(
+                new TestLogin("ada", role),
+                new Routes(new Get("/drafts", [Authorize(Roles = "editor")] () => "Green tea")),
+                new AsIngredient(builder =>
+                    builder.Services
+                        .AddAuthentication("Cookies")
+                        .AddCookie("Cookies")
+                )
+            )
+        )
+        {
+            statuses.Add(
+                (
+                    await new TestedApp(ingredients)
+                        .Answer("/drafts")
+                ).Status
+            );
+        }
+
+        Assert.Equal(
+            Enumerable.Repeat(status, PERMUTATIONS_OF_THREE),
+            statuses
+        );
+    }
+
+    [Theory]
+    [InlineData("ada", HttpStatusCode.OK)]
+    [InlineData("bob", HttpStatusCode.Forbidden)]
+    public async Task LetsAccessDecideBesideBasicAuth(string name, HttpStatusCode status) =>
+        Assert.Equal(
+            status,
+            (
+                await new BasicAuthApp(
+                    "green tea",
+                    new TestLogin(name),
+                    new Routes(
+                        new Open(
+                            new ClientAccess("ada"),
+                            new Get("/orders", () => "Green tea")
+                        )
+                    )
+                ).Answer("/orders")
+            ).Status
+        );
+
+    [Fact]
+    public async Task EntersAppClosedByBasicAuth() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, """["bob","bob"]"""),
+            await new BasicAuthApp("green tea", new TestLogin("bob"))
+                .Answer("/claims")
+        );
+
+    [Fact]
+    public async Task LeavesRouteInsideBasicAuthToItsClient() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.Unauthorized, ""),
+            await new TestedApp(
+                new TestLogin("ada"),
+                new BasicAuth(
+                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea")),
+                    new Get("/orders", () => "Green tea")
+                )
+            ).Answer("/orders")
+        );
+
+    [Fact]
+    public async Task RefusesSecondUserBeforeStart()
+    {
+        using var app = new TestedApp(new TestLogin("ada"), new TestLogin("bob"));
+
+        Assert.Contains(
+            "TestLogin, TestLogin",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+}
