@@ -11,8 +11,8 @@ namespace AspDeck.Testing;
 /// <summary>
 /// Login that runs every request as one user with the given roles.
 /// </summary>
-// A route that names a login of its own, such as one inside a BasicAuth, still asks for that login.
-// A request with credentials for a BasicAuth of the whole app has the claims of that client too.
+// A route that names a login of its own, such as one inside a Closed, still asks for that login.
+// A request with credentials for a BasicAuth that closes the whole app has the claims of that client too.
 // A request the user has no access to gets 403, also in an app that would redirect it.
 public sealed class TestLogin(string userName, params string[] roles) : IngredientEnvelope(
     new OnePerPurposeIngredient(

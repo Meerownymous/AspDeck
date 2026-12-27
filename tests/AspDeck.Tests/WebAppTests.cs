@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
+using AspDeck.Login;
 using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
@@ -92,8 +93,10 @@ public sealed class WebAppTests
                 new PlaceNotingIngredient(Place.BeforeFiles),
                 new PlaceNotingIngredient(Place.BeforeLogin),
                 new PlaceNotingIngredient(Place.BeforeRoute),
-                new BasicAuth(
-                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                new Closed(
+                    new BasicAuth(
+                        new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                    )
                 ),
                 new Routes(new Get("/places", (HttpResponse response) => $"{response.Headers["Places"]}"))
             )

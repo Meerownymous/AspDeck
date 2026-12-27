@@ -1,5 +1,6 @@
 using AspDeck.Host;
 using AspDeck.Ingredient;
+using AspDeck.Login;
 using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
@@ -20,8 +21,10 @@ public sealed class BasicAuthApp(
         new TestedApp(
             () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
             new Routes(new ClaimsRoute()),
-            new BasicAuth(
-                new GivenSettings(("ClientId", "ada"), ("Secret", secret))
+            new Closed(
+                new BasicAuth(
+                    new GivenSettings(("ClientId", "ada"), ("Secret", secret))
+                )
             ),
             new JoinedIngredient(ingredients)
         )

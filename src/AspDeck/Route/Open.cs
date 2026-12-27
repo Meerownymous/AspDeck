@@ -1,4 +1,4 @@
-using AspDeck.Ingredient;
+using AspDeck.Login;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -11,6 +11,7 @@ namespace AspDeck.Route;
 /// Routes for the callers an access allows.
 /// </summary>
 // A route with several around it needs each of them to allow the caller.
+// Inside a Closed it takes the place of its rule, and asks for its login.
 // An [Authorize] on a route asks for the same as without it, and an [AllowAnonymous] opens the route for everyone.
 // An app does not start if the access needs a login and the route has none to ask for.
 // It does not start either if a login or a policy answers later.
@@ -33,18 +34,42 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
     private static void AddAccess(IEndpointConventionBuilder group, IAccess access, AuthorizationPolicy defaultPolicy) =>
         // It runs behind all other settings of a route, so it sees each policy and [Authorize].
         group.Finally(endpoint =>
+        {
             endpoint.Metadata.Add(
-                HasOwnRule(endpoint.Metadata)
-                    // The login of the app would let in callers the rule of the route keeps out.
-                    ? AuthorizationPolicy.Combine(
-                        [
-                            .. ForgottenPolicies(endpoint.Metadata, defaultPolicy),
-                            AccessPolicy(access, [])
-                        ]
-                    )
-                    : AccessPolicy(access, defaultPolicy.AuthenticationSchemes)
+                FittingPolicy(
+                    access,
+                    endpoint.Metadata,
+                    ClosingPolicy(endpoint.Metadata, defaultPolicy)
+                )
+            );
+            // A Closed around it reads that an access decides here.
+            endpoint.Metadata.Add(access);
+        });
+
+    // Policy the route has without an Open.
+    private static AuthorizationPolicy ClosingPolicy(
+        IEnumerable<object> metadata,
+        AuthorizationPolicy defaultPolicy
+    ) =>
+        metadata
+            .OfType<ILogin>()
+            .Select(login => login.Policy())
+            .LastOrDefault(defaultPolicy);
+
+    private static AuthorizationPolicy FittingPolicy(
+        IAccess access,
+        IEnumerable<object> metadata,
+        AuthorizationPolicy closingPolicy
+    ) =>
+        HasOwnRule(metadata)
+            // The login of the app would let in callers the rule of the route keeps out.
+            ? AuthorizationPolicy.Combine(
+                [
+                    .. ForgottenPolicies(metadata, closingPolicy),
+                    AccessPolicy(access, [])
+                ]
             )
-        );
+            : AccessPolicy(access, closingPolicy.AuthenticationSchemes);
 
     private static bool HasOwnRule(IEnumerable<object> metadata) =>
         HasPolicy(metadata)
@@ -115,9 +140,16 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                         schemes.GetDefaultAuthenticateSchemeAsync()
                     )
                 ).OfType<AuthenticationScheme>()
-                // ASP.NET takes the only scheme as default, also that of a BasicAuth around other routes.
-                // A BasicAuth for the whole app stands in the default policy.
-                .Any(scheme => scheme.Name != nameof(BasicAuth));
+                // ASP.NET takes the only scheme as default, also that of a login around other routes.
+                .ExceptBy(
+                    SchemesOfOtherRoutes(services),
+                    scheme => scheme.Name
+                ).Any();
+
+        private static IEnumerable<string> SchemesOfOtherRoutes(IServiceProvider services) =>
+            services
+                .GetServices<ILogin>()
+                .SelectMany(login => login.Schemes());
 
         private static void VerifyOwnLogins(IEndpointConventionBuilder group, IAuthorizationPolicyProvider policies) =>
             // The path and the rules of a route are complete once its groups are.
@@ -138,6 +170,9 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
 
         private static bool HasOwnLogin(IEnumerable<object> metadata, IAuthorizationPolicyProvider policies) =>
             metadata
+                .OfType<ILogin>()
+                .Any()
+            || metadata
                 .OfType<AuthorizationPolicy>()
                 .Concat(
                     NamedPolicies(metadata, policies)

@@ -34,7 +34,7 @@ others without anyone noticing.
 ## Rejected
 
 - A wrapper that protects routes, as the only way: a forgotten one leaves data open.
-  [ADR 0016](0016-a-basic-auth-may-stand-around-routes.md) allows it beside this one.
+  [ADR 0017](0017-a-closed-takes-its-login.md) allows `Closed` beside this one.
 - The innermost `Open` alone: a line deep in a group could open what the group closes.
 - Names of roles alone in `Open`: every other rule would need a second wrapper.
 - A question to `Allows` at the start: the app could hang.

@@ -1,5 +1,6 @@
 using System.Net;
 using AspDeck.Ingredient;
+using AspDeck.Login;
 using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
@@ -101,13 +102,15 @@ public sealed class TestLoginTests
         );
 
     [Fact]
-    public async Task KeepsRouteInsideBasicAuthClosed() =>
+    public async Task AsksForLoginOfClosed() =>
         Assert.Equal(
             new Answer(HttpStatusCode.Unauthorized, ""),
             await new TestedApp(
                 new TestLogin("ada"),
-                new BasicAuth(
-                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea")),
+                new Closed(
+                    new BasicAuth(
+                        new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                    ),
                     new Get("/orders", () => "Green tea")
                 )
             ).Answer("/orders")

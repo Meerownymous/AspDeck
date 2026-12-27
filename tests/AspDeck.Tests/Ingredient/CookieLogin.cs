@@ -10,7 +10,7 @@ namespace AspDeck.Tests.Ingredient;
 /// <summary>
 /// Login by cookie that hands one to everyone at /cookie.
 /// </summary>
-public sealed class CookieLogin(string loginName) : IngredientEnvelope(
+public sealed class CookieLogin(string loginName, params string[] roles) : IngredientEnvelope(
     new JoinedIngredient(
         new AsIngredient(builder =>
             builder.Services
@@ -23,7 +23,10 @@ public sealed class CookieLogin(string loginName) : IngredientEnvelope(
                 [AllowAnonymous] () =>
                     Results.SignIn(
                         new ClaimsPrincipal(
-                            new ClaimsIdentity(loginName)
+                            new ClaimsIdentity(
+                                roles.Select(role => new Claim(ClaimTypes.Role, role)),
+                                loginName
+                            )
                         ),
                         authenticationScheme: "Cookies"
                     )
