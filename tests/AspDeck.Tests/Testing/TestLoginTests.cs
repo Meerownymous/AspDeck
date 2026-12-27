@@ -51,8 +51,12 @@ public sealed class TestLoginTests
                 new Routes(new Get("/drafts", [Authorize(Roles = "editor")] () => "Green tea")),
                 new AsIngredient(builder =>
                     builder.Services
-                        .AddAuthentication("Cookies")
-                        .AddCookie("Cookies")
+                        .AddAuthentication(options =>
+                            {
+                                options.DefaultAuthenticateScheme = "Cookies";
+                                options.DefaultForbidScheme = "Cookies";
+                            }
+                        ).AddCookie("Cookies")
                 )
             )
         )
