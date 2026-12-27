@@ -43,6 +43,10 @@ Decides which routes you may use. ASP.NET calls this authorization. `EveryoneAcc
 `[AllowAnonymous]` of ASP.NET, and keeps every other rule around the route.
 _Avoid_: policy, permission, guard
 
+**Role**:
+A name for what a **User** may do, such as editor or admin. The **Login** brings it along.
+_Avoid_: group, right, claim
+
 **Route group**:
 Routes under one path, such as all below `/settings`. It may hold further groups.
 _Avoid_: area, section, controller

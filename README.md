@@ -303,9 +303,39 @@ public sealed class ClientAccess(string clientId) : AccessEnvelope(
 
 `new Open(new ClientAccess("shop-frontend"), …)` answers 403 to every other client, and 401 without a login. Where
 several `Open` stand around a route, [each has to let the caller in](docs/adr/0004-a-route-is-closed-until-it-is-opened.md).
-An app without a login needs no `Open`.
+An app without a login needs no `Open`, and it
+[does not start](docs/adr/0004-a-route-is-closed-until-it-is-opened.md) with one that turns down callers without a
+login.
 
 `EveryoneAccess` and `AccessEnvelope` live in `AspDeck.Access`, and `ClaimTypes` in `System.Security.Claims`.
+
+## A role opens routes to some users
+
+> **Ada:** As an editor, I want to write articles and leave the settings to the admins.\
+> **Dev:** As a developer, I want to see beside a route who may use it.
+
+A role is a name for what a user may do. `RoleAccess` lets in each user with at least one of the roles it names:
+
+```csharp
+new Routes(
+    // Editors and admins may write articles.
+    new Open(
+        new RoleAccess("editor", "admin"),
+        new Post("/articles", (NewArticle article) => article)
+    ),
+    // Only admins may change the settings.
+    new Open(
+        new RoleAccess("admin"),
+        new RouteGroup(
+            "/settings",
+            new Put("/theme", (Theme theme) => theme)
+        )
+    )
+)
+```
+
+`NewArticle` and `Theme` are records of our own. A user without the role gets 403, and a caller without a login gets
+401. The roles come from the login. A `BasicAuth` knows none, so its clients get 403 here.
 
 ## An error shows nothing of the inside
 
@@ -555,14 +585,14 @@ var contentType = response.Content.Headers.ContentType;
 > **Ada:** As a user, I want my drafts closed to everyone but editors.\
 > **Dev:** As a developer, I want a test to show who may use which route.
 
-`TestLogin` runs every request as one user with the roles we give it. A role is a name for what a user may do:
+`TestLogin` runs every request as one user with the roles we give it:
 
 ```csharp
 var drafts =
     new Routes(
-        new Get(
-            "/drafts",
-            [Authorize(Roles = "editor")] () => "Green tea"
+        new Open(
+            new RoleAccess("editor"),
+            new Get("/drafts", () => "Green tea")
         )
     );
 
@@ -583,7 +613,6 @@ Assert.Equal(
 
 The user also gets into an app that a `BasicAuth` closes, so a test needs no secret. Routes inside a `BasicAuth` still
 ask for their own client. To test a request without a user, we leave `TestLogin` out and keep the login of the app.
-`[Authorize]` comes from `Microsoft.AspNetCore.Authorization`.
 
 ---
 
@@ -625,6 +654,7 @@ ask for their own client. To test a request without a user, we leave `TestLogin`
 | Access | Whom it lets in |
 | --- | --- |
 | `EveryoneAccess` | everyone, with or without a login |
+| `RoleAccess` | each user with at least one of the roles it names |
 
 ## Settings
 
