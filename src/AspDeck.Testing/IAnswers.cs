@@ -6,7 +6,7 @@ namespace AspDeck.Testing;
 public interface IAnswers
 {
     /// <summary>
-    /// Answer to a GET request.
+    /// Answer to a GET request for the given path.
     /// </summary>
     Task<Answer> Answer(string path);
 

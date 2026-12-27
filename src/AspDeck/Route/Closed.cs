@@ -50,7 +50,7 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
                 RefuseAllowAnonymous(endpoint);
                 RefuseDynamicEndpoint(endpoint);
                 if (IsOpened(endpoint.Metadata) is false)
-                    new CallerCheck(
+                    new CallerEndpointCheck(
                         login.Schemes(),
                         caller =>
                             Task.FromResult(

@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck;
 
 /// <summary>
-/// Users of a request, one for each login that has a key for them.
+/// Users of a request, one for each login that identifies them.
 /// </summary>
 // In a Closed, only its login counts.
 public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>

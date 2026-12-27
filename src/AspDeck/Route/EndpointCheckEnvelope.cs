@@ -5,7 +5,7 @@ namespace AspDeck.Route;
 /// <summary>
 /// Check that is made of the given function.
 /// </summary>
-public abstract class CheckEnvelope(Action<EndpointBuilder> addTo) : ICheck
+public abstract class EndpointCheckEnvelope(Action<EndpointBuilder> addTo) : IEndpointCheck
 {
     public void AddTo(EndpointBuilder endpoint) => addTo(endpoint);
 }

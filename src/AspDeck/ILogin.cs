@@ -22,6 +22,6 @@ public interface ILogin
     /// <summary>
     /// Whether this caller came in by this login.
     /// </summary>
-    // A caller with several logins is also asked about one identity at a time.
+    // The caller may hold just one of several identities of a request.
     bool Knows(ClaimsPrincipal caller);
 }

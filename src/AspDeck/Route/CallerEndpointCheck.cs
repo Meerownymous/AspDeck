@@ -5,14 +5,14 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Check that lets in the callers of these schemes that the function allows.
+/// Check that lets in callers of the given schemes if a function allows them.
 /// </summary>
 // ASP.NET can skip its authorization. The second function then decides, and a caller it refuses gets an exception.
-public sealed class CallerCheck(
+public sealed class CallerEndpointCheck(
     IEnumerable<string> schemes,
     Func<ClaimsPrincipal, Task<bool>> allows,
     Func<ClaimsPrincipal, Task<bool>> allowsUnchecked
-) : CheckEnvelope(endpoint =>
+) : EndpointCheckEnvelope(endpoint =>
     {
         var passedKey = new object();
         endpoint.Metadata.Add(

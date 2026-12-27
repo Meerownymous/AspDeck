@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace AspDeck.Route;
 
@@ -93,15 +92,14 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
                 );
 
         private static bool HasRule(IEnumerable<object> metadata, IServiceProvider services) =>
-            new AccessRules(metadata)
-                .Any()
-            // ASP.NET asks for the fallback policy on each route without a rule.
-            || new[]
-                {
-                    services
-                        .GetRequiredService<IOptions<AuthorizationOptions>>()
-                        .Value.FallbackPolicy
-                }.OfType<AuthorizationPolicy>()
-                .Any();
+            new AuthorizationMetadata(metadata)
+                .Concat(
+                    // ASP.NET asks for the fallback policy on each route without a rule.
+                    new ReadyResults<AuthorizationPolicy?>(
+                        services
+                            .GetRequiredService<IAuthorizationPolicyProvider>()
+                            .GetFallbackPolicyAsync()
+                    ).OfType<AuthorizationPolicy>()
+                ).Any();
     }
 }

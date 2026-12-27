@@ -74,7 +74,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                 .ToArray();
         foreach (var policy in policies)
             endpoint.Metadata.Add(policy);
-        new CallerCheck(
+        new CallerEndpointCheck(
             schemes,
             async caller =>
                 (access.NeedsLogin() is false || logins.All(login => login.Knows(caller)))
@@ -84,7 +84,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
     }
 
     private static string[] AskedSchemes(IList<object> metadata, AuthorizationPolicy defaultPolicy) =>
-        HasOwnRule(metadata)
+        HasPolicy(metadata) || HasAuthorizeData(metadata)
             // The login of the app would let in callers the rule of the route keeps out.
             ? []
             : Logins(metadata)
@@ -94,12 +94,17 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
     private static IEnumerable<ILogin> Logins(IEnumerable<object> metadata) => metadata.OfType<ILogin>();
 
     private static bool HasOwnRule(IEnumerable<object> metadata) =>
-        new AccessRules(metadata)
+        new AuthorizationMetadata(metadata)
             .Any();
 
     private static bool HasPolicy(IEnumerable<object> metadata) =>
         metadata
             .OfType<AuthorizationPolicy>()
+            .Any();
+
+    private static bool HasAuthorizeData(IEnumerable<object> metadata) =>
+        metadata
+            .OfType<IAuthorizeData>()
             .Any();
 
     private static bool AsksForDefaultPolicy(IEnumerable<object> metadata) =>
@@ -140,22 +145,11 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                     );
 
     private static AuthorizationPolicy DefaultPolicy(IServiceProvider services) =>
-        ReadyResult(
+        new ReadyResults<AuthorizationPolicy>(
             services
                 .GetRequiredService<IAuthorizationPolicyProvider>()
                 .GetDefaultPolicyAsync()
-        );
-
-    private static T ReadyResult<T>(Task<T> task) =>
-        task.IsCompleted
-            // The task is finished, so this waits for nothing.
-            ? task
-                .GetAwaiter()
-                .GetResult()
-            : throw new InvalidOperationException(
-                "The logins and policies of an app have to be ready as it starts, and one of them answers later. "
-                + "Load it before the app starts."
-            );
+        ).Single();
 
     private sealed class LoginVerifyingRoute(IAccess access, IRoute inner) : RouteEnvelope(
         endpoints =>
@@ -175,8 +169,8 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             DefaultPolicy(services).AuthenticationSchemes.Count > 0
             || services
                 .GetServices<IAuthenticationSchemeProvider>()
-                .Select(schemes =>
-                    ReadyResult(
+                .SelectMany(schemes =>
+                    new ReadyResults<AuthenticationScheme?>(
                         schemes.GetDefaultAuthenticateSchemeAsync()
                     )
                 ).OfType<AuthenticationScheme>()
@@ -219,8 +213,8 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         ) =>
             metadata
                 .OfType<IAuthorizeData>()
-                .Select(data =>
-                    ReadyResult(
+                .SelectMany(data =>
+                    new ReadyResults<AuthorizationPolicy?>(
                         AuthorizationPolicy.CombineAsync(policies, [data])
                     )
                 ).OfType<AuthorizationPolicy>();

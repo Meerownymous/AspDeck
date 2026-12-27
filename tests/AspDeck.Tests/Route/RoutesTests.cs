@@ -1,15 +1,19 @@
 using System.Net;
+using System.Security.Claims;
 using AspDeck.Access;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.Access;
+using AspDeck.Tests.Host;
 using AspDeck.Tests.Login;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -166,5 +170,75 @@ public sealed class RoutesTests
                     )
                 )
             ).Answer(path)
+        );
+
+    [Fact]
+    public async Task HandsUserOfDefaultPolicyBesideRequirement() =>
+        Assert.Contains(
+            "\"name\":\"Ada\"",
+            (
+                await new CookieSendingAnswers(
+                    new TestedApp(
+                        // The default scheme knows nobody, so the policy alone names the login.
+                        new AsIngredient(builder =>
+                            {
+                                builder.Services.PostConfigure<AuthenticationOptions>(options =>
+                                    options.DefaultScheme = "Nobody"
+                                );
+                                builder.Services.AddAuthorization(options =>
+                                    options.DefaultPolicy =
+                                        new AuthorizationPolicyBuilder("Cookies")
+                                            .RequireAuthenticatedUser()
+                                            .Build()
+                                );
+                                builder.Services
+                                    .AddAuthentication()
+                                    .AddCookie("Nobody");
+                            }
+                        ),
+                        new Routes(
+                            new CookieRoute(
+                                new ClaimsIdentity(
+                                    [
+                                        new Claim("sub", "42"),
+                                        new Claim("name", "Ada"),
+                                        new Claim(ClaimTypes.Role, "editor")
+                                    ],
+                                    "Cookies"
+                                )
+                            ),
+                            new Open(
+                                new RoleAccess("editor"),
+                                new Get("/me", [LoginRequirementData] (User user) => user)
+                            )
+                        )
+                    )
+                ).Answer("/me")
+            ).Body
+        );
+
+    [Fact]
+    public async Task AsksPolicyProviderForFallback() =>
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (
+                await new HostAnswers(
+                    new TestedApp(
+                        new AsIngredient(builder =>
+                            {
+                                builder.Services
+                                    .AddAuthentication("Cookies")
+                                    .AddCookie("Cookies");
+                                builder.Services.AddSingleton<IAuthorizationPolicyProvider>(services =>
+                                    new LoginFallbackProvider(
+                                        services.GetRequiredService<IOptions<AuthorizationOptions>>()
+                                    )
+                                );
+                            }
+                        ),
+                        new Routes(new Get("/me", (User user) => user))
+                    )
+                ).Answer("/me")
+            ).Status
         );
 }
