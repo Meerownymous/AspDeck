@@ -64,16 +64,15 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
                 services
                     .GetRequiredService<IOptions<AuthorizationOptions>>()
                     .Value;
-            var closedNames =
-                services
-                    .GetServices<ClosedSchemes>()
-                    .SelectMany(schemes => schemes.Names);
             if (
                 new[] { options.DefaultPolicy, options.FallbackPolicy }
                     .OfType<AuthorizationPolicy>()
                     .SelectMany(policy => policy.AuthenticationSchemes)
-                    .Intersect(closedNames)
-                    .Any()
+                    .Intersect(
+                        services
+                            .GetServices<ClosedSchemes>()
+                            .SelectMany(schemes => schemes.Names)
+                    ).Any()
             )
                 throw new InvalidOperationException(
                     "The default or the fallback policy of the app names the login of a Closed. "
