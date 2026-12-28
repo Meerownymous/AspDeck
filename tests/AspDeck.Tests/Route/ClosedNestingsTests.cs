@@ -89,16 +89,20 @@ public sealed class ClosedNestingsTests
                 client.DefaultRequestHeaders.Add("Authorization", $"Basic {new Base64Encoded(credentials).Str()}");
             foreach (var (index, blocks) in nestings.Index())
             {
-                var isForEveryone =
-                    blocks[^1] == "Get"
-                    && blocks.Contains("OpenForAdmin") is false
-                    && blocks
-                        .SkipWhile(block => block != "Closed")
-                        .Contains("OpenForEveryone");
                 var groups = blocks.Count(block => block == "RouteGroup");
                 using var response =
                     await client.GetAsync($"/{index}{string.Concat(Enumerable.Repeat("/group", groups))}");
-                if (response.StatusCode == HttpStatusCode.OK != (isOwnClient || isForEveryone))
+                if (
+                    response.StatusCode == HttpStatusCode.OK != (
+                        isOwnClient || (
+                            blocks[^1] == "Get"
+                            && blocks.Contains("OpenForAdmin") is false
+                            && blocks
+                                .SkipWhile(block => block != "Closed")
+                                .Contains("OpenForEveryone")
+                        )
+                    )
+                )
                     mistakes.Add($"{string.Join(" > ", blocks)} for \"{credentials}\": {response.StatusCode}");
             }
         }
