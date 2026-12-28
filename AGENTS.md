@@ -30,13 +30,13 @@ A new feature serves a simple and a complex app with the same objects, by the th
 
 ### Exceptions of this repo
 
-[Strictify](https://github.com/Meerownymous/Strictify) holds the build of every project to the C# rules, and a review holds
+[Snippers](https://github.com/Meerownymous/Snippers) holds the build of every project to the C# rules, and a review holds
 the rest. `.editorconfig` names what passes:
 
 | Where | What passes | Why |
 | --- | --- | --- |
 | an ingredient, a route, a feature and `WebApp` | a name without the noun of its interface: `Url`, `Routes`, `Get`, `NoLogging` | an app reads as the list of what it has: `new WebApp(new Url(…), new Routes(…))` |
-| `NullFallback` | `STRICT1016` around one comparison, `STRICT1026` on the value it takes | a third-party API answers null, and this class alone takes it |
+| `NullFallback` | `SNIP1016_NullLiteral` around one comparison, `SNIP1026_NullableSignature` on the value it takes | a third-party API answers null, and this class alone takes it |
 | a class of Tonga's `IText` | a name without the noun: `UnusedUrl` | Tonga names its own texts `Trimmed` and `Joined` |
 
 ## Pull requests

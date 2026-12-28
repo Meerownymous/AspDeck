@@ -20,9 +20,9 @@ public sealed class CallerEndpointCheck(
                 .RequireAssertion(async context =>
                     {
                         var isAllowed = await allows(context.User);
-#pragma warning disable STRICT1022
+#pragma warning disable SNIP1022_ClassQuestion
                         if (isAllowed && context.Resource is HttpContext request)
-#pragma warning restore STRICT1022
+#pragma warning restore SNIP1022_ClassQuestion
                             request.Items[passedKey] = true;
                         return isAllowed;
                     }
