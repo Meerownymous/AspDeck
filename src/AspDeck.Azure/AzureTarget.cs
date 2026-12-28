@@ -21,9 +21,7 @@ public sealed class AzureTarget() : FeatureEnvelope<ILoggingBuilder>(
     private static void DelayDisposeOfAzure(ILoggingBuilder logging, IHostEnvironment environment) =>
         new ProviderTarget(
             () =>
-                new DisposeDelayingLoggerProvider(
-                    LongerThanWriteInterval()
-                )
+                new DisposeDelayingLoggerProvider(LongerThanWriteInterval())
         ).Configure(logging, environment);
 
     private static TimeSpan LongerThanWriteInterval() => TimeSpan.FromSeconds(2);

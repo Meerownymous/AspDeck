@@ -46,9 +46,7 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     {
         services.AddHttpContextAccessor();
         services.AddScoped(request =>
-            RequestUser(
-                request.GetRequiredService<IHttpContextAccessor>()
-            )
+            RequestUser(request.GetRequiredService<IHttpContextAccessor>())
         );
     }
 

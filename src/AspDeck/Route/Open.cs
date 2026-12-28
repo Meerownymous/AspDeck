@@ -162,9 +162,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             || services
                 .GetServices<IAuthenticationSchemeProvider>()
                 .SelectMany(schemes =>
-                    new ReadyResults<AuthenticationScheme?>(
-                        schemes.GetDefaultAuthenticateSchemeAsync()
-                    )
+                    new ReadyResults<AuthenticationScheme?>(schemes.GetDefaultAuthenticateSchemeAsync())
                 ).OfType<AuthenticationScheme>()
                 .ExceptBy(
                     ClosedNames(services),
