@@ -42,7 +42,7 @@ public sealed class StrictJson() : IngredientEnvelope(
         // System.Text.Json fills a struct without its constructor, and so misses what that one demands.
         var demanded =
             shape.Type.IsValueType && shape.Options.RespectRequiredConstructorParameters
-                ? DemandedMembers(shape.Type)
+                ? RequiredMembers(shape.Type)
                 : [];
         foreach (var property in shape.Properties.Where(CanBeRequired))
             if (demanded.Any(member => member.Equals(property.AttributeProvider)))
@@ -57,7 +57,7 @@ public sealed class StrictJson() : IngredientEnvelope(
             () => false
         ).Value();
 
-    private static ICustomAttributeProvider[] DemandedMembers(Type given)
+    private static ICustomAttributeProvider[] RequiredMembers(Type given)
     {
         // With a second constructor, a value left out may have a default of its own.
         var constructors = given.GetConstructors();
