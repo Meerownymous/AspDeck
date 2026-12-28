@@ -12,7 +12,7 @@
 
     <!-- Strictify.Harsh serves the build alone, so PrivateAssets keeps it out of the package. -->
     <ItemGroup>
-        <PackageReference Include="Strictify.Harsh" Version="0.1.0-preview.2" PrivateAssets="all" />
+        <PackageReference Include="Strictify.Harsh" Version="0.1.0-preview.6" PrivateAssets="all" />
     </ItemGroup>
 
 </Project>

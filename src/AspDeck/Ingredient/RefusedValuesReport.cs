@@ -34,7 +34,7 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
 
     private static JsonTypeInfo[] BodyShapes(HttpContext context) =>
         context.Request.HasJsonContentType()
-            ? AcceptedBodies(context.GetEndpoint())
+            ? AcceptedBodies(context)
                 .Select(
                     context.RequestServices
                         .GetRequiredService<IOptions<JsonOptions>>()
@@ -42,10 +42,10 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
                 ).ToArray()
             : [];
 
-    private static IEnumerable<Type> AcceptedBodies(Endpoint? endpoint) =>
+    private static IEnumerable<Type> AcceptedBodies(HttpContext context) =>
         // ASP.NET has null here for a request no route answers.
         new NullFallback<Endpoint, IEnumerable<Type>>(
-            endpoint,
+            context.GetEndpoint(),
             answering =>
                 answering.Metadata
                     .GetOrderedMetadata<IAcceptsMetadata>()

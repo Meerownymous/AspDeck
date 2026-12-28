@@ -18,7 +18,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Login;
 
-public sealed class BasicAuthTests
+public sealed class BasicAuthLoginTests
 {
     [Theory]
     [InlineData("green tea")]
@@ -157,7 +157,7 @@ public sealed class BasicAuthTests
             new TestedApp(
                 new Routes(
                     new Closed(
-                        new BasicAuth(
+                        new BasicAuthLogin(
                             new GivenSettings((givenName, "ada"))
                         )
                     )
@@ -179,7 +179,7 @@ public sealed class BasicAuthTests
             new TestedApp(
                 new Routes(
                     new Closed(
-                        new BasicAuth(
+                        new BasicAuthLogin(
                             new GivenSettings(("ClientId", clientId), ("Secret", secret))
                         )
                     )
@@ -187,7 +187,7 @@ public sealed class BasicAuthTests
             );
 
         Assert.Equal(
-            $"The setting \"{emptyName}\" of the BasicAuth is empty.",
+            $"The setting \"{emptyName}\" of the BasicAuthLogin is empty.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
@@ -199,7 +199,7 @@ public sealed class BasicAuthTests
             new TestedApp(
                 new Routes(
                     new Closed(
-                        new BasicAuth(
+                        new BasicAuthLogin(
                             new GivenSettings(("ClientId", "ada:lovelace"), ("Secret", "green tea"))
                         )
                     )
@@ -207,7 +207,7 @@ public sealed class BasicAuthTests
             );
 
         Assert.Equal(
-            "The setting \"ClientId\" of the BasicAuth has a colon.",
+            "The setting \"ClientId\" of the BasicAuthLogin has a colon.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }

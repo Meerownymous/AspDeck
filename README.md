@@ -223,7 +223,7 @@ new WebApp(
         new Get("/products", () => "Green tea"),
         new Closed(
             // It reads Login:ClientId and Login:Secret.
-            new BasicAuth(settings.Section("Login")),
+            new BasicAuthLogin(settings.Section("Login")),
             // Only this client may see the orders.
             new Get("/orders", () => "Two green teas")
         )
@@ -231,7 +231,7 @@ new WebApp(
 )
 ```
 
-`Closed` says what is closed, and the login inside says how to get in. `BasicAuth` asks each request for a client id and
+`Closed` says what is closed, and the login inside says how to get in. `BasicAuthLogin` asks each request for a client id and
 a secret. A client is a program or a person that calls the app. A request without them gets 401 on every route inside:
 
 ```bash
@@ -257,7 +257,7 @@ A route in a `Closed` names a `User` among its parameters:
 
 ```csharp
 new Closed(
-    new BasicAuth(settings.Section("Login")),
+    new BasicAuthLogin(settings.Section("Login")),
     // GET /me answers with the user as JSON.
     new Get("/me", (User user) => user),
     // POST /orders saves the order under its owner.
@@ -274,10 +274,10 @@ new Closed(
 | Value | What it holds |
 | --- | --- |
 | `Id` | a `Guid`, [the same at every login](docs/adr/0006-a-route-takes-its-user-as-a-parameter.md) with one provider |
-| `Name` | the name, or an empty text. With `BasicAuth` it is the client id |
-| `Email` | the email, or an empty text. `BasicAuth` knows none |
+| `Name` | the name, or an empty text. With `BasicAuthLogin` it is the client id |
+| `Email` | the email, or an empty text. `BasicAuthLogin` knows none |
 
-A person who logs in at two providers is two users. Two `BasicAuth` with the same client id share one user.
+A person who logs in at two providers is two users. Two `BasicAuthLogin` with the same client id share one user.
 An app [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) if a route takes a `User` and is
 open for everyone.
 
@@ -294,7 +294,7 @@ new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
         new Closed(
-            new BasicAuth(settings.Section("Login")),
+            new BasicAuthLogin(settings.Section("Login")),
             new RouteGroup("/orders",
                 // GET /orders asks for the login.
                 new Get("/", () => "Two green teas"),
@@ -368,12 +368,12 @@ new Closed(
 )
 ```
 
-`NewArticle` and `Theme` are records of our own. The roles come from the `login`, an `ILogin` of our own. A `BasicAuth` knows none, so its
+`NewArticle` and `Theme` are records of our own. The roles come from the `login`, an `ILogin` of our own. A `BasicAuthLogin` knows none, so its
 clients get 403 here.
 
 | Login | Caller without a login | User without the role |
 | --- | --- | --- |
-| `BasicAuth` | 401 | 403 |
+| `BasicAuthLogin` | 401 | 403 |
 | a cookie of ASP.NET, on a route whose function takes or returns a record | 401 | 403 |
 | a cookie of ASP.NET, on any other route | a redirect to its login page | a redirect to its page for denied access |
 
@@ -696,9 +696,9 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 
 | Login | How a caller gets in |
 | --- | --- |
-| `BasicAuth` | with a client id and a secret |
+| `BasicAuthLogin` | with a client id and a secret |
 
-A login of our own is an `ILogin`. `BasicAuth` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
+A login of our own is an `ILogin`. `BasicAuthLogin` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
 functions.
 
 ## Accesses

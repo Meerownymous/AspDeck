@@ -34,7 +34,7 @@ Apia.
 
 - An app stores these ids, so AspDeck computes them this way for good.
 - A person who logs in with Google and with Microsoft is two users.
-- Two `BasicAuth` with one client id have the same user, by their provider `AspDeck.BasicAuth`.
+- Two `BasicAuthLogin` with one client id have the same user, by their provider `AspDeck.BasicAuth`.
 - A user without a key gets 500.
 - In a `Closed`, its login names the user. Elsewhere the first login with a key does.
 - A `User` is a service of its request. No singleton takes one.

@@ -41,10 +41,11 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
     }
 
     private IEnumerable<Diagnostic> Diagnostics(IOperation creation) =>
-        from route in Known(creation.Type)
+        from route in new[] { creation.Type }
+            .OfType<ITypeSymbol>()
         where route.ToDisplayString() is "AspDeck.Route.Get" or "AspDeck.Route.Delete"
         from argument in creation.ChildOperations
-        from function in Functions(argument)
+        from function in Functions(argument.ChildOperations)
         from parameter in function.Parameters
         where IsUnfillable(parameter)
         select Diagnostic.Create(
@@ -57,21 +58,19 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
     /// <summary>
     /// Function written in place or named, none for one that a variable holds.
     /// </summary>
-    private static IEnumerable<IMethodSymbol> Functions(IOperation operation) =>
-        operation.Kind switch
-        {
-            OperationKind.Argument or OperationKind.Conversion or OperationKind.DelegateCreation =>
-                operation.ChildOperations.SelectMany(Functions),
-            OperationKind.AnonymousFunction =>
-                Known(operation)
-                    .OfType<IAnonymousFunctionOperation>()
-                    .Select(function => function.Symbol),
-            OperationKind.MethodReference =>
-                Known(operation)
+    private static IEnumerable<IMethodSymbol> Functions(IEnumerable<IOperation> operations) =>
+        operations
+            .OfType<IAnonymousFunctionOperation>()
+            .Select(function => function.Symbol)
+            .Concat(
+                operations
                     .OfType<IMethodReferenceOperation>()
-                    .Select(reference => reference.Method),
-            _ => []
-        };
+                    .Select(reference => reference.Method)
+            ).Concat(
+                operations
+                    .Where(operation => operation.Kind is OperationKind.Conversion or OperationKind.DelegateCreation)
+                    .SelectMany(operation => Functions(operation.ChildOperations))
+            );
 
     private static bool IsUnfillable(IParameterSymbol parameter) =>
         WithoutNullable(parameter.Type).IsRecord
@@ -88,10 +87,10 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
     /// Struct inside its Nullable, or the symbol itself.
     /// </summary>
     private static ITypeSymbol WithoutNullable(ITypeSymbol symbol) =>
-        Known(symbol)
-            .OfType<INamedTypeSymbol>()
-            .Where(named => named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
-            .Select(named => named.TypeArguments[0])
+        symbol.GetMembers("Value")
+            .OfType<IPropertySymbol>()
+            .Where(_ => symbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+            .Select(held => held.Type)
             .Append(symbol)
             .First();
 
@@ -105,7 +104,8 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
             .Any(member => member is { IsStatic: true, Name: "TryParse" or "BindAsync" });
 
     private static IEnumerable<ITypeSymbol> WithBases(ITypeSymbol symbol) =>
-        Known(symbol.BaseType)
+        new[] { symbol.BaseType }
+            .OfType<ITypeSymbol>()
             .SelectMany(WithBases)
             .Prepend(symbol);
 
@@ -117,9 +117,4 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
             .Where(location => location.SourceTree == argument.SyntaxTree && argument.Span.Contains(location.SourceSpan))
             .Append(argument.GetLocation())
             .First();
-
-    // Roslyn answers null where a symbol has no type or no base, and OfType drops it.
-    private static IEnumerable<T> Known<T>(T? symbol) where T : class =>
-        new[] { symbol }
-            .OfType<T>();
 }

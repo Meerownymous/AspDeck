@@ -23,7 +23,7 @@ public sealed class BasicAuthApp(
             () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
             new Routes(
                 new Closed(
-                    new BasicAuth(
+                    new BasicAuthLogin(
                         new GivenSettings(("ClientId", "ada"), ("Secret", secret))
                     ),
                     new ClaimsRoute(),

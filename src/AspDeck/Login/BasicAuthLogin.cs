@@ -17,10 +17,10 @@ namespace AspDeck.Login;
 /// </summary>
 // It reads the settings ClientId and Secret.
 // The app does not start if one of them is missing or empty, or if the id has a colon.
-// Two BasicAuth with one client id have the same user.
-public sealed class BasicAuth(ISettings settings) : LoginEnvelope(
+// Two BasicAuthLogin with one client id have the same user.
+public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
     // A name of its own keeps the clients of two logins apart.
-    new SchemeLogin($"{nameof(BasicAuth)} {Guid.NewGuid()}", settings)
+    new SchemeLogin($"{nameof(BasicAuthLogin)} {Guid.NewGuid()}", settings)
 )
 {
     private sealed class SchemeLogin(string scheme, ISettings settings) : LoginEnvelope(
@@ -52,13 +52,13 @@ public sealed class BasicAuth(ISettings settings) : LoginEnvelope(
         return
             text.Length > 0
                 ? text
-                : throw new InvalidOperationException($"The setting \"{name}\" of the BasicAuth is empty.");
+                : throw new InvalidOperationException($"The setting \"{name}\" of the BasicAuthLogin is empty.");
     }
 
     private static string VerifiedId(string id) =>
         // Basic authentication ends the id at the first colon.
         id.Contains(':')
-            ? throw new InvalidOperationException("The setting \"ClientId\" of the BasicAuth has a colon.")
+            ? throw new InvalidOperationException("The setting \"ClientId\" of the BasicAuthLogin has a colon.")
             : id;
 
     private static Client KnownClient(string scheme, ISettings settings) =>
