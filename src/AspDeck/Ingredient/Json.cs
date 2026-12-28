@@ -21,7 +21,6 @@ public sealed class Json(Action<JsonSerializerOptions> configure) : IngredientEn
     {
         var earlierConverters = options.Converters.ToArray();
         configure(options);
-        // The first converter that fits wins, so the earlier ones that remain go behind the new ones.
         foreach (
             var converter in
             earlierConverters

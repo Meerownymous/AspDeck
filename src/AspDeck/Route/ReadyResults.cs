@@ -17,7 +17,6 @@ public sealed class ReadyResults<T>(params Task<T>[] tasks) : IEnumerable<T>
 
     private static T Result(Task<T> task) =>
         task.IsCompleted
-            // The task is finished, so this waits for nothing.
             ? task
                 .GetAwaiter()
                 .GetResult()

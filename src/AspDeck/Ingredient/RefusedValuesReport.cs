@@ -20,7 +20,6 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
         app => app.Use(async (context, next) =>
         {
             var shapes = BodyShapes(context);
-            // The route reads the body first, and the report reads it again.
             if (shapes.Length > 0)
                 context.Request.EnableBuffering();
             await next(context);
@@ -43,7 +42,6 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
             : [];
 
     private static IEnumerable<Type> AcceptedBodies(HttpContext context) =>
-        // ASP.NET has null here for a request no route answers.
         new NullFallback<Endpoint, IEnumerable<Type>>(
             context.GetEndpoint(),
             answering =>
@@ -62,7 +60,6 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
     {
         var errors = await ErrorsByPath(context.Request.Body, shape, context.RequestAborted);
         if (errors.Count > 0)
-            // The JSON rules of the app may be unable to write this answer.
             await Results.Json(
                 new HttpValidationProblemDetails(errors),
                 JsonSerializerOptions.Web,
@@ -106,19 +103,15 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
         }
         catch (JsonException)
         {
-            // A body that is no JSON has no values to name.
         }
         catch (IOException)
         {
-            // A body that broke off has none either.
         }
         catch (ObjectDisposedException)
         {
-            // Middleware closed the body.
         }
         catch (NotSupportedException)
         {
-            // Middleware put a body in its place that is read once.
         }
         return errors;
     }

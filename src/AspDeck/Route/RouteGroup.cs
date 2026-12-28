@@ -21,7 +21,6 @@ public sealed class RouteGroup(string path, params IRoute[] routes) : RouteEnvel
         }
         catch (Exception exception)
         {
-            // The message of a route lacks the path of its group.
             throw new InvalidOperationException($"In the group {path}: {exception.Message}", exception);
         }
     }

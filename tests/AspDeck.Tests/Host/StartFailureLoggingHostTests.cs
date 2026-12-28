@@ -23,7 +23,6 @@ public sealed class StartFailureLoggingHostTests
         var ingredients =
             new List<IIngredient>
             {
-                // The failing ingredient is part of another one.
                 new JoinedIngredient(
                     new AsIngredient(_ => throw new TimeoutException("no secret"))
                 )
@@ -55,7 +54,6 @@ public sealed class StartFailureLoggingHostTests
                 new JoinedIngredient(
                     new Routes(new Get("/silent/{id}/{id}", (string id) => id)),
                     new AsIngredient(builder => builder.Configuration["Logging:LogLevel:Default"] = "None"),
-                    // On Windows ASP.NET has an event log that None leaves on.
                     new Log(new ConsoleTarget())
                 )
             );

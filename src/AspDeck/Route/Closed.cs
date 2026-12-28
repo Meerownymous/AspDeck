@@ -31,7 +31,6 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
             Guard(
                 group,
                 endpoints.ServiceProvider
-                    // A login that stands in for every other one, such as that of a test.
                     .GetKeyedServices<ILogin>(typeof(Closed))
                     .LastOrDefault(login)
             );
@@ -41,9 +40,7 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
     {
         private static void Guard(IEndpointConventionBuilder group, ILogin login)
         {
-            // An Open inside reads it to ask for the same login.
             group.WithMetadata(login);
-            // It runs behind each Open inside.
             group.Finally(endpoint =>
             {
                 RefuseSecondLogin(endpoint);
@@ -61,7 +58,6 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
             });
         }
 
-        // These policies hold for the whole app, and a login in them would let its callers in outside.
         private static void RefuseLoginInPolicies(IServiceProvider services)
         {
             var options =

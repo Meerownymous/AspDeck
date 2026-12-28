@@ -77,7 +77,6 @@ public sealed class ClosedTests
                                 ),
                                 new Get("/admin", () => "All orders")
                             ),
-                            // No login covers it, so it lets nobody in.
                             new Get("/authorized", [Authorize] () => "Green tea")
                         )
                     )
@@ -143,7 +142,6 @@ public sealed class ClosedTests
     [Theory]
     [InlineData("/authorized")]
     [InlineData("/role")]
-    // ASP.NET has the cookie as its default login here.
     public async Task KeepsItsLoginOutOfOtherRoutes(string path) =>
         Assert.Equal(
             HttpStatusCode.Unauthorized,

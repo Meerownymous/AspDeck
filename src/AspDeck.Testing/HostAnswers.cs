@@ -15,7 +15,6 @@ public sealed class HostAnswers(IHost host) : AnswersEnvelope(async request =>
             using var client = host.GetTestClient();
             using var response = await client.SendAsync(request);
             var body = await response.Content.ReadAsStringAsync();
-            // A background service of the app ends its work here.
             await host.StopAsync();
             return new Answer(response.StatusCode, body);
         }

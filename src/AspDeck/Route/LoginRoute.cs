@@ -50,7 +50,6 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
             ).AddKeyedSingleton<IRoute>(typeof(Routes), route);
     }
 
-    // A login may add more schemes than it asks, such as one for a provider behind its cookie.
     private static IEnumerable<string> AddedSchemes(IEnumerable<ServiceDescriptor> addedServices)
     {
         var options = new AuthenticationOptions();
@@ -82,19 +81,17 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
                 options.AddScheme(NO_LOGIN, scheme => scheme.HandlerType = typeof(NoAuthentication))
             ).AddAuthentication();
         services
-            // It runs behind the settings of the app and its logins, so it sees each default they name.
             .AddOptions<AuthenticationOptions>()
             .PostConfigure<IEnumerable<ClosedSchemes>>(KeepOutOfDefaults);
     }
 
-    // A login that ASP.NET takes as default would let its callers into routes outside.
     private static void KeepOutOfDefaults(AuthenticationOptions options, IEnumerable<ClosedSchemes> closed)
     {
         var closedNames =
             closed
                 .SelectMany(schemes => schemes.Names)
                 .ToArray();
-        var fallback = FallbackScheme(options, closedNames);
+        var fallback = OnlyOuterScheme(options, closedNames);
         options.DefaultAuthenticateScheme =
             OuterScheme(
                 new[] { options.DefaultAuthenticateScheme, options.DefaultScheme }
@@ -116,7 +113,6 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
                 closedNames,
                 fallback
             );
-        // A sign-in without a name would hand a user of the app the cookie of a Closed.
         options.DefaultSignInScheme =
             OuterScheme(
                 new[] { options.DefaultSignInScheme, options.DefaultScheme }
@@ -126,8 +122,7 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
             );
     }
 
-    // ASP.NET takes the only scheme of an app as default, so the only one outside stays it.
-    private static string FallbackScheme(AuthenticationOptions options, string[] closedNames)
+    private static string OnlyOuterScheme(AuthenticationOptions options, string[] closedNames)
     {
         var outerNames =
             options.Schemes

@@ -16,7 +16,6 @@ public sealed class StrictJson() : IngredientEnvelope(
         new AsIngredient(builder =>
             builder.Services
                 .ConfigureHttpJsonOptions(options => Tighten(options.SerializerOptions))
-                // In development ASP.NET throws at a value it cannot read, where it answers 400 elsewhere.
                 .Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false)
         ),
         new RefusedValuesReport()
@@ -28,7 +27,6 @@ public sealed class StrictJson() : IngredientEnvelope(
         options.RespectNullableAnnotations = true;
         options.RespectRequiredConstructorParameters = true;
         options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
-        // System.Text.Json has null here in an app without reflection.
         foreach (
             var resolver in
                 new[] { options.TypeInfoResolver }
@@ -37,12 +35,11 @@ public sealed class StrictJson() : IngredientEnvelope(
             options.TypeInfoResolver = resolver.WithAddedModifier(RequireStructValues);
     }
 
-    // System.Text.Json fills a struct without its constructor, and so misses what that one demands.
     private static void RequireStructValues(JsonTypeInfo shape)
     {
         var demanded =
             shape.Type.IsValueType && shape.Options.RespectRequiredConstructorParameters
-                ? DemandedMembers(shape.Type)
+                ? RequiredMembers(shape.Type)
                 : [];
         foreach (var property in shape.Properties.Where(CanBeRequired))
             if (demanded.Any(member => member.Equals(property.AttributeProvider)))
@@ -50,16 +47,14 @@ public sealed class StrictJson() : IngredientEnvelope(
     }
 
     private static bool CanBeRequired(JsonPropertyInfo property) =>
-        // System.Text.Json has null here for a member it cannot set.
         new NullFallback<Action<object, object?>, bool>(
             property.Set,
             _ => property.IsExtensionData is false,
             () => false
         ).Value();
 
-    private static ICustomAttributeProvider[] DemandedMembers(Type given)
+    private static ICustomAttributeProvider[] RequiredMembers(Type given)
     {
-        // With a second constructor, a value left out may have a default of its own.
         var constructors = given.GetConstructors();
         return
             constructors.Length == 1

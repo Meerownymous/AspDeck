@@ -9,7 +9,6 @@ public sealed class NullFallback<T, TResult>(T? value, Func<T, TResult> valueAsR
 #pragma warning restore STRICT1026
 {
     public TResult Value() =>
-        // A third-party API answers null where it has no value.
 #pragma warning disable STRICT1016
         value == null ? fallback() : valueAsResult(value);
 #pragma warning restore STRICT1016

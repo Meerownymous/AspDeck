@@ -24,7 +24,6 @@ public sealed class OnError(
                 var options =
                     new ExceptionHandlerOptions
                     {
-                        // ASP.NET takes a 404 for a failed answer otherwise.
                         AllowStatusCode404Response = true,
                         ExceptionHandler = context =>
                             exceptionAsAnswer(

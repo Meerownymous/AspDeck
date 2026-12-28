@@ -9,7 +9,6 @@ namespace AspDeck.Azure.Tests;
 public sealed class AzureApp(string logSettingsJson, params IIngredient[] ingredients) : HostEnvelope(
     () =>
     {
-        // Azure reads the variables once in a process, so every app shares one home.
         Environment.SetEnvironmentVariable(
             "HOME",
             new AppServiceHome()

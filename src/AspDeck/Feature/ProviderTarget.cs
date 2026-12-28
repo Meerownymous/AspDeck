@@ -7,6 +7,5 @@ namespace AspDeck.Feature;
 /// Target that writes a log to a logger provider of .NET.
 /// </summary>
 public sealed class ProviderTarget(Func<ILoggerProvider> provider) : FeatureEnvelope<ILoggingBuilder>(
-    // The services dispose what a function of theirs made, and leave a finished object alone.
     (logging, _) => logging.Services.AddSingleton(_ => provider())
 );

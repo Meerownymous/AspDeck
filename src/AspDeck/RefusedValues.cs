@@ -40,7 +40,7 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
                 );
         foreach (
             var property in
-            FilledShape(json, shape)
+            DerivedOrUnderlyingShape(json, shape)
                 .Properties
                 .Where(IsFilled)
         )
@@ -85,7 +85,6 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
     private static string MemberPath(string path, string name) => path.Length == 0 ? name : $"{path}.{name}";
 
     private static JsonTypeInfo[] ElementShapes(JsonTypeInfo shape) =>
-        // System.Text.Json has null here for a collection without a type argument.
         new NullFallback<Type, JsonTypeInfo[]>(
             shape.ElementType,
             element =>
@@ -95,12 +94,8 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
             () => []
         ).Value();
 
-    /// <summary>
-    /// Shape whose members the JSON fills: the one its discriminator names, or the one inside a Nullable.
-    /// </summary>
-    private static JsonTypeInfo FilledShape(JsonElement json, JsonTypeInfo shape) =>
+    private static JsonTypeInfo DerivedOrUnderlyingShape(JsonElement json, JsonTypeInfo shape) =>
         shape.Options.GetTypeInfo(
-            // System.Text.Json has null here for a type without derived ones, and .NET for one that is not Nullable.
             new NullFallback<JsonPolymorphismOptions, IEnumerable<Type>>(
                 shape.PolymorphismOptions,
                 polymorphism => NamedDerived(json, polymorphism),
@@ -130,7 +125,6 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
         }
         catch (Exception)
         {
-            // A converter of an app may throw any exception.
             readable = false;
         }
         return readable;
@@ -140,7 +134,6 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
         options.PropertyNameCaseInsensitive ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     private static bool IsFilled(JsonPropertyInfo property) =>
-        // System.Text.Json has null here for what it cannot set, get or hand to a constructor.
         property.IsExtensionData is false
         && new NullFallback<Action<object, object?>, bool>(
             property.Set,
@@ -165,7 +158,6 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
         || (property.Options.RespectNullableAnnotations && AllowsNull(property) is false && StaysNull(json, shape));
 
     private static bool StaysNull(JsonElement json, JsonTypeInfo shape) =>
-        // System.Text.Json answers null for the JSON literal null, unless a converter makes a value of it.
         new NullFallback<object, bool>(
             json.Deserialize(shape),
             _ => false,
@@ -173,7 +165,6 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
         ).Value();
 
     private static bool AllowsNull(JsonPropertyInfo property) =>
-        // System.Text.Json has null here for a member no constructor takes.
         new NullFallback<JsonParameterInfo, bool>(
             property.AssociatedParameter,
             parameter => parameter.IsNullable,
@@ -181,7 +172,6 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
         ).Value();
 
     private static bool HasOwnFormat(JsonPropertyInfo property, JsonTypeInfo shape) =>
-        // System.Text.Json has null here for a member without an attribute for it.
         new object?[] { property.CustomConverter, property.NumberHandling, shape.NumberHandling }
             .OfType<object>()
             .Any();

@@ -20,7 +20,6 @@ public sealed class CallerEndpointCheck(
                 .RequireAssertion(async context =>
                     {
                         var isAllowed = await allows(context.User);
-                        // ASP.NET hands over the request as an object.
 #pragma warning disable STRICT1022
                         if (isAllowed && context.Resource is HttpContext request)
 #pragma warning restore STRICT1022
