@@ -162,9 +162,7 @@ public sealed class ClosedLoopholeTests
                                     )
                             ),
                             new Closed(
-                                new LoginWithoutRoutes(
-                                    new CarelessLogin()
-                                ),
+                                new LoginWithoutRoutes(new CarelessLogin()),
                                 new Get("/staff", () => "Green tea")
                             )
                         )

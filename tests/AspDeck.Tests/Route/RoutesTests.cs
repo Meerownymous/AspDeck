@@ -228,9 +228,7 @@ public sealed class RoutesTests
                                     .AddAuthentication("Cookies")
                                     .AddCookie("Cookies");
                                 builder.Services.AddSingleton<IAuthorizationPolicyProvider>(services =>
-                                    new LoginFallbackProvider(
-                                        services.GetRequiredService<IOptions<AuthorizationOptions>>()
-                                    )
+                                    new LoginFallbackProvider(services.GetRequiredService<IOptions<AuthorizationOptions>>())
                                 );
                             }
                         ),

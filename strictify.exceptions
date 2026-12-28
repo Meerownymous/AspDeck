@@ -1,5 +1,0 @@
-# The maintainer alone approves a line: rule, file, reason.
-STRICT1016  src/AspDeck/Null/NullFallback.cs  a third-party API answers null, and this class alone takes it
-STRICT1026  src/AspDeck/Null/NullFallback.cs  a third-party API answers null, and this class takes it
-STRICT1022  src/AspDeck/Route/CallerEndpointCheck.cs  ASP.NET hands over the request as an object
-STRICT1028  tests/AspDeck.Tests/Route/Coffee.cs  a route of an app may take a record that inherits

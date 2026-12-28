@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Tonga.Text;
 using Xunit;
 
 namespace AspDeck.Tests.Login;
@@ -51,10 +52,6 @@ public sealed class BasicAuthLoginTests
     [Theory]
     [InlineData("Basic")]
     [InlineData("Basic %%%")]
-    // It says "ada" without a colon.
-    [InlineData("Basic YWRh")]
-    // It says "ada:green tea" for another scheme.
-    [InlineData("Bearer YWRhOmdyZWVuIHRlYQ==")]
     public async Task TurnsDownBrokenHeader(string header)
     {
         Assert.Equal(
@@ -62,6 +59,23 @@ public sealed class BasicAuthLoginTests
             await new HostAnswers(new BasicAuthApp("green tea"))
                 .Answer(
                     new HttpRequestMessage(HttpMethod.Get, "/claims") { Headers = { { "Authorization", header } } }
+                )
+        );
+    }
+
+    [Theory]
+    [InlineData("Basic", "ada")]
+    [InlineData("Bearer", "ada:green tea")]
+    public async Task TurnsDownMissingColonAndOtherScheme(string scheme, string credentials)
+    {
+        Assert.Equal(
+            new Answer(HttpStatusCode.Unauthorized, ""),
+            await new HostAnswers(new BasicAuthApp("green tea"))
+                .Answer(
+                    new HttpRequestMessage(HttpMethod.Get, "/claims")
+                    {
+                        Headers = { { "Authorization", $"{scheme} {new Base64Encoded(credentials).Str()}" } }
+                    }
                 )
         );
     }

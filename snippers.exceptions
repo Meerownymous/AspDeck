@@ -1,0 +1,5 @@
+# The maintainer alone approves a line: rule, file, reason.
+SNIP1016_NullLiteral  src/AspDeck/Null/NullFallback.cs  a third-party API answers null, and this class alone takes it
+SNIP1026_NullableSignature  src/AspDeck/Null/NullFallback.cs  a third-party API answers null, and this class takes it
+SNIP1022_ClassQuestion  src/AspDeck/Route/CallerEndpointCheck.cs  ASP.NET hands over the request as an object
+SNIP1028_Inheritance  tests/AspDeck.Tests/Route/Coffee.cs  a route of an app may take a record that inherits

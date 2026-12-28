@@ -5,14 +5,14 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
-        <!-- STRICT1014 and STRICT1015 ask for the comments a member needs, so CS1591 stays off. -->
+        <!-- SNIP1014_PublicDocumentation and SNIP1015_MemberDocumentation ask for the comments a member needs, so CS1591 stays off. -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
     </PropertyGroup>
 
-    <!-- Strictify.Harsh serves the build alone, so PrivateAssets keeps it out of the package. -->
+    <!-- Snippers.Harsh serves the build alone, so PrivateAssets keeps it out of the package. -->
     <ItemGroup>
-        <PackageReference Include="Strictify.Harsh" Version="0.1.0-preview.6" PrivateAssets="all" />
+        <PackageReference Include="Snippers.Harsh" Version="0.1.0-preview.11" PrivateAssets="all" />
     </ItemGroup>
 
 </Project>

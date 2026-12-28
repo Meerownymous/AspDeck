@@ -4,23 +4,23 @@ namespace AspDeck.Null;
 /// Result made of a value, or the fallback for null.
 /// </summary>
 // A third-party API answers null.
-#pragma warning disable STRICT1026
+#pragma warning disable SNIP1026_NullableSignature
 public sealed class NullFallback<T, TResult>(T? value, Func<T, TResult> valueAsResult, Func<TResult> fallback) : INonNull<TResult>
-#pragma warning restore STRICT1026
+#pragma warning restore SNIP1026_NullableSignature
 {
     public TResult Value() =>
-#pragma warning disable STRICT1016
+#pragma warning disable SNIP1016_NullLiteral
         value == null ? fallback() : valueAsResult(value);
-#pragma warning restore STRICT1016
+#pragma warning restore SNIP1016_NullLiteral
 }
 
 /// <summary>
 /// Given value, or the fallback for null.
 /// </summary>
 // A third-party API answers null.
-#pragma warning disable STRICT1026
+#pragma warning disable SNIP1026_NullableSignature
 public sealed class NullFallback<T>(T? value, Func<T> fallback) : INonNull<T>
-#pragma warning restore STRICT1026
+#pragma warning restore SNIP1026_NullableSignature
 {
     public T Value() =>
         new NullFallback<T, T>(value, given => given, fallback)

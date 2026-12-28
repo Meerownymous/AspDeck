@@ -145,8 +145,6 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
     ) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
         protected override Task<AuthenticateResult> HandleAuthenticateAsync() =>
-            Task.FromResult(
-                AuthenticateResult.NoResult()
-            );
+            Task.FromResult(AuthenticateResult.NoResult());
     }
 }

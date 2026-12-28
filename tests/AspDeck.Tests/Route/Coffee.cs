@@ -4,6 +4,6 @@ namespace AspDeck.Tests.Route;
 /// Coffee with its count of shots.
 /// </summary>
 // A route of an app may take a record that inherits.
-#pragma warning disable STRICT1028
+#pragma warning disable SNIP1028_Inheritance
 public sealed record Coffee(string Name, int Shots) : Drink(Name);
-#pragma warning restore STRICT1028
+#pragma warning restore SNIP1028_Inheritance

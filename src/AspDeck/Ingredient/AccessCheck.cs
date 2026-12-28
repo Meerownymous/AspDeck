@@ -12,16 +12,18 @@ public sealed class AccessCheck() : IngredientEnvelope(
     new AsIngredient(
         builder => builder.Services.AddAuthorization(),
         Place.Login,
-        app =>
-        {
-            // Without these calls ASP.NET adds both by itself, ahead of the error handling.
-            if (
-                app.Services
-                    .GetRequiredService<IServiceProviderIsService>()
-                    .IsService(typeof(IAuthenticationSchemeProvider))
-            )
-                app.UseAuthentication();
-            app.UseAuthorization();
-        }
+        AddCheckBehindErrors
     )
-);
+)
+{
+    private static void AddCheckBehindErrors(WebApplication app)
+    {
+        if (
+            app.Services
+                .GetRequiredService<IServiceProviderIsService>()
+                .IsService(typeof(IAuthenticationSchemeProvider))
+        )
+            app.UseAuthentication();
+        app.UseAuthorization();
+    }
+}

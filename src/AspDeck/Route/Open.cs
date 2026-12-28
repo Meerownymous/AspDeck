@@ -63,13 +63,13 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
     )
     {
         var schemes = AskedSchemes(endpoint.Metadata, defaultPolicy);
-        var policies =
-            PoliciesToKeep(endpoint.Metadata, defaultPolicy)
-                .ToArray();
         var logins =
             Logins(endpoint.Metadata)
                 .ToArray();
-        foreach (var policy in policies)
+        foreach (var policy in
+            PoliciesToKeep(endpoint.Metadata, defaultPolicy)
+                .ToArray()
+        )
             endpoint.Metadata.Add(policy);
         new CallerEndpointCheck(
             schemes,
@@ -121,7 +121,6 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         IList<object> metadata,
         AuthorizationPolicy defaultPolicy
     ) =>
-        // ASP.NET forgets the default policy an [Authorize] asks for, once the route has a policy.
         !HasPolicy(metadata) && AsksForDefaultPolicy(metadata) ? [defaultPolicy] : [];
 
     private static IEnumerable<AuthorizationPolicy> ClosedLoginPolicies(IList<object> metadata) =>
@@ -163,9 +162,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             || services
                 .GetServices<IAuthenticationSchemeProvider>()
                 .SelectMany(schemes =>
-                    new ReadyResults<AuthenticationScheme?>(
-                        schemes.GetDefaultAuthenticateSchemeAsync()
-                    )
+                    new ReadyResults<AuthenticationScheme?>(schemes.GetDefaultAuthenticateSchemeAsync())
                 ).OfType<AuthenticationScheme>()
                 .ExceptBy(
                     ClosedNames(services),

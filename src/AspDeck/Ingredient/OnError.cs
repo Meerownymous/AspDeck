@@ -26,9 +26,8 @@ public sealed class OnError(
                     {
                         AllowStatusCode404Response = true,
                         ExceptionHandler = context =>
-                            exceptionAsAnswer(
-                                context.Features.GetRequiredFeature<IExceptionHandlerFeature>().Error
-                            ).ExecuteAsync(context)
+                            exceptionAsAnswer(context.Features.GetRequiredFeature<IExceptionHandlerFeature>().Error)
+                                .ExecuteAsync(context)
                     };
                 new JoinedFeature<ExceptionHandlerOptions>(features)
                     .Configure(options, app.Environment);
