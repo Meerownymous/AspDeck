@@ -43,9 +43,9 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     )
 )
 {
-    // ASP.NET fills a parameter by itself if its services know what it is.
     private static void AddUser(IServiceCollection services)
     {
+        // ASP.NET fills a parameter by itself if its services know what it is.
         services.AddHttpContextAccessor();
         services.AddScoped(request =>
             RequestUser(

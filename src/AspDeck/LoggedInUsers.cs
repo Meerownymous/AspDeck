@@ -15,39 +15,39 @@ public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>
     private const int GUID_BYTES = 16;
 
     public IEnumerator<User> GetEnumerator() =>
-        Identities(request)
-            .SelectMany(Users)
+        KnownToLogins(
+            request.User.Identities,
+            EndpointLogins(request)
+        ).SelectMany(Users)
             .GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    // A route may let a second login join, and only the one of its Closed says who the user is.
-    private static IEnumerable<ClaimsIdentity> Identities(HttpContext request)
-    {
-        var logins =
-            new[] { request.GetEndpoint() }
-                .OfType<Endpoint>()
-                .SelectMany(endpoint => endpoint.Metadata.OfType<ILogin>())
-                .ToArray();
-        return
-            request.User.Identities
-                .Where(identity => identity.IsAuthenticated)
-                .Where(identity =>
-                    logins.All(login =>
-                        login.Knows(
-                            new ClaimsPrincipal(identity)
-                        )
+    private static ILogin[] EndpointLogins(HttpContext request) =>
+        new[] { request.GetEndpoint() }
+            .OfType<Endpoint>()
+            .SelectMany(endpoint => endpoint.Metadata.OfType<ILogin>())
+            .ToArray();
+
+    private static IEnumerable<ClaimsIdentity> KnownToLogins(IEnumerable<ClaimsIdentity> identities, ILogin[] logins) =>
+        identities
+            .Where(identity => identity.IsAuthenticated)
+            .Where(identity =>
+                // A route may let a second login join, and only the one of its Closed says who the user is.
+                logins.All(login =>
+                    login.Knows(
+                        new ClaimsPrincipal(identity)
                     )
-                );
-    }
+                )
+            );
 
     private static IEnumerable<User> Users(ClaimsIdentity identity) =>
-        Claims(identity, ClaimTypes.NameIdentifier, "sub")
+        FilledClaims(identity, ClaimTypes.NameIdentifier, "sub")
             .Take(1)
             .Select(userKey =>
                 new User(
-                    Id(
-                        Provider(userKey, identity),
+                    StableUserId(
+                        IssuerOrLoginName(userKey, identity),
                         userKey.Value
                     ),
                     FirstValue(identity, identity.NameClaimType, "name"),
@@ -55,13 +55,13 @@ public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>
                 )
             );
 
-    // A claim without an issuer of its own has the one of .NET, which every login shares.
-    private static string Provider(Claim userKey, ClaimsIdentity identity) =>
+    private static string IssuerOrLoginName(Claim userKey, ClaimsIdentity identity) =>
+        // A claim without an issuer of its own has the one of .NET, which every login shares.
         userKey.Issuer == ClaimsIdentity.DefaultIssuer ? $"{identity.AuthenticationType}" : userKey.Issuer;
 
-    // Apps store these ids, so this computation never changes.
-    private static Guid Id(string provider, string key)
+    private static Guid StableUserId(string provider, string key)
     {
+        // Apps store these ids, so this computation never changes.
         var bytes =
             HMACSHA256.HashData(
                 Encoding.UTF8.GetBytes(provider),
@@ -74,12 +74,12 @@ public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>
     }
 
     private static string FirstValue(ClaimsIdentity identity, params string[] names) =>
-        Claims(identity, names)
+        FilledClaims(identity, names)
             .Select(claim => claim.Value)
             .FirstOrDefault("");
 
-    // .NET has long names for claims, and OpenID Connect has short ones.
-    private static IEnumerable<Claim> Claims(ClaimsIdentity identity, params string[] names) =>
+    private static IEnumerable<Claim> FilledClaims(ClaimsIdentity identity, params string[] names) =>
+        // .NET has long names for claims, and OpenID Connect has short ones.
         names
             .SelectMany(identity.FindAll)
             .Where(claim => claim.Value.Length > 0);

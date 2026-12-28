@@ -45,20 +45,17 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
             .OfType<ITypeSymbol>()
         where route.ToDisplayString() is "AspDeck.Route.Get" or "AspDeck.Route.Delete"
         from argument in creation.ChildOperations
-        from function in Functions(argument.ChildOperations)
+        from function in LambdasAndMethodGroups(argument.ChildOperations)
         from parameter in function.Parameters
         where IsUnfillable(parameter)
         select Diagnostic.Create(
             deck1,
-            ParameterLocation(parameter, argument.Syntax),
+            ParameterOrArgumentLocation(parameter, argument.Syntax),
             route.Name.ToUpperInvariant(),
             parameter.Name
         );
 
-    /// <summary>
-    /// Function written in place or named, none for one that a variable holds.
-    /// </summary>
-    private static IEnumerable<IMethodSymbol> Functions(IEnumerable<IOperation> operations) =>
+    private static IEnumerable<IMethodSymbol> LambdasAndMethodGroups(IEnumerable<IOperation> operations) =>
         operations
             .OfType<IAnonymousFunctionOperation>()
             .Select(function => function.Symbol)
@@ -69,7 +66,7 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
             ).Concat(
                 operations
                     .Where(operation => operation.Kind is OperationKind.Conversion or OperationKind.DelegateCreation)
-                    .SelectMany(operation => Functions(operation.ChildOperations))
+                    .SelectMany(operation => LambdasAndMethodGroups(operation.ChildOperations))
             );
 
     private static bool IsUnfillable(IParameterSymbol parameter) =>
@@ -79,13 +76,10 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
             .ToDisplayString() is not "AspDeck.User"
         // An attribute such as [FromBody] names another source.
         && parameter.GetAttributes().IsEmpty
-        && !ReadsItself(
+        && !HasOwnBinding(
             WithoutNullable(parameter.Type)
         );
 
-    /// <summary>
-    /// Struct inside its Nullable, or the symbol itself.
-    /// </summary>
     private static ITypeSymbol WithoutNullable(ITypeSymbol symbol) =>
         symbol.GetMembers("Value")
             .OfType<IPropertySymbol>()
@@ -94,10 +88,7 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
             .Append(symbol)
             .First();
 
-    /// <summary>
-    /// Whether the record brings the method by which ASP.NET reads it from a text or a request.
-    /// </summary>
-    private static bool ReadsItself(ITypeSymbol record) =>
+    private static bool HasOwnBinding(ITypeSymbol record) =>
         WithBases(record)
             .Concat(record.AllInterfaces)
             .SelectMany(source => source.GetMembers())
@@ -109,10 +100,7 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
             .SelectMany(WithBases)
             .Prepend(symbol);
 
-    /// <summary>
-    /// Place of the parameter, or of the argument if the function stands elsewhere.
-    /// </summary>
-    private static Location ParameterLocation(IParameterSymbol parameter, SyntaxNode argument) =>
+    private static Location ParameterOrArgumentLocation(IParameterSymbol parameter, SyntaxNode argument) =>
         parameter.Locations
             .Where(location => location.SourceTree == argument.SyntaxTree && argument.Span.Contains(location.SourceSpan))
             .Append(argument.GetLocation())

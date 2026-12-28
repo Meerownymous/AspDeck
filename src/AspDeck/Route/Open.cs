@@ -38,7 +38,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         group.Finally(endpoint =>
         {
             var needsLogin = access.NeedsLogin() || HasRuleWithLogin(endpoint.Metadata);
-            if (IsAnonymous(endpoint.Metadata) is false)
+            if (AllowsAnonymous(endpoint.Metadata) is false)
                 AddPolicies(endpoint, access, needsLogin, defaultPolicy);
             endpoint.Metadata.Add(new Opened(needsLogin));
         });
@@ -51,8 +51,8 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                 HasOwnRule(metadata)
             );
 
-    // A Closed around it refuses the attribute.
-    private static bool IsAnonymous(IEnumerable<object> metadata) =>
+    private static bool AllowsAnonymous(IEnumerable<object> metadata) =>
+        // A Closed around it refuses the attribute.
         metadata
             .OfType<IAllowAnonymous>()
             .Any();
@@ -118,23 +118,23 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
     ) =>
         Logins(metadata)
             .Any()
-                ? PoliciesOfClosed(metadata)
+                ? ClosedLoginPolicies(metadata)
                 : ForgottenDefaultPolicy(metadata, defaultPolicy);
 
-    // ASP.NET forgets the default policy an [Authorize] asks for, once the route has a policy.
     private static AuthorizationPolicy[] ForgottenDefaultPolicy(
         IList<object> metadata,
         AuthorizationPolicy defaultPolicy
     ) =>
+        // ASP.NET forgets the default policy an [Authorize] asks for, once the route has a policy.
         !HasPolicy(metadata) && AsksForDefaultPolicy(metadata) ? [defaultPolicy] : [];
 
-    // The rule of the route may name another login, and that of the Closed still counts.
-    private static IEnumerable<AuthorizationPolicy> PoliciesOfClosed(IList<object> metadata) =>
+    private static IEnumerable<AuthorizationPolicy> ClosedLoginPolicies(IList<object> metadata) =>
         // An Open inside has added them already.
         HasOwnRule(metadata) is false || metadata
             .OfType<Opened>()
             .Any()
                 ? []
+                // The rule of the route may name another login, and that of the Closed still counts.
                 : Logins(metadata)
                     .Select(login =>
                         new AuthorizationPolicy(
@@ -189,7 +189,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             // The path and the rules of a route are complete once its groups are.
             group.Finally(endpoint =>
             {
-                if (IsAnonymous(endpoint.Metadata) is false && HasOwnLogin(endpoint.Metadata, policies) is false)
+                if (AllowsAnonymous(endpoint.Metadata) is false && HasOwnLogin(endpoint.Metadata, policies) is false)
                     throw new InvalidOperationException(
                         $"The route {endpoint.DisplayName} needs a login, and no login covers it. "
                         + "Put a Closed with a login around it, name a default among several, "

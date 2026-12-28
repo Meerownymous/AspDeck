@@ -37,9 +37,9 @@ public sealed class StrictJson() : IngredientEnvelope(
             options.TypeInfoResolver = resolver.WithAddedModifier(RequireStructValues);
     }
 
-    // System.Text.Json fills a struct without its constructor, and so misses what that one demands.
     private static void RequireStructValues(JsonTypeInfo shape)
     {
+        // System.Text.Json fills a struct without its constructor, and so misses what that one demands.
         var demanded =
             shape.Type.IsValueType && shape.Options.RespectRequiredConstructorParameters
                 ? DemandedMembers(shape.Type)

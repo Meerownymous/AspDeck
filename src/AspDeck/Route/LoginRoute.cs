@@ -50,9 +50,9 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
             ).AddKeyedSingleton<IRoute>(typeof(Routes), route);
     }
 
-    // A login may add more schemes than it asks, such as one for a provider behind its cookie.
     private static IEnumerable<string> AddedSchemes(IEnumerable<ServiceDescriptor> addedServices)
     {
+        // A login may add more schemes than it asks, such as one for a provider behind its cookie.
         var options = new AuthenticationOptions();
         var services =
             addedServices
@@ -87,14 +87,14 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
             .PostConfigure<IEnumerable<ClosedSchemes>>(KeepOutOfDefaults);
     }
 
-    // A login that ASP.NET takes as default would let its callers into routes outside.
     private static void KeepOutOfDefaults(AuthenticationOptions options, IEnumerable<ClosedSchemes> closed)
     {
+        // A login that ASP.NET takes as default would let its callers into routes outside.
         var closedNames =
             closed
                 .SelectMany(schemes => schemes.Names)
                 .ToArray();
-        var fallback = FallbackScheme(options, closedNames);
+        var fallback = OnlyOuterScheme(options, closedNames);
         options.DefaultAuthenticateScheme =
             OuterScheme(
                 new[] { options.DefaultAuthenticateScheme, options.DefaultScheme }
@@ -126,14 +126,14 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
             );
     }
 
-    // ASP.NET takes the only scheme of an app as default, so the only one outside stays it.
-    private static string FallbackScheme(AuthenticationOptions options, string[] closedNames)
+    private static string OnlyOuterScheme(AuthenticationOptions options, string[] closedNames)
     {
         var outerNames =
             options.Schemes
                 .Select(scheme => scheme.Name)
                 .Except(closedNames)
                 .ToArray();
+        // ASP.NET takes the only scheme of an app as default, so the only one outside stays it.
         return outerNames.Length == 1 ? outerNames[0] : NO_LOGIN;
     }
 

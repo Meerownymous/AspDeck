@@ -40,7 +40,7 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
                 );
         foreach (
             var property in
-            FilledShape(json, shape)
+            DerivedOrUnderlyingShape(json, shape)
                 .Properties
                 .Where(IsFilled)
         )
@@ -95,10 +95,7 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
             () => []
         ).Value();
 
-    /// <summary>
-    /// Shape whose members the JSON fills: the one its discriminator names, or the one inside a Nullable.
-    /// </summary>
-    private static JsonTypeInfo FilledShape(JsonElement json, JsonTypeInfo shape) =>
+    private static JsonTypeInfo DerivedOrUnderlyingShape(JsonElement json, JsonTypeInfo shape) =>
         shape.Options.GetTypeInfo(
             // System.Text.Json has null here for a type without derived ones, and .NET for one that is not Nullable.
             new NullFallback<JsonPolymorphismOptions, IEnumerable<Type>>(

@@ -45,7 +45,7 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
         // .NET holds an empty object as a name without a value.
         if (keys.Length == 0 && IsKnown(name) is false)
             throw new InvalidOperationException($"The setting \"{name}\" is missing in {source()}.");
-        if ((keys.Length == 0 && HasValue(name)) || ArePositions(keys))
+        if ((keys.Length == 0 && HasValue(name)) || AreConsecutiveFromZero(keys))
             throw new InvalidOperationException($"The setting \"{name}\" in {source()} is no object.");
         return
             keys.ToDictionary(
@@ -75,8 +75,8 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
             () => false
         ).Value();
 
-    // .NET holds a list as an object with the names 0, 1, 2.
-    private static bool ArePositions(string[] keys) =>
+    private static bool AreConsecutiveFromZero(string[] keys) =>
+        // .NET holds a list as an object with the names 0, 1, 2.
         keys.Length > 0
         && keys.SequenceEqual(
             Enumerable.Range(0, keys.Length)
@@ -101,7 +101,7 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
                 $"The setting \"{name}\" in {source()} cannot be read as {typeof(T).Name}."
             );
 
-    // The invariant culture alone reads "1,5" as 15.
     private static CultureInfo CultureWithoutGroupSeparator() =>
+        // The invariant culture alone reads "1,5" as 15.
         new("") { NumberFormat = { NumberGroupSeparator = "" } };
 }

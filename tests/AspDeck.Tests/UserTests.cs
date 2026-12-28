@@ -19,8 +19,8 @@ public sealed class UserTests
     [Theory]
     [InlineData(ClaimTypes.NameIdentifier, ClaimTypes.Name, ClaimTypes.Email)]
     [InlineData("sub", "name", "email")]
-    // Apps store this id, so it never changes.
     public async Task ReachesRoute(string keyClaim, string nameClaim, string emailClaim) =>
+        // Apps store this id, so it never changes.
         Assert.Equal(
             new User(
                 Guid.Parse("0fd1609d-93cb-8ce9-8ad0-e07b03426924"),
@@ -180,8 +180,8 @@ public sealed class UserTests
         );
 
     [Fact]
-    // A claims transformation may add an identity nobody has checked.
     public void LeavesOutIdentityWithoutLogin() =>
+        // A claims transformation may add an identity nobody has checked.
         Assert.Equal(
             "Ada",
             new LoggedInUsers(

@@ -61,7 +61,6 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
             });
         }
 
-        // These policies hold for the whole app, and a login in them would let its callers in outside.
         private static void RefuseLoginInPolicies(IServiceProvider services)
         {
             var options =
@@ -72,6 +71,7 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
                 services
                     .GetServices<ClosedSchemes>()
                     .SelectMany(schemes => schemes.Names);
+            // These policies hold for the whole app, and a login in them would let its callers in outside.
             if (
                 new[] { options.DefaultPolicy, options.FallbackPolicy }
                     .OfType<AuthorizationPolicy>()

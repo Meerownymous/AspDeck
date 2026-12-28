@@ -143,8 +143,8 @@ public sealed class ClosedTests
     [Theory]
     [InlineData("/authorized")]
     [InlineData("/role")]
-    // ASP.NET has the cookie as its default login here.
     public async Task KeepsItsLoginOutOfOtherRoutes(string path) =>
+        // ASP.NET has the cookie as its default login here.
         Assert.Equal(
             HttpStatusCode.Unauthorized,
             (
