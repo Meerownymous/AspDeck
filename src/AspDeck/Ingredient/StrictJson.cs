@@ -45,7 +45,7 @@ public sealed class StrictJson() : IngredientEnvelope(
                 ? DemandedMembers(shape.Type)
                 : [];
         foreach (var property in shape.Properties.Where(CanBeRequired))
-            if (demanded.Contains(property.AttributeProvider))
+            if (demanded.Any(member => member.Equals(property.AttributeProvider)))
                 property.IsRequired = true;
     }
 
@@ -57,7 +57,7 @@ public sealed class StrictJson() : IngredientEnvelope(
             () => false
         ).Value();
 
-    private static ICustomAttributeProvider?[] DemandedMembers(Type given)
+    private static ICustomAttributeProvider[] DemandedMembers(Type given)
     {
         // With a second constructor, a value left out may have a default of its own.
         var constructors = given.GetConstructors();
@@ -69,7 +69,7 @@ public sealed class StrictJson() : IngredientEnvelope(
                     .SelectMany(parameter =>
                         given.GetProperties()
                             .Where(property => property.Name == parameter.Name)
-                    ).ToArray<ICustomAttributeProvider?>()
+                    ).ToArray<ICustomAttributeProvider>()
                 : [];
     }
 }

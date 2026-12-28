@@ -96,18 +96,34 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
                 .ToArray();
         var fallback = FallbackScheme(options, closedNames);
         options.DefaultAuthenticateScheme =
-            OuterScheme([options.DefaultAuthenticateScheme, options.DefaultScheme], closedNames, fallback);
+            OuterScheme(
+                new[] { options.DefaultAuthenticateScheme, options.DefaultScheme }
+                    .OfType<string>(),
+                closedNames,
+                fallback
+            );
         options.DefaultForbidScheme =
             OuterScheme(
-                [options.DefaultForbidScheme, options.DefaultChallengeScheme, options.DefaultScheme],
+                new[] { options.DefaultForbidScheme, options.DefaultChallengeScheme, options.DefaultScheme }
+                    .OfType<string>(),
                 closedNames,
                 fallback
             );
         options.DefaultChallengeScheme =
-            OuterScheme([options.DefaultChallengeScheme, options.DefaultScheme], closedNames, fallback);
+            OuterScheme(
+                new[] { options.DefaultChallengeScheme, options.DefaultScheme }
+                    .OfType<string>(),
+                closedNames,
+                fallback
+            );
         // A sign-in without a name would hand a user of the app the cookie of a Closed.
         options.DefaultSignInScheme =
-            OuterScheme([options.DefaultSignInScheme, options.DefaultScheme], closedNames, fallback);
+            OuterScheme(
+                new[] { options.DefaultSignInScheme, options.DefaultScheme }
+                    .OfType<string>(),
+                closedNames,
+                fallback
+            );
     }
 
     // ASP.NET takes the only scheme of an app as default, so the only one outside stays it.
@@ -121,9 +137,8 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
         return outerNames.Length == 1 ? outerNames[0] : NO_LOGIN;
     }
 
-    private static string OuterScheme(IEnumerable<string?> candidates, string[] closedNames, string fallback) =>
+    private static string OuterScheme(IEnumerable<string> candidates, string[] closedNames, string fallback) =>
         candidates
-            .OfType<string>()
             .Take(1)
             .Except(closedNames)
             .FirstOrDefault(fallback);
