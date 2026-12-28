@@ -91,10 +91,10 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
     private T Parsed<T>(string name, string text) where T : IParsable<T> =>
         T.TryParse(text, CultureWithoutGroupSeparator(), out var value)
             ? value
-            // The text stays out of the exception, for it may be a secret.
-            : throw new InvalidOperationException(
-                $"The setting \"{name}\" in {source()} cannot be read as {typeof(T).Name}."
-            );
+            : throw ExceptionWithoutSecretText<T>(name);
+
+    private InvalidOperationException ExceptionWithoutSecretText<T>(string name) =>
+        new($"The setting \"{name}\" in {source()} cannot be read as {typeof(T).Name}.");
 
     private static CultureInfo CultureWithoutGroupSeparator() =>
         new("") { NumberFormat = { NumberGroupSeparator = "" } };

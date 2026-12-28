@@ -121,7 +121,6 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         IList<object> metadata,
         AuthorizationPolicy defaultPolicy
     ) =>
-        // ASP.NET forgets the default policy an [Authorize] asks for, once the route has a policy.
         !HasPolicy(metadata) && AsksForDefaultPolicy(metadata) ? [defaultPolicy] : [];
 
     private static IEnumerable<AuthorizationPolicy> ClosedLoginPolicies(IList<object> metadata) =>

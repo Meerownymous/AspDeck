@@ -86,8 +86,7 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
     {
         private const string PREFIX = "Basic ";
 
-        // Apps store ids made of this name, so it never changes.
-        private const string ISSUER = "AspDeck.BasicAuth";
+        private const string ISSUER_IN_STORED_IDS = "AspDeck.BasicAuth";
 
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
@@ -122,12 +121,11 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
 
         private Client[] MatchingClients(byte[] credentials)
         {
-            // Hashes have one length, so the comparison takes the same time for every wrong secret.
-            var hash = SHA256.HashData(credentials);
+            var equallyLongHash = SHA256.HashData(credentials);
             return
                 clients
                     .Where(client => client.Scheme == Scheme.Name)
-                    .Where(client => CryptographicOperations.FixedTimeEquals(client.CredentialsHash, hash))
+                    .Where(client => CryptographicOperations.FixedTimeEquals(client.CredentialsHash, equallyLongHash))
                     .ToArray();
         }
 
@@ -141,7 +139,7 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
                                     ClaimTypes.NameIdentifier,
                                     client.Id,
                                     ClaimValueTypes.String,
-                                    ISSUER
+                                    ISSUER_IN_STORED_IDS
                                 ),
                                 new Claim(ClaimTypes.Name, client.Id)
                             ],

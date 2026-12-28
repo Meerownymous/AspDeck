@@ -59,7 +59,6 @@ public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>
 
     private static Guid StableUserId(string provider, string key)
     {
-        // Apps store these ids, so this computation never changes.
         var bytes =
             HMACSHA256.HashData(
                 Encoding.UTF8.GetBytes(provider),

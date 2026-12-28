@@ -1,4 +1,5 @@
 using AspDeck.Feature;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.AzureAppServices;
 
@@ -13,13 +14,17 @@ public sealed class AzureTarget() : FeatureEnvelope<ILoggingBuilder>(
     {
         logging.AddAzureWebAppDiagnostics();
         if (logging.Services.Any(service => service.ImplementationType == typeof(FileLoggerProvider)))
-            // Azure writes once a second and drops what waits as it is disposed.
-            // The last provider added is the first one disposed, so Azure still writes while it waits.
-            new ProviderTarget(
-                () =>
-                    new DisposeDelayingLoggerProvider(
-                        TimeSpan.FromSeconds(2)
-                    )
-            ).Configure(logging, environment);
+            DelayDisposeOfAzure(logging, environment);
     }
-);
+)
+{
+    private static void DelayDisposeOfAzure(ILoggingBuilder logging, IHostEnvironment environment) =>
+        new ProviderTarget(
+            () =>
+                new DisposeDelayingLoggerProvider(
+                    LongerThanWriteInterval()
+                )
+        ).Configure(logging, environment);
+
+    private static TimeSpan LongerThanWriteInterval() => TimeSpan.FromSeconds(2);
+}
