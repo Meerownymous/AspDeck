@@ -22,7 +22,6 @@ public sealed class AzureTargetTests
                 )
             );
 
-        // An app whose log has no target that writes would throw here.
         await app.StartAsync();
 
         Assert.IsType<ConsoleLoggerProvider>(

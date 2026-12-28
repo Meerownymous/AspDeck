@@ -93,7 +93,6 @@ public sealed class RoutesTests
         using var app =
             new TestedApp(
                 new Routes(
-                    // The app has a login, and the route does not ask for it.
                     new CookieRoute("Cookies"),
                     place switch
                     {
@@ -179,7 +178,6 @@ public sealed class RoutesTests
             (
                 await new CookieSendingAnswers(
                     new TestedApp(
-                        // The default scheme knows nobody, so the policy alone names the login.
                         new AsIngredient(builder =>
                             {
                                 builder.Services.PostConfigure<AuthenticationOptions>(options =>

@@ -23,7 +23,6 @@ public sealed class ClosedNestingsTests
     [InlineData(false, false)]
     public async Task LetInCallersOfTheirLoginAlone(bool cookiesAreForApp, bool closedIsFirst)
     {
-        // Everyone with a login has the role admin, so the login alone decides.
         const int DEPTH = 2;
         var mistakes = new List<string>();
         var nestings =
@@ -93,7 +92,6 @@ public sealed class ClosedNestingsTests
                 var isForEveryone =
                     blocks[^1] == "Get"
                     && blocks.Contains("OpenForAdmin") is false
-                    // An Open around the Closed opens nothing inside.
                     && blocks
                         .SkipWhile(block => block != "Closed")
                         .Contains("OpenForEveryone");
@@ -110,7 +108,6 @@ public sealed class ClosedNestingsTests
 
     [Fact]
     public void CoverEveryPlaceOfClosed() =>
-        // One nesting without another block, 2 * 3 with one and 3 * 9 with two, each with five kinds of route.
         Assert.Equal(
             (1 + 6 + 27) * 5,
             new ClosedNestings(2)
@@ -121,8 +118,6 @@ public sealed class ClosedNestingsTests
 
     [Fact]
     public void MissNoRouteAndNoLogin() =>
-        // A new route or login of AspDeck joins ClosedNestings and NestedRoute, or ClosedTests first, and then this
-        // list.
         Assert.Equal(
             [
                 "AsRoute", "BasicAuthLogin", "Closed", "Delete", "Get", "HttpMethodRoute", "JoinedRoute", "LoginRoute", "Open",

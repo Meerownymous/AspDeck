@@ -19,13 +19,11 @@ public sealed class HttpMethodRoute(string method, string pattern, Delegate answ
     {
         try
         {
-            // ASP.NET itself looks at the parameters at the first request.
             RequestDelegateFactory.Create(
                 answer,
                 new RequestDelegateFactoryOptions
                 {
                     ServiceProvider = services,
-                    // ASP.NET reads no body for these unless the parameter asks for it.
                     DisableInferBodyFromParameters = method is
                         "GET" or "DELETE" or "HEAD" or "OPTIONS" or "TRACE" or "CONNECT"
                 }

@@ -31,7 +31,6 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
                 new UserLoginVerifyingRoute(
                     new JoinedRoute(
                         [
-                            // A login brings routes that stand outside every group and every Open.
                             .. app.Services.GetKeyedServices<IRoute>(typeof(Routes)),
                             .. routes
                         ]
@@ -45,7 +44,6 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
 {
     private static void AddUser(IServiceCollection services)
     {
-        // ASP.NET fills a parameter by itself if its services know what it is.
         services.AddHttpContextAccessor();
         services.AddScoped(request =>
             RequestUser(
@@ -69,7 +67,6 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     {
         try
         {
-            // ASP.NET itself joins the paths at the first request, and one bad path then fails every request.
             foreach (var source in endpoints.DataSources)
                 _ = source.Endpoints;
         }
@@ -92,7 +89,6 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     )
     {
         private static void RefuseUserWithoutLogin(IEndpointConventionBuilder group, IServiceProvider services) =>
-            // It runs behind each Open and Closed inside.
             group.Finally(endpoint =>
             {
                 if (TakesUser(endpoint.Metadata) && IsForEveryone(endpoint.Metadata, services))
@@ -114,7 +110,6 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
             || metadata
                 .OfType<Opened>()
                 .Select(opened => opened.NeedsLogin is false)
-                // The outermost Open knows of each one inside.
                 .LastOrDefault(
                     HasRule(metadata, services) is false
                 );
@@ -122,7 +117,6 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
         private static bool HasRule(IEnumerable<object> metadata, IServiceProvider services) =>
             new AuthorizationMetadata(metadata)
                 .Concat(
-                    // ASP.NET asks for the fallback policy on each route without a rule.
                     new ReadyResults<AuthorizationPolicy?>(
                         services
                             .GetRequiredService<IAuthorizationPolicyProvider>()

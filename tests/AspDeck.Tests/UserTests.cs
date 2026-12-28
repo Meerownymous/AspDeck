@@ -54,7 +54,6 @@ public sealed class UserTests
     [Theory]
     [InlineData("Google", "Federation", "0fd1609d-93cb-8ce9-8ad0-e07b03426924")]
     [InlineData("Microsoft", "Federation", "a00c9893-05fd-8d33-b6c0-95a0bdab823b")]
-    // A claim without an issuer takes the name of its login.
     [InlineData(ClaimsIdentity.DefaultIssuer, "Google", "0fd1609d-93cb-8ce9-8ad0-e07b03426924")]
     [InlineData(ClaimsIdentity.DefaultIssuer, "Microsoft", "a00c9893-05fd-8d33-b6c0-95a0bdab823b")]
     public async Task HasIdOfItsProvider(string issuer, string loginName, string id) =>
@@ -181,7 +180,6 @@ public sealed class UserTests
 
     [Fact]
     public void LeavesOutIdentityWithoutLogin() =>
-        // A claims transformation may add an identity nobody has checked.
         Assert.Equal(
             "Ada",
             new LoggedInUsers(

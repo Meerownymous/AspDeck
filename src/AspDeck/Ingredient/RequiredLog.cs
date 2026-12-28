@@ -23,7 +23,6 @@ public sealed class RequiredLog() : IngredientEnvelope(
 
     private static void RefuseSilence(WebApplication app)
     {
-        // A provider asked by itself knows nothing of the levels in the settings.
         if (
             app.Services
                 .GetServices<ILoggerProvider>()

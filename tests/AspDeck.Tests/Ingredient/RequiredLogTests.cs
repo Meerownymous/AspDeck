@@ -30,7 +30,6 @@ public sealed class RequiredLogTests
         using var printed = new StringWriter();
         var builder = WebApplication.CreateBuilder([]);
         builder.Configuration["Logging:LogLevel:Default"] = "None";
-        // On Windows ASP.NET has an event log that None leaves on.
         new Log(new ConsoleTarget())
             .Configure(builder);
         await using var app = builder.Build();

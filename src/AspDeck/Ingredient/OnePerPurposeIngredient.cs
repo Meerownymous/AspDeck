@@ -10,7 +10,6 @@ public sealed class OnePerPurposeIngredient(string purpose, string name, IIngred
     new JoinedIngredient(
         new AsIngredient(
             builder => builder.Services.AddSingleton(new ServedPurpose(purpose, name)),
-            // The first place, so it refuses ahead of all the given ingredient does.
             Place.Address,
             app => RefuseSecond(purpose, app.Services)
         ),

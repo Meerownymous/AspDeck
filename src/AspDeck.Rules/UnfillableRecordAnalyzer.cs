@@ -11,7 +11,6 @@ namespace AspDeck.Rules;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
 {
-    // RS2002 looks for the descriptor in a field.
     private readonly DiagnosticDescriptor deck1 =
         new DiagnosticDescriptor(
             id: "DECK1",
@@ -71,10 +70,8 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
 
     private static bool IsUnfillable(IParameterSymbol parameter) =>
         WithoutNullable(parameter.Type).IsRecord
-        // The login fills it.
         && WithoutNullable(parameter.Type)
             .ToDisplayString() is not "AspDeck.User"
-        // An attribute such as [FromBody] names another source.
         && parameter.GetAttributes().IsEmpty
         && !HasOwnBinding(
             WithoutNullable(parameter.Type)

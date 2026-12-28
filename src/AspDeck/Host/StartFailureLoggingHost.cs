@@ -18,7 +18,6 @@ public sealed class StartFailureLoggingHost(Func<WebApplicationBuilder> builder,
         var app = BuiltApp(builder, ingredient);
         try
         {
-            // The enum declares the places in the order of a request.
             foreach (var place in Enum.GetValues<Place>())
                 ingredient.Configure(app, place);
         }
@@ -28,7 +27,6 @@ public sealed class StartFailureLoggingHost(Func<WebApplicationBuilder> builder,
                 exception,
                 () =>
                 {
-                    // A target may hold lines back until the app is disposed.
                     using IHost failedApp = app;
                     LogFailure(app.Services, exception);
                 }
@@ -51,7 +49,6 @@ public sealed class StartFailureLoggingHost(Func<WebApplicationBuilder> builder,
                 exception,
                 () =>
                 {
-                    // There is no app yet, but its log is among the services.
                     using var services = builder.Services.BuildServiceProvider();
                     LogFailure(services, exception);
                 }
@@ -78,7 +75,6 @@ public sealed class StartFailureLoggingHost(Func<WebApplicationBuilder> builder,
         }
         catch (Exception logFailure)
         {
-            // The error output is the last place left. The caller throws the exception itself.
             Console.Error.WriteLine($"The app does not start. {exception}");
             Console.Error.WriteLine($"Its log failed too. {logFailure}");
         }

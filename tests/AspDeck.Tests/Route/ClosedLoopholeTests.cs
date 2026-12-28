@@ -139,7 +139,6 @@ public sealed class ClosedLoopholeTests
 
     [Fact]
     public async Task HandsNoCookieToUserOfApp() =>
-        // ASP.NET takes the default of the last login for a sign-in without a name.
         Assert.Equal(
             HttpStatusCode.Redirect,
             (
@@ -178,7 +177,6 @@ public sealed class ClosedLoopholeTests
     [InlineData("/authorized", HttpStatusCode.Unauthorized)]
     [InlineData("/shop/staff", HttpStatusCode.Redirect)]
     public async Task KeepsUnnamedSchemeOfItsLoginOut(string path, HttpStatusCode status) =>
-        // The login brings /cookie, and no group moves it.
         Assert.Equal(
             status,
             (

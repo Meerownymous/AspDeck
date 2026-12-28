@@ -93,7 +93,6 @@ public sealed class WebAppTests
                 new PlaceNotingIngredient(Place.BeforeFiles),
                 new PlaceNotingIngredient(Place.BeforeLogin),
                 new PlaceNotingIngredient(Place.BeforeRoute),
-                // It adds services as well as routes.
                 new Routes(
                     new Closed(
                         new BasicAuthLogin(

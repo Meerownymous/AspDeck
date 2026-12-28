@@ -34,7 +34,6 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
 )
 {
     private static void AddAccess(IEndpointConventionBuilder group, IAccess access, AuthorizationPolicy defaultPolicy) =>
-        // It runs behind all other settings of a route, so it sees each policy and [Authorize].
         group.Finally(endpoint =>
         {
             var needsLogin = access.NeedsLogin() || HasRuleWithLogin(endpoint.Metadata);
@@ -52,7 +51,6 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             );
 
     private static bool AllowsAnonymous(IEnumerable<object> metadata) =>
-        // A Closed around it refuses the attribute.
         metadata
             .OfType<IAllowAnonymous>()
             .Any();
@@ -64,7 +62,6 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         AuthorizationPolicy defaultPolicy
     )
     {
-        // The policies below count as a rule of the route, so the schemes come first.
         var schemes = AskedSchemes(endpoint.Metadata, defaultPolicy);
         var policies =
             PoliciesToKeep(endpoint.Metadata, defaultPolicy)
@@ -85,7 +82,6 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
 
     private static string[] AskedSchemes(IList<object> metadata, AuthorizationPolicy defaultPolicy) =>
         HasPolicy(metadata) || HasAuthorizeData(metadata)
-            // The login of the app would let in callers the rule of the route keeps out.
             ? []
             : Logins(metadata)
                 .Select(login => login.Schemes())
@@ -129,16 +125,13 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         !HasPolicy(metadata) && AsksForDefaultPolicy(metadata) ? [defaultPolicy] : [];
 
     private static IEnumerable<AuthorizationPolicy> ClosedLoginPolicies(IList<object> metadata) =>
-        // An Open inside has added them already.
         HasOwnRule(metadata) is false || metadata
             .OfType<Opened>()
             .Any()
                 ? []
-                // The rule of the route may name another login, and that of the Closed still counts.
                 : Logins(metadata)
                     .Select(login =>
                         new AuthorizationPolicy(
-                            // An [Authorize] of the route may let another login of the app join.
                             [new AssertionRequirement(context => login.Knows(context.User))],
                             login.Schemes()
                         )
@@ -174,7 +167,6 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                         schemes.GetDefaultAuthenticateSchemeAsync()
                     )
                 ).OfType<AuthenticationScheme>()
-                // A Closed makes its scheme without a login the default of the routes outside.
                 .ExceptBy(
                     ClosedNames(services),
                     scheme => scheme.Name
@@ -186,7 +178,6 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                 .SelectMany(schemes => schemes.Names);
 
         private static void VerifyOwnLogins(IEndpointConventionBuilder group, IAuthorizationPolicyProvider policies) =>
-            // The path and the rules of a route are complete once its groups are.
             group.Finally(endpoint =>
             {
                 if (AllowsAnonymous(endpoint.Metadata) is false && HasOwnLogin(endpoint.Metadata, policies) is false)

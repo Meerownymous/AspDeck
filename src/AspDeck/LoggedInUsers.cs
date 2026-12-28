@@ -33,7 +33,6 @@ public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>
         identities
             .Where(identity => identity.IsAuthenticated)
             .Where(identity =>
-                // A route may let a second login join, and only the one of its Closed says who the user is.
                 logins.All(login =>
                     login.Knows(
                         new ClaimsPrincipal(identity)
@@ -56,7 +55,6 @@ public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>
             );
 
     private static string IssuerOrLoginName(Claim userKey, ClaimsIdentity identity) =>
-        // A claim without an issuer of its own has the one of .NET, which every login shares.
         userKey.Issuer == ClaimsIdentity.DefaultIssuer ? $"{identity.AuthenticationType}" : userKey.Issuer;
 
     private static Guid StableUserId(string provider, string key)
@@ -67,7 +65,6 @@ public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>
                 Encoding.UTF8.GetBytes(provider),
                 Encoding.UTF8.GetBytes(key)
             )[..GUID_BYTES];
-        // RFC 9562 marks a UUID with a computation of its own as version 8.
         bytes[6] = (byte)(bytes[6] & 0x0F | 0x80);
         bytes[8] = (byte)(bytes[8] & 0x3F | 0x80);
         return new Guid(bytes, bigEndian: true);
@@ -79,7 +76,6 @@ public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>
             .FirstOrDefault("");
 
     private static IEnumerable<Claim> FilledClaims(ClaimsIdentity identity, params string[] names) =>
-        // .NET has long names for claims, and OpenID Connect has short ones.
         names
             .SelectMany(identity.FindAll)
             .Where(claim => claim.Value.Length > 0);

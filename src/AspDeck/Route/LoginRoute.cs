@@ -52,7 +52,6 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
 
     private static IEnumerable<string> AddedSchemes(IEnumerable<ServiceDescriptor> addedServices)
     {
-        // A login may add more schemes than it asks, such as one for a provider behind its cookie.
         var options = new AuthenticationOptions();
         var services =
             addedServices
@@ -82,14 +81,12 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
                 options.AddScheme(NO_LOGIN, scheme => scheme.HandlerType = typeof(NoAuthentication))
             ).AddAuthentication();
         services
-            // It runs behind the settings of the app and its logins, so it sees each default they name.
             .AddOptions<AuthenticationOptions>()
             .PostConfigure<IEnumerable<ClosedSchemes>>(KeepOutOfDefaults);
     }
 
     private static void KeepOutOfDefaults(AuthenticationOptions options, IEnumerable<ClosedSchemes> closed)
     {
-        // A login that ASP.NET takes as default would let its callers into routes outside.
         var closedNames =
             closed
                 .SelectMany(schemes => schemes.Names)
@@ -116,7 +113,6 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
                 closedNames,
                 fallback
             );
-        // A sign-in without a name would hand a user of the app the cookie of a Closed.
         options.DefaultSignInScheme =
             OuterScheme(
                 new[] { options.DefaultSignInScheme, options.DefaultScheme }
@@ -133,7 +129,6 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
                 .Select(scheme => scheme.Name)
                 .Except(closedNames)
                 .ToArray();
-        // ASP.NET takes the only scheme of an app as default, so the only one outside stays it.
         return outerNames.Length == 1 ? outerNames[0] : NO_LOGIN;
     }
 

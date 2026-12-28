@@ -30,7 +30,6 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
     public T[] Values<T>(string name) where T : IParsable<T>
     {
         var positions = NamesBelow(name);
-        // .NET holds an empty list as an empty text.
         if ((positions.Length == 0 && Value(name).Length > 0) || positions.Any(IsNoNumber))
             throw new InvalidOperationException($"The setting \"{name}\" in {source()} is no list.");
         return
@@ -42,7 +41,6 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
     public IReadOnlyDictionary<string, T> ValueMap<T>(string name) where T : IParsable<T>
     {
         var keys = NamesBelow(name);
-        // .NET holds an empty object as a name without a value.
         if (keys.Length == 0 && IsKnown(name) is false)
             throw new InvalidOperationException($"The setting \"{name}\" is missing in {source()}.");
         if ((keys.Length == 0 && HasValue(name)) || AreConsecutiveFromZero(keys))
@@ -68,7 +66,6 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
             .Any(setting => setting.Key.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     private bool HasValue(string name) =>
-        // IConfiguration answers null for a name without a value.
         new NullFallback<string, bool>(
             configuration.Value[name],
             _ => true,
@@ -76,7 +73,6 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
         ).Value();
 
     private static bool AreConsecutiveFromZero(string[] keys) =>
-        // .NET holds a list as an object with the names 0, 1, 2.
         keys.Length > 0
         && keys.SequenceEqual(
             Enumerable.Range(0, keys.Length)
@@ -86,7 +82,6 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
     private static bool IsNoNumber(string position) => int.TryParse(position, out _) is false;
 
     private T ValueOr<T>(string name, Func<T> fallback) where T : IParsable<T> =>
-        // IConfiguration answers null for a name it does not know.
         new NullFallback<string, T>(
             configuration.Value[name],
             text => Parsed<T>(name, text),
@@ -102,6 +97,5 @@ public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Fu
             );
 
     private static CultureInfo CultureWithoutGroupSeparator() =>
-        // The invariant culture alone reads "1,5" as 15.
         new("") { NumberFormat = { NumberGroupSeparator = "" } };
 }

@@ -31,7 +31,6 @@ public sealed class AppSettingsTests
         var secret =
             new TestAppSettings(environment)
                 .Value("Login:Secret");
-        // The folder of user secrets belongs to the developer.
         File.Delete(secretsPath);
 
         Assert.Equal(expectedSecret, secret);

@@ -19,7 +19,6 @@ namespace AspDeck.Login;
 // The app does not start if one of them is missing or empty, or if the id has a colon.
 // Two BasicAuthLogin with one client id have the same user.
 public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
-    // A name of its own keeps the clients of two logins apart.
     new SchemeLogin($"{nameof(BasicAuthLogin)} {Guid.NewGuid()}", settings)
 )
 {
@@ -56,7 +55,6 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
     }
 
     private static string VerifiedId(string id) =>
-        // Basic authentication ends the id at the first colon.
         id.Contains(':')
             ? throw new InvalidOperationException("The setting \"ClientId\" of the BasicAuthLogin has a colon.")
             : id;
@@ -139,7 +137,6 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
                     new ClaimsPrincipal(
                         new ClaimsIdentity(
                             [
-                                // The scheme differs at each start, and the id of a user must not.
                                 new Claim(
                                     ClaimTypes.NameIdentifier,
                                     client.Id,

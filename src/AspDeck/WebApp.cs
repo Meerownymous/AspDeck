@@ -16,12 +16,9 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
         new StartFailureLoggingHost(
             builder,
             new JoinedIngredient(
-                // It stands ahead of the app, so it answers if an OnError of the app fails.
                 new FallbackOnError(),
-                // It stands ahead of the app, so a Json of the app has the last word.
                 new StrictJson(),
                 new JoinedIngredient(ingredients),
-                // It stands behind the app, so an OnError of the app covers it.
                 new RouteChoice(),
                 new AccessCheck(),
                 new RequiredLog()

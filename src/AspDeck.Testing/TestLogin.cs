@@ -24,7 +24,6 @@ public sealed class TestLogin(string userName, params string[] roles) : Ingredie
             builder.Services
                 .AddSingleton(new TestUser(userName, roles))
                 .AddKeyedSingleton<ILogin>(typeof(Closed), new UserLogin())
-                // It runs behind the settings of the app, so it replaces the default login of the app in every order.
                 .PostConfigure<AuthenticationOptions>(AddSchemeAsDefault)
                 .AddAuthentication()
         )
@@ -35,7 +34,6 @@ public sealed class TestLogin(string userName, params string[] roles) : Ingredie
 
     private static void AddSchemeAsDefault(AuthenticationOptions options)
     {
-        // ASP.NET takes the only scheme of an app as its default, and a second scheme would end that.
         if (string.IsNullOrEmpty(options.DefaultScheme) && options.Schemes.Count() == 1)
             options.DefaultScheme = options.Schemes.Single().Name;
         options.AddScheme(SCHEME, scheme => scheme.HandlerType = typeof(TestAuthentication));

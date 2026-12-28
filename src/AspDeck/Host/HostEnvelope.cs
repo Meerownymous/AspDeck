@@ -20,7 +20,6 @@ public abstract class HostEnvelope(Func<IHost> inner) : IHost
 
     public void Dispose()
     {
-        // A host nobody used holds nothing to free.
         if (host.IsValueCreated)
             host.Value.Dispose();
     }

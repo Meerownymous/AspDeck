@@ -13,7 +13,6 @@ public sealed class TestedApp(Func<WebApplicationBuilder> builder, params IIngre
         new WebApp(
             builder,
             new JoinedIngredient(ingredients),
-            // It stands behind the app, so it replaces a server of the app.
             new AsIngredient(webApp => webApp.WebHost.UseTestServer())
         )
 )
