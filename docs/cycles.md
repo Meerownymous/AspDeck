@@ -1,6 +1,6 @@
 # Cycles
 
-This page has the details of work that repeats. The [README](../README.md#a-cycle-repeats-work-by-itself) shows a first cycle.
+This page has the details of work that repeats. The [tea shop guide](tea-shop.md#a-cycle-repeats-work-by-itself) shows a first cycle.
 
 ## Repeat work
 

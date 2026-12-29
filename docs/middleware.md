@@ -1,6 +1,6 @@
 # Middleware
 
-This page shows how to add middleware of ASP.NET. The [README](../README.md#our-own-ingredient-adds-what-is-missing) has a first example.
+This page shows how to add middleware of ASP.NET. The [tea shop guide](tea-shop.md#our-own-ingredient-adds-what-is-missing) has a first example.
 
 ## Places
 

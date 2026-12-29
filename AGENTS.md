@@ -20,7 +20,7 @@ line.
 `docs/csharp-stack.md` is for an app. AspDeck itself references neither Apia nor Eluvion, by
 [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md).
 
-AspDeck works without a further library. The README and every example outside [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md)
+AspDeck works without a further library. The README, the guide and every example outside [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md)
 use plain C# alone, without a call of Eluvion, Apia or Tonga.
 
 ### A new feature
@@ -28,7 +28,8 @@ use plain C# alone, without a call of Eluvion, Apia or Tonga.
 A new feature serves a simple and a complex app with the same objects, by the three rules of
 [ADR 0018](docs/adr/0018-an-app-grows-without-a-rewrite.md).
 
-It gets one short step with a user story in the README at most. Everything else about it goes into `docs/`.
+It gets one short step with a user story in `docs/tea-shop.md` at most. Everything else about it goes into the page of its
+topic in `docs/`. The README stays the guide for a first app.
 
 ### Exceptions of this repo
 

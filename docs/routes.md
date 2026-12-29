@@ -1,6 +1,6 @@
 # Routes
 
-This page has the details of routes and of the JSON they read. The [README](../README.md#a-route-sends-our-data-as-json) shows the first ones.
+This page has the details of routes and of the JSON they read. The [README](../README.md#sending-data) shows the first ones.
 
 ## Values from the path
 

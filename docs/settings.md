@@ -1,6 +1,6 @@
 # Settings
 
-This page shows how an app reads its settings. The [README](../README.md#a-login-closes-routes) reads the first ones.
+This page shows how an app reads its settings. The [README](../README.md#closing-a-route) reads the first ones.
 
 ## Read a value
 

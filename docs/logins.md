@@ -1,6 +1,6 @@
 # Logins, users and roles
 
-This page has the details of who gets into an app. The [README](../README.md#a-login-closes-routes) adds a first login.
+This page has the details of who gets into an app. The [README](../README.md#closing-a-route) adds a first login.
 
 ## Close routes
 
@@ -48,7 +48,7 @@ login lives in a package of its own:
 dotnet add package AspDeck.OpenId
 ```
 
-The package comes with version 0.7.0. Until then we [take the code from GitHub](../README.md#install).
+The package comes with version 0.7.0. Until then we [take the code from GitHub](../README.md#starting-from-scratch).
 
 ```csharp
 new Closed(

@@ -1,6 +1,6 @@
 # Errors and logs
 
-This page says what happens if something fails. The [README](../README.md#an-error-shows-no-details-to-the-user) has the short form.
+This page says what happens if something fails. The [tea shop guide](tea-shop.md#an-error-shows-no-details-to-the-user) has the short form.
 
 ## Answers to an exception
 
@@ -99,7 +99,7 @@ new Url(() => settings.Value("Shop:Url"))
 ```
 
 An app on Azure App Service adds the `AzureTarget` of the package `AspDeck.Azure`, which comes with version
-0.7.0. Until then we [take the code from GitHub](../README.md#install):
+0.7.0. Until then we [take the code from GitHub](../README.md#starting-from-scratch):
 
 ```csharp
 new Log(

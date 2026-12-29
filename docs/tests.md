@@ -1,13 +1,13 @@
 # Tests
 
-This page has the details of tests in memory. The [README](../README.md#a-test-checks-that-the-orders-stay-closed) has the first ones.
+This page has the details of tests in memory. The [tea shop guide](tea-shop.md#a-test-checks-that-the-orders-stay-closed) has the first ones.
 
 ## Ask an app
 
 > **Ada:** As a user, I want an app that still works after each change.\
 > **Dev:** As a developer, I want many tests at once, and none to wait for a port.
 
-A test project adds the package `AspDeck.Testing`. It comes with version 0.7.0, and until then we [take the code from GitHub](../README.md#install). Its `TestedApp` takes the same ingredients as a `WebApp`:
+A test project adds the package `AspDeck.Testing`. It comes with version 0.7.0, and until then we [take the code from GitHub](../README.md#starting-from-scratch). Its `TestedApp` takes the same ingredients as a `WebApp`:
 
 ```csharp
 // The app starts, answers GET /orders and is gone again.
