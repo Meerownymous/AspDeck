@@ -286,6 +286,18 @@ away for 14 days. Every other route in the `Closed` answers 401 without that coo
 At the provider we enter the address of our app with `/login/callback` as the one to come back to. The provider sends
 roles as the claim `roles`. Microsoft names it so, and in Keycloak we add a mapper with that name to the ID token.
 
+A form logs her out, here and at the provider:
+
+```html
+<form method="post" action="/logout">
+    <button>Log out</button>
+</form>
+```
+
+She comes back to `/`, or to the page in `returnUrl`. A link does nothing, for
+[another website could set one too](docs/adr/0020-a-logout-is-a-post.md). At the provider we enter the address of our app
+with `/logout/callback` as the one to come back to after a logout.
+
 An app with customers and staff has two logins, each with [a path and a cookie of its
 own](docs/adr/0019-a-login-at-a-provider-has-its-own-path.md):
 
@@ -296,7 +308,7 @@ new Routes(
         new OrderRoutes(orders)
     ),
     new Closed(
-        // Staff log in at /staff/login.
+        // Staff log in at /staff/login and out at /staff/logout.
         new OpenIdLogin("/staff/login", settings.Section("Staff")),
         new StaffRoutes(orders)
     )

@@ -14,6 +14,7 @@ namespace AspDeck.Tests.OpenId;
 /// <summary>
 /// Provider for OpenID Connect that logs in everyone as one user with the given roles.
 /// </summary>
+// A cookie "session" stands for its own session, which ends at a request with an ID token.
 // It is https://provider.example, and its client is shop with the secret "green tea".
 public sealed class ProviderApp(string userName, params string[] roles) : HostEnvelope(
     () =>
@@ -28,7 +29,8 @@ public sealed class ProviderApp(string userName, params string[] roles) : HostEn
                             ["issuer"] = ISSUER,
                             ["authorization_endpoint"] = $"{ISSUER}/authorize",
                             ["token_endpoint"] = $"{ISSUER}/token",
-                            ["jwks_uri"] = $"{ISSUER}/keys"
+                            ["jwks_uri"] = $"{ISSUER}/keys",
+                            ["end_session_endpoint"] = $"{ISSUER}/end"
                         }
                     ),
                     new Get("/keys", () =>
@@ -38,6 +40,9 @@ public sealed class ProviderApp(string userName, params string[] roles) : HostEn
                         }
                     ),
                     new Get("/authorize", (HttpRequest request) => LoginAnswer(request.HttpContext.Response, request.Query)),
+                    new Get("/end", (HttpRequest request) =>
+                        LogoutAnswer(request.HttpContext.Response, request.Query, key)
+                    ),
                     new Post("/token", async (HttpRequest request) =>
                         Token(await request.ReadFormAsync(), key, userName, roles)
                     )
@@ -69,12 +74,34 @@ public sealed class ProviderApp(string userName, params string[] roles) : HostEn
     private static IResult LoginAnswer(HttpResponse response, IQueryCollection query)
     {
         var form = $"state={Uri.EscapeDataString($"{query["state"]}")}&code={EncodedCode(query)}";
+        response.Cookies.Append("session", "open");
         var isPosted = query["response_mode"] == "form_post";
         response.Headers.Location = isPosted ? $"{query["redirect_uri"]}" : $"{query["redirect_uri"]}?{form}";
         return
             isPosted
                 ? Results.Text(form, "application/x-www-form-urlencoded")
                 : Results.StatusCode(StatusCodes.Status302Found);
+    }
+
+    private static async Task<IResult> LogoutAnswer(HttpResponse response, IQueryCollection query, SecurityKey key)
+    {
+        var token =
+            await new JsonWebTokenHandler()
+                .ValidateTokenAsync(
+                    $"{query["id_token_hint"]}",
+                    new TokenValidationParameters
+                    {
+                        ValidIssuer = ISSUER,
+                        ValidAudience = "shop",
+                        IssuerSigningKey = key
+                    }
+                );
+        if (token.IsValid)
+            response.Cookies.Delete("session");
+        return
+            token.IsValid
+                ? Results.Redirect($"{query["post_logout_redirect_uri"]}?state={Uri.EscapeDataString($"{query["state"]}")}")
+                : Results.Text("Do you want to log out?");
     }
 
     private static string EncodedCode(IQueryCollection query) =>

@@ -2,6 +2,8 @@ using System.Text.Encodings.Web;
 using AspDeck.Login;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -37,17 +39,18 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
         var route = login.Route();
         var earlierServices = builder.Services.ToHashSet();
         route.Configure(builder);
+        var schemes =
+            new ClosedSchemes(
+                [
+                    .. login.Schemes(),
+                    .. AddedSchemes(
+                        builder.Services.Except(earlierServices)
+                    )
+                ]
+            );
         builder.Services
-            .AddSingleton(
-                new ClosedSchemes(
-                    [
-                        .. login.Schemes(),
-                        .. AddedSchemes(
-                            builder.Services.Except(earlierServices)
-                        )
-                    ]
-                )
-            ).AddKeyedSingleton<IRoute>(typeof(Routes), route);
+            .AddSingleton(schemes)
+            .AddKeyedSingleton<IRoute>(typeof(Routes), new SchemesNamingRoute(schemes, route));
     }
 
     private static IEnumerable<string> AddedSchemes(IEnumerable<ServiceDescriptor> addedServices)
@@ -137,6 +140,16 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
             .Take(1)
             .Except(closedNames)
             .FirstOrDefault(fallback);
+
+    private sealed class SchemesNamingRoute(ClosedSchemes schemes, IRoute inner) : RouteEnvelope(
+        inner.Configure,
+        endpoints =>
+            inner.Map(
+                endpoints
+                    .MapGroup("")
+                    .WithMetadata(schemes)
+            )
+    );
 
     private sealed class NoAuthentication(
         IOptionsMonitor<AuthenticationSchemeOptions> options,

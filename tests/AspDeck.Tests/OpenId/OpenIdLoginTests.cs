@@ -9,6 +9,8 @@ using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -136,6 +138,272 @@ public sealed class OpenIdLoginTests
         Assert.Equal(
             status,
             (await browser.Answer(path)).Status
+        );
+    }
+
+    [Theory]
+    [InlineData("/login", "/logout", "The start page")]
+    [InlineData("/login", "/logout?returnUrl=/bye", "Bye")]
+    [InlineData("/login", "/logout?returnUrl=https://thief.example/bye", "The start page")]
+    [InlineData("/staff/login", "/staff/logout", "The start page")]
+    [InlineData("/staff/enter", "/staff/enter/logout", "The start page")]
+    public async Task ComesBackToPageOfAppAfterLogout(string loginPath, string logoutPath, string body)
+    {
+        using var provider = new ProviderApp("ada");
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Get("/", () => "The start page"),
+                    new Get("/bye", () => "Bye"),
+                    new Closed(new OpenIdLogin(loginPath, new ShopSettings()))
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        var browser = new BrowserAnswers(app, provider);
+        await browser.Answer(loginPath);
+
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, body),
+            await browser.Answer(
+                new HttpRequestMessage(HttpMethod.Post, logoutPath)
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("/logout", HttpStatusCode.Unauthorized, HttpStatusCode.OK)]
+    [InlineData("/staff/logout", HttpStatusCode.OK, HttpStatusCode.Unauthorized)]
+    public async Task EndsOwnLoginAlone(string logoutPath, HttpStatusCode orders, HttpStatusCode staff)
+    {
+        using var provider = new ProviderApp("ada");
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin(new ShopSettings()),
+                        new Get("/orders", () => "Green tea")
+                    ),
+                    new Closed(
+                        new OpenIdLogin("/staff/login", new ShopSettings()),
+                        new Get("/staff", () => "All orders")
+                    )
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        var browser = new BrowserAnswers(app, provider);
+        await browser.Answer("/login");
+        await browser.Answer("/staff/login");
+        await browser.Answer(
+            new HttpRequestMessage(HttpMethod.Post, logoutPath)
+        );
+        var ordersAnswer = await browser.Answer("/orders");
+
+        Assert.Equal(
+            (orders, staff),
+            (
+                ordersAnswer.Status,
+                (await browser.Answer("/staff")).Status
+            )
+        );
+    }
+
+    [Fact]
+    public async Task EndsSessionOfProvider()
+    {
+        using var provider = new ProviderApp("ada");
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings()))
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        var cookies = new CookieContainer();
+        var browser = new BrowserAnswers(app, provider, cookies);
+        await browser.Answer("/login");
+        await browser.Answer(
+            new HttpRequestMessage(HttpMethod.Post, "/logout")
+        );
+
+        Assert.Empty(
+            cookies.GetCookies(new Uri("https://provider.example"))
+        );
+    }
+
+    [Fact]
+    public async Task KeepsCookieFromPostsOfOtherWebsites()
+    {
+        var setCookies = new ConcurrentQueue<string>();
+        using var provider = new ProviderApp("ada");
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                new AsIngredient(
+                    Place.BeforeFiles,
+                    webApp =>
+                        webApp.Use(async (request, next) =>
+                            {
+                                await next(request);
+                                foreach (var cookie in request.Response.Headers.SetCookie)
+                                    setCookies.Enqueue($"{cookie}");
+                            }
+                        )
+                ),
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings()))
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        await new BrowserAnswers(app, provider)
+            .Answer("/login");
+
+        Assert.Contains(
+            "samesite=lax",
+            setCookies.Last(cookie => cookie.Contains("expires=Thu, 01 Jan 1970") is false)
+        );
+    }
+
+    [Fact]
+    public async Task RemovesNoCookieAtLogoutWithoutLogin()
+    {
+        using var provider = new ProviderApp("ada");
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings()))
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var response = await client.PostAsync("/logout", new StringContent(""));
+
+        Assert.Equal(
+            (HttpStatusCode.Redirect, "/", false),
+            (
+                response.StatusCode,
+                $"{response.Headers.Location}",
+                response.Headers.Contains("Set-Cookie")
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("/logout")]
+    [InlineData("/logout/callback")]
+    [InlineData("/signout-oidc?iss=https://provider.example")]
+    public async Task KeepsLoginAtLink(string path)
+    {
+        using var provider = new ProviderApp("ada");
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin(new ShopSettings()),
+                        new Get("/orders", () => "Green tea")
+                    )
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        var browser = new BrowserAnswers(app, provider);
+        await browser.Answer("/login");
+        await browser.Answer(path);
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await browser.Answer("/orders")).Status
+        );
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task EndsLoginIfProviderCannotEndItsSession(HttpStatusCode providerStatus)
+    {
+        var keys = new EphemeralDataProtectionProvider();
+        var sharedKeys =
+            new AsIngredient(builder => builder.Services.AddSingleton<IDataProtectionProvider>(keys));
+        using var provider = new ProviderApp("ada");
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                sharedKeys,
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings()))
+                )
+            );
+        using var otherProvider =
+            new TestedApp(
+                new Routes(
+                    new Get("/.well-known/openid-configuration", () =>
+                        Results.Json(new { issuer = "https://provider.example" }, statusCode: (int)providerStatus)
+                    )
+                )
+            );
+        using var restartedApp =
+            new ProviderAskingApp(
+                otherProvider,
+                sharedKeys,
+                new Routes(
+                    new Get("/", () => "The start page"),
+                    new Closed(
+                        new OpenIdLogin(new ShopSettings()),
+                        new Get("/orders", () => "Green tea")
+                    )
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        await otherProvider.StartAsync();
+        await restartedApp.StartAsync();
+        var cookies = new CookieContainer();
+        await new BrowserAnswers(app, provider, cookies)
+            .Answer("/login");
+        var browser = new BrowserAnswers(restartedApp, otherProvider, cookies);
+        var before = await browser.Answer("/orders");
+        var logout =
+            await browser.Answer(
+                new HttpRequestMessage(HttpMethod.Post, "/logout")
+            );
+
+        Assert.Equal(
+            (HttpStatusCode.OK, new Answer(HttpStatusCode.OK, "The start page"), HttpStatusCode.Unauthorized),
+            (
+                before.Status,
+                logout,
+                (await browser.Answer("/orders")).Status
+            )
+        );
+    }
+
+    [Fact]
+    public async Task EncodesPageAfterLogout()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings()))
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var response = await client.PostAsync("/logout?returnUrl=/caf%C3%A9/a%2520b", new StringContent(""));
+
+        Assert.Equal(
+            "/caf%C3%A9/a%20b",
+            response.Headers
+                .GetValues("Location")
+                .Single()
         );
     }
 
@@ -420,6 +688,64 @@ public sealed class OpenIdLoginTests
         Assert.Contains(
             namedPath,
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("", "/login")]
+    [InlineData("", "/Login/")]
+    [InlineData("", "login")]
+    [InlineData("/staff", "/login")]
+    public async Task RefusesRouteWithPathOfLoginBeforeStart(string group, string path)
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new RouteGroup(group, new Get(path, () => "Our own page")),
+                    new Closed(new OpenIdLogin($"{group}/login", new ShopSettings()))
+                )
+            );
+
+        Assert.Contains(
+            $"GET {group}/login",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("a Post")]
+    [InlineData("a value in the path")]
+    [InlineData("another host")]
+    public async Task StartsWithRouteThatLeavesLoginItsRequests(string other)
+    {
+        using var provider = new ProviderApp("ada");
+        await provider.StartAsync();
+
+        Assert.Equal(
+            HttpStatusCode.Redirect,
+            (
+                await new HostAnswers(
+                    new ProviderAskingApp(
+                        provider,
+                        new Routes(
+                            other switch
+                            {
+                                "a Post" => new Post("/login", () => "Posted"),
+                                "a value in the path" => new Get("/{page}", (string page) => page),
+                                _ =>
+                                    new AsRoute(
+                                        _ => { },
+                                        endpoints =>
+                                            endpoints
+                                                .MapGet("/login", () => "Our own page")
+                                                .RequireHost("admin.example")
+                                    )
+                            },
+                            new Closed(new OpenIdLogin(new ShopSettings()))
+                        )
+                    )
+                ).Answer("/login")
+            ).Status
         );
     }
 

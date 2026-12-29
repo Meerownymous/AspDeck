@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using AspDeck.Access;
 using AspDeck.Login;
 using AspDeck.Route;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace AspDeck.OpenId;
@@ -18,7 +20,9 @@ namespace AspDeck.OpenId;
 /// </summary>
 // It reads the settings Authority, ClientId and Secret.
 // The login path leads to the provider and back to the page in returnUrl, if that page is one of the app.
-// The provider has to know the path /callback below the login path.
+// A POST to the logout path ends the login here and at the provider.
+// /login has /logout, and any other path has /logout below it.
+// The provider has to know the path /callback below both paths.
 // The app does not start if a setting is missing or empty, or if the authority of another machine lacks HTTPS.
 public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnvelope(
     new SchemesLogin(
@@ -47,13 +51,13 @@ public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnv
                 new AsRoute(builder =>
                     {
                         var client = ProviderClient(settings);
-                        var callbackPath = CallbackPathOrThrow(loginPath);
+                        ThrowIfUnusable(loginPath);
                         builder.Services
                             .AddAuthentication()
                             .AddCookie(cookieScheme, options => SetCookieOptions(options, cookieScheme))
                             .AddOpenIdConnect(
                                 providerScheme,
-                                options => SetProviderOptions(options, cookieScheme, callbackPath, client)
+                                options => SetProviderOptions(options, cookieScheme, loginPath, client)
                             );
                     }
                 ),
@@ -64,6 +68,14 @@ public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnv
                             new AuthenticationProperties { RedirectUri = LocalUrl(returnUrl) },
                             [providerScheme]
                         )
+                    ),
+                    new Post(LogoutPath(loginPath), (HttpContext request, string returnUrl = "/") =>
+                        LogOut(
+                            request,
+                            cookieScheme,
+                            providerScheme,
+                            LocalUrl(returnUrl)
+                        )
                     )
                 )
             )
@@ -73,12 +85,49 @@ public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnv
     private static string CookieScheme(string loginPath) =>
         $"{nameof(OpenIdLogin)} {loginPath.TrimEnd('/').ToLowerInvariant()}";
 
-    private static string CallbackPathOrThrow(string loginPath) =>
-        loginPath.StartsWith('/') && loginPath.Length > 1 && loginPath.Contains('{') is false
-            ? $"{loginPath.TrimEnd('/')}/callback"
-            : throw new InvalidOperationException(
+    private static void ThrowIfUnusable(string loginPath)
+    {
+        if (loginPath.StartsWith('/') is false || loginPath.Length == 1 || loginPath.Contains('{'))
+            throw new InvalidOperationException(
                 $"The path {loginPath} of the {nameof(OpenIdLogin)} has to begin with a / and to hold no value in braces."
             );
+    }
+
+    private static string LogoutPath(string loginPath) =>
+        new Regex("(/login)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+            .Replace(
+                loginPath.TrimEnd('/'),
+                "/logout",
+                1
+            );
+
+    private static async Task LogOut(HttpContext request, string cookieScheme, string providerScheme, string page)
+    {
+        request.Response.Redirect(page);
+        var login = await request.AuthenticateAsync(cookieScheme);
+        if (login.Succeeded)
+        {
+            await request.SignOutAsync(cookieScheme);
+            await EndProviderSession(request, providerScheme, page);
+        }
+    }
+
+    private static async Task EndProviderSession(HttpContext request, string providerScheme, string page)
+    {
+        try
+        {
+            await request.SignOutAsync(
+                providerScheme,
+                new AuthenticationProperties { RedirectUri = page }
+            );
+        }
+        catch (InvalidOperationException exception)
+        {
+            request.RequestServices
+                .GetRequiredService<ILogger<OpenIdLogin>>()
+                .LogWarning(exception, "The provider did not end its session at a logout.");
+        }
+    }
 
     private sealed record Client(Uri Authority, string Id, string Secret);
 
@@ -100,7 +149,14 @@ public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnv
 
     private static bool IsLocalHttp(Uri url) => url.IsLoopback && url.Scheme == Uri.UriSchemeHttp;
 
-    private static string LocalUrl(string url) => url.StartsWith('/') && RedirectHttpResult.IsLocalUrl(url) ? url : "/";
+    private static string LocalUrl(string url) =>
+        url.StartsWith('/') && RedirectHttpResult.IsLocalUrl(url)
+            ? Encoded(url)
+            : "/";
+
+    private static string Encoded(string url) =>
+        new Uri(url, UriKind.Relative)
+            .GetComponents(UriComponents.SerializationInfoString, UriFormat.UriEscaped);
 
     private static void SetCookieOptions(CookieAuthenticationOptions options, string scheme)
     {
@@ -130,7 +186,7 @@ public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnv
     private static void SetProviderOptions(
         OpenIdConnectOptions options,
         string cookieScheme,
-        string callbackPath,
+        string loginPath,
         Client client
     )
     {
@@ -140,9 +196,9 @@ public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnv
         options.ClientId = client.Id;
         options.ClientSecret = client.Secret;
         options.ResponseType = OpenIdConnectResponseType.Code;
-        options.CallbackPath = callbackPath;
+        options.CallbackPath = $"{loginPath.TrimEnd('/')}/callback";
         options.RemoteSignOutPath = new PathString();
-        options.SignedOutCallbackPath = new PathString();
+        options.SignedOutCallbackPath = $"{LogoutPath(loginPath)}/callback";
         options.Scope.Add("email");
         options.MapInboundClaims = false;
         options.TokenValidationParameters.NameClaimType = "name";
@@ -152,5 +208,32 @@ public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnv
             context.HandleResponse();
             return Answer(context.Response, StatusCodes.Status401Unauthorized);
         };
+        options.Events.OnRedirectToIdentityProviderForSignOut = context =>
+        {
+            if (string.IsNullOrEmpty(context.ProtocolMessage.IssuerAddress))
+                context.HandleResponse();
+            return Task.CompletedTask;
+        };
+        options.Events.OnTokenValidated = context =>
+        {
+            KeepIdToken(context);
+            return Task.CompletedTask;
+        };
+    }
+
+    private static void KeepIdToken(TokenValidatedContext context)
+    {
+        foreach (
+            var properties in
+            new[] { context.Properties }
+                .OfType<AuthenticationProperties>()
+        )
+            properties.StoreTokens(
+                new[] { context.TokenEndpointResponse }
+                    .OfType<OpenIdConnectMessage>()
+                    .Select(response =>
+                        new AuthenticationToken { Name = OpenIdConnectParameterNames.IdToken, Value = response.IdToken }
+                    )
+            );
     }
 }

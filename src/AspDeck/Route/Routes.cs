@@ -13,7 +13,7 @@ namespace AspDeck.Route;
 /// All routes of an app.
 /// </summary>
 // It throws as it is configured if ASP.NET cannot build the full path of a route, or if an app has a second one.
-// It throws too if a route takes a User and is open for everyone.
+// It throws too if a route takes a User and is open for everyone, or if a route answers the same path as a login.
 public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "routes",
@@ -65,8 +65,12 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     {
         try
         {
-            foreach (var source in endpoints.DataSources)
-                _ = source.Endpoints;
+            RefusePathOfLogin(
+                endpoints.DataSources
+                    .SelectMany(source => source.Endpoints)
+                    .OfType<RouteEndpoint>()
+                    .ToArray()
+            );
         }
         catch (RoutePatternException exception)
         {
@@ -76,6 +80,54 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
             );
         }
     }
+
+    private sealed record Call(string Method, string Path, int Order);
+
+    private static void RefusePathOfLogin(RouteEndpoint[] endpoints)
+    {
+        var loginCalls =
+            endpoints
+                .Where(endpoint =>
+                    endpoint.Metadata
+                        .OfType<ClosedSchemes>()
+                        .Any()
+                ).SelectMany(Calls)
+                .ToHashSet();
+        foreach (
+            var call in
+            endpoints
+                .SelectMany(Calls)
+                .Where(loginCalls.Contains)
+                .GroupBy(call => call)
+                .Where(calls => calls.Count() > 1)
+                .Select(calls => calls.Key)
+        )
+            throw new InvalidOperationException(
+                $"The route {call.Method} {call.Path} belongs to a login, and another route has the same path. "
+                + "Name another path for one of them."
+            );
+    }
+
+    private static IEnumerable<Call> Calls(RouteEndpoint endpoint) =>
+        endpoint.Metadata
+            .OfType<IHttpMethodMetadata>()
+            .Where(_ => IsForEveryHost(endpoint.Metadata))
+            .SelectMany(metadata => metadata.HttpMethods)
+            .Select(method =>
+                new Call(
+                    method,
+                    $"/{endpoint.RoutePattern.RawText}"
+                        .Replace("//", "/")
+                        .TrimEnd('/')
+                        .ToLowerInvariant(),
+                    endpoint.Order
+                )
+            );
+
+    private static bool IsForEveryHost(IEnumerable<object> metadata) =>
+        metadata
+            .OfType<IHostMetadata>()
+            .All(host => host.Hosts.Count == 0);
 
     private sealed class UserLoginVerifyingRoute(IRoute inner) : RouteEnvelope(
         endpoints =>
