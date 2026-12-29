@@ -1,0 +1,37 @@
+# A request over HTTP goes to HTTPS
+
+## Decision
+
+`Https` redirects each request over HTTP with status 307. It acts at the place `Https`, behind the error handling and
+ahead of all else. The first port that exists counts:
+
+1. the setting `HTTPS_PORT`
+2. the lowest one among the HTTPS addresses of the app
+3. 443, with a warning in the log
+
+An answer over HTTPS has the header `Strict-Transport-Security` with 30 days. Exceptions are `localhost`, `127.0.0.1`,
+`[::1]` and the answer to an exception, whose headers ASP.NET clears.
+
+## Why
+
+We do not want a login cookie to travel unencrypted.
+
+We want an app to work if its proxy alone has an HTTPS address.
+
+## Consequences
+
+- Middleware at `BeforeFiles` sees no request over HTTP.
+- A `POST` keeps its method and body, yet its first try was unencrypted.
+- A browser counts a page over HTTP as another website. Its `POST` gets 403 from the
+  [rule for a login by cookie](0021-a-rule-says-which-requests-pass.md).
+- Behind a proxy that takes HTTPS off, the app redirects forever until it reads the headers of the proxy, ahead of the
+  place `Https`.
+- A feature sets a longer time, subdomains or the preload list.
+- A health check over HTTP gets 307.
+
+## Rejected
+
+- `UseHttpsRedirection` of ASP.NET: without a port, or with two, it warns and answers over HTTP.
+- No start without an HTTPS address: an app behind a proxy has none.
+- Status 308: browsers keep it, also after the port changes.
+- 365 days: a mistake would last a year.

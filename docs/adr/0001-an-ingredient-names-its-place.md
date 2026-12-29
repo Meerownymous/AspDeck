@@ -15,7 +15,8 @@ comes behind `Routes`. `ConsoleErrorLog` behind `Routes` logs no error. Neither 
 
 ## Consequences
 
-- Middleware of an app picks one of three places: `BeforeFiles` sees every request, `BeforeLogin` those no file answers.
+- Middleware of an app picks one of three places: `BeforeFiles` sees every request that
+  [`Https`](0024-a-request-over-http-goes-to-https.md) lets through, `BeforeLogin` those no file answers.
   `BeforeRoute` knows the user, for access is checked at `Login`.
 - The error handling stands around all of them, at the place `OnError`.
 - Files are open to everyone, ahead of [the route and the login](0022-a-file-goes-ahead-of-the-login.md).

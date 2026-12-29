@@ -197,11 +197,11 @@ Middleware picks one of three places, and a request passes them in this order:
 
 | Place | What the middleware sees |
 | --- | --- |
-| `BeforeFiles` | every request, before the app chooses its route |
+| `BeforeFiles` | every request that [`Https`](#a-request-over-http-goes-to-https) does not redirect, before the app chooses its route |
 | `BeforeLogin` | each request no file answers |
 | `BeforeRoute` | each request the login lets through |
 
-In an app without files and a login, each of them sees every request. `app.Use` comes from
+In an app without `Https`, files and a login, each of them sees every request. `app.Use` comes from
 `Microsoft.AspNetCore.Builder`.
 
 Two ingredients at one place run in
@@ -317,6 +317,7 @@ new Routes(
 
 The way back from the provider needs HTTPS, though some browsers accept `http://localhost`. Behind a proxy that takes
 HTTPS off, the app has to know of it: we set `ASPNETCORE_FORWARDEDHEADERS_ENABLED` to `true` there.
+[`Https`](#a-request-over-http-goes-to-https) needs it too.
 
 ## A frontend loads without a login
 
@@ -402,6 +403,66 @@ Everyone can load the page, whatever login the app has. Files and routes
 
 The page names its files from the root, `<script src="/app.js">`, for `app.js` alone would mean `/orders/app.js` here. An
 app without `StaticFiles` or `index.html` [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
+
+## A request over HTTP goes to HTTPS
+
+> **Ada:** As a user, I do not want anyone in my network to read my orders.\
+> **Dev:** As a developer, I want every page to load over HTTPS, whatever link led there.
+
+`Https` redirects each request over HTTP to the same page over HTTPS. Files, routes, the login and unknown paths are all
+[behind it](docs/adr/0024-a-request-over-http-goes-to-https.md):
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // It needs a certificate. At our own desk
+    // `dotnet dev-certs https --trust` makes one.
+    new Url("https://localhost:5002"),
+    // http://localhost:5001/orders leads to
+    // https://localhost:5002/orders.
+    new Https(),
+    new Routes(new Get("/orders", () => "Two green teas"))
+)
+```
+
+An answer over HTTPS also tells the browser to use HTTPS alone for the next 30 days. Developers know this as HSTS.
+The hosts `localhost`, `127.0.0.1` and `[::1]` are left out, so another project on `http://localhost` still loads.
+
+The redirect goes to the first of these ports that exists:
+
+| Port | When we need it |
+| --- | --- |
+| the one in the setting `HTTPS_PORT`, or the environment variable `ASPNETCORE_HTTPS_PORT` | browsers use another port than the app |
+| the lowest one among the HTTPS addresses of the app | the app has its own certificate |
+| 443 | a proxy has the certificate. The app logs one warning after each start, unless we set the port |
+
+**Behind a proxy that takes HTTPS off, `Https` alone redirects forever**, for each request reaches the app over HTTP. We
+set two things there:
+
+| Where | What we set |
+| --- | --- |
+| the app | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` to `true`. It then believes every sender, so only the proxy may reach it |
+| the proxy | the header `X-Forwarded-Proto`, with the protocol of the browser |
+
+A longer time or the subdomains are a feature of our own. **A browser keeps to it until the time is over**, so each
+subdomain needs HTTPS first:
+
+```csharp
+public sealed class YearWithSubDomains()
+    : FeatureEnvelope<HstsOptions>((options, _) =>
+        {
+            options.MaxAge = TimeSpan.FromDays(365);
+            options.IncludeSubDomains = true;
+        }
+    );
+```
+
+```csharp
+new Https(new YearWithSubDomains().InProduction())
+```
+
+`HstsOptions` comes from `Microsoft.AspNetCore.HttpsPolicy`. A test of such an app asks for a whole address, such as
+`https://localhost/orders`, for `/orders` alone goes over HTTP.
 
 ## Another website changes nothing in our app
 
@@ -971,6 +1032,7 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup`, an `Open` or a `Closed` of them |
 | `StaticFiles` | the files of `wwwroot`, open to everyone |
 | `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
+| `Https` | a redirect from HTTP to HTTPS, and browsers that stay there |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `AllowedRequests` | a rule of our own for the requests the app answers, in place of the built-in one |
