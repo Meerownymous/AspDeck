@@ -318,6 +318,51 @@ new Routes(
 The way back from the provider needs HTTPS, though some browsers accept `http://localhost`. Behind a proxy that takes
 HTTPS off, the app has to know of it: we set `ASPNETCORE_FORWARDEDHEADERS_ENABLED` to `true` there.
 
+## A deployment leaves people logged in
+
+> **Ada:** As a user, I want to stay logged in while the app gets a new version.\
+> **Dev:** As a developer, I want each server of my app to know who is logged in.
+
+ASP.NET locks the cookie of a login with keys, and keeps them on the machine. A new container starts without them, and
+everyone is logged out. An `OpenIdLogin` takes an object that keeps the keys where we say:
+
+```csharp
+new OpenIdLogin(
+    settings.Section("Login"),
+    // The folder outlives the container.
+    new FolderKeys("/data/login-keys")
+)
+```
+
+Several servers with the same keys, login path and settings know each other's logins. One may finish a login that another one
+began. Two logins of an app [may share the keys](docs/adr/0008-an-app-brings-what-its-servers-share.md) or have their own.
+
+**Whoever reads or changes this folder can log in as anyone, with every role.** `FolderKeys` does not encrypt the keys:
+
+| What we take care of | Why |
+| --- | --- |
+| The folder stays out of the repo, the image and open backups | each copy of a key opens the app |
+| All servers run under one account | on Linux and macOS no other account can read the files |
+| On Windows we limit the folder to that account | the files take the rights of the folder |
+
+If two servers start at the same moment with no keys yet, each makes one of its own. They may refuse each other's cookies
+for a day, so the very first start is one server alone.
+
+An app with a database keeps the keys there. `IDatabase` is an interface of our own:
+
+```csharp
+public sealed class DatabaseKeys(IDatabase database) : KeysEnvelope(
+    // All keys as a Task<string[]>, in any order.
+    () => database.LoginKeys(),
+    // Each key is XML of about 1,000 characters, and its
+    // name is its own. The column has no limit.
+    (name, key) => database.AddLoginKey(name, key)
+);
+```
+
+An app that cannot read the keys at its start logs the reason and starts. `/login` then answers 500, and the routes behind it
+answer 401 until the keys are back. `FolderKeys` and `KeysEnvelope` live in `AspDeck.Key`.
+
 ## A route knows who is logged in
 
 > **Ada:** As a user, I want to see my own orders.\
@@ -823,6 +868,14 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 
 A login of our own is an `ILogin`. `BasicAuthLogin` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
 functions.
+
+## Keys
+
+| Keys | Where they are |
+| --- | --- |
+| `FolderKeys` | in the files of a folder, without encryption |
+
+Keys of our own are an `IKeys`. A `KeysDataProtectionProvider` locks the cookies of a login of our own with them.
 
 ## Accesses
 

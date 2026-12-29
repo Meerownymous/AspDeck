@@ -1,12 +1,14 @@
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using AspDeck.Access;
+using AspDeck.Key;
 using AspDeck.Login;
 using AspDeck.Route;
 using AspDeck.Setting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,14 +26,7 @@ namespace AspDeck.OpenId;
 // /login has /logout, and any other path has /logout below it.
 // The provider has to know the path /callback below both paths.
 // The app does not start if a setting is missing or empty, or if the authority of another machine lacks HTTPS.
-public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnvelope(
-    new SchemesLogin(
-        CookieScheme(loginPath),
-        $"{CookieScheme(loginPath)} provider",
-        loginPath,
-        new NonEmptySettings(nameof(OpenIdLogin), settings)
-    )
-)
+public sealed class OpenIdLogin : LoginEnvelope
 {
     /// <summary>
     /// Login at the path /login.
@@ -39,11 +34,46 @@ public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnv
     public OpenIdLogin(ISettings settings) : this("/login", settings)
     { }
 
+    /// <summary>
+    /// Login at the given path.
+    /// </summary>
+    public OpenIdLogin(string loginPath, ISettings settings) : this(loginPath, settings, new JoinedRoute())
+    { }
+
+    /// <summary>
+    /// Login at the path /login, with keys for its cookies.
+    /// </summary>
+    public OpenIdLogin(ISettings settings, IKeys keys) : this("/login", settings, keys)
+    { }
+
+    /// <summary>
+    /// Login at the given path, with keys for its cookies.
+    /// </summary>
+    // An app with the same keys, path, authority and client id reads the cookies too.
+    public OpenIdLogin(string loginPath, ISettings settings, IKeys keys) : this(
+        loginPath,
+        settings,
+        new KeysRoute(loginPath, settings, keys)
+    )
+    { }
+
+    private OpenIdLogin(string loginPath, ISettings settings, IRoute keysRoute) : base(
+        new SchemesLogin(
+            CookieScheme(loginPath),
+            ProviderScheme(loginPath),
+            loginPath,
+            new NonEmptySettings(nameof(OpenIdLogin), settings),
+            keysRoute
+        )
+    )
+    { }
+
     private sealed class SchemesLogin(
         string cookieScheme,
         string providerScheme,
         string loginPath,
-        ISettings settings
+        ISettings settings,
+        IRoute keysRoute
     ) : LoginEnvelope(
         new MarkReadingLogin(
             cookieScheme,
@@ -61,6 +91,7 @@ public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnv
                             );
                     }
                 ),
+                keysRoute,
                 new Open(
                     new EveryoneAccess(),
                     new Get(loginPath, (string returnUrl = "/") =>
@@ -82,8 +113,64 @@ public sealed class OpenIdLogin(string loginPath, ISettings settings) : LoginEnv
         )
     );
 
+    private sealed class KeysRoute(string loginPath, ISettings settings, IKeys keys) : RouteEnvelope(
+        new AsRoute(
+            builder =>
+            {
+                var client = ProviderClient(settings);
+                builder.Services
+                    .AddKeyedSingleton<IDataProtectionProvider>(
+                        CookieScheme(loginPath),
+                        (services, _) =>
+                            new KeysDataProtectionProvider(
+                                keys,
+                                $"{client.Authority} {client.Id}",
+                                services.GetRequiredService<ILoggerFactory>()
+                            )
+                    );
+                builder.Services
+                    .AddOptions<CookieAuthenticationOptions>(
+                        CookieScheme(loginPath)
+                    ).Configure<IServiceProvider>((options, services) =>
+                        options.DataProtectionProvider = Protection(services, loginPath)
+                    );
+                builder.Services
+                    .AddOptions<OpenIdConnectOptions>(
+                        ProviderScheme(loginPath)
+                    ).Configure<IServiceProvider>((options, services) =>
+                        options.DataProtectionProvider = Protection(services, loginPath)
+                    );
+            },
+            endpoints => LoadKeys(endpoints.ServiceProvider, loginPath)
+        )
+    )
+    {
+        private static void LoadKeys(IServiceProvider services, string loginPath)
+        {
+            try
+            {
+                Protection(services, loginPath)
+                    .CreateProtector(loginPath)
+                    .Protect([]);
+            }
+            catch (Exception exception)
+            {
+                services
+                    .GetRequiredService<ILogger<OpenIdLogin>>()
+                    .LogError(exception, "Nobody can log in at {Path}, for its keys cannot be loaded.", loginPath);
+            }
+        }
+
+        private static IDataProtectionProvider Protection(IServiceProvider services, string loginPath) =>
+            services.GetRequiredKeyedService<IDataProtectionProvider>(
+                CookieScheme(loginPath)
+            );
+    }
+
     private static string CookieScheme(string loginPath) =>
         $"{nameof(OpenIdLogin)} {loginPath.TrimEnd('/').ToLowerInvariant()}";
+
+    private static string ProviderScheme(string loginPath) => $"{CookieScheme(loginPath)} provider";
 
     private static void ThrowIfUnusable(string loginPath)
     {

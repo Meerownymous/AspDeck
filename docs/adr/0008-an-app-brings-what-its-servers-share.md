@@ -24,8 +24,13 @@ servers reach, such as its database.
 - An app moves to several servers with one more argument for each such ingredient.
 - An app in a container names a lasting place for its keys, even on one server. Otherwise each deployment logs everyone
   out.
+- Each login with keys has a data protection of its own, so two may share keys or keep them apart. That of the app stays.
+- A second server reads a cookie if its login has the same keys, path, authority and client id.
+- An app loads the keys as it starts. If it cannot, it logs the reason and starts.
+- `FolderKeys` writes plain text. Whoever reads or adds a key can log in as anyone.
 
 ## Rejected
 
 - One server alone: a second one would later change the constructors.
 - A lock for Postgres in AspDeck: every app would depend on one database.
+- Keys for the one data protection of the app: two logins could name two places.
