@@ -59,6 +59,8 @@ All classes an app is put together from, in tables.
 | `ExceptedPath` | `FallbackPage` | an unknown path below the named one gets 404 or a result of ours, also by `.Except(…)` |
 | `HttpsCompression` | `ResponseCompression` | answers over HTTPS are compressed too, also by `.AlsoOverHttps()` |
 | `HealthCheckTimeout` | `Health` | how long a check may take, also by `.Within(…)` |
+| `FirstRunTime` | `Cycle` | the first run waits for a time of day, also by `.FirstRunAt(…)` |
+| `FirstRunDelay` | `Cycle` | the first run waits for a span of time, also by `.FirstRunAfter(…)` |
 | `HstsMaxAge` | `Https` | how long a browser stays with HTTPS, also by `.For(…)` |
 | `Subdomains` | `Https` | a browser stays with HTTPS on each subdomain too, also by `.WithSubdomains()` |
 | `RolesClaim` | `OpenIdLogin` | the claim that holds the roles, also by `.RolesFrom(…)`, in `AspDeck.OpenId` |
