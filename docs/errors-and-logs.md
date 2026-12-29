@@ -119,3 +119,62 @@ seconds longer to stop, so its last lines arrive.
 | `ConsoleTarget` | the console |
 | `AzureTarget` | the files and blobs of Azure App Service |
 | `ProviderTarget` | any `ILoggerProvider` of .NET, such as `DebugLoggerProvider` of `Microsoft.Extensions.Logging.Debug` |
+
+## Personal data stays out of the log
+
+> **Ada:** As a user, I want nobody to read in a log what I ordered.\
+> **Dev:** As a developer, I want a log I can show to others.
+
+ASP.NET writes the path and the query of each request, and AspDeck an IP address or a user in some lines. With a
+`RedactedLog` they stay out, at every target. Our own lines may have personal data too, such as a whole
+customer. We name the fields that may be seen:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(new Get("/hello", () => "Hello!")),
+    new RedactedLog()
+        // Of a customer the log has the id alone.
+        .Showing<Customer>(customer => new { customer.Id })
+)
+```
+
+A line with `{Customer}` then ends in `{ Id = 7 }`. A field we add later stays hidden until we name it. `Showing` also
+finds a customer in a list, in a scope and in a class that inherits from it. For one environment we write the
+constructor form:
+
+```csharp
+new RedactedLog(
+    new ShownFields<Customer>(customer => new { customer.Id })
+        .InProduction()
+)
+```
+
+| Line | What the log has |
+| --- | --- |
+| ASP.NET or an `HttpClient`, with a path, a query or an address | nothing |
+| ASP.NET or an `HttpClient`, with another value that may come from a request | the line, with `[redacted]` for the value |
+| ASP.NET, with a method of the HTTP standard, a status or the pattern of a route | the whole line |
+| `RequestCheck` | method and pattern of the route: `The app refused POST /orders/{id} of another website.` |
+| `RequestLimit` | the kind of caller: `One user has used up its limit and gets 429 for the next 60 seconds.` |
+| our own, with a value that `Showing` names | the named fields, or `[redacted]` if the function throws |
+| our own, with any other value | the whole line |
+
+**Some personal data still gets through.** The log cannot see it, so we check these ourselves:
+
+| What gets through | Example | What helps |
+| --- | --- | --- |
+| a single text | `log.LogInformation("Mail to {Mail}", customer.Mail)` | log the customer, or its id |
+| a text we put together | `log.LogInformation($"Order of {customer}")` | a pattern with `{Customer}` |
+| a value inside another one | an `Order` with a `Customer`, a map, a list in a list | `.Showing<Order>(…)` |
+| the text of an exception | `throw new InvalidOperationException($"No tea for {customer}")`, or the value of a request in one of ASP.NET | an exception with an id |
+| an id that a caller sends, on old settings | `TraceId` with the propagator from before .NET 10 | the standard propagator |
+| the fields of an object that a library takes apart | `[LogProperties] Customer customer` | the customer as a value of the pattern |
+| a line of another library | the SQL of a database | its own settings |
+| the reason why a login of our own fails | `AuthenticateResult.Fail($"{name} is unknown")` | a reason without the name |
+| a line written past the log of the app | a logger from `LoggerFactory.Create` or from a service provider we build ourselves, `Console.WriteLine` | the `ILogger` of the app |
+| a scope we push straight to an `IExternalScopeProvider` | `scopes.Push(customer)` | `BeginScope` of the `ILogger` |
+| what ASP.NET writes to files of its own | `AddW3CLogging` | leave it out |
+| the bytes of a connection, under a name of ours | `UseConnectionLogging("wire")` | `UseConnectionLogging()`, which writes no bytes then |
+
+[The decision](adr/0040-a-log-names-what-it-shows.md) has the reasons.

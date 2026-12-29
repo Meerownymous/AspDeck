@@ -25,6 +25,8 @@ All classes an app is put together from, in tables.
 | `AllowedRequests` | requests of other websites that pass the `RequestCheck` too, named by a function |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |
+| `RedactedLog` | a log without the path, query, user and IP address of a request, and with the named fields of a value |
+| `LogRedaction` | the work of a `RedactedLog` ahead of every target, built in |
 | `FallbackOnError` | the built-in 500, also if an `OnError` fails |
 | `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
 | `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
@@ -50,6 +52,7 @@ All classes an app is put together from, in tables.
 | `ConsoleTarget` | `Log` | the console has the log |
 | `AzureTarget` | `Log` | Azure App Service has the log |
 | `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
+| `ShownFields` | `RedactedLog` | the fields that the log has of a value, also by `.Showing<T>(…)` |
 | `NoCookies` | `AllowedOrigins` | pages of the named websites call without the cookie of a login, also by `.WithoutCookies()` |
 | `CachedFiles` | `StaticFiles` | a browser keeps the files below a path, also by `.Cached(…)` |
 | `RevalidatedFiles` | `StaticFiles` | a browser asks for each file again, built in |

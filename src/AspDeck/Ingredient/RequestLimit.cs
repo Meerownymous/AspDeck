@@ -116,14 +116,35 @@ public sealed class RequestLimit(int requests, TimeSpan span, TimeProvider clock
         request.Response.StatusCode = StatusCodes.Status429TooManyRequests;
         request.Response.Headers.RetryAfter = $"{Math.Ceiling(remaining.TotalSeconds):F0}";
         if (IsFirstOfSpan(lease))
-            request.RequestServices
-                .GetRequiredService<ILogger<RequestLimit>>()
-                .LogInformation(
-                    "The {Caller} has used up its limit and gets 429 for the next {Seconds} seconds.",
-                    callerName,
-                    $"{request.Response.Headers.RetryAfter}"
-                );
+            LogRefusal(request, callerName);
     }
+
+    private static void LogRefusal(HttpContext request, string callerName)
+    {
+        var log = request.RequestServices.GetRequiredService<ILogger<RequestLimit>>();
+        if (RedactsLog(request.RequestServices))
+            log.LogInformation(
+                "One {Caller} has used up its limit and gets 429 for the next {Seconds} seconds.",
+                CallerKind(callerName),
+                $"{request.Response.Headers.RetryAfter}"
+            );
+        else
+            log.LogInformation(
+                "The {Caller} has used up its limit and gets 429 for the next {Seconds} seconds.",
+                callerName,
+                $"{request.Response.Headers.RetryAfter}"
+            );
+    }
+
+    private static bool RedactsLog(IServiceProvider services) =>
+        services
+            .GetRequiredService<IServiceProviderIsKeyedService>()
+            .IsKeyedService(typeof(ILoggerFactory), typeof(RedactedLog));
+
+    private static string CallerKind(string callerName) =>
+        new[] { "user", "address" }
+            .Where(callerName.StartsWith)
+            .FirstOrDefault("sender");
 
     private static bool IsFirstOfSpan(RateLimitLease refusal) =>
         refusal.TryGetMetadata(MetadataName.ReasonPhrase, out var _);
