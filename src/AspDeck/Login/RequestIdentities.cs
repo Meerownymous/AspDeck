@@ -16,7 +16,13 @@ public sealed class RequestIdentities(HttpContext request) : IAsyncEnumerable<Cl
     {
         var askedSchemes = await RouteSchemes(request);
         var logins = new List<AuthenticateResult>();
-        foreach (var scheme in askedSchemes.Length > 0 ? askedSchemes : await AppSchemes(request.RequestServices))
+        foreach (
+            var scheme in
+            askedSchemes.Length > 0
+                ? askedSchemes
+                : await new AppSchemes(request.RequestServices)
+                    .ToArrayAsync()
+        )
             logins.Insert(
                 0,
                 await request.AuthenticateAsync(scheme)
@@ -51,15 +57,4 @@ public sealed class RequestIdentities(HttpContext request) : IAsyncEnumerable<Cl
                 .SelectMany(rule => rule.AuthenticationSchemes)
                 .ToArray();
     }
-
-    private static async Task<string[]> AppSchemes(IServiceProvider services) =>
-        (
-            await Task.WhenAll(
-                services
-                    .GetServices<IAuthenticationSchemeProvider>()
-                    .Select(schemes => schemes.GetDefaultAuthenticateSchemeAsync())
-            )
-        ).OfType<AuthenticationScheme>()
-            .Select(scheme => scheme.Name)
-            .ToArray();
 }

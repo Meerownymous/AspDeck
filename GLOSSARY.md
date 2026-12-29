@@ -4,7 +4,7 @@ A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Key**, **Provider**, **Access**, **Role**,
-**Role source**, **Request rule**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Route group** and **User** so far.
+**Role source**, **Request rule**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Route group** and **User** so far.
 
 ## Language
 
@@ -83,6 +83,11 @@ _Avoid_: gateway, load balancer, forwarder
 **Health check**:
 Tells whether something an app needs works now, such as its disk. The hoster learns at `/health` whether all of them hold.
 _Avoid_: probe, heartbeat, monitor
+
+**Description**:
+List of the routes of an app that a tool can read, with the values each one takes and the **Login** it needs. Its
+format is OpenAPI, formerly known as Swagger.
+_Avoid_: specification, schema, documentation
 
 **Route group**:
 Routes under one path, such as all below `/settings`. It may hold further groups.

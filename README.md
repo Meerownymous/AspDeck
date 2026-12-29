@@ -1084,6 +1084,94 @@ public sealed class TeamRoleSource(ITeam team) : RoleSourceEnvelope(
 
 If the read is too dear, we put a cache of our own around it. `RoleSourceEnvelope` lives in `AspDeck.Role`.
 
+## A tool writes the client of a frontend
+
+> **Ada:** As a user, I want a page that never asks for something the app no longer has.\
+> **Dev:** As a developer, I want the client of my frontend made from my routes.
+
+A description lists the routes of an app in a form that tools can read. Its format is OpenAPI, and it lives in a package of
+its own:
+
+```bash
+dotnet add package AspDeck.OpenApi
+```
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // GET /openapi.json answers with the description.
+    new OpenApiDescription(),
+    new Routes(
+        new Get("/orders/{id}", (Guid id) => orders.Order(id)),
+        new Closed(
+            new BasicAuthLogin(settings.Section("Login")),
+            new Post("/orders", (NewOrder order) => orders.Add(order))
+        )
+    )
+)
+```
+
+A generator then writes the client, such as this one for TypeScript:
+
+```bash
+npx openapi-typescript http://localhost:5001/openapi.json -o api.ts
+```
+
+`OpenApiDescription` is [there in development alone](docs/adr/0030-an-app-describes-its-routes.md), for a description shows
+the inside of an app. Development is set by `ASPNETCORE_ENVIRONMENT=Development`. Elsewhere the path gets 404.
+
+If others need the description of the running app, we put an `OpenApiRoute` in its place. It is a route, and what stands
+around it says who may read it:
+
+```csharp
+new Closed(
+    new BasicAuthLogin(settings.Section("Partners")),
+    // Partners read it at /openapi.json.
+    new OpenApiRoute(),
+    new OrderRoutes(orders)
+)
+```
+
+| What the description says | Example |
+| --- | --- |
+| each route with its values and its answer | `id` in the path, `NewOrder` as the body, `Order` as the answer |
+| which values a request [must have](#a-missing-value-never-reaches-a-route) | `item` and `count`, and `note` may be missing |
+| a name for each route, made of method and path | `getOrdersById` for `GET /orders/{id}` |
+| the login a route needs, and 401 and 403 among its answers | `BasicAuthLogin`, or the cookie of an `OpenIdLogin` |
+
+It leaves out a `User`, for no caller sends one. `/login`, `/logout`, `/health` and files are left out too, for a browser or a
+hoster asks for them. A function that gives `Results` tells nothing of its answer.
+
+An attribute gives a route another name, or keeps it out:
+
+```csharp
+new Get("/orders", [EndpointName("allOrders")] () => orders.All()),
+new Get("/internal", [ExcludeFromDescription] () => "Green tea")
+```
+
+A [feature](#a-feature-changes-how-an-ingredient-works) changes the rest, such as the version for a tool that reads OpenAPI
+3.0 alone:
+
+```csharp
+public sealed class OpenApi30()
+    : FeatureEnvelope<OpenApiOptions>((options, _) =>
+        options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0
+    );
+```
+
+`new OpenApiDescription(new OpenApi30())` takes it, and so does an `OpenApiRoute`. The attributes come from
+`Microsoft.AspNetCore.Routing`, `OpenApiOptions` from `Microsoft.AspNetCore.OpenApi` and `OpenApiSpecVersion` from
+`Microsoft.OpenApi`.
+
+A login of our own that reads a token says so, by its name in ASP.NET. Without this line the description names the header
+`Authorization`:
+
+```csharp
+builder.Services.AddSingleton(
+    new HttpAuthenticationScheme("Token", "bearer")
+);
+```
+
 ## An error shows nothing of the inside
 
 > **Ada:** As a user, I want a clear answer if something fails.\
@@ -1384,7 +1472,8 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | Ingredient | What it gives an app |
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup`, an `Open`, a `Closed` or an `Uncompressed` of them |
+| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed` or an `Uncompressed` of them |
+| `OpenApiDescription` | a description of the routes at `/openapi.json` in development, in `AspDeck.OpenApi` |
 | `StaticFiles` | the files of `wwwroot`, open to everyone |
 | `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
 | `ResponseCompression` | compressed text and JSON for browsers that ask for it |

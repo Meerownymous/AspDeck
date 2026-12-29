@@ -33,7 +33,8 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
                             scheme,
                             new NonEmptySettings(nameof(BasicAuthLogin), settings)
                         )
-                    ).Configure<AuthenticationOptions>(options =>
+                    ).AddSingleton(new HttpAuthenticationScheme(scheme, "basic"))
+                    .Configure<AuthenticationOptions>(options =>
                         options.AddScheme(scheme, added => added.HandlerType = typeof(BasicAuthentication))
                     ).AddAuthentication()
             )
