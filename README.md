@@ -199,7 +199,7 @@ Middleware picks one of three places, and a request passes them in this order:
 | --- | --- |
 | `BeforeFiles` | every request that no earlier ingredient answers, before the app chooses its route |
 | `BeforeLogin` | each request no file answers |
-| `BeforeRoute` | each request the login lets through |
+| `BeforeRoute` | each request that the [limit](#one-caller-cannot-slow-the-app-down) and the login let through |
 
 The ingredients that answer earlier are `Health`, [`Https`](#a-request-over-http-goes-to-https) and
 [`AllowedOrigins`](#a-frontend-on-another-website-calls-the-app). `app.Use` comes from `Microsoft.AspNetCore.Builder`.
@@ -807,6 +807,59 @@ new AllowedRequests(
 )
 ```
 
+## One caller cannot slow the app down
+
+> **Ada:** As a user, I want the shop to be quick, whatever a script of someone else does.\
+> **Dev:** As a developer, I want to say how many requests are enough.
+
+`RequestLimit` names a number of requests and a span of time. Each user has this limit of their own:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // Each user may send 100 requests in a minute.
+    new RequestLimit(100, TimeSpan.FromMinutes(1)),
+    new Routes(
+        new Get("/products", () => "Green tea"),
+        new Closed(
+            new BasicAuthLogin(settings.Section("Login")),
+            new Get("/orders", () => "Two green teas")
+        )
+    )
+)
+```
+
+The next request gets 429, and its header `Retry-After` says in how many seconds to try again. The minute begins with the
+first request, so a caller may send twice the number around its end. Without a number and a span above zero the app
+[does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
+
+| Who sends the request | What it counts for |
+| --- | --- |
+| a user, on a route that asks for their login | the user, at every address and in each `Closed` that knows them by the same `Id` |
+| anyone on a route without a login, or with a wrong password | the IP address |
+| a visitor with IPv6 | the network of 64 bits, for one visitor often has a whole one |
+| a sender without an address, as at a Unix socket | one limit for all such senders |
+| whoever gets past the proxy of an `UncheckedReverseProxy` | any address they write, so the limit does not hold them |
+
+**An address that has used up its limit gets 429 ahead of the login**, so nobody guesses passwords there without end.
+People in one office often share an address: [they wait too](docs/adr/0029-a-caller-has-a-limit-of-requests.md)
+once requests to open routes or with a wrong password have used it up.
+
+**Behind a proxy we name it, or all visitors share one limit**, for the app then sees the address of the proxy alone. A
+[`ReverseProxy`](#an-app-behind-a-proxy-knows-its-visitor) gives each visitor their own address.
+
+| Request | Does it count? |
+| --- | --- |
+| a route, an unknown path, the `FallbackPage`, `/login` and `/logout` | yes |
+| a file of `StaticFiles` | no |
+| `/health` | no, so a hoster never gets 429 |
+| the question a browser asks ahead of a call from another website | no |
+| a redirect of `Https` | no |
+
+A page of a website in [`AllowedOrigins`](#a-frontend-on-another-website-calls-the-app) can read the 429 and its
+`Retry-After`. Each server counts by itself, so two servers allow twice the number. The log names a caller once in each
+span.
+
 ## A deployment leaves people logged in
 
 > **Ada:** As a user, I want to stay logged in while the app gets a new version.\
@@ -1343,6 +1396,7 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `AllowedOrigins` | the websites whose pages may call the app |
+| `RequestLimit` | 429 to a caller who sends more requests than the app allows |
 | `AllowedRequests` | a rule of our own for the requests the app answers, in place of the built-in one |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |

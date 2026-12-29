@@ -14,13 +14,14 @@ An app does not start in nine cases:
 - ASP.NET would open a route in a `Closed`, such as by an `[AllowAnonymous]`.
 - `StaticFiles` [finds no folder](0022-a-file-goes-ahead-of-the-login.md), `FallbackPage`
   [no page](0023-an-unknown-path-gets-the-page.md), `ReverseProxy` [no address](0025-an-app-names-its-proxy.md),
-  `AllowedOrigins` [no origin](0027-an-app-names-the-websites-that-may-call-it.md).
+  `AllowedOrigins` [no origin](0027-an-app-names-the-websites-that-may-call-it.md), `RequestLimit`
+  [no number](0029-a-caller-has-a-limit-of-requests.md).
 
 The exception names the ingredients at fault.
 
 ## Why
 
-We want to see a mistake at once. In 0.6.0 the second of two `Cycle` never runs, unnoticed.
+We want to see a mistake at once. In 0.6.0 a second `Cycle` never runs.
 
 ## Consequences
 

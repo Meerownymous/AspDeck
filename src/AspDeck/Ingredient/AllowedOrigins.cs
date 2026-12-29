@@ -34,6 +34,9 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
                         app.Services
                             .GetKeyedServices<string>(typeof(AllowedOrigins))
                             .ToArray(),
+                        app.Services
+                            .GetKeyedServices<string>(typeof(RequestLimit))
+                            .ToArray(),
                         features,
                         app.Environment
                     )
@@ -56,13 +59,19 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
                 $"The {nameof(AllowedOrigins)} name no website. They need one, such as https://shop.example."
             );
 
-    private static CorsPolicy Policy(string[] origins, IFeature<CorsPolicy>[] features, IHostEnvironment environment)
+    private static CorsPolicy Policy(
+        string[] origins,
+        string[] readableHeaders,
+        IFeature<CorsPolicy>[] features,
+        IHostEnvironment environment
+    )
     {
         var policy =
             new CorsPolicyBuilder(origins)
                 .AllowAnyMethod()
                 .AllowAnyHeader()
                 .AllowCredentials()
+                .WithExposedHeaders(readableHeaders)
                 .Build();
         new JoinedFeature<CorsPolicy>(features)
             .Configure(policy, environment);

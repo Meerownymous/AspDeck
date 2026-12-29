@@ -61,6 +61,11 @@ public enum Place
     BeforeLogin,
 
     /// <summary>
+    /// Count of the requests of each caller.
+    /// </summary>
+    RequestLimit,
+
+    /// <summary>
     /// Check whether a request may use its route.
     /// </summary>
     Login,

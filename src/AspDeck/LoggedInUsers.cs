@@ -10,13 +10,19 @@ namespace AspDeck;
 /// Users of a request, one for each login that identifies them.
 /// </summary>
 // In a Closed, only its login counts.
-public sealed class LoggedInUsers(HttpContext request) : IEnumerable<User>
+public sealed class LoggedInUsers(ClaimsPrincipal caller, HttpContext request) : IEnumerable<User>
 {
     private const int GUID_BYTES = 16;
 
+    /// <summary>
+    /// Users the app has logged in.
+    /// </summary>
+    public LoggedInUsers(HttpContext request) : this(request.User, request)
+    { }
+
     public IEnumerator<User> GetEnumerator() =>
         KnownToLogins(
-            request.User.Identities,
+            caller.Identities,
             EndpointLogins(request)
         ).SelectMany(Users)
             .GetEnumerator();
