@@ -21,10 +21,11 @@ servers reach, such as its database.
 
 ## Consequences
 
+- A [`RequestLimit`](0029-a-caller-has-a-limit-of-requests.md) shares nothing.
 - An app moves to several servers with one more argument for each such ingredient.
 - An app in a container names a lasting place for its keys, even on one server. Otherwise each deployment logs everyone
   out.
-- Each login with keys has a data protection of its own, so two may share keys or keep them apart. That of the app stays.
+- Each login with keys has a data protection of its own, so two may share keys. That of the app stays.
 - A second server reads a cookie if its login has the same keys, path, authority and client id.
 - An app loads the keys as it starts. If it cannot, it logs the reason and starts.
 - `FolderKeys` writes plain text. Whoever reads or adds a key can log in as anyone.

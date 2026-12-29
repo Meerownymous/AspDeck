@@ -12,6 +12,7 @@ namespace AspDeck.Ingredient;
 /// Ingredient that answers 403 to a request the rule of the app refuses.
 /// </summary>
 // Without a rule, an app with a login by cookie has a SameOriginRule, and any other app checks nothing.
+// The websites in AllowedOrigins pass that SameOriginRule.
 public sealed class RequestCheck() : IngredientEnvelope(
     new AsIngredient(
         Place.Login,
@@ -31,7 +32,17 @@ public sealed class RequestCheck() : IngredientEnvelope(
             ).Take(1);
 
     private static IRequestRule[] BuiltInRules(IServiceProvider services) =>
-        HasCookieLogin(services) ? [new SameOriginRule()] : [];
+        HasCookieLogin(services)
+            ?
+            [
+                new OriginAllowingRule(
+                    new SameOriginRule(),
+                    services
+                        .GetKeyedServices<string>(typeof(AllowedOrigins))
+                        .ToArray()
+                )
+            ]
+            : [];
 
     private static bool HasCookieLogin(IServiceProvider services) =>
         services

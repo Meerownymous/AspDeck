@@ -5,21 +5,24 @@
 An app does not start in nine cases:
 
 - An ingredient needs another one that is missing, such as a login for a route.
-- Two ingredients serve a purpose that only one can serve, such as the error handling.
+- Two ingredients serve a purpose that only one can, such as the error handling.
 - A route has a function that ASP.NET cannot call, such as a `Get` with a record.
 - A route has a path that ASP.NET cannot read, such as `/orders/{id}/{id}`.
 - A login or policy answers later.
 - A route [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md) and is open for everyone.
-- A route answers the path of a login or [`/health`](0026-a-hoster-asks-at-health.md).
+- A route answers the path of a login, [`/health`](0026-a-hoster-asks-at-health.md) or
+  [the description](0030-an-app-describes-its-routes.md).
 - ASP.NET would open a route in a `Closed`, such as by an `[AllowAnonymous]`.
 - `StaticFiles` [finds no folder](0022-a-file-goes-ahead-of-the-login.md), `FallbackPage`
-  [no page](0023-an-unknown-path-gets-the-page.md), `ReverseProxy` [no address](0025-an-app-names-its-proxy.md).
+  [no page](0023-an-unknown-path-gets-the-page.md), `ReverseProxy` [no address](0025-an-app-names-its-proxy.md),
+  `AllowedOrigins` [no origin](0027-an-app-names-the-websites-that-may-call-it.md), `RequestLimit`
+  [no number](0029-a-caller-has-a-limit-of-requests.md), `Cycle` [no pause](0031-a-cycle-runs-as-the-app-starts.md).
 
 The exception names the ingredients at fault.
 
 ## Why
 
-We want to see a mistake at the first start. In 0.6.0 the second of two `Cycle` never runs, unnoticed.
+We want to see a mistake at once. In 0.6.0 a second `Cycle` never runs.
 
 ## Consequences
 
@@ -29,6 +32,6 @@ We want to see a mistake at the first start. In 0.6.0 the second of two `Cycle` 
 
 ## Rejected
 
-- A standard ingredient in place of a missing one: AspDeck would have to guess how people log in.
-- A start with 401 for each such route: the mistake shows only in use.
-- The last of two ingredients wins: the order would count again.
+- A standard ingredient in place of a missing one: AspDeck would guess how people log in.
+- A start with 401 for such routes: the mistake shows only in use.
+- The last of two ingredients wins: the order would count.

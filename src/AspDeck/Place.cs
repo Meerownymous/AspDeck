@@ -11,9 +11,19 @@ public enum Place
     Address,
 
     /// <summary>
+    /// Compression of the answer to an exception.
+    /// </summary>
+    ErrorCompression,
+
+    /// <summary>
     /// Answers to an exception from any later place.
     /// </summary>
     OnError,
+
+    /// <summary>
+    /// Compression of each answer from any later place.
+    /// </summary>
+    Compression,
 
     /// <summary>
     /// Real address of a request that a proxy hands on.
@@ -31,7 +41,12 @@ public enum Place
     Https,
 
     /// <summary>
-    /// Middleware that sees every request not answered by Health or redirected to HTTPS.
+    /// Answer to a browser that asks whether a page of another website may call the app.
+    /// </summary>
+    AllowedOrigins,
+
+    /// <summary>
+    /// Middleware that sees every request no earlier place answers.
     /// </summary>
     BeforeFiles,
 
@@ -44,6 +59,11 @@ public enum Place
     /// Middleware that sees each request no file answers.
     /// </summary>
     BeforeLogin,
+
+    /// <summary>
+    /// Count of the requests of each caller.
+    /// </summary>
+    RequestLimit,
 
     /// <summary>
     /// Check whether a request may use its route.

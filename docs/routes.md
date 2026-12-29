@@ -1,0 +1,153 @@
+# Routes
+
+This page has the details of routes and of the JSON they read. The [README](../README.md#a-route-sends-our-data-as-json) shows the first ones.
+
+## Values from the path
+
+> **Ada:** As a user, I want to see one of my orders.\
+> **Dev:** As a developer, I want a route to say what it answers and nothing about HTTP.
+
+```csharp
+public sealed record Order(Guid Id, string Item);
+```
+
+```csharp
+new Routes(
+    // GET /orders/{id} answers with the order as JSON.
+    new Get(
+        "/orders/{id}",
+        (Guid id) => new Order(id, "Green tea")
+    )
+)
+```
+
+The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
+
+## Values from the body
+
+> **Ada:** As a user, I want to order something, change it and cancel it.\
+> **Dev:** As a developer, I want what the user sends as a value of my own.
+
+The body of a request is the JSON it brings along. A record of our own names its values:
+
+```csharp
+public sealed record NewOrder(string Item);
+```
+
+```csharp
+new Routes(
+    // POST /orders reads {"item": "Green tea"} as a NewOrder.
+    new Post(
+        "/orders",
+        (NewOrder order) => new Order(Guid.NewGuid(), order.Item)
+    ),
+    // PUT /orders/{id} takes the id from the path
+    // and the order from the body.
+    new Put(
+        "/orders/{id}",
+        (Guid id, NewOrder order) => new Order(id, order.Item)
+    ),
+    // DELETE /orders/{id} takes the id alone.
+    new Delete("/orders/{id}", (Guid id) => $"Cancelled {id}")
+)
+```
+
+`Patch` has the form of `Put`, for a change to a part of an order. A record among the parameters of `Post`, `Put` and
+`Patch` takes the body.
+
+`Get` and `Delete` take values of the path. The compiler
+[warns](adr/0011-an-app-brings-its-analyzer.md) of a record only a body could fill, and the app
+[does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) with one.
+
+## Missing and wrong values
+
+An app has this [built in](adr/0009-an-app-has-protection-built-in.md). An enum joins our order:
+
+```csharp
+public enum Size { Small, Large }
+
+public sealed record NewOrder(
+    string Item,
+    int Count,
+    Size Size,
+    // An order without a note is fine.
+    string? Note = null
+);
+```
+
+`{"item": null, "size": "Huge"}` gets 400, and the answer names each value at fault:
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "item": ["The value is missing."],
+    "count": ["The value is missing."],
+    "size": ["The value cannot be read."]
+  }
+}
+```
+
+A value with a default, such as `Note`, may be missing. An enum is read and written by its name. The answer names a
+hundred values at most.
+
+If we want other rules, we add a `Json`. It starts from the strict ones and changes what we name:
+
+```csharp
+// We let null stand in for a text.
+new Json(options => options.RespectNullableAnnotations = false)
+```
+
+.NET does not check what a list holds, so `["Green tea", null]` still reaches a route as a `string[]`. A result follows
+the same rules: null in its `string` gets 500. JSON code made by the
+compiler, a `JsonSerializerContext`, leaves out the check of a `struct`.
+
+## Groups
+
+> **Ada:** As a user, I want all my settings in one place.\
+> **Dev:** As a developer, I want to write a shared path once.
+
+```csharp
+new Routes(
+    new RouteGroup("/settings",
+        // GET /settings/theme answers with a text.
+        new Get("/theme", () => "dark"),
+        // A group may hold further groups.
+        new RouteGroup("/mail",
+            // GET /settings/mail/sender answers with a text.
+            new Get("/sender", () => "Ada")
+        )
+    ),
+    new Get("/hello", () => "Hello!")
+)
+```
+
+A `RouteGroup` is a route itself, so it works wherever a single route does. A value in its path, such as
+`/orders/{id}`, reaches each route inside.
+
+## A class for several routes
+
+> **Ada:** As a user, I want orders to work alike in every app.\
+> **Dev:** As a developer, I want to use a part of one app in the next one.
+
+We give the part a name. `IOrders` is an interface of our own that finds the orders:
+
+```csharp
+public interface IOrders
+{
+    Task<Order[]> All();
+    Task<Order> Order(Guid id);
+}
+
+public sealed class OrderRoutes(IOrders orders) : RouteEnvelope(
+    new RouteGroup("/orders",
+        new Get("/", () => orders.All()),
+        new Get("/{id}", (Guid id) => orders.Order(id))
+    )
+);
+```
+
+An app then lists `new OrderRoutes(orders)` in its `Routes`, beside other routes or in a `Closed`. A part that is more
+than routes wears an `IngredientEnvelope`.

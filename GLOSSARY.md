@@ -4,7 +4,7 @@ A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Key**, **Provider**, **Access**, **Role**,
-**Role source**, **Request rule**, **Proxy**, **Health check**, **Route group** and **User** so far.
+**Role source**, **Request rule**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Route group**, **Cycle** and **User** so far.
 
 ## Language
 
@@ -63,8 +63,17 @@ _Avoid_: role provider, role store
 
 **Request rule**:
 Says which requests an app answers, whoever is logged in. The built-in one refuses changes that a browser sends for
-another website. Developers know this as CSRF protection, and ASP.NET calls it antiforgery.
+a website the app does not name. Developers know this as CSRF protection, and ASP.NET calls it antiforgery.
 _Avoid_: filter, policy
+
+**Request limit**:
+Number of requests that a caller may send in a span of time. The caller is a **User**, or an IP address without a
+**Login**. ASP.NET calls it rate limiting.
+_Avoid_: quota, throttle
+
+**Origin**:
+Scheme, host and port of a website, such as `https://shop.example`. A browser names it as the sender of a request.
+_Avoid_: domain, site, URL
 
 **Proxy**:
 Server that takes the requests of visitors and hands them on to the app, such as nginx. Developers call it a reverse
@@ -75,6 +84,11 @@ _Avoid_: gateway, load balancer, forwarder
 Tells whether something an app needs works now, such as its disk. The hoster learns at `/health` whether all of them hold.
 _Avoid_: probe, heartbeat, monitor
 
+**Description**:
+List of the routes of an app that a tool can read, with the values each one takes and the **Login** it needs. Its
+format is OpenAPI, formerly known as Swagger.
+_Avoid_: specification, schema, documentation
+
 **Route group**:
 Routes under one path, such as all below `/settings`. It may hold further groups.
 _Avoid_: area, section, controller
@@ -84,7 +98,8 @@ The person or program that is logged in, known by an id that stays the same at e
 _Avoid_: visitor, principal, identity, account
 
 **Cycle**:
-Work an app repeats after a fixed pause, such as removing old invitations every ten minutes.
+Work an app repeats after a fixed pause, such as removing old invitations every ten minutes. The pause begins as the
+work ends.
 _Avoid_: timer, cron, schedule
 
 **Job**:

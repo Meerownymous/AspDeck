@@ -1,1263 +1,1114 @@
 # AspDeck
 
-A web app for ASP.NET, composed of objects.
-
-We list what an app has, and the list is the app. A setup file that grows with every feature becomes a few objects we
-can read, name and use again.
-
-AspDeck joins the strengths of minimal and complex approaches: an app starts with one route and
-[grows into named parts without a rewrite](docs/adr/0018-an-app-grows-without-a-rewrite.md).
-
-```bash
-dotnet add package AspDeck
-```
-
-This page describes the code of `main`, on its way to version 0.7.0. Version 0.6.0 on NuGet has a different API.
-
-## An app is the list of what it has
-
-> **Ada:** As a user, I want to open an address and get an answer.\
-> **Dev:** As a developer, I want to see at one glance what the app has.
+AspDeck is a library for ASP.NET. We write a web app as a list of objects, and each object is one thing the app has.
 
 ```csharp
-using AspDeck;
-using AspDeck.Ingredient;
-using AspDeck.Route;
-using Microsoft.Extensions.Hosting;
+var app =
+    new WebApp(
+        new Url("http://localhost:5001"),
+        new StaticFiles(),
+        new Routes(
+            new Get("/products", () => products),
+            new Closed(
+                new OpenIdLogin(settings.Section("Login")),
+                new Get("/orders", (User user) => orders.Of(user.Id))
+            )
+        )
+    );
 
-await
+await app.RunAsync();
+```
+
+This app has an address, the files of a frontend, a route for everyone and a route that needs a login. (We leave out
+where `products`, `orders` and `settings` come from. Below we build an app like this from the first line.)
+
+## Why AspDeck
+
+In plain ASP.NET, the code for a login is in several places. We add services, then middleware (code that runs for every
+request), and then we mark the routes:
+
+```csharp
+builder.Services.AddAuthentication().AddCookie();
+builder.Services.AddAuthorization();
+// ...
+app.UseAuthentication();
+app.UseAuthorization();
+// ...
+app.MapGet("/orders", () => "Two green teas").RequireAuthorization();
+app.MapGet("/invoices", () => "One invoice");
+```
+
+Everyone can read `/invoices` here. Maybe we want that, or maybe we forgot `RequireAuthorization()`. The app starts in
+both cases. ASP.NET has ways to avoid this, for example route groups, but we have to remember to use them.
+
+In AspDeck the login goes around the routes:
+
+```csharp
+new Closed(
+    new OpenIdLogin(settings.Section("Login")),
+    new Get("/orders", () => "Two green teas"),
+    new Get("/invoices", () => "One invoice")
+)
+```
+
+Now both routes need the login, and so does the next one we add there. The login also brings the services and the
+middleware it needs. We can write the parts of an app in any order, and AspDeck runs them in the right one.
+
+Many mistakes stop the app right at the start. For example, if the password is missing in the settings, we read this:
+
+```
+The setting "Login:Secret" is missing in the environment Development.
+```
+
+The same objects still work when the app is big. When the list is too long, we move some routes into a class and use
+this class like a single route:
+
+```csharp
+new Closed(
+    new OpenIdLogin(settings.Section("Login")),
+    new OrderRoutes(orders),
+    new InvoiceRoutes(invoices)
+)
+```
+
+A class can hold other classes, so a hundred routes can still be a short list. We do not have to rewrite the app with
+controllers.
+
+A few protections are [always on](docs/adr/0009-an-app-has-protection-built-in.md), and we do not have to add them:
+
+| What happens | What the app answers |
+| --- | --- |
+| our code throws an exception | a 500 without any details |
+| a value is missing in the JSON of a request | a 400 with the name of the value, before our code runs |
+| another website uses the login cookie of a user to change something | a 403 |
+
+AspDeck uses normal ASP.NET inside, so we can still add its middleware and services. It needs .NET 10. It has not
+reached version 1.0, so names can still change.
+
+## Install
+
+Version 0.7.0 is not on NuGet yet. The package you find there is 0.6.0, and it works differently from this page. For now
+we get the code from GitHub and create our project next to it:
+
+```bash
+git clone https://github.com/Meerownymous/AspDeck.git
+dotnet new web -n TeaShop
+dotnet add TeaShop reference AspDeck/src/AspDeck/AspDeck.csproj
+cd TeaShop
+```
+
+The classes of AspDeck are in a few namespaces. We put them into a file `Usings.cs`, so we do not have to repeat them:
+
+```csharp
+global using AspDeck;
+global using AspDeck.Access;
+global using AspDeck.Ingredient;
+global using AspDeck.Login;
+global using AspDeck.Route;
+global using AspDeck.Setting;
+```
+
+## An app is a list of what it has
+
+> **Ada:** As a user, I want to open the tea shop in my browser.\
+> **Dev:** As a developer, I want to see at one glance what the app has.
+
+Let's build a small tea shop. Open `Program.cs`, delete what is there and type this:
+
+```csharp
+var app =
     new WebApp(
         // The app listens on this address.
         new Url("http://localhost:5001"),
         new Routes(
-            // GET /hello answers with a text.
-            new Get("/hello", () => "Hello!")
+            // The start page is one line of text for now.
+            new Get("/", () => "Welcome to the tea shop")
         )
-    ).RunAsync();
+    );
+
+await app.RunAsync();
 ```
 
-`Url` and `Routes` are ingredients: pieces an app is put together from. They work in any order, for each one
-[names the place where it acts](docs/adr/0001-an-ingredient-names-its-place.md).
+Start it with `dotnet run`. Then open a second terminal and ask for the page:
 
-`RunAsync()` runs the app until we stop it. `StartAsync()` starts it and goes on, as a test needs it.
+```bash
+$ curl http://localhost:5001
+Welcome to the tea shop
+```
 
-## A route turns values into a result
+`Url` and `Routes` are ingredients. This is our word for the things in the list of a `WebApp`. A `Get` is a route: when
+a `GET` request comes in for its path, it runs the function and sends back the result.
 
-> **Ada:** As a user, I want to see one of my orders.\
-> **Dev:** As a developer, I want a route to say what it answers and nothing about HTTP.
+After each change below, stop the app with Ctrl+C and start it again.
+
+## A route sends our data as JSON
+
+> **Ada:** As a user, I want to see which teas there are and what they cost.\
+> **Dev:** As a developer, I want to return my own objects and leave the JSON to the app.
+
+The shop needs products. We add a file `Product.cs` with a record:
 
 ```csharp
-public sealed record Order(Guid Id, string Item);
+public sealed record Product(int Id, string Name, decimal Price);
 ```
+
+In `Program.cs` we make two of them and add two routes:
 
 ```csharp
-new Routes(
-    // GET /orders/{id} answers with the order as JSON.
-    new Get(
-        "/orders/{id}",
-        (Guid id) => new Order(id, "Green tea")
-    )
-)
+Product[] products =
+[
+    new(1, "Green tea", 4.50m),
+    new(2, "Earl Grey", 3.90m)
+];
+
+var app =
+    new WebApp(
+        new Url("http://localhost:5001"),
+        new Routes(
+            new Get("/", () => "Welcome to the tea shop"),
+            // All products, as a JSON list.
+            new Get("/products", () => products),
+            // One product, or a 404 if we do not have it.
+            new Get("/products/{id}", (int id) =>
+                products.Any(tea => tea.Id == id)
+                    ? Results.Ok(products.First(tea => tea.Id == id))
+                    : Results.NotFound()
+            )
+        )
+    );
 ```
 
-The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
+The `{id}` in the path goes into the parameter `id`, because they have the same name. An object comes back as JSON:
 
-## A route takes what a request sends as a record
+```bash
+$ curl http://localhost:5001/products/1
+{"id":1,"name":"Green tea","price":4.50}
+```
 
-> **Ada:** As a user, I want to order something, change it and cancel it.\
-> **Dev:** As a developer, I want what the user sends as a value of my own.
+If we want another status code, we return one of the `Results` of ASP.NET. Here `/products/7` gets a 404.
 
-The body of a request is the JSON it brings along. A record of our own names its values:
+## A route reads an order from the request
+
+> **Ada:** As a user, I want to order tea, and I want to know what I forgot to fill in.\
+> **Dev:** As a developer, I want each order to be complete before my code runs.
+
+Now somebody wants to buy tea. The browser sends us JSON, and we want it as a C# object. We need three small classes, so
+we add a file `Orders.cs`:
 
 ```csharp
-public sealed record NewOrder(string Item);
+using System.Collections.Concurrent;
+
+public sealed record NewOrder(int ProductId, int Count);
+
+public sealed record Order(Guid Id, int ProductId, int Count);
+
+public sealed class Orders
+{
+    private readonly ConcurrentQueue<Order> orders = new();
+
+    public Order Add(NewOrder order)
+    {
+        var added =
+            new Order(Guid.NewGuid(), order.ProductId, order.Count);
+        orders.Enqueue(added);
+        return added;
+    }
+
+    public Order[] All() => orders.ToArray();
+}
 ```
+
+This keeps the orders in memory, and they are gone after a restart. In your own app you can use any database here.
+
+In `Program.cs` we create the `Orders` above the app:
 
 ```csharp
-new Routes(
-    // POST /orders reads {"item": "Green tea"} as a NewOrder.
-    new Post(
-        "/orders",
-        (NewOrder order) => new Order(Guid.NewGuid(), order.Item)
-    ),
-    // PUT /orders/{id} takes the id from the path
-    // and the order from the body.
-    new Put(
-        "/orders/{id}",
-        (Guid id, NewOrder order) => new Order(id, order.Item)
-    ),
-    // DELETE /orders/{id} takes the id alone.
-    new Delete("/orders/{id}", (Guid id) => $"Cancelled {id}")
-)
+var orders = new Orders();
 ```
 
-`Patch` has the form of `Put`, for a change to a part of an order. A record among the parameters of `Post`, `Put` and
-`Patch` takes the body.
-
-`Get` and `Delete` take values of the path. The compiler
-[warns](docs/adr/0011-an-app-brings-its-analyzer.md) of a record only a body could fill, and the app
-[does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) with one.
-
-## A missing value never reaches a route
-
-> **Ada:** As a user, I want to know what I forgot to fill in.\
-> **Dev:** As a developer, I want each value of my record filled.
-
-An app has this [built in](docs/adr/0009-an-app-has-protection-built-in.md). An enum joins our order:
+And we add two routes at the end of the `Routes`:
 
 ```csharp
-public enum Size { Small, Large }
-
-public sealed record NewOrder(
-    string Item,
-    int Count,
-    Size Size,
-    // An order without a note is fine.
-    string? Note = null
-);
+new Get("/orders", () => orders.All()),
+new Post("/orders", (NewOrder order) => orders.Add(order))
 ```
 
-`{"item": null, "size": "Huge"}` gets 400, and the answer names each value at fault:
+A `Post` reads the JSON from the request and makes a `NewOrder` from it. Let's try it, and forget the product:
 
-```json
+```bash
+$ curl http://localhost:5001/orders --json '{"count": 2}'
 {
   "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
   "title": "One or more validation errors occurred.",
   "status": 400,
-  "errors": {
-    "item": ["The value is missing."],
-    "count": ["The value is missing."],
-    "size": ["The value cannot be read."]
-  }
+  "errors": { "productId": ["The value is missing."] }
 }
 ```
 
-A value with a default, such as `Note`, may be missing. An enum is read and written by its name. The answer names a
-hundred values at most.
+(`curl` prints this in one line.) We did not write any code for this check. If a value may be missing, give it a default
+in the record, such as `string? Note = null`.
 
-If we want other rules, we add a `Json`. It starts from the strict ones and changes what we name:
+There are also `Put`, `Patch` and `Delete`. [Routes](docs/routes.md) shows them, and what the JSON check does not see.
 
-```csharp
-// We let null stand in for a text.
-new Json(options => options.RespectNullableAnnotations = false)
-```
+## A class keeps the order routes together
 
-.NET does not check what a list holds, so `["Green tea", null]` still reaches a route as a `string[]`. A result follows
-the same rules: null in its `string` gets 500. JSON code made by the
-compiler, a `JsonSerializerContext`, leaves out the check of a `struct`.
+> **Ada:** As a user, I want a mistake in my orders fixed on the same day.\
+> **Dev:** As a developer, I want to find everything about orders in one file.
 
-## A group puts routes under one path
-
-> **Ada:** As a user, I want all my settings in one place.\
-> **Dev:** As a developer, I want to write a shared path once.
+We have five routes now, and `Program.cs` starts to get long. So we move the order routes into their own class,
+`OrderRoutes.cs`:
 
 ```csharp
-new Routes(
-    new RouteGroup("/settings",
-        // GET /settings/theme answers with a text.
-        new Get("/theme", () => "dark"),
-        // A group may hold further groups.
-        new RouteGroup("/mail",
-            // GET /settings/mail/sender answers with a text.
-            new Get("/sender", () => "Ada")
-        )
-    ),
-    new Get("/hello", () => "Hello!")
-)
-```
-
-A `RouteGroup` is a route itself, so it works wherever a single route does. A value in its path, such as
-`/orders/{id}`, reaches each route inside.
-
-## Middleware names the place where it runs
-
-> **Ada:** As a user, I do not want another website to show my orders in a frame.\
-> **Dev:** As a developer, I want one piece of code to act on many requests.
-
-Middleware is such a piece: a step on the way of a request to its route.
-
-```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    new Routes(new Get("/orders", () => "Green tea")),
-    new AsIngredient(
-        // It runs ahead of the routes, wherever it stands in the list.
-        Place.BeforeFiles,
-        app => app.Use((context, next) =>
-        {
-            // The browser keeps this answer out of every frame.
-            context.Response.Headers.XFrameOptions = "DENY";
-            return next(context);
-        })
+public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
+    new RouteGroup("/orders",
+        new Get("/", () => orders.All()),
+        new Post("/", (NewOrder order) => orders.Add(order))
     )
-)
+);
 ```
 
-Middleware picks one of three places, and a request passes them in this order:
+The `RouteGroup` puts `/orders` in front of each path inside. `RouteEnvelope` is a base class. We give it a route, and
+then our class is a route too. (The `orders` in the first line is the parameter of the constructor.)
 
-| Place | What the middleware sees |
-| --- | --- |
-| `BeforeFiles` | every request that [`Https`](#a-request-over-http-goes-to-https) does not redirect, except for `/health`, before the app chooses its route |
-| `BeforeLogin` | each request no file answers |
-| `BeforeRoute` | each request the login lets through |
+The products get the same, in `ProductRoutes.cs`:
 
-In an app without `Health`, `Https`, files and a login, each of them sees every request. `app.Use` comes from
-`Microsoft.AspNetCore.Builder`.
+```csharp
+public sealed class ProductRoutes(params Product[] products)
+    : RouteEnvelope(
+        new RouteGroup("/products",
+            new Get("/", () => products),
+            new Get("/{id}", (int id) =>
+                products.Any(tea => tea.Id == id)
+                    ? Results.Ok(products.First(tea => tea.Id == id))
+                    : Results.NotFound()
+            )
+        )
+    );
+```
 
-Two ingredients at one place run in
-[no promised order](docs/adr/0001-an-ingredient-names-its-place.md). `JoinedIngredient` keeps the order of those it is
-given.
+`Program.cs` is short again. We also remove the welcome text, because a real page will come there later:
+
+```csharp
+var orders = new Orders();
+
+var app =
+    new WebApp(
+        new Url("http://localhost:5001"),
+        new Routes(
+            new ProductRoutes(
+                new Product(1, "Green tea", 4.50m),
+                new Product(2, "Earl Grey", 3.90m)
+            ),
+            new OrderRoutes(orders)
+        )
+    );
+
+await app.RunAsync();
+```
 
 ## A login closes routes
 
 > **Ada:** As a user, I want my orders closed to strangers.\
-> **Dev:** As a developer, I want a route locked if I forget a line.
+> **Dev:** As a developer, I want a new route to be locked, also if I forget a line.
+
+At the moment everyone can read all orders. We start with the simplest login there is, basic authentication: the caller
+sends a name and a password with each request.
+
+In `Program.cs` we put a `Closed` around the order routes and give it the login:
+
+```csharp
+new Routes(
+    new ProductRoutes(
+        new Product(1, "Green tea", 4.50m),
+        new Product(2, "Earl Grey", 3.90m)
+    ),
+    // Without the login nobody gets to the orders.
+    new Closed(
+        new BasicAuthLogin(settings.Section("Login")),
+        new OrderRoutes(orders)
+    )
+)
+```
+
+The `settings` come from one more line above the app:
 
 ```csharp
 var settings = new AppSettings();
+```
 
+The name and the password should not be in our code. The login reads them from the settings `Login:ClientId` and
+`Login:Secret`. On our own machine we save them with the user secrets of .NET, which are in a file outside the project:
+
+```bash
+dotnet user-secrets init
+dotnet user-secrets set "Login:ClientId" "anna"
+dotnet user-secrets set "Login:Secret" "i-like-green-tea"
+```
+
+On a server we use the environment variables `Login__ClientId` and `Login__Secret`. A setting can also be in other
+[places](docs/settings.md).
+
+Without the password we get a 401 now. With it we see the orders:
+
+```bash
+$ curl -i http://localhost:5001/orders
+HTTP/1.1 401 Unauthorized
+
+$ curl -u anna:i-like-green-tea http://localhost:5001/orders
+[]
+```
+
+If we forget one of the two settings, the app does not start.
+
+Basic authentication sends the password with every request. This has two risks:
+
+| Risk | What we do |
+| --- | --- |
+| without HTTPS, other people in the network can read the password | we use this login only with HTTPS when the app is online |
+| a browser keeps the password, and another website can use it to send changes to our app | we use this login for programs, or we add [one more ingredient](docs/logins.md#requests-from-other-websites) |
+
+## A route knows who is logged in
+
+> **Ada:** As a user, I want to see my own orders, and nobody else should see them.\
+> **Dev:** As a developer, I want to save each order together with its owner.
+
+Everyone should see only their own orders. A route can ask for the `User`, just like it asks for an `id`. We change
+`OrderRoutes`:
+
+```csharp
+public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
+    new RouteGroup("/orders",
+        new Get("/", (User user) => orders.Of(user.Id)),
+        new Post("/", (User user, NewOrder order) =>
+            orders.Add(user.Id, order)
+        )
+    )
+);
+```
+
+A `User` has an `Id`, a `Name` and an `Email`. The `Id` is a `Guid`. With the same login it is always the same for one
+person. In `Orders.cs` we save it with the order:
+
+```csharp
+public sealed record Order(
+    Guid Id, Guid UserId, int ProductId, int Count
+);
+```
+
+The class `Orders` gets a new `Add` and one more method, `Of`:
+
+```csharp
+public Order Add(Guid userId, NewOrder order)
+{
+    var added =
+        new Order(
+            Guid.NewGuid(), userId, order.ProductId, order.Count
+        );
+    orders.Enqueue(added);
+    return added;
+}
+
+public Order[] Of(Guid userId) =>
+    orders.Where(order => order.UserId == userId).ToArray();
+```
+
+We order something as Anna, and then it is in the list:
+
+```bash
+$ curl -u anna:i-like-green-tea http://localhost:5001/orders \
+    --json '{"productId": 1, "count": 2}'
+$ curl -u anna:i-like-green-tea http://localhost:5001/orders
+```
+
+There is only one password, so Anna is our only user for now. That changes later, when people log in with their own
+account.
+
+Try to move the `OrderRoutes` out of the `Closed`. The app does not start, and we see why:
+
+```
+The route HTTP: GET /orders/ takes a User and is open for everyone.
+Put a Closed with a login around it, or leave the User out.
+```
+
+## A test checks that the orders stay closed
+
+> **Ada:** As a user, I want my orders to stay private when the shop gets a new version.\
+> **Dev:** As a developer, I want a test to fail if I open the orders by mistake.
+
+We want to be sure that the orders stay closed. For the test we need the same routes as in the app, so we put them all
+into one class, `ShopRoutes.cs`:
+
+```csharp
+public sealed class ShopRoutes(ILogin login, Orders orders)
+    : RouteEnvelope(
+        new JoinedRoute(
+            new ProductRoutes(
+                new Product(1, "Green tea", 4.50m),
+                new Product(2, "Earl Grey", 3.90m)
+            ),
+            new Closed(login, new OrderRoutes(orders))
+        )
+    );
+```
+
+The `JoinedRoute` makes one route out of several. In `Program.cs` the routes are now short:
+
+```csharp
+new Routes(
+    new ShopRoutes(
+        new BasicAuthLogin(settings.Section("Login")),
+        orders
+    )
+)
+```
+
+Next to `TeaShop` we create a test project. We use xUnit here, but any test framework works:
+
+```bash
+cd ..
+dotnet new xunit -n TeaShop.Tests
+dotnet add TeaShop.Tests reference TeaShop/TeaShop.csproj
+dotnet add TeaShop.Tests reference \
+    AspDeck/src/AspDeck.Testing/AspDeck.Testing.csproj
+```
+
+This goes into `TeaShop.Tests/ShopRoutesTests.cs`:
+
+```csharp
+using System.Net;
+using AspDeck.Login;
+using AspDeck.Route;
+using AspDeck.Setting;
+using AspDeck.Testing;
+
+public sealed class ShopRoutesTests
+{
+    private readonly Routes routes =
+        new(
+            new ShopRoutes(
+                new BasicAuthLogin(
+                    new GivenSettings(
+                        ("ClientId", "anna"),
+                        ("Secret", "just-for-the-test")
+                    )
+                ),
+                new Orders()
+            )
+        );
+
+    [Fact]
+    public async Task ClosesOrders() =>
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (
+                await new HostAnswers(new TestedApp(routes))
+                    .Answer("/orders")
+            ).Status
+        );
+
+    [Fact]
+    public async Task ShowsOrdersToUser() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "[]"),
+            await new HostAnswers(
+                new TestedApp(new TestLogin("ben"), routes)
+            ).Answer("/orders")
+        );
+}
+```
+
+`TestedApp` takes the same ingredients as `WebApp`, but it runs in memory and opens no port. `TestLogin` takes the place
+of the login in each `Closed`, so the second test needs no password. The first test has no `TestLogin` and is a
+stranger.
+
+Run the tests and go back into the project of the shop:
+
+```bash
+dotnet test TeaShop.Tests
+cd TeaShop
+```
+
+A test can also [send other requests or look at headers](docs/tests.md).
+
+## A role opens a route to the staff
+
+> **Ada:** As a packer in the shop, I want to see all orders, so I know what to pack.\
+> **Dev:** As a developer, I want to see next to a route who may use it.
+
+The people who pack the tea have to see all orders. We give them the role `staff`, and we add a route for them to
+`OrderRoutes`:
+
+```csharp
+public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
+    new RouteGroup("/orders",
+        new Get("/", (User user) => orders.Of(user.Id)),
+        new Post("/", (User user, NewOrder order) =>
+            orders.Add(user.Id, order)
+        ),
+        // Only the staff may see the orders of everyone.
+        new Open(
+            new RoleAccess("staff"),
+            new Get("/all", () => orders.All())
+        )
+    )
+);
+```
+
+`Open` says who may use the routes inside. Here it is every user with the role `staff`. All other users get a 403.
+
+Basic authentication knows nothing about roles, so we add an ingredient that does. It goes into the `WebApp`, for
+example after the `Url`:
+
+```csharp
 new WebApp(
     new Url("http://localhost:5001"),
+    new Roles(user => user.Name == "anna" ? ["staff"] : []),
     new Routes(
-        // Everyone may see the products.
-        new Get("/products", () => "Green tea"),
-        new Closed(
-            // It reads Login:ClientId and Login:Secret.
+        new ShopRoutes(
             new BasicAuthLogin(settings.Section("Login")),
-            // Only this client may see the orders.
-            new Get("/orders", () => "Two green teas")
+            orders
         )
     )
 )
 ```
 
-`Closed` says what is closed, and the login inside says how to get in. `BasicAuthLogin` asks each request for a client id and
-a secret. A client is a program or a person that calls the app. A request without them gets 401 on every route inside:
+In a real app this function would ask the database. AspDeck calls it for each request to a route that needs a role. If
+Anna leaves the team and we take her role away, her next request gets a 403. Now she still has it:
 
 ```bash
-curl -u "shop-frontend:my secret" http://localhost:5001/orders
+$ curl -u anna:i-like-green-tea http://localhost:5001/orders/all
+[]
 ```
 
-| Where a `Closed` stands | What happens |
-| --- | --- |
-| around all routes | a route we forget to open [stays locked](docs/adr/0004-a-route-is-closed-until-it-is-opened.md) |
-| beside another `Closed` | each lets in [callers of its own login alone](docs/adr/0017-a-closed-takes-its-login.md) |
-| inside another `Closed` | the app [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) |
-| around a route with an `[AllowAnonymous]` | the app does not start |
+In a test we write `new TestLogin("ben", "staff")`.
 
-Basic authentication sends the secret along with each request, so an app in production needs HTTPS. Without its two
-settings the app does not start.
+If one route in the `Closed` should be open for everyone, we put it into an `Open` with an `EveryoneAccess`. We can also
+[write a rule of our own](docs/logins.md#open-routes).
 
-## People log in at a provider
+## A page loads without a login
 
-> **Ada:** As a user, I want to log in with the account I have.\
-> **Dev:** As a developer, I want users without storing a password.
+> **Ada:** As a user, I want to look at the teas before I log in.\
+> **Dev:** As a developer, I want my page and my routes in one app.
 
-A provider is a service that knows people, such as Microsoft or Keycloak. OpenID Connect is the way to ask it. The
-login lives in a package of its own:
+Now we add a page. We create a folder `wwwroot` in `TeaShop` and put an `index.html` into it:
 
-```bash
-dotnet add package AspDeck.OpenId
+```html
+<!doctype html>
+<title>Tea shop</title>
+<h1>Tea shop</h1>
+<ul id="products"></ul>
+<script>
+    fetch("/products")
+        .then(answer => answer.json())
+        .then(products => {
+            for (const product of products) {
+                const item = document.createElement("li");
+                item.textContent = product.name;
+                document.querySelector("#products").append(item);
+            }
+        });
+</script>
 ```
+
+One more ingredient in the `WebApp` sends the files of this folder to the browser:
 
 ```csharp
-new Closed(
-    // It reads Login:Authority, Login:ClientId and Login:Secret.
-    new OpenIdLogin(settings.Section("Login")),
-    new Get("/orders", () => "Two green teas")
+new StaticFiles()
+```
+
+Restart the app and open http://localhost:5001, and you should see a list with two teas.
+
+**Everyone can read the files in `wwwroot`, also without a login, so never put a secret there.**
+
+Many frontends draw their own pages in the browser, for example `/cart`. When a user reloads such a page, the app gets a
+request for `/cart` and has no route for it. If our frontend works like this, we answer with `index.html`:
+
+```csharp
+new FallbackPage()
+```
+
+But then we also get this page, and no 404, if we make a typing mistake in the path of a `Get`.
+[One more route](docs/frontend.md#answer-unknown-paths-with-the-page) helps with that.
+
+## People log in with their own account
+
+> **Ada:** As a user, I want to log in with an account I already have.\
+> **Dev:** As a developer, I want to know my users and store no passwords.
+
+One password for everybody is not enough for a shop. People should log in with an account they already have, for example
+from Microsoft. The usual way for this is OpenID Connect:
+
+- Our app sends the user to the login page of a provider, here Microsoft
+- The provider checks the password
+- The provider sends the user back and tells us who they are
+
+You need an account at a provider to try this. If you have none, keep the `BasicAuthLogin` and just read on.
+
+This login needs one more package:
+
+```bash
+dotnet add reference ../AspDeck/src/AspDeck.OpenId/AspDeck.OpenId.csproj
+```
+
+In `Program.cs` we add `using AspDeck.OpenId;` and change the login:
+
+```csharp
+new Routes(
+    new ShopRoutes(
+        new OpenIdLogin(settings.Section("Login")),
+        orders
+    )
 )
 ```
 
-The app now has a path `/login`, open to everyone. A page links to it and names the way back:
+The routes and the tests stay as they are. But we delete the line with `Roles`. At a provider people can often choose
+their own name, and we do not want a stranger who is called `anna` to see all orders. There are two safe ways to give
+someone the role:
 
-```html
-<a href="/login?returnUrl=/orders">Log in</a>
+| Who knows the roles | When a change counts |
+| --- | --- |
+| the provider, which sends them under the name `roles` | after the next login, because they are in the login cookie |
+| our app, if we keep `Roles` and check the `Id` of the user | at the next request |
+
+At the provider we register our app and get three values for the settings:
+
+| Setting | Value |
+| --- | --- |
+| `Login:Authority` | the address of the provider, such as `https://login.microsoftonline.com/{tenant}/v2.0`, where `{tenant}` is the id of our company at Microsoft |
+| `Login:ClientId` | the name of our app at the provider |
+| `Login:Secret` | the password of our app at the provider |
+
+We save them as before. Two of them replace the values of the old login:
+
+```bash
+dotnet user-secrets set "Login:Authority" "https://…"
+dotnet user-secrets set "Login:ClientId" "…"
+dotnet user-secrets set "Login:Secret" "…"
 ```
 
-Ada logs in at the provider and comes back to `/orders`. A cookie keeps her logged in until she closes the browser, or stays
-away for 14 days. Every other route in the `Closed` answers 401 without that cookie. A `returnUrl` outside the app leads to `/`.
+The provider also asks for the addresses it may send people back to. These are `/login/callback` and `/logout/callback`
+of our app. They need HTTPS, so we let .NET make a certificate for our machine:
 
-| Setting | What it holds |
-| --- | --- |
-| `Authority` | the address of the provider, such as `https://login.microsoftonline.com/{tenant}/v2.0`. It needs HTTPS, except on our own machine |
-| `ClientId` | the name the provider gave our app |
-| `Secret` | the secret the provider gave our app |
+```bash
+dotnet dev-certs https --trust
+```
 
-At the provider we enter the address of our app with `/login/callback` as the one to come back to. The provider sends
-roles as the claim `roles`. Microsoft names it so, and in Keycloak we add a mapper with that name to the ID token.
+and change the address in `Program.cs`:
 
-A form logs her out, here and at the provider:
+```csharp
+new Url("https://localhost:5002")
+```
+
+The app has two new paths now, `/login` and `/logout`. We use them in `index.html`, below the list:
 
 ```html
+<a href="/login?returnUrl=/">Log in</a>
 <form method="post" action="/logout">
     <button>Log out</button>
 </form>
 ```
 
-She comes back to `/`, or to the page in `returnUrl`. A link does nothing, for
-[another website could set one too](docs/adr/0020-a-logout-is-a-post.md). At the provider we enter the address of our app
-with `/logout/callback` as the one to come back to after a logout.
+After the login a cookie in the browser remembers the user. Open https://localhost:5002/orders, and you see your own
+orders, an empty list at first.
 
-An app with customers and staff has two logins, each with [a path and a cookie of its
-own](docs/adr/0019-a-login-at-a-provider-has-its-own-path.md):
+An app can also have [two logins](docs/logins.md#log-in-at-a-provider), for example for customers and staff.
+
+## Another website cannot order for our users
+
+> **Ada:** As a user, I do not want another website to order tea in my name.\
+> **Dev:** As a developer, I want my app to be safe before I think of it.
+
+A bad website could try to use the login cookie and send an order for our user. This is called CSRF, and
+AspDeck [stops it by itself](docs/logins.md#requests-from-other-websites).
+
+A browser tells us in a header if a request comes from another website. With `curl` we can write this header ourselves.
+We try it with `/logout`, because everyone can call this path (`-k` accepts the certificate we made):
+
+```bash
+curl -k -i -X POST https://localhost:5002/logout \
+    -H "Sec-Fetch-Site: cross-site"
+```
+
+The answer is a 403, and it is the same for our orders when a user is logged in. AspDeck checks only `POST`, `PUT`,
+`PATCH` and `DELETE`, so a `Get` should never change data.
+
+## A cycle repeats work by itself
+
+> **Ada:** As the owner of the shop, I want to know during the day how many orders we have.\
+> **Dev:** As a developer, I want this number every ten minutes without a second program.
+
+Some work has no request, for example cleaning up old data. A `Cycle` does it again and again. We only print the number
+of orders here, every ten minutes:
 
 ```csharp
-new Routes(
-    new Closed(
-        new OpenIdLogin(settings.Section("Login")),
-        new OrderRoutes(orders)
-    ),
-    new Closed(
-        // Staff log in at /staff/login and out at /staff/logout.
-        new OpenIdLogin("/staff/login", settings.Section("Staff")),
-        new StaffRoutes(orders)
-    )
+new Cycle(
+    "count orders",
+    TimeSpan.FromMinutes(10),
+    () => Console.WriteLine($"{orders.All().Length} orders")
 )
 ```
 
-The way back from the provider needs HTTPS, though some browsers accept `http://localhost`. An app behind a proxy
-[names it](#an-app-behind-a-proxy-knows-its-visitor), or the way back leads to HTTP.
+The first run is right after the start, and then there is a pause of ten minutes after each run. If the work throws an
+exception, we find it in the log, and the next run still comes. Be careful if the work sends mails, because it runs
+again each time the app starts, so also with each new version. [Long work](docs/cycles.md) should stop when the app
+stops.
 
-## A frontend loads without a login
+## An error shows no details to the user
 
-> **Ada:** As a user, I want to see the page with the login button before I am logged in.\
-> **Dev:** As a developer, I want my frontend and my routes in one app.
+> **Ada:** As a user, I want a clear answer if something fails.\
+> **Dev:** As a developer, I want to read the error in the log, and nobody else should see it.
 
-A frontend is what runs in the browser: pages, scripts and pictures. We put its files into the folder `wwwroot` of our
-project, and one line serves them:
+If a route throws an exception, the caller gets a 500 without any details, and the exception is in the log. This works
+without an ingredient. If we want our own text, we add an `OnError`:
 
 ```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    // GET / answers with wwwroot/index.html.
-    new StaticFiles(),
-    new Routes(
-        new Closed(
-            new OpenIdLogin(settings.Section("Login")),
-            new Get("/orders", () => "Two green teas")
-        )
-    )
+new OnError(exception =>
+    Results.Text("Sorry, please try again.", statusCode: 500)
 )
 ```
 
-**We put nothing secret into this folder, for everyone can read it**, whatever login the app has. `appsettings.json` and
-source maps such as `app.js.map` are no exception. A file also
-[goes ahead of a route](docs/adr/0022-a-file-goes-ahead-of-the-login.md) with the same path.
+The exception is still in the log. The log goes to the console and the other usual places of ASP.NET. With a `Log` we
+[choose the places](docs/errors-and-logs.md#where-the-log-goes), and then only these get it.
 
-`StaticFiles` leaves a few paths to the routes. Without a route and a [`FallbackPage`](#a-link-opens-a-page-of-the-frontend)
-they get 404:
+## The shop moves to a server
 
-| Path | Example |
-| --- | --- |
-| a file or folder whose name begins with a dot, except `.well-known` | `/.env`, `/.git/config.txt` |
-| a file whose ending ASP.NET does not know | `/orders.db` |
-| a folder without an `index.html` | `/pictures/` |
+> **Ada:** As a user, I want to open the shop on my phone, at home and on the train.\
+> **Dev:** As a developer, I want to put the app on a server without a change in the code.
 
-The first of these folders that exists counts:
+Let's say there is nginx on our server. It takes the requests from the internet over HTTPS and passes them on to our app
+over HTTP. This is called a reverse proxy. The address of the app is different there, so we move it into the settings.
 
-| Folder | When it is there |
-| --- | --- |
-| `wwwroot` where we start the app | at our own desk with `dotnet run` |
-| `wwwroot` beside the program | after `dotnet publish` of a project with `Sdk="Microsoft.NET.Sdk.Web"` |
-| `wwwroot` of the project, wherever we start the app | after a build of such a project |
+For our machine we add this to `appsettings.json`, and leave the rest of the file as it is:
 
-A project with `Sdk="Microsoft.NET.Sdk"` copies the folder itself, by
-`<Content Include="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />`. Without a folder the app
-[does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
-
-## A link opens a page of the frontend
-
-> **Ada:** As a user, I want to reload my order and send its link to a friend.\
-> **Dev:** As a developer, I want the frontend to draw its own pages.
-
-Many frontends have one file, `index.html`, and draw a page such as `/orders/7` in the browser. The app has no route for
-it, so a reload gets 404. `FallbackPage` answers with `index.html`, and the frontend draws the page:
-
-```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    new StaticFiles(),
-    // GET /orders/7 answers with wwwroot/index.html.
-    new FallbackPage(),
-    new Routes(
-        // GET /api/orders answers with the orders.
-        new Get("/api/orders", () => "Two green teas"),
-        // Any other GET below /api gets 404.
-        new Get("/api/{*path}", () => Results.NotFound())
-    )
-)
-```
-
-Everyone can load the page, whatever login the app has. Files and routes
-[go ahead of it](docs/adr/0023-an-unknown-path-gets-the-page.md):
-
-| Request | Answer |
-| --- | --- |
-| `GET` of a closed route | 401 or 403, as without the page |
-| `GET` of a path that has only a `Post` | 405 |
-| `POST` to an unknown path | 404 |
-| `GET /app.js` or `/users/a.b` without such a file: a dot follows the last slash | 404 |
-| `GET /.git/config`: a part begins with a dot | 404 |
-| `GET` of a wrong path such as `/api/ordres`, without the last route above | the page, with 200 |
-
-The page names its files from the root, `<script src="/app.js">`, for `app.js` alone would mean `/orders/app.js` here. An
-app without `StaticFiles` or `index.html` [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
-
-## A request over HTTP goes to HTTPS
-
-> **Ada:** As a user, I do not want anyone in my network to read my orders.\
-> **Dev:** As a developer, I want every page to load over HTTPS, whatever link led there.
-
-`Https` redirects each request over HTTP to the same page over HTTPS, except for
-[`/health`](#a-hoster-learns-whether-an-app-works). Files, routes, the login and unknown paths are all
-[behind it](docs/adr/0024-a-request-over-http-goes-to-https.md):
-
-```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    // It needs a certificate. At our own desk
-    // `dotnet dev-certs https --trust` makes one.
-    new Url("https://localhost:5002"),
-    // http://localhost:5001/orders leads to
-    // https://localhost:5002/orders.
-    new Https(),
-    new Routes(new Get("/orders", () => "Two green teas"))
-)
-```
-
-An answer over HTTPS also tells the browser to use HTTPS alone for the next 30 days. Developers know this as HSTS.
-The hosts `localhost`, `127.0.0.1` and `[::1]` are left out, so another project on `http://localhost` still loads.
-
-The redirect goes to the first of these ports that exists:
-
-| Port | When we need it |
-| --- | --- |
-| the one in the setting `HTTPS_PORT`, or the environment variable `ASPNETCORE_HTTPS_PORT` | browsers use another port than the app |
-| the lowest one among the HTTPS addresses of the app | the app has its own certificate |
-| 443 | a proxy has the certificate. The app logs one warning after each start, unless we set the port |
-
-**Behind a proxy that takes HTTPS off, `Https` alone redirects forever**, for each request reaches the app over HTTP. A
-[`ReverseProxy`](#an-app-behind-a-proxy-knows-its-visitor) beside it ends that.
-
-A longer time or the subdomains are a feature of our own. **A browser keeps to it until the time is over**, so each
-subdomain needs HTTPS first:
-
-```csharp
-public sealed class YearWithSubDomains()
-    : FeatureEnvelope<HstsOptions>((options, _) =>
-        {
-            options.MaxAge = TimeSpan.FromDays(365);
-            options.IncludeSubDomains = true;
-        }
-    );
-```
-
-```csharp
-new Https(new YearWithSubDomains().InProduction())
-```
-
-`HstsOptions` comes from `Microsoft.AspNetCore.HttpsPolicy`. A test of such an app asks for a whole address, such as
-`https://localhost/orders`, for `/orders` alone goes over HTTP.
-
-## An app behind a proxy knows its visitor
-
-> **Ada:** As a user, I want to come back to the shop after I log in.\
-> **Dev:** As a developer, I want my app to work behind nginx as it does at my desk.
-
-A proxy is a server that takes the requests of visitors and hands them on to our app, such as nginx. The app then sees
-the address of the proxy, and HTTP where Ada uses HTTPS. `ReverseProxy` gives it the real protocol, host and IP address:
-
-```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    // nginx runs on the same machine.
-    new ReverseProxy("127.0.0.1"),
-    new Https(),
-    new Routes(
-        new Closed(
-            // Ada comes back to https://shop.example.
-            new OpenIdLogin(settings.Section("Login")),
-            new Get("/orders", () => "Two green teas")
-        )
-    )
-)
-```
-
-The proxy writes what it knows into headers. It passes on what a visitor writes there, so nginx has to set each one:
-
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:5001;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+```json
+"Shop": {
+  "Url": "https://localhost:5002"
 }
 ```
 
-A second nginx behind the first one passes on what the first one wrote: `$http_x_forwarded_proto` in place of `$scheme`, and
-`$http_x_forwarded_host` in place of `$host` for `X-Forwarded-Host`.
-
-The app ignores these headers from [every sender it does not name](docs/adr/0025-an-app-names-its-proxy.md). We name what
-fits our proxy:
-
-| Where the proxy is | What we write |
-| --- | --- |
-| on the same machine | `new ReverseProxy("127.0.0.1")` |
-| at a fixed address | `new ReverseProxy("10.0.0.4")` |
-| in a network of its own, as with containers | `new ReverseProxy("10.0.1.0/24")` |
-| behind another proxy | `new ReverseProxy("10.0.0.4", "10.0.1.0/24")`, with both |
-| at another address on each server | `new ReverseProxy(settings.Values<string>("Proxies"))` |
-| at an address nobody tells us, as on Azure App Service | `new UncheckedReverseProxy()` |
-| at a Unix socket, which has no address | `new UncheckedReverseProxy()` |
-
-**An `UncheckedReverseProxy` believes whoever reaches the app**, so we use it only if nobody gets past the proxy:
-
-| What someone can forge | Who can do it |
-| --- | --- |
-| the IP address and the protocol | whoever gets past the proxy, and every visitor if the proxy does not set these headers |
-| the host | whoever gets past the proxy, by the header `Host` |
-
-It ignores `X-Forwarded-Host`, so such a proxy has to keep the `Host`.
-
-The host decides where a login and a link lead, so we name ours in the setting `AllowedHosts`:
-
-```json
-{ "AllowedHosts": "shop.example;localhost" }
-```
-
-The app then ignores any other host in `X-Forwarded-Host`, and answers 400 to any other `Host`. A proxy that changes `Host`
-needs that name in the list too. `ASPNETCORE_FORWARDEDHEADERS_ENABLED` of ASP.NET has no effect beside these ingredients.
-
-## A hoster learns whether an app works
-
-> **Ada:** As a user, I want the shop back soon after it hangs.\
-> **Dev:** As a developer, I want the hoster to notice and restart it.
-
-A hoster is where our app runs, such as Azure or Kubernetes. It asks an app now and then, and `Health` answers:
+In `Program.cs` this line replaces the old `Url`:
 
 ```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    // GET /health answers 200, with or without a login.
-    new Health(),
-    new Https(),
-    new Routes(new Get("/orders", () => "Two green teas"))
+new Url(settings.Value("Shop:Url"))
+```
+
+On the server we use environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `Shop__Url` | `http://localhost:5001` |
+| `Login__Authority`, `Login__ClientId`, `Login__Secret` | the three values from the provider |
+
+The provider also needs the two callback addresses with our real domain, such as `https://shop.example/login/callback`.
+The next steps add what a shop on the internet needs, one ingredient at a time.
+
+## The app behind nginx knows its visitor
+
+> **Ada:** As a user, I want to come back to the shop after I log in.\
+> **Dev:** As a developer, I want my app to work behind nginx like it does on my machine.
+
+The app gets all its requests from nginx. It sees the address of nginx and HTTP, but the visitor has another address and
+uses HTTPS. The login needs the real values, or the way back from the provider leads to a wrong address.
+
+```csharp
+// nginx runs on the same machine.
+new ReverseProxy("127.0.0.1")
+```
+
+nginx can send the real values along if we put [a few lines](docs/production.md#behind-a-proxy) into its configuration.
+Anyone can send such information, so we name the address of our proxy, and the app believes only this one.
+
+We also set the environment variable `AllowedHosts` to our domain:
+
+```bash
+AllowedHosts=shop.example
+```
+
+Without it, someone can send a wrong domain, and the app would use it in links and in the login.
+
+## Every page loads over HTTPS
+
+> **Ada:** As a user, I do not want other people in my network to read my orders.\
+> **Dev:** As a developer, I want each visitor on HTTPS, also after a click on an old link.
+
+Old links and typed addresses often begin with `http://`. One ingredient takes care of them:
+
+```csharp
+new Https()
+```
+
+It sends visitors who come over HTTP to the same page with HTTPS. The browser then uses only HTTPS for the next 30
+days. Do not use it behind a proxy without the `ReverseProxy`, or it [redirects forever](docs/production.md#https).
+
+## A health check shows if the app still works
+
+> **Ada:** As a user, I want the shop back soon if it hangs.\
+> **Dev:** As a developer, I want the server to notice this and restart the app.
+
+An app can hang and still look like it is running. So we give the server an address where it can ask:
+
+```csharp
+new Health()
+```
+
+The app now answers at `/health` with a 200, and the system that runs our app can ask there. If no answer comes, it can
+restart the app. We can also [add checks](docs/production.md#health-checks), for example for the disk, and then the app
+answers with a 503 when one of them fails.
+
+| What to know | Why |
+| --- | --- |
+| do not check the database there | many systems restart the app after a 503, and a restart would not help the database |
+| a check has to be fast | everyone can call `/health`, also without a login |
+| the system asks with a host name from `AllowedHosts` | with another name it gets a 400 |
+
+## A limit stops a caller who asks too often
+
+> **Ada:** As a user, I want the shop to be fast, also when someone else runs a script against it.\
+> **Dev:** As a developer, I want to say how many requests are enough.
+
+A script can send thousands of requests in a minute, and then the shop gets slow for everyone. We set a limit:
+
+```csharp
+// Each user can send 100 requests per minute.
+new RequestLimit(100, TimeSpan.FromMinutes(1))
+```
+
+After that the user gets a 429 until the minute is over. On routes without a login, the app counts per IP address. This
+has two effects we should know:
+
+| Situation | What happens |
+| --- | --- |
+| many people share one address, for example in a big office | when it has no requests left, everyone there has to wait, also users with a login. So do not make the number too small |
+| the app is behind nginx, and we forget the `ReverseProxy` | all visitors have the address of nginx and share one limit |
+
+[Production](docs/production.md#limit-requests) says which requests count.
+
+## Compression makes pages load faster
+
+> **Ada:** As a user, I want the shop to open quickly on my phone, also on a slow connection.\
+> **Dev:** As a developer, I want smaller answers without a change to my routes.
+
+One ingredient makes text and JSON smaller:
+
+```csharp
+new ResponseCompression()
+```
+
+| File | Size | Size with compression |
+| --- | --- | --- |
+| a script | 83 KB | 27 KB |
+| the JSON of 250 orders | 31 KB | 9 KB |
+
+There is one risk, which is called BREACH. Some answers have a secret in them and also repeat text from the request.
+There an attacker can guess the secret from the size of the answer. We put such a route into an `Uncompressed`:
+
+```csharp
+new Uncompressed(
+    new Get("/search", (string word) => $"We looked for {word}")
 )
 ```
 
-An app that hangs gives no answer, so the hoster restarts it. A check of our own answers 503 once something fails:
+This route is then sent as before. [Production](docs/production.md#compression) shows how the attack works.
 
-```csharp
-new Health(
-    "disk",
-    () => new DriveInfo("/").AvailableFreeSpace > 1_000_000_000
-)
-```
+## People stay logged in after an update
 
-A check that waits, such as for a database, takes a signal that stops it. We give it a name of its own as the app
-grows. `IDatabase` is an interface of our own:
+> **Ada:** As a user, I want to stay logged in when the shop gets a new version.\
+> **Dev:** As a developer, I want to update the shop at any time of the day.
 
-```csharp
-public sealed class DatabaseHealthCheck(IDatabase database)
-    : HealthCheckEnvelope(
-        () => "database",
-        // The check stops as soon as nobody waits for it.
-        stop => database.Answers(stop)
-    );
-```
+ASP.NET locks the login cookie with a key and saves this key on the machine. In a container the key is lost with each
+new version, and all users have to log in again. So we choose the folder for the keys.
 
-```csharp
-new Health(
-    new DatabaseHealthCheck(database),
-    new AsHealthCheck(
-        "disk",
-        () => new DriveInfo("/").AvailableFreeSpace > 1_000_000_000
-    )
-)
-```
-
-A check that throws or takes longer than three seconds counts as failed. The answer is `Healthy` or `Unhealthy` alone,
-and the log has the name of the check and the reason. `HealthCheckEnvelope` and
-`AsHealthCheck` live in `AspDeck.Check`.
-
-Which checks belong there depends on what our hoster does with a 503:
-
-| What the hoster does | Which checks we name |
-| --- | --- |
-| restarts the app, as a `livenessProbe` of Kubernetes | none, or those a restart mends |
-| sends visitors to another server, as a `readinessProbe` | those that fail on one server alone, such as its disk |
-| tells us by mail | all, the database too |
-
-A restart mends no database that is down, and [takes the app away as well](docs/adr/0026-a-hoster-asks-at-health.md). A
-hoster that wants two answers asks a route of our own for the second one, such as `/ready`. Beside `Https` it has
-to ask that route over HTTPS.
-
-What to set at the hoster:
-
-| Setting | Value |
-| --- | --- |
-| address | `/health` over HTTP or HTTPS, and `Https` does not redirect it |
-| time limit | five seconds, so the app answers first and the log has the reason |
-| host | one from our setting `AllowedHosts`, or the app answers 400 |
-
-Everyone can ask `/health`, and each request runs each check. A check is therefore quick and cheap. One that ignores
-its signal goes on after the three seconds, and the next request starts another run.
-
-## Another website changes nothing in our app
-
-> **Ada:** As a user, I do not want another website to order in my name.\
-> **Dev:** As a developer, I want my app safe before I think of it.
-
-A browser may send Ada's cookie along with a form of another website. Developers know this attack as CSRF. An app with a
-login by cookie has a [rule against it built in](docs/adr/0021-a-rule-says-which-requests-pass.md):
-
-| Who sends a `POST`, `PUT`, `PATCH` or `DELETE` | What happens |
-| --- | --- |
-| a page of our app | it passes |
-| a page of another website, also on another subdomain or port | 403 |
-| a program such as `curl` | it passes, for no browser adds a cookie to it |
-
-A `GET` passes from everywhere, so a `Get` of ours must change nothing. The rule asks the headers `Sec-Fetch-Site` and
-`Origin`, which no page can forge. Without the first one it compares `Origin` with `Host`, so an app behind a proxy
-[names it](#an-app-behind-a-proxy-knows-its-visitor).
-
-If a partner sends us orders from their website, we bring a rule of our own. It takes the place of the built-in one:
-
-```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    new AllowedRequests(
-        // The built-in rule holds for everyone else.
-        new PartnerAllowingRule(new SameOriginRule())
-    ),
-    new Routes(new OrderRoutes(orders))
-)
-```
-
-```csharp
-public sealed class PartnerAllowingRule(IRequestRule inner)
-    : RequestRuleEnvelope(async request =>
-        request.Request.Headers.Origin == "https://partner.example"
-        || await inner.Allows(request)
-    );
-```
-
-`AllowedRequests` takes a function too. It holds with any login, so an app whose people type a secret into the browser for a
-`BasicAuthLogin` adds `new AllowedRequests(new SameOriginRule())`. The rules live in `AspDeck.Request`.
-
-## A deployment leaves people logged in
-
-> **Ada:** As a user, I want to stay logged in while the app gets a new version.\
-> **Dev:** As a developer, I want each server of my app to know who is logged in.
-
-ASP.NET locks the cookie of a login with keys, and keeps them on the machine. A new container starts without them, and
-everyone is logged out. An `OpenIdLogin` takes an object that keeps the keys where we say:
+We add `using AspDeck.Key;` to `Program.cs` and change the login:
 
 ```csharp
 new OpenIdLogin(
     settings.Section("Login"),
-    // The folder outlives the container.
-    new FolderKeys("/data/login-keys")
+    new FolderKeys(settings.Value("Shop:Keys"))
 )
 ```
 
-Several servers with the same keys, login path and settings know each other's logins. One may finish a login that another one
-began. Two logins of an app [may share the keys](docs/adr/0008-an-app-brings-what-its-servers-share.md) or have their own.
-
-**Whoever reads or changes this folder can log in as anyone, with every role.** `FolderKeys` does not encrypt the keys:
-
-| What we take care of | Why |
-| --- | --- |
-| The folder stays out of the repo, the image and open backups | each copy of a key opens the app |
-| All servers run under one account | on Linux and macOS no other account can read the files |
-| On Windows we limit the folder to that account | the files take the rights of the folder |
-
-If two servers start at the same moment with no keys yet, each makes one of its own. They may refuse each other's cookies
-for a day, so the very first start is one server alone.
-
-An app with a database keeps the keys there. `IDatabase` is an interface of our own:
-
-```csharp
-public sealed class DatabaseKeys(IDatabase database) : KeysEnvelope(
-    // All keys as a Task<string[]>, in any order.
-    () => database.LoginKeys(),
-    // Each key is XML of about 1,000 characters, and its
-    // name is its own. The column has no limit.
-    (name, key) => database.AddLoginKey(name, key)
-);
-```
-
-An app that cannot read the keys at its start logs the reason and starts. `/login` then answers 500, and the routes behind it
-answer 401 until the keys are back. `FolderKeys` and `KeysEnvelope` live in `AspDeck.Key`.
-
-## A route knows who is logged in
-
-> **Ada:** As a user, I want to see my own orders.\
-> **Dev:** As a developer, I want to save an order under its owner.
-
-A route in a `Closed` names a `User` among its parameters:
-
-```csharp
-new Closed(
-    new BasicAuthLogin(settings.Section("Login")),
-    // GET /me answers with the user as JSON.
-    new Get("/me", (User user) => user),
-    // POST /orders saves the order under its owner.
-    new Post(
-        "/orders",
-        (User user, NewOrder order) =>
-            orders.Save(user.Id, order.Item)
-    )
-)
-```
-
-`orders` is an object of our own. The user has three values:
-
-| Value | What it holds |
-| --- | --- |
-| `Id` | a `Guid`, [the same at every login](docs/adr/0006-a-route-takes-its-user-as-a-parameter.md) with one provider |
-| `Name` | the name, or an empty text. With `BasicAuthLogin` it is the client id |
-| `Email` | the email, or an empty text. `BasicAuthLogin` knows none |
-
-A person who logs in at two providers is two users. Two `BasicAuthLogin` with the same client id share one user.
-An app [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md) if a route takes a `User` and is
-open for everyone.
-
-## An open route lets callers in without a login
-
-> **Ada:** As a user, I want to read the help before I log in.\
-> **Dev:** As a developer, I want to name the few open routes among closed ones.
-
-`Open` stands around routes and takes an access: the rule that says who may use them. `EveryoneAccess` lets
-every caller in, a person or a program:
-
-```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    new Routes(
-        new Closed(
-            new BasicAuthLogin(settings.Section("Login")),
-            new RouteGroup("/orders",
-                // GET /orders asks for the login.
-                new Get("/", () => "Two green teas"),
-                // GET /orders/help is open for everyone.
-                new Open(
-                    new EveryoneAccess(),
-                    new Get("/help", () => "Ask Ada")
-                )
-            )
-        )
-    )
-)
-```
-
-An access is an `IAccess`:
-
-```csharp
-public interface IAccess
-{
-    // The app asks it about callers without a login too.
-    Task<bool> Allows(ClaimsPrincipal caller);
-
-    // The app asks it as it starts.
-    bool NeedsLogin();
-
-    // If so, the caller has the roles of the app too.
-    bool NeedsRole();
-}
-```
-
-We write one of our own for any other rule. It may answer at once or with a `Task`:
-
-```csharp
-public sealed class ClientAccess(string clientId) : AccessEnvelope(
-    caller => caller.HasClaim(ClaimTypes.Name, clientId)
-);
-```
-
-`AccessEnvelope` takes up to three functions:
-
-| Function | Without it |
-| --- | --- |
-| whether the caller is allowed | |
-| whether the access needs a login | it needs one |
-| whether it asks for a role | it asks for none |
-
-In an app without a login, an access of our own answers 500 to a caller it refuses.
-
-`new Open(new ClientAccess("shop-frontend"), …)` answers 403 to every other client, and 401 without a login. Where
-several `Open` stand around a route, [each has to let the caller in](docs/adr/0004-a-route-is-closed-until-it-is-opened.md).
-
-| Routes that no login covers | What happens |
-| --- | --- |
-| without an `Open` | they are open |
-| in an `Open` whose access needs a login | the app does not start |
-
-`EveryoneAccess` and `AccessEnvelope` live in `AspDeck.Access`, and `ClaimTypes` in `System.Security.Claims`.
-
-## A role opens routes to some users
-
-> **Ada:** As an editor, I want to write articles and leave the settings to the admins.\
-> **Dev:** As a developer, I want to see beside a route who may use it.
-
-A role is a name for what a user may do. `RoleAccess` lets in each user with at least one of the roles it names:
-
-```csharp
-new Closed(
-    login,
-    // Editors and admins may write articles.
-    new Open(
-        new RoleAccess("editor", "admin"),
-        new Post("/articles", (NewArticle article) => article)
-    ),
-    // Only admins may change the settings.
-    new Open(
-        new RoleAccess("admin"),
-        new RouteGroup("/settings",
-            new Put("/theme", (Theme theme) => theme)
-        )
-    )
-)
-```
-
-`NewArticle` and `Theme` are records of our own. The roles come from the `login`, such as an `OpenIdLogin`.
-A `BasicAuthLogin` knows none, so its clients get 403 here.
-
-| Login | Caller without a login | User without the role |
-| --- | --- | --- |
-| `BasicAuthLogin` | 401 | 403 |
-| `OpenIdLogin` | 401 | 403 |
-| a cookie of ASP.NET, on a route whose function takes or returns a record | 401 | 403 |
-| a cookie of ASP.NET, on any other route | a redirect to its login page | a redirect to its page for denied access |
-
-## An app takes a role away at once
-
-> **Ada:** As a user, I do not want a former admin to change my settings.\
-> **Dev:** As a developer, I want the roles of my own app to count at each request.
-
-`Roles` asks our app for the roles of a user. They count beside those of the login:
-
-```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    // team is an object of our own. It answers with a
-    // Task<string[]>, or with a string[] at once.
-    new Roles(user => team.Roles(user.Id)),
-    new Routes(
-        new Closed(
-            login,
-            new Open(
-                new RoleAccess("admin"),
-                new Get("/settings", () => "dark")
-            )
-        )
-    )
-)
-```
-
-The app asks [at each request](docs/adr/0005-an-app-adds-roles-at-each-request.md) to a route that needs a role, and at
-no other. A role that `team` takes away is gone at the next click. If a policy of ASP.NET checks a role in a function of
-its own, the app cannot see that and asks for none.
-
-As the app grows, the roles become an object of their own. `Roles` takes it as an `IRoleSource`:
-
-```csharp
-public sealed class TeamRoleSource(ITeam team) : RoleSourceEnvelope(
-    user => team.Roles(user.Id)
-);
-```
-
-If the read is too dear, we put a cache of our own around it. `RoleSourceEnvelope` lives in `AspDeck.Role`.
-
-## An error shows nothing of the inside
-
-> **Ada:** As a user, I want a clear answer if something fails.\
-> **Dev:** As a developer, I want the error in the log and none of it in the answer.
-
-An app has this [built in](docs/adr/0009-an-app-has-protection-built-in.md). If a route or middleware throws, the app
-logs the exception and answers 500:
+For our machine the folder goes into `appsettings.json`:
 
 ```json
-{
-  "type": "https://tools.ietf.org/html/rfc9110#section-15.6.1",
-  "title": "An error occurred while processing your request.",
-  "status": 500
+"Shop": {
+  "Url": "https://localhost:5002",
+  "Keys": "../login-keys"
 }
 ```
 
-If we want another answer, we add an `OnError`. It makes an answer of the exception, and the log stays:
+On the server we set the environment variable, here to a folder that stays when the container is replaced:
 
-```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    new Routes(
-        new Get(
-            "/orders",
-            string () => throw new TimeoutException()
-        )
-    ),
-    // The user reads this text, with status 503.
-    new OnError(exception =>
-        Results.Text("Please try again.", statusCode: 503)
-    )
-)
+```bash
+Shop__Keys=/data/login-keys
 ```
 
-`Results` comes from `Microsoft.AspNetCore.Http`. If our own answer throws too, the built-in one steps in.
-An app with two `OnError` [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
+**Keep this folder safe and out of git.** Whoever can read it can log in as any user. If the app cannot use the folder,
+it still starts, but nobody can log in. The
+[log](docs/logins.md#keep-people-logged-in-after-a-deployment) says why.
 
-## A feature changes how an ingredient works
+## A second server needs the same keys
 
-> **Ada:** As a user, I want an app that people keep an eye on.\
-> **Dev:** As a developer, I want a quiet log at my desk and a loud one in production.
+> **Ada:** As a user, I want to use the shop while one of its servers is down.\
+> **Dev:** As a developer, I want to know what changes when I add a second server.
 
-A feature is a small change to an ingredient. `OnError` takes features behind its answer, or alone if the built-in
-answer is fine:
+The shop is made for one server so far. If we start it on two, each of them works alone, and we have to look at a few
+things:
 
-```csharp
-new OnError(
-    // At our own desk the log stays quiet.
-    new NoLogging()
-        .InDevelopment(),
-    // In production each exception is critical.
-    new Logging(LogLevel.Critical)
-        .InProduction()
-)
-```
-
-`InDevelopment()` and `InProduction()` keep a feature to one environment, and `In("Staging")` names any other. Without a
-feature `OnError` logs as an error. If two such features hold in one environment, the app
-[does not start](docs/adr/0012-a-feature-changes-an-ingredient.md).
-
-Features live in `AspDeck.Feature`, and `LogLevel` comes from `Microsoft.Extensions.Logging`.
-
-## A log goes to the targets we name
-
-> **Ada:** As a user, I want an app back soon after it failed.\
-> **Dev:** As a developer, I want to read why it failed, where I look for it.
-
-A target is where the lines of a log go. `Log` takes each one as a feature, so an environment may have its own:
-
-```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    new Routes(new Get("/hello", () => "Hello!")),
-    new Log(
-        // The console has the log everywhere.
-        new ConsoleTarget(),
-        // At our own desk an attached debugger has it too.
-        new ProviderTarget(() => new DebugLoggerProvider())
-            .InDevelopment()
-    )
-)
-```
-
-The targets we name [replace those of ASP.NET](docs/adr/0014-a-log-goes-to-named-targets.md), and an app without a
-`Log` keeps them. A log never falls silent unnoticed, with or without a `Log`:
-
-| What goes wrong | What we see |
+| Part | What happens with two servers |
 | --- | --- |
-| no target writes in the environment | the app does not start, and the exception names the environment |
-| a `LogLevel` of `None` turns the log off | the app starts, with a warning on the error output |
-| the app does not start | each working target has the reason |
-| the log fails too | the error output has both reasons |
+| `Orders` | each server has its own orders in memory, so we need a database |
+| `FolderKeys` | both servers need the same keys, or a user of one is a stranger on the other |
+| `RequestLimit` | each server counts by itself, so a user can send twice the number |
+| `Cycle` | each server does the work |
 
-A setting we read ahead of the app reaches no log. A function reads it inside the app:
+For the keys we use a folder that both servers can reach:
 
-```csharp
-new Url(() => settings.Value("Shop:Url"))
+```bash
+Shop__Keys=/mnt/shared/login-keys
 ```
 
-An app on Azure App Service adds the `AzureTarget` of the package `AspDeck.Azure`:
+Start [only one server the first time](docs/logins.md#keep-people-logged-in-after-a-deployment), so that both do not
+make a key at the same moment.
+
+## A page on another website calls the shop
+
+> **Ada:** As a user, I want the shop to work, wherever its pages come from.\
+> **Dev:** As a developer, I want to put my frontend on a server of its own.
+
+Maybe the frontend moves to its own address later, `https://www.shop.example`, and the app stays on
+`https://shop.example`. A browser does not show a page the answers of another website, except when that website allows
+it. These rules are called CORS. We allow our frontend:
 
 ```csharp
-new Log(
-    // The console has the log at our own desk too.
-    new ConsoleTarget(),
-    // The files behind the log stream of Azure have it as well.
-    new AzureTarget()
-)
+new AllowedOrigins("https://www.shop.example")
 ```
 
-`AzureTarget` writes on Azure alone, once we turn on "Application logging" there. Without the console beside it the app
-[does not start](docs/adr/0015-a-log-for-azure-names-the-console-beside-it.md) elsewhere. An app on Azure takes two
-seconds longer to stop, so its last lines arrive.
+A script on that website can then do everything the logged-in user can do, so only name websites that you trust.
 
-| Target | Where it writes |
-| --- | --- |
-| `ConsoleTarget` | the console |
-| `AzureTarget` | the files and blobs of Azure App Service |
-| `ProviderTarget` | any `ILoggerProvider` of .NET, such as `DebugLoggerProvider` of `Microsoft.Extensions.Logging.Debug` |
+The login cookie works only if both addresses are on the same domain and use HTTPS. The page also has to
+[ask the browser to send it](docs/frontend.md#call-the-app-from-another-website).
 
-## Settings stay outside the code
+## OpenAPI describes our routes for other tools
 
-> **Ada:** As a user, I want my data behind a secret nobody finds in the code.\
-> **Dev:** As a developer, I want to change a value without a new build.
+> **Ada:** As a user, I want a page that never asks for something the shop no longer has.\
+> **Dev:** As a developer, I want a tool to write the client code of my frontend.
 
-`appsettings.json` holds the values of an app:
+A frontend in TypeScript should know our routes and their data. OpenAPI is a file format for this, and there are tools
+that [write the client code](docs/frontend.md#describe-the-routes-with-openapi) from it. We need one more project:
 
-```json
-{
-  "Shop": { "Url": "http://localhost:5001" },
-  "Orders": { "Limit": 10 }
-}
+```bash
+dotnet add reference \
+    ../AspDeck/src/AspDeck.OpenApi/AspDeck.OpenApi.csproj
 ```
 
-`AppSettings` reads each by its name. A colon leads into a nested object:
+With `using AspDeck.OpenApi;` we can add this ingredient:
 
 ```csharp
+new OpenApiDescription()
+```
+
+Now `/openapi.json` describes our routes. It works only in development, because strangers should not get a list of
+everything we have.
+
+## Our own ingredient adds what is missing
+
+> **Ada:** As a user, I do not want another website to show the shop inside its own page and fool me.\
+> **Dev:** As a developer, I want to add a piece of ASP.NET that AspDeck does not have.
+
+Sometimes we need something from ASP.NET that AspDeck does not have. Then we write an ingredient. This one tells the
+browser that no other website may show our shop inside a frame. We save it as `NoForeignFrames.cs`:
+
+```csharp
+public sealed class NoForeignFrames() : IngredientEnvelope(
+    new AsIngredient(
+        // It runs before the files and the routes.
+        Place.BeforeFiles,
+        app => app.Use((context, next) =>
+        {
+            context.Response.Headers.XFrameOptions = "SAMEORIGIN";
+            return next(context);
+        })
+    )
+);
+```
+
+`IngredientEnvelope` works like `RouteEnvelope`, so in the app we write one short line:
+
+```csharp
+new NoForeignFrames()
+```
+
+`Place.BeforeFiles` says when it runs, and there are [two more places](docs/middleware.md) to choose from. AspDeck
+cannot know the order of two ingredients of our own with the same place. If one has to run first, we put both into a
+`JoinedIngredient`.
+
+To add only a service of ASP.NET, we do not need a class. A route can then take the service as a parameter:
+
+```csharp
+new AsIngredient(builder => builder.Services.AddHttpClient())
+```
+
+## The whole app
+
+This is our `Program.cs` now, without the parts that not every app needs:
+
+```csharp
+using AspDeck.Key;
+using AspDeck.OpenId;
+
 var settings = new AppSettings();
-// Without this setting the limit is 5.
-var limit = settings.Value("Orders:Limit", 5);
+var orders = new Orders();
 
-new WebApp(
-    new Url(settings.Value("Shop:Url")),
-    new Routes(
-        new Get("/orders/limit", () => limit)
-    )
-)
-```
-
-`settings.Value<int>("Orders:Limit")` reads a number without a fallback. An exception names a missing value.
-
-A name may hold several values:
-
-| In the file | How we read it |
-| --- | --- |
-| `"Countries": ["DE", "AT"]` | `settings.Values<string>("Orders:Countries")` |
-| `"Limits": { "Ada": 3, "Bob": 10 }` | `settings.ValueMap<int>("Orders:Limits")["Bob"]` |
-
-Several places can hold a setting:
-
-| What holds, the first one that has the value | How it spells `Orders:Limit` |
-| --- | --- |
-| an environment variable | `Orders__Limit` |
-| a user secret, in development alone | `Orders:Limit` |
-| `appsettings.Production.json`, for the environment the app runs in | a nested object |
-| `appsettings.json` | a nested object |
-
-Lists and maps of several places join entry by entry.
-
-An app on a builder of its own hands it over: `new AppSettings(builder)`.
-
-An ingredient of our own [takes an `ISettings`](docs/adr/0013-an-ingredient-reads-its-settings-by-name.md).
-`settings.Section("Orders")` hands it the values below one name, and a test hands it a `GivenSettings`:
-
-```csharp
-new GivenSettings(("Orders:Limit", "3"))
-```
-
-A use case takes the value itself, such as `limit` above. Its constructor then shows what it needs.
-
-`AppSettings`, `GivenSettings` and `Section` live in `AspDeck.Setting`.
-
-## A part of an app becomes an object
-
-> **Ada:** As a user, I want orders to work alike in every app.\
-> **Dev:** As a developer, I want to use a part of one app in the next one.
-
-We give the part a name. `IOrders` is an interface of our own that finds the orders:
-
-```csharp
-public interface IOrders
-{
-    Task<Order[]> All();
-    Task<Order> Order(Guid id);
-}
-
-public sealed class OrderRoutes(IOrders orders) : RouteEnvelope(
-    new RouteGroup("/orders",
-        new Get("/", () => orders.All()),
-        new Get("/{id}", (Guid id) => orders.Order(id))
-    )
-);
-```
-
-An app then lists `new OrderRoutes(orders)` in its `Routes`, beside other routes or in a `Closed`. A part that is more
-than routes wears an `IngredientEnvelope`.
-
-## A test runs an app in memory
-
-> **Ada:** As a user, I want an app that still works after each change.\
-> **Dev:** As a developer, I want many tests at once, and none to wait for a port.
-
-A test project adds the package `AspDeck.Testing`. Its `TestedApp` takes the same ingredients as a `WebApp`:
-
-```csharp
-// The app starts, answers GET /orders and is gone again.
-Assert.Equal(
-    new Answer(HttpStatusCode.OK, "[]"),
-    await new HostAnswers(
-        new TestedApp(new Routes(new OrderRoutes(orders)))
-    ).Answer("/orders")
-);
-```
-
-An `Answer` is a record of status and body, so any test framework compares it. `HostAnswers` takes every
-host with the test server of ASP.NET, with or without AspDeck. Its `Answer` takes an `HttpRequestMessage` too:
-
-```csharp
-new HttpRequestMessage(HttpMethod.Delete, "/orders/7")
-```
-
-A `TestedApp` opens no port. It may keep the `Url` of the app, and several with the same one run side by side.
-
-A test runs in the folder of the test project, which has no `wwwroot`. An app with `StaticFiles` finds the one of its own
-project if we name that project, `Shop` say:
-
-```csharp
-new TestedApp(
-    () => WebApplication.CreateBuilder(
-        new WebApplicationOptions { ApplicationName = "Shop" }
-    ),
-    new StaticFiles()
-)
-```
-
-If a test asks an app several times or looks at a header, it takes an `HttpClient`:
-
-```csharp
-using var app =
-    new TestedApp(new Routes(new OrderRoutes(orders)));
-await app.StartAsync();
-using var client = app.GetTestClient();
-using var response = await client.GetAsync("/orders");
-var contentType = response.Content.Headers.ContentType;
-```
-
-`GetTestClient()` comes from `Microsoft.AspNetCore.TestHost`. Its client follows no redirect and keeps no cookie.
-
-## A test logs in the user it names
-
-> **Ada:** As a user, I want my drafts closed to everyone but editors.\
-> **Dev:** As a developer, I want a test to show who may use which route.
-
-`TestLogin` runs every request as one user with the roles we give it:
-
-```csharp
-var drafts =
-    new Routes(
-        new Open(
-            new RoleAccess("editor"),
-            new Get("/drafts", () => "Green tea")
+var app =
+    new WebApp(
+        new Url(settings.Value("Shop:Url")),
+        new ReverseProxy("127.0.0.1"),
+        new Https(),
+        new Health(),
+        new RequestLimit(100, TimeSpan.FromMinutes(1)),
+        new ResponseCompression(),
+        new NoForeignFrames(),
+        new StaticFiles(),
+        new Routes(
+            new ShopRoutes(
+                new OpenIdLogin(
+                    settings.Section("Login"),
+                    new FolderKeys(settings.Value("Shop:Keys"))
+                ),
+                orders
+            )
+        ),
+        new Cycle(
+            "count orders",
+            TimeSpan.FromMinutes(10),
+            () => Console.WriteLine($"{orders.All().Length} orders")
+        ),
+        new OnError(exception =>
+            Results.Text("Sorry, please try again.", statusCode: 500)
         )
     );
 
-// Ada is an editor and reads the drafts.
-Assert.Equal(
-    new Answer(HttpStatusCode.OK, "Green tea"),
-    await new HostAnswers(
-        new TestedApp(new TestLogin("ada", "editor"), drafts)
-    ).Answer("/drafts")
-);
-
-// Bob has no role and gets 403.
-Assert.Equal(
-    new Answer(HttpStatusCode.Forbidden, ""),
-    await new HostAnswers(
-        new TestedApp(new TestLogin("bob"), drafts)
-    ).Answer("/drafts")
-);
+await app.RunAsync();
 ```
 
-The user also gets into each `Closed`, whatever login it takes, so a test needs no secret. To test a request without a user, we leave `TestLogin` out and keep the login of the app.
+If we want this list shorter too, we can move the ingredients for the server into a class. It is an `IngredientEnvelope`
+with a `JoinedIngredient` inside.
 
 ---
 
-## Ingredients
+## More to read
 
-| Ingredient | What it gives an app |
+| Page | What you find there |
 | --- | --- |
-| `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup`, an `Open` or a `Closed` of them |
-| `StaticFiles` | the files of `wwwroot`, open to everyone |
-| `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
-| `Https` | a redirect from HTTP to HTTPS, and browsers that stay there |
-| `ReverseProxy` | protocol, host and IP address of the visitor, from the proxies it names |
-| `UncheckedReverseProxy` | protocol and IP address of the visitor, from any sender |
-| `ForwardedAddress` | protocol, host and IP address of the visitor, by options of ASP.NET, part of the two above |
-| `Health` | 200 or 503 at `/health`, open to everyone |
-| `Roles` | roles of our own beside those of the login, asked at each request |
-| `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
-| `AllowedRequests` | a rule of our own for the requests the app answers, in place of the built-in one |
-| `OnError` | an answer to an exception, in place of the built-in 500 |
-| `Log` | a log at the named targets, in place of those of ASP.NET |
-| `FallbackOnError` | the built-in 500, also if an `OnError` fails |
-| `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
-| `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
-| `RequestCheck` | 403 to a change another website sends, with a login by cookie, built in |
-| `RequiredLog` | no start without a target that writes, built in |
-| `Json` | other rules for JSON, on top of the built-in strict ones |
-| `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
-| `RefusedValuesReport` | the names of those values in that 400, part of `StrictJson` |
-| `OnePerPurposeIngredient` | an ingredient for a purpose only one can serve, such as the error handling |
-| `JoinedIngredient` | several ingredients as one |
-| `AsIngredient` | an ingredient made of functions |
-
-## Features
-
-| Feature | Goes with | What it changes |
-| --- | --- | --- |
-| `Logging` | `OnError` | the level an exception is logged at |
-| `NoLogging` | `OnError` | an answered exception stays out of the log |
-| `GivenLogging` | `OnError` | a function of our own logs the exception |
-| `ConsoleTarget` | `Log` | the console has the log |
-| `AzureTarget` | `Log` | Azure App Service has the log |
-| `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
-| `JoinedFeature` | every ingredient with features | several features as one |
-
-## Logins
-
-| Login | How a caller gets in |
-| --- | --- |
-| `BasicAuthLogin` | with a client id and a secret |
-| `OpenIdLogin` | at a provider with OpenID Connect, in `AspDeck.OpenId` |
-| `MarkReadingLogin` | with an identity that has a `LoginMark`, for a login of our own |
-
-A login of our own is an `ILogin`. `BasicAuthLogin` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
-functions.
-
-## Keys
-
-| Keys | Where they are |
-| --- | --- |
-| `FolderKeys` | in the files of a folder, without encryption |
-
-Keys of our own are an `IKeys`. A `KeysDataProtectionProvider` locks the cookies of a login of our own with them.
-
-## Accesses
-
-| Access | Whom it lets in |
-| --- | --- |
-| `EveryoneAccess` | everyone, with or without a login |
-| `RoleAccess` | each user with at least one of the roles it names |
-
-## Health checks
-
-| Health check | What it tells |
-| --- | --- |
-| `AsHealthCheck` | what a function tells |
-
-A check of our own is an `IHealthCheck` of `AspDeck`. The checks that an app adds by `AddHealthChecks` of ASP.NET count too, and
-`Degraded` of ASP.NET gets 200.
-
-## Request rules
-
-| Request rule | Which requests it allows |
-| --- | --- |
-| `SameOriginRule` | all but a change that a browser sends for another website |
-| `AsRequestRule` | those a function allows |
-
-## Settings
-
-| Settings | Where the values come from |
-| --- | --- |
-| `AppSettings` | environment variables, user secrets and the `appsettings` files |
-| `ConfigurationSettings` | an `IConfiguration` of .NET |
-| `GivenSettings` | names and values in the code |
-| `SectionSettings` | other settings, below one name |
-| `NonEmptySettings` | other settings, without an empty text |
-
-[GLOSSARY.md](GLOSSARY.md) explains the words, and [docs/adr](docs/adr) holds the decisions. Both describe the next
-version, 0.7.0.
+| [Routes](docs/routes.md) | `Put`, `Patch` and `Delete`, the JSON check, groups |
+| [Logins, users and roles](docs/logins.md) | both logins, keys, your own access rules, CSRF |
+| [Frontend](docs/frontend.md) | files, pages, CORS, OpenAPI |
+| [Production](docs/production.md) | HTTPS, proxies, health checks, limits, compression |
+| [Errors and logs](docs/errors-and-logs.md) | your own answers, where the log goes, Azure |
+| [Settings](docs/settings.md) | files, environment variables, user secrets |
+| [Cycles](docs/cycles.md) | repeated work |
+| [Tests](docs/tests.md) | requests, headers and users in a test |
+| [Middleware](docs/middleware.md) | the places where your code can run |
+| [Reference](docs/reference.md) | tables with all classes |
+| [Glossary](GLOSSARY.md) | the words we use |
+| [Decisions](docs/adr) | why things are the way they are |

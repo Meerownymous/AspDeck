@@ -14,6 +14,7 @@ public sealed class NestedRoute(string[] blocks, ILogin login) : RouteEnvelope(
         "RouteGroup" => new RouteGroup("/group", new NestedRoute(blocks[1..], login)),
         "OpenForEveryone" => new Open(new EveryoneAccess(), new NestedRoute(blocks[1..], login)),
         "OpenForAdmin" => new Open(new RoleAccess("admin"), new NestedRoute(blocks[1..], login)),
+        "Uncompressed" => new Uncompressed(new NestedRoute(blocks[1..], login)),
         "Get" => new Get("", () => "Green tea"),
         "Get [Authorize]" => new Get("", [Authorize] () => "Green tea"),
         "Get [Role]" => new Get("", [Authorize(Roles = "admin")] () => "Green tea"),

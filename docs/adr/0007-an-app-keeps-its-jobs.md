@@ -2,7 +2,7 @@
 
 ## Decision
 
-AspDeck does work outside a request in two forms. A `Cycle` repeats work after a fixed pause. A `JobWorker` does jobs that
+AspDeck does work outside a request in two forms. A `Cycle` [repeats work](0031-a-cycle-runs-as-the-app-starts.md) after a fixed pause. A `JobWorker` does jobs that
 survive a restart. AspDeck declares the interface that gives the next job, and the app keeps the jobs in its own storage.
 
 The constructor of a `JobWorker` takes an object that says how failed jobs go on. Without one, AspDeck tries again after
