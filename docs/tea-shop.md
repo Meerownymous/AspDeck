@@ -782,6 +782,25 @@ new NoForeignFrames()
 cannot know the order of two ingredients of our own with the same place. If one has to run first, we put both into a
 `JoinedIngredient`.
 
+If such code should run for some routes alone, we put a `MiddlewareRoute` around them. In `ShopRoutes` it keeps the orders
+out of the cache of a browser:
+
+```csharp
+new Closed(
+    login,
+    new MiddlewareRoute(
+        (context, next) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return next(context);
+        },
+        new OrderRoutes(orders)
+    )
+)
+```
+
+The function can also [answer by itself](middleware.md#around-some-routes).
+
 To add only a service of ASP.NET, we do not need a class. A route can then take the service as a parameter:
 
 ```csharp

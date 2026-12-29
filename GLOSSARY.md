@@ -4,8 +4,8 @@ A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**, **Role**,
-**Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Personal data**,
-**Route group**, **Cycle**, **User** and **Start warning** so far.
+**Middleware**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**,
+**Personal data**, **Route group**, **Cycle**, **User** and **Start warning** so far.
 
 ## Language
 
@@ -62,6 +62,11 @@ _Avoid_: policy, permission, guard
 A name for what a **User** may do, such as editor or admin. The **Login** brings it along,
 or a function of the app knows it.
 _Avoid_: group, right, claim
+
+**Middleware**:
+Code that runs on the way of a request to its route. It answers by itself or lets the request through. It acts at a
+**Place** for the whole app, or in a `MiddlewareRoute` for the routes inside.
+_Avoid_: filter, interceptor, behaviour, hook
 
 **Request check**:
 Refuses changes that a browser sends for a website the app does not name, whoever is logged in. Developers know this as CSRF protection, and ASP.NET calls it antiforgery.

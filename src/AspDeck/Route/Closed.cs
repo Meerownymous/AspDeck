@@ -18,7 +18,10 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
         new LoginRoute(login),
         new GuardedRoute(
             login,
-            new JoinedRoute(routes)
+            new DynamicEndpointRefusingRoute(
+                nameof(Closed),
+                new JoinedRoute(routes)
+            )
         )
     )
 )
@@ -46,7 +49,6 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
             {
                 RefuseSecondLogin(endpoint);
                 RefuseAllowAnonymous(endpoint);
-                RefuseDynamicEndpoint(endpoint);
                 if (IsOpened(endpoint.Metadata) is false)
                     new PolicyMarkingEndpointCheck(
                         new CallerEndpointCheck(
@@ -105,19 +107,6 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
                 throw new InvalidOperationException(
                     $"The route {endpoint.DisplayName} is in a Closed and has an [AllowAnonymous]. "
                     + "Put an Open with an EveryoneAccess around it, or remove the attribute."
-                );
-        }
-
-        private static void RefuseDynamicEndpoint(EndpointBuilder endpoint)
-        {
-            if (
-                endpoint.Metadata
-                    .OfType<IDynamicEndpointMetadata>()
-                    .Any(metadata => metadata.IsDynamic)
-            )
-                throw new InvalidOperationException(
-                    $"The route {endpoint.DisplayName} is in a Closed and hands its requests to another endpoint, "
-                    + "which the Closed cannot guard. Map that endpoint itself."
                 );
         }
 

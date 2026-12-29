@@ -7,7 +7,7 @@ All classes an app is put together from, in tables.
 | Ingredient | What it gives an app |
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed`, a `Limited`, an `Uncompressed` or a `Described` of them |
+| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed`, a `Limited`, an `Uncompressed`, a `Described` or a `MiddlewareRoute` of them |
 | `OpenApiDescription` | a description of the routes at `/openapi.json` in development, with closed ones by `.WithClosed()`, in `AspDeck.OpenApi` |
 | `StaticFiles` | the files of `wwwroot`, open to everyone. A browser asks for each one again |
 | `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |

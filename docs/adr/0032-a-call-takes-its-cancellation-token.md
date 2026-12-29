@@ -31,7 +31,8 @@ not see it.
   error.
 - A function that throws another exception as it is stopped leaves an error in the log.
 - The keys of a login have no token, for ASP.NET reads and stores them without one.
-- The function of `AllowedRequests` has none either, for its `HttpContext` brings it along.
+- The functions of `AllowedRequests` and [`MiddlewareRoute`](0043-middleware-may-stand-around-routes.md) have none either,
+  for their `HttpContext` brings it along.
 
 ## Rejected
 
