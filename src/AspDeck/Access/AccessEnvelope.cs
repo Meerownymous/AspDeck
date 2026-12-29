@@ -6,13 +6,39 @@ namespace AspDeck.Access;
 /// Access that is made of the given functions.
 /// </summary>
 public abstract class AccessEnvelope(
-    Func<ClaimsPrincipal, Task<bool>> allows,
+    Func<ClaimsPrincipal, CancellationToken, Task<bool>> allows,
     Func<bool> needsLogin,
     Func<bool> needsRole
 ) : IAccess
 {
     /// <summary>
     /// Access that asks for no role.
+    /// </summary>
+    public AccessEnvelope(Func<ClaimsPrincipal, CancellationToken, Task<bool>> allows, Func<bool> needsLogin) : this(
+        allows,
+        needsLogin,
+        () => false
+    )
+    { }
+
+    /// <summary>
+    /// Access that needs a login and asks for no role.
+    /// </summary>
+    public AccessEnvelope(Func<ClaimsPrincipal, CancellationToken, Task<bool>> allows) : this(allows, () => true)
+    { }
+
+    /// <summary>
+    /// Access that cannot be cancelled.
+    /// </summary>
+    public AccessEnvelope(Func<ClaimsPrincipal, Task<bool>> allows, Func<bool> needsLogin, Func<bool> needsRole) : this(
+        (caller, _) => allows(caller),
+        needsLogin,
+        needsRole
+    )
+    { }
+
+    /// <summary>
+    /// Access that cannot be cancelled and asks for no role.
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, Task<bool>> allows, Func<bool> needsLogin) : this(
         allows,
@@ -22,7 +48,7 @@ public abstract class AccessEnvelope(
     { }
 
     /// <summary>
-    /// Access that needs a login and asks for no role.
+    /// Access that cannot be cancelled, needs a login and asks for no role.
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, Task<bool>> allows) : this(allows, () => true)
     { }
@@ -62,7 +88,7 @@ public abstract class AccessEnvelope(
     public AccessEnvelope(IAccess inner) : this(inner.Allows, inner.NeedsLogin, inner.NeedsRole)
     { }
 
-    public Task<bool> Allows(ClaimsPrincipal caller) => allows(caller);
+    public Task<bool> Allows(ClaimsPrincipal caller, CancellationToken stop = default) => allows(caller, stop);
 
     public bool NeedsLogin() => needsLogin();
 

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Claims;
 using AspDeck.Access;
+using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Login;
 using AspDeck.Route;
@@ -9,10 +10,13 @@ using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Access;
 using AspDeck.Tests.Host;
+using AspDeck.Tests.Logger;
 using AspDeck.Tests.Login;
 using AspDeck.Tests.Role;
 using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
@@ -212,6 +216,74 @@ public sealed class RolesTests
                 ).Answer("/settings")
             ).Status
         );
+
+    [Fact]
+    public async Task GetTokenOfRequest()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var tokens = new ConcurrentQueue<CancellationToken>();
+        await new HostAnswers(
+            new AbortableApp(
+                cancellation.Token,
+                new TestLogin("ada"),
+                new Roles(new TokenNotingRoleSource(tokens, "admin")),
+                new Routes(
+                    new Open(new RoleAccess("admin"), new Get("/settings", () => "dark"))
+                )
+            )
+        ).Answer("/settings");
+
+        Assert.Equal([cancellation.Token], tokens);
+    }
+
+    [Fact]
+    public async Task KeepRouteClosedAndLogQuietIfBrowserLeaves()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var messages = new ConcurrentQueue<string>();
+        var answers = new ConcurrentQueue<string>();
+        var end = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var app =
+            new TestedApp(
+                new Log(
+                    new ProviderTarget(() =>
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
+                    )
+                ),
+                new AsIngredient(Place.ErrorCompression, app => app.Use(async (request, next) =>
+                {
+                    await next(request);
+                    end.SetResult(request.Response.StatusCode);
+                })),
+                new TestLogin("ada", "admin"),
+                new Roles(async (_, stop) =>
+                {
+                    await cancellation.CancelAsync();
+                    await Task.Delay(5_000, stop);
+                    return ["admin"];
+                }),
+                new Routes(
+                    new Open(
+                        new RoleAccess("admin"),
+                        new Get("/settings", () => answers.Enqueue("dark"))
+                    )
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        await Record.ExceptionAsync(() => client.GetAsync("/settings", cancellation.Token));
+
+        Assert.Equal(
+            (StatusCodes.Status499ClientClosedRequest, 0, 0),
+            (
+                await end.Task.WaitAsync(
+                    TimeSpan.FromSeconds(10)
+                ),
+                answers.Count,
+                messages.Count(message => message.StartsWith("Error") || message.StartsWith("Critical"))
+            )
+        );
+    }
 
     [Fact]
     public async Task RefuseSecondSource()

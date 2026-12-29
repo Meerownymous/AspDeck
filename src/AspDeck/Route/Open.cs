@@ -73,10 +73,10 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             endpoint.Metadata.Add(policy);
         new CallerEndpointCheck(
             schemes,
-            async caller =>
+            async (caller, stop) =>
                 (access.NeedsLogin() is false || logins.All(login => login.Knows(caller)))
-                && await access.Allows(caller),
-            async caller => needsLogin is false && await access.Allows(caller)
+                && await access.Allows(caller, stop),
+            async (caller, stop) => needsLogin is false && await access.Allows(caller, stop)
         ).AddTo(endpoint);
     }
 

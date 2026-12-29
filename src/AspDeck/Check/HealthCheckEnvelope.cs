@@ -16,5 +16,5 @@ public abstract class HealthCheckEnvelope(
 
     public string Name() => name();
 
-    public Task<bool> IsHealthy(CancellationToken stop) => isHealthy(stop);
+    public Task<bool> IsHealthy(CancellationToken stop = default) => isHealthy(stop);
 }

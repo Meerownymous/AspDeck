@@ -25,6 +25,12 @@ public sealed class Roles(IRoleSource source) : IngredientEnvelope(
 )
 {
     /// <summary>
+    /// Roles that a cancellable function finds.
+    /// </summary>
+    public Roles(Func<User, CancellationToken, Task<string[]>> userAsRoles) : this(new AsRoleSource(userAsRoles))
+    { }
+
+    /// <summary>
     /// Roles that a function finds.
     /// </summary>
     public Roles(Func<User, Task<string[]>> userAsRoles) : this(new AsRoleSource(userAsRoles))
