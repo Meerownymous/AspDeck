@@ -197,12 +197,12 @@ Middleware picks one of three places, and a request passes them in this order:
 
 | Place | What the middleware sees |
 | --- | --- |
-| `BeforeFiles` | every request that [`Https`](#a-request-over-http-goes-to-https) does not redirect, except for `/health`, before the app chooses its route |
+| `BeforeFiles` | every request that no earlier ingredient answers, before the app chooses its route |
 | `BeforeLogin` | each request no file answers |
 | `BeforeRoute` | each request the login lets through |
 
-In an app without `Health`, `Https`, files and a login, each of them sees every request. `app.Use` comes from
-`Microsoft.AspNetCore.Builder`.
+The ingredients that answer earlier are `Health`, [`Https`](#a-request-over-http-goes-to-https) and
+[`AllowedOrigins`](#a-frontend-on-another-website-calls-the-app). `app.Use` comes from `Microsoft.AspNetCore.Builder`.
 
 Two ingredients at one place run in
 [no promised order](docs/adr/0001-an-ingredient-names-its-place.md). `JoinedIngredient` keeps the order of those it is
@@ -615,7 +615,7 @@ login by cookie has a [rule against it built in](docs/adr/0021-a-rule-says-which
 | Who sends a `POST`, `PUT`, `PATCH` or `DELETE` | What happens |
 | --- | --- |
 | a page of our app | it passes |
-| a page of another website, also on another subdomain or port | 403 |
+| a page of another website, also on another subdomain or port | 403, unless [`AllowedOrigins`](#a-frontend-on-another-website-calls-the-app) names it |
 | a program such as `curl` | it passes, for no browser adds a cookie to it |
 
 A `GET` passes from everywhere, so a `Get` of ours must change nothing. The rule asks the headers `Sec-Fetch-Site` and
@@ -645,6 +645,94 @@ public sealed class PartnerAllowingRule(IRequestRule inner)
 
 `AllowedRequests` takes a function too. It holds with any login, so an app whose people type a secret into the browser for a
 `BasicAuthLogin` adds `new AllowedRequests(new SameOriginRule())`. The rules live in `AspDeck.Request`.
+
+## A frontend on another website calls the app
+
+> **Ada:** As a user, I want the shop to work, wherever its pages come from.\
+> **Dev:** As a developer, I want to host my frontend apart from my API.
+
+A browser hides the answer from a page that calls another website. `AllowedOrigins` names the websites whose pages may call
+our app. Developers know this as CORS:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // Pages of the shop may call this app from a browser.
+    new AllowedOrigins("https://www.shop.example"),
+    new Routes(new Get("/orders", () => "Two green teas"))
+)
+```
+
+A name is an origin: scheme, host and port. With a path or a `*` the app
+[does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md). With
+`new AllowedOrigins(settings.Values<string>("Websites"))` they come from our settings, so `http://localhost:3000` counts in
+development alone.
+
+| Website | What its pages may do |
+| --- | --- |
+| a named one | call with every method and header, and pass the [rule against other websites](#another-website-changes-nothing-in-our-app) |
+| any other, also on another subdomain or port | read no answer. A plain form or `POST` still reaches a route of an app without a login by cookie |
+
+**A script on a named website can do all that the logged-in user may**, so we name only websites we trust.
+
+Which login works depends on where the frontend is. Here the app is at `https://api.shop.example`:
+
+| Login | Page at `https://www.shop.example` | Page on another domain |
+| --- | --- | --- |
+| `BasicAuthLogin` | works, if the page sends the header `Authorization` | the same |
+| `OpenIdLogin` | works, if the page calls `fetch` with `credentials: "include"` | 401, for the browser keeps the cookie back |
+
+| What we take care of | Why |
+| --- | --- |
+| Page and app use the same scheme, such as `http://localhost:3000` and `http://localhost:5001` | the browser may keep the cookie back otherwise |
+| A person types the secret of a `BasicAuthLogin` in | everyone can read a script |
+| Two apps below a shared domain of a hoster, such as `azurewebsites.net`, count as different domains | the cookie stays back between them |
+| A form posts to `https://api.shop.example/logout` | a `fetch` cannot follow the way to the provider |
+
+`/login` leads back to a page of the app alone. A route of ours takes Ada on to the frontend, by a link to
+`https://api.shop.example/login?returnUrl=/shop`:
+
+```csharp
+new Get(
+    "/shop",
+    () => Results.Redirect("https://www.shop.example")
+)
+```
+
+A page can read the status, the body and a few headers such as `Content-Type`. More of them are a
+[feature](#a-feature-changes-how-an-ingredient-works) of our own:
+
+```csharp
+public sealed class ReadableLocation()
+    : FeatureEnvelope<CorsPolicy>((policy, _) =>
+        {
+            policy.ExposedHeaders.Add("Location");
+            // The browser asks ahead of a PUT or a JSON, and
+            // now remembers the answer for ten minutes.
+            policy.PreflightMaxAge = TimeSpan.FromMinutes(10);
+        }
+    );
+```
+
+```csharp
+new AllowedOrigins(
+    ["https://www.shop.example"],
+    new ReadableLocation()
+)
+```
+
+`CorsPolicy` comes from `Microsoft.AspNetCore.Cors.Infrastructure`. Beside `Https` the frontend calls the HTTPS address, for the
+browser [blocks a call that is redirected](docs/adr/0027-an-app-names-the-websites-that-may-call-it.md). An app with an
+`AllowedRequests` of its own puts an `OriginAllowingRule` into it:
+
+```csharp
+new AllowedRequests(
+    new OriginAllowingRule(
+        new SameOriginRule(),
+        "https://www.shop.example"
+    )
+)
+```
 
 ## A deployment leaves people logged in
 
@@ -1180,6 +1268,7 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | `Health` | 200 or 503 at `/health`, open to everyone |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
+| `AllowedOrigins` | the websites whose pages may call the app |
 | `AllowedRequests` | a rule of our own for the requests the app answers, in place of the built-in one |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |
@@ -1247,6 +1336,7 @@ A check of our own is an `IHealthCheck` of `AspDeck`. The checks that an app add
 | Request rule | Which requests it allows |
 | --- | --- |
 | `SameOriginRule` | all but a change that a browser sends for another website |
+| `OriginAllowingRule` | those of the websites it names, and those another rule allows |
 | `AsRequestRule` | those a function allows |
 
 ## Settings

@@ -11,16 +11,17 @@ into one ingredient, which fixes their order.
 ## Why
 
 We want an app to work in whatever order we put its ingredients together. In 0.6.0 a valid login gets 401 if `BasicAuth`
-comes behind `Routes`. `ConsoleErrorLog` behind `Routes` logs no error. Neither case gives a hint.
+comes behind `Routes`. `ConsoleErrorLog` behind `Routes` logs no error. Neither gives a hint.
 
 ## Consequences
 
 - Middleware of an app picks one of three places: `BeforeFiles` sees every request that
-  [`Https`](0024-a-request-over-http-goes-to-https.md) lets through, `BeforeLogin` those no file answers.
+  [`Https`](0024-a-request-over-http-goes-to-https.md) and
+  [`AllowedOrigins`](0027-an-app-names-the-websites-that-may-call-it.md) let through, `BeforeLogin` those no file answers.
   `BeforeRoute` knows the user, for access is checked at `Login`.
 - The error handling stands around all, at `OnError`. The [proxy](0025-an-app-names-its-proxy.md) and
   [`/health`](0026-a-hoster-asks-at-health.md) follow.
-- Files are open to everyone, ahead of [the route and the login](0022-a-file-goes-ahead-of-the-login.md).
+- Files are open to all, ahead of [route and login](0022-a-file-goes-ahead-of-the-login.md).
 - AspDeck promises no order for two ingredients at one place.
 - The order counts for ASP.NET targets added by hand: [ADR 0014](0014-a-log-goes-to-named-targets.md).
 

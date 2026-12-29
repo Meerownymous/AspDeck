@@ -31,7 +31,12 @@ public enum Place
     Https,
 
     /// <summary>
-    /// Middleware that sees every request not answered by Health or redirected to HTTPS.
+    /// Answer to a browser that asks whether a page of another website may call the app.
+    /// </summary>
+    AllowedOrigins,
+
+    /// <summary>
+    /// Middleware that sees every request no earlier place answers.
     /// </summary>
     BeforeFiles,
 

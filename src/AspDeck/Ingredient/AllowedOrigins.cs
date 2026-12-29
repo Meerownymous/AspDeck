@@ -1,0 +1,93 @@
+using AspDeck.Feature;
+using AspDeck.Request;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace AspDeck.Ingredient;
+
+/// <summary>
+/// Websites whose pages may call the app from a browser.
+/// </summary>
+// A name is an origin, such as https://shop.example. A subdomain or another port needs a name of its own.
+// Such a page may use every method and header, and acts for the user who is logged in.
+// It throws as it is configured without a name, if a name is no origin, or if the app has a second AllowedOrigins.
+public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>[] features) : IngredientEnvelope(
+    new OnePerPurposeIngredient(
+        "calls from other websites",
+        nameof(AllowedOrigins),
+        new AsIngredient(
+            builder =>
+            {
+                builder.Services.AddCors();
+                foreach (var origin in OriginsOrThrow(origins))
+                    builder.Services.AddKeyedSingleton<string>(typeof(AllowedOrigins), origin);
+            },
+            Place.AllowedOrigins,
+            app =>
+            {
+                AddVary(app);
+                app.UseMiddleware<CorsMiddleware>(
+                    Policy(
+                        app.Services
+                            .GetKeyedServices<string>(typeof(AllowedOrigins))
+                            .ToArray(),
+                        features,
+                        app.Environment
+                    )
+                );
+            }
+        )
+    )
+)
+{
+    /// <summary>
+    /// Websites that may call with every method and header.
+    /// </summary>
+    public AllowedOrigins(params string[] origins) : this(origins, features: [])
+    { }
+
+    private static string[] OriginsOrThrow(string[] names) =>
+        names.Length > 0
+            ? [.. new NormalizedOrigins(names)]
+            : throw new InvalidOperationException(
+                $"The {nameof(AllowedOrigins)} name no website. They need one, such as https://shop.example."
+            );
+
+    private static CorsPolicy Policy(string[] origins, IFeature<CorsPolicy>[] features, IHostEnvironment environment)
+    {
+        var policy =
+            new CorsPolicyBuilder(origins)
+                .AllowAnyMethod()
+                .AllowAnyHeader()
+                .AllowCredentials()
+                .Build();
+        new JoinedFeature<CorsPolicy>(features)
+            .Configure(policy, environment);
+        return policy;
+    }
+
+    private static void AddVary(WebApplication app) =>
+        app.Use((HttpContext request, RequestDelegate next) =>
+            {
+                request.Response.OnStarting(() =>
+                {
+                    NameOriginInVary(request.Response.Headers);
+                    return Task.CompletedTask;
+                });
+                return next(request);
+            }
+        );
+
+    private static void NameOriginInVary(IHeaderDictionary headers)
+    {
+        if (
+            headers
+                .GetCommaSeparatedValues("Vary")
+                .Contains("Origin", StringComparer.OrdinalIgnoreCase) is false
+        )
+            headers.Append("Vary", "Origin");
+    }
+}

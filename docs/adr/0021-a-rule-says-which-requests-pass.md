@@ -25,6 +25,7 @@ We do not want a page on a subdomain to order in the name of our user. Their bro
 
 ## Consequences
 
+- Websites in [`AllowedOrigins`](0027-an-app-names-the-websites-that-may-call-it.md) pass it.
 - The rule covers open routes and `/logout` too. A route with the `ShortCircuit` of ASP.NET skips it.
 - It acts behind the login, so the `POST` of a provider arrives. Middleware ahead of the login sees each request.
 - A proxy that changes the `Host` causes a 403 without `Sec-Fetch-Site`, as over plain HTTP, unless the app
