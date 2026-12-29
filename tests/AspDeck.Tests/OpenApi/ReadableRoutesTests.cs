@@ -158,6 +158,8 @@ public sealed class ReadableRoutesTests
     [InlineData("OpenForEveryone", "Closed")]
     [InlineData("Closed", "OpenForAdmin")]
     [InlineData("Closed", "Uncompressed")]
+    [InlineData("Closed", "Limited")]
+    [InlineData("Limited", "Closed")]
     [InlineData("Uncompressed", "RouteGroup", "Closed", "OpenForAdmin")]
     public async Task HaveEachDescribedRoute(params string[] blocks)
     {

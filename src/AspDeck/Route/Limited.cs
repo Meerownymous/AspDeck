@@ -19,17 +19,13 @@ public sealed class Limited(int requests, TimeSpan span, TimeProvider clock, par
             .Configure(builder);
     },
     endpoints =>
-        new JoinedRoute(routes)
-            .Map(
-                endpoints
-                    .MapGroup("")
-                    .WithMetadata(
-                        new CallerLimit(
-                            new FixedSpanRateLimiter(requests, span, clock),
-                            new FixedSpanRateLimiter(NO_LOGIN_CHECKS, span, clock)
-                        )
-                    )
-            )
+        new MarkedRoute(
+            new CallerLimit(
+                new FixedSpanRateLimiter(requests, span, clock),
+                new FixedSpanRateLimiter(NO_LOGIN_CHECKS, span, clock)
+            ),
+            routes
+        ).Map(endpoints)
 )
 {
     private const int NO_LOGIN_CHECKS = 0;
