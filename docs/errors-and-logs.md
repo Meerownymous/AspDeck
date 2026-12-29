@@ -126,14 +126,14 @@ seconds longer to stop, so its last lines arrive.
 > **Dev:** As a developer, I want a log I can show to others.
 
 ASP.NET writes the path and the query of each request, and AspDeck an IP address or a user in some lines. With a
-`LogWithoutPersonalData` they stay out, at every target. Our own lines may have personal data too, such as a whole
+`RedactedLog` they stay out, at every target. Our own lines may have personal data too, such as a whole
 customer. We name the fields that may be seen:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
     new Routes(new Get("/hello", () => "Hello!")),
-    new LogWithoutPersonalData()
+    new RedactedLog()
         // Of a customer the log has the id alone.
         .Showing<Customer>(customer => new { customer.Id })
 )
@@ -144,7 +144,7 @@ finds a customer in a list, in a scope and in a class that inherits from it. For
 constructor form:
 
 ```csharp
-new LogWithoutPersonalData(
+new RedactedLog(
     new ShownFields<Customer>(customer => new { customer.Id })
         .InProduction()
 )
@@ -153,11 +153,11 @@ new LogWithoutPersonalData(
 | Line | What the log has |
 | --- | --- |
 | ASP.NET or an `HttpClient`, with a path, a query or an address | nothing |
-| ASP.NET or an `HttpClient`, with another value that may come from a request | the line, with `[hidden]` for the value |
+| ASP.NET or an `HttpClient`, with another value that may come from a request | the line, with `[redacted]` for the value |
 | ASP.NET, with a method of the HTTP standard, a status or the pattern of a route | the whole line |
 | `RequestCheck` | method and pattern of the route: `The app refused POST /orders/{id} of another website.` |
 | `RequestLimit` | the kind of caller: `One user has used up its limit and gets 429 for the next 60 seconds.` |
-| our own, with a value that `Showing` names | the named fields, or `[hidden]` if the function throws |
+| our own, with a value that `Showing` names | the named fields, or `[redacted]` if the function throws |
 | our own, with any other value | the whole line |
 
 **Some personal data still gets through.** The log cannot see it, so we check these ourselves:

@@ -18,7 +18,7 @@ public sealed class ValueReplacingLogger(
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
-        var replacedStates = ReplacedOrHiddenStates([state], true);
+        var replacedStates = ReplacedOrRedactedStates([state], true);
         return replacedStates.Length == 0 ? inner.BeginScope(state) : inner.BeginScope(replacedStates[0]);
     }
 
@@ -35,7 +35,7 @@ public sealed class ValueReplacingLogger(
         if (inner.IsEnabled(logLevel))
         {
             var replacedStates =
-                ReplacedOrHiddenStates(
+                ReplacedOrRedactedStates(
                     new[] { state }
                         .OfType<object>()
                         .ToArray(),
@@ -48,14 +48,14 @@ public sealed class ValueReplacingLogger(
         }
     }
 
-    private object[] ReplacedOrHiddenStates(object[] states, bool copiesLists)
+    private object[] ReplacedOrRedactedStates(object[] states, bool copiesLists)
     {
         var namedValues =
             new LogStateValues(states)
                 .ToArray();
         object[] shownStates =
         [
-            WithContents(namedValues, _ => "[hidden]")
+            WithContents(namedValues, _ => "[redacted]")
         ];
         try
         {

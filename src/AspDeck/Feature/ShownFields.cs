@@ -6,11 +6,11 @@ namespace AspDeck.Feature;
 /// <summary>
 /// Feature that writes a value of one kind to the log as the function shows it.
 /// </summary>
-// The log has [hidden] if the function throws.
+// The log has [redacted] if the function throws.
 public sealed class ShownFields<T>(Func<T, object> valueAsShown) : FeatureEnvelope<IServiceCollection>(
     (services, _) =>
         services.AddKeyedSingleton<Func<object[], ILookup<object, object>>>(
-            typeof(LogWithoutPersonalData),
+            typeof(RedactedLog),
             values => ShownValues(values, valueAsShown)
         )
 ) where T : notnull
@@ -20,13 +20,13 @@ public sealed class ShownFields<T>(Func<T, object> valueAsShown) : FeatureEnvelo
             .OfType<T>()
             .ToLookup<T, object, object>(
                 value => value,
-                value => ShownOrHidden(value, valueAsShown),
+                value => ShownOrRedacted(value, valueAsShown),
                 typeof(T).IsValueType ? EqualityComparer<object>.Default : ReferenceEqualityComparer.Instance
             );
 
-    private static object ShownOrHidden(T value, Func<T, object> valueAsShown)
+    private static object ShownOrRedacted(T value, Func<T, object> valueAsShown)
     {
-        object shown = "[hidden]";
+        object shown = "[redacted]";
         try
         {
             shown = valueAsShown(value);

@@ -122,7 +122,7 @@ public sealed class RequestLimit(int requests, TimeSpan span, TimeProvider clock
     private static void LogRefusal(HttpContext request, string callerName)
     {
         var log = request.RequestServices.GetRequiredService<ILogger<RequestLimit>>();
-        if (HidesPersonalData(request.RequestServices))
+        if (RedactsLog(request.RequestServices))
             log.LogInformation(
                 "One {Caller} has used up its limit and gets 429 for the next {Seconds} seconds.",
                 CallerKind(callerName),
@@ -136,10 +136,10 @@ public sealed class RequestLimit(int requests, TimeSpan span, TimeProvider clock
             );
     }
 
-    private static bool HidesPersonalData(IServiceProvider services) =>
+    private static bool RedactsLog(IServiceProvider services) =>
         services
             .GetRequiredService<IServiceProviderIsKeyedService>()
-            .IsKeyedService(typeof(ILoggerFactory), typeof(LogWithoutPersonalData));
+            .IsKeyedService(typeof(ILoggerFactory), typeof(RedactedLog));
 
     private static string CallerKind(string callerName) =>
         new[] { "user", "address" }

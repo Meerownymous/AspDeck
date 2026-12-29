@@ -76,7 +76,7 @@ public sealed class TextFormingLogValues(params KeyValuePair<string, object>[] v
 
     private string Printed(object value, string format)
     {
-        var printed = "[hidden]";
+        var printed = "[redacted]";
         try
         {
             printed =

@@ -116,7 +116,7 @@ public sealed class RequestCheck() : IngredientEnvelope(
     {
         request.Response.StatusCode = StatusCodes.Status403Forbidden;
         var log = request.RequestServices.GetRequiredService<ILogger<RequestCheck>>();
-        if (HidesPersonalData(request.RequestServices))
+        if (RedactsLog(request.RequestServices))
             log.LogInformation(
                 "The app refused {Method} {Route} of another website.",
                 request.Request.Method,
@@ -131,10 +131,10 @@ public sealed class RequestCheck() : IngredientEnvelope(
             );
     }
 
-    private static bool HidesPersonalData(IServiceProvider services) =>
+    private static bool RedactsLog(IServiceProvider services) =>
         services
             .GetRequiredService<IServiceProviderIsKeyedService>()
-            .IsKeyedService(typeof(ILoggerFactory), typeof(LogWithoutPersonalData));
+            .IsKeyedService(typeof(ILoggerFactory), typeof(RedactedLog));
 
     private static string RoutePath(HttpContext request) =>
         new[] { request.GetEndpoint() }

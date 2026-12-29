@@ -16,7 +16,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
 
-public sealed class LogWithoutPersonalDataTests
+public sealed class RedactedLogTests
 {
     [Theory]
     [InlineData("Order of {Customer}", "Order of { Id = 7 }", "Customer")]
@@ -28,7 +28,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => new { customer.Id })
             );
         new HostLogger(app, "Shop")
@@ -49,7 +49,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData(
+                new RedactedLog(
                     new ShownFields<Customer>(customer => customer.Id)
                 )
             );
@@ -66,7 +66,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
                     .Showing<Drink>(_ => "a drink")
                     .Showing<TimeSpan>(span => span.TotalDays)
@@ -91,7 +91,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer)
                     .Showing<Customer>(customer => customer.Id)
             );
@@ -109,7 +109,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
             );
         new HostLogger(app, "Shop")
@@ -134,7 +134,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
             );
         new HostLogger(app, "Shop")
@@ -150,7 +150,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
             );
         new HostLogger(app, "Shop")
@@ -173,7 +173,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => new { customer.Id })
             );
         var log = new HostLogger(app, "Shop");
@@ -197,7 +197,7 @@ public sealed class LogWithoutPersonalDataTests
         var notes = new ConcurrentQueue<string>();
         using var app =
             new TestedApp(
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => new { customer.Id }),
                 new AsIngredient(builder =>
                     builder.Services.AddSingleton<IExternalScopeProvider>(new NotingExternalScopeProvider(notes))
@@ -217,14 +217,14 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(_ => throw new TimeoutException("ada@shop.example"))
             );
         new HostLogger(app, "Shop")
             .LogInformation("Order of {Customer}", new Customer(7, "ada@shop.example"));
 
         Assert.EndsWith(
-            """Order of [hidden] | [{"key":"Customer","value":"[hidden]"},{"key":"{OriginalFormat}","value":"Order of {Customer}"}]""",
+            """Order of [redacted] | [{"key":"Customer","value":"[redacted]"},{"key":"{OriginalFormat}","value":"Order of {Customer}"}]""",
             notes.Last()
         );
     }
@@ -236,7 +236,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
             );
         new HostLogger(app, "Shop")
@@ -247,7 +247,7 @@ public sealed class LogWithoutPersonalDataTests
             );
 
         Assert.EndsWith(
-            """Orders of [hidden] | [{"key":"List","value":"[hidden]"},{"key":"{OriginalFormat}","value":"Orders of {List}"}]""",
+            """Orders of [redacted] | [{"key":"List","value":"[redacted]"},{"key":"{OriginalFormat}","value":"Orders of {List}"}]""",
             notes.Last()
         );
     }
@@ -260,7 +260,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
                     .Showing<CustomerOrder>(shown => shown.Customer)
                     .Showing<DateOnly>(_ => new[] { order })
@@ -278,7 +278,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
             );
         new HostLogger(app, "Shop")
@@ -295,7 +295,7 @@ public sealed class LogWithoutPersonalDataTests
         var customers = new List<Customer>();
         using var app =
             new TestedApp(
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id),
                 new AsIngredient(builder =>
                     builder.Services.AddSingleton<IExternalScopeProvider>(scopes)
@@ -318,7 +318,7 @@ public sealed class LogWithoutPersonalDataTests
         var customers = new List<Customer>();
         using var app =
             new TestedApp(
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
                     .Showing<DateOnly>(_ => customers),
                 new AsIngredient(builder =>
@@ -340,7 +340,7 @@ public sealed class LogWithoutPersonalDataTests
     public void LeavesOutBytesOfConnection(string pattern, int lines)
     {
         var notes = new ConcurrentQueue<string>();
-        using var app = new NotingApp(notes, new LogWithoutPersonalData());
+        using var app = new NotingApp(notes, new RedactedLog());
         new HostLogger(app, "Microsoft.AspNetCore.Server.Kestrel.Core.Internal.LoggingConnectionMiddleware")
             .LogDebug(pattern);
 
@@ -356,11 +356,11 @@ public sealed class LogWithoutPersonalDataTests
     public void HidesInventedMethod(string category)
     {
         var notes = new ConcurrentQueue<string>();
-        using var app = new NotingApp(notes, new LogWithoutPersonalData());
+        using var app = new NotingApp(notes, new RedactedLog());
         new HostLogger(app, category)
             .LogDebug("{Method} is refused", "ZOE-MILLER");
 
-        Assert.Contains("[hidden] is refused |", notes.Last());
+        Assert.Contains("[redacted] is refused |", notes.Last());
     }
 
     [Fact]
@@ -370,7 +370,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 new ConcurrentQueue<string>(),
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
             );
         new HostLogger(app, "Shop")
@@ -394,7 +394,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData(),
+                new RedactedLog(),
                 new AsIngredient(builder =>
                     builder.Logging.AddFilter((target, _, level) =>
                         $"{target}".EndsWith(nameof(ContentNotingLoggerProvider)) is false || level >= LogLevel.Warning
@@ -428,7 +428,7 @@ public sealed class LogWithoutPersonalDataTests
                             .CreateLogger("Shop")
                             .LogInformation("Order of {Customer}", new Customer(7, "ada@shop.example"))
                 ),
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
             );
         _ = app.Services;
@@ -443,7 +443,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 new ConcurrentQueue<string>(),
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer =>
                     {
                         asked.Enqueue(customer.Id);
@@ -472,7 +472,7 @@ public sealed class LogWithoutPersonalDataTests
                     new Closed(new RoleGivingCookieLogin()),
                     new Post("/orders/{id}", (string id) => id)
                 ),
-                hides ? new LogWithoutPersonalData() : new JoinedIngredient()
+                hides ? new RedactedLog() : new JoinedIngredient()
             )
         ).Answer(
             new HttpRequestMessage(HttpMethod.Post, "/orders/ada") { Headers = { { "Origin", "https://ben.example" } } }
@@ -488,7 +488,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData(),
+                new RedactedLog(),
                 new StartWarning("The disk is almost full.", _ => true)
             );
         await app.StartAsync();
@@ -506,7 +506,7 @@ public sealed class LogWithoutPersonalDataTests
                     1,
                     TimeSpan.FromMinutes(1)
                 ),
-                new LogWithoutPersonalData(),
+                new RedactedLog(),
                 new Log(
                     new ProviderTarget(() => new ContentNotingLoggerProvider(notes))
                 )
@@ -532,7 +532,7 @@ public sealed class LogWithoutPersonalDataTests
         using var app =
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData(),
+                new RedactedLog(),
                 new StrictJson(),
                 new AllowedOrigins("https://shop.example"),
                 new Routes(
@@ -577,7 +577,7 @@ public sealed class LogWithoutPersonalDataTests
                     1,
                     TimeSpan.FromMinutes(1)
                 ),
-                new LogWithoutPersonalData(),
+                new RedactedLog(),
                 new TestLogin("ben"),
                 new Routes(
                     new Closed(new RoleGivingCookieLogin(), new Get("/orders", () => "Green tea"))
@@ -596,7 +596,7 @@ public sealed class LogWithoutPersonalDataTests
     public void LeavesOutAddressesOfHttpClient(string pattern, int lines)
     {
         var notes = new ConcurrentQueue<string>();
-        using var app = new NotingApp(notes, new LogWithoutPersonalData());
+        using var app = new NotingApp(notes, new RedactedLog());
         new HostLogger(app, "System.Net.Http.HttpClient.mail.ClientHandler")
             .LogInformation(pattern, "7", "https://mail.example/ada");
 
@@ -613,7 +613,7 @@ public sealed class LogWithoutPersonalDataTests
         await new HostAnswers(
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData(),
+                new RedactedLog(),
                 new Routes(new Get("/orders/{name}", (string name) => name))
             )
         ).Answer("/orders/ada");
@@ -628,7 +628,7 @@ public sealed class LogWithoutPersonalDataTests
         await new HostAnswers(
             new NotingApp(
                 notes,
-                new LogWithoutPersonalData(),
+                new RedactedLog(),
                 new Routes(new Get("/orders/{name}", (string name) => name))
             )
         ).Answer("/orders/ada");
@@ -648,7 +648,7 @@ public sealed class LogWithoutPersonalDataTests
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id),
                 new AsIngredient(builder => builder.Logging.AddProvider(new ContentNotingLoggerProvider(notes))),
                 new AsIngredient(builder => builder.Services.AddSingleton<ILoggerFactory, LoggerFactory>()),
@@ -675,7 +675,7 @@ public sealed class LogWithoutPersonalDataTests
         var notes = new ConcurrentQueue<string>();
         using var app =
             new TestedApp(
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id),
                 new AsIngredient(builder => builder.Logging.AddProvider(new ContentNotingLoggerProvider(notes)))
             );
@@ -691,7 +691,7 @@ public sealed class LogWithoutPersonalDataTests
         var notes = new ConcurrentQueue<string>();
         using var app =
             new TestedApp(
-                new LogWithoutPersonalData()
+                new RedactedLog()
                     .Showing<Customer>(customer => customer.Id)
             );
         var log = app.Services.GetRequiredService<ILoggerFactory>();
@@ -707,7 +707,7 @@ public sealed class LogWithoutPersonalDataTests
     {
         using var app =
             new TestedApp(
-                new LogWithoutPersonalData(),
+                new RedactedLog(),
                 new AsIngredient(builder =>
                     builder.Host.ConfigureContainer<IServiceCollection>((_, services) =>
                         services.AddSingleton<ILoggerFactory, LoggerFactory>()
@@ -726,7 +726,7 @@ public sealed class LogWithoutPersonalDataTests
     {
         using var app =
             new TestedApp(
-                new LogWithoutPersonalData(),
+                new RedactedLog(),
                 new AsIngredient(builder =>
                     builder.Logging.Configure(options =>
                         options.ActivityTrackingOptions =
@@ -746,7 +746,7 @@ public sealed class LogWithoutPersonalDataTests
     [Fact]
     public async Task RefusesSecondOne()
     {
-        using var app = new TestedApp(new LogWithoutPersonalData(), new LogWithoutPersonalData());
+        using var app = new TestedApp(new RedactedLog(), new RedactedLog());
 
         Assert.Contains(
             "personal data in the log, and this one has 2",

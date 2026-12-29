@@ -28,7 +28,7 @@ A **Feature** that says where the lines of a log go, such as the console. A log 
 _Avoid_: sink, destination, output, provider
 
 **Personal data**:
-What tells something about a person, such as a name, an IP address or the path of a request. A `LogWithoutPersonalData`
+What tells something about a person, such as a name, an IP address or the path of a request. A `RedactedLog`
 keeps that of a request out of the log.
 _Avoid_: PII, sensitive data
 

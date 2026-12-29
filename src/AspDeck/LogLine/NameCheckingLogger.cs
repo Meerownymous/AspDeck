@@ -6,9 +6,9 @@ namespace AspDeck.LogLine;
 /// <summary>
 /// Logger that writes only the values with a known name.
 /// </summary>
-// A line has [hidden] in place of any other value, and a scope leaves it out.
+// A line has [redacted] in place of any other value, and a scope leaves it out.
 // A line is left out without a text pattern, with one of several lines, or with a refused name.
-// An HTTP method that no standard has is [hidden] too.
+// An HTTP method that no standard has is [redacted] too.
 public sealed class NameCheckingLogger(ILogger inner, string[] knownNames, string[] refusedNames) : ILogger
 {
     private const string PATTERN_NAME = "{OriginalFormat}";
@@ -55,7 +55,7 @@ public sealed class NameCheckingLogger(ILogger inner, string[] knownNames, strin
                     eventId,
                     new TextFormingLogValues(
                         values
-                            .Select(KnownOrHidden)
+                            .Select(KnownOrRedacted)
                             .ToArray()
                     ),
                     exception,
@@ -68,10 +68,10 @@ public sealed class NameCheckingLogger(ILogger inner, string[] knownNames, strin
         values.Any(value => value.Key == PATTERN_NAME && $"{value.Value}".Contains('\n') is false)
         && values.Any(value => refusedNames.Contains(value.Key)) is false;
 
-    private KeyValuePair<string, object> KnownOrHidden(KeyValuePair<string, object> value) =>
+    private KeyValuePair<string, object> KnownOrRedacted(KeyValuePair<string, object> value) =>
         value.Key == PATTERN_NAME || IsKnown(value)
             ? value
-            : new(value.Key, "[hidden]");
+            : new(value.Key, "[redacted]");
 
     private bool IsKnown(KeyValuePair<string, object> value) =>
         knownNames.Contains(value.Key)
