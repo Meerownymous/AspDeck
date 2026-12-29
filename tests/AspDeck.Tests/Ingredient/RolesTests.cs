@@ -256,10 +256,10 @@ public sealed class RolesTests
                     end.SetResult(request.Response.StatusCode);
                 })),
                 new TestLogin("ada", "admin"),
-                new Roles(async (_, stop) =>
+                new Roles(async (_, cancel) =>
                 {
                     await cancellation.CancelAsync();
-                    await Task.Delay(5_000, stop);
+                    await Task.Delay(5_000, cancel);
                     return ["admin"];
                 }),
                 new Routes(

@@ -18,9 +18,9 @@ public sealed class AsRoleSourceTests
                 new AsRoleSource(user => Task.FromResult<string[]>([user.Name])),
                 new AsRoleSource(async user => await Task.FromResult<string[]>([user.Name])),
                 new AsRoleSource((user, _) => Task.FromResult<string[]>([user.Name])),
-                new AsRoleSource(async (user, stop) =>
+                new AsRoleSource(async (user, cancel) =>
                 {
-                    await Task.Delay(0, stop);
+                    await Task.Delay(0, cancel);
                     return [user.Name];
                 }),
                 new AsRoleSource(new AsRoleSource(user => [user.Name]).Roles)

@@ -7,9 +7,9 @@ namespace AspDeck.Tests.Access;
 /// Access for everyone that notes the token of each call.
 /// </summary>
 public sealed class TokenNotingAccess(ConcurrentQueue<CancellationToken> tokens) : AccessEnvelope(
-    (_, stop) =>
+    (_, cancel) =>
     {
-        tokens.Enqueue(stop);
+        tokens.Enqueue(cancel);
         return Task.FromResult(true);
     },
     () => false

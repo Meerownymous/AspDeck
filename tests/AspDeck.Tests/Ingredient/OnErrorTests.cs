@@ -157,10 +157,10 @@ public sealed class OnErrorTests
                 messages,
                 new OnError(_ => Results.Text("Sorry", statusCode: 503)),
                 new Routes(
-                    new Get("/orders", async (CancellationToken stop) =>
+                    new Get("/orders", async (CancellationToken cancel) =>
                     {
                         await cancellation.CancelAsync();
-                        await Task.Delay(5_000, stop);
+                        await Task.Delay(5_000, cancel);
                     })
                 )
             )

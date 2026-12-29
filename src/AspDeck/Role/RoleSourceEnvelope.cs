@@ -17,5 +17,5 @@ public abstract class RoleSourceEnvelope(Func<User, CancellationToken, Task<stri
     public RoleSourceEnvelope(IRoleSource inner) : this(inner.Roles)
     { }
 
-    public Task<string[]> Roles(User user, CancellationToken stop = default) => userAsRoles(user, stop);
+    public Task<string[]> Roles(User user, CancellationToken cancel = default) => userAsRoles(user, cancel);
 }

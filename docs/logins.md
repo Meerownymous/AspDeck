@@ -217,10 +217,10 @@ An access is an `IAccess`:
 public interface IAccess
 {
     // The app asks it about callers without a login too.
-    // stop ends the check once the browser goes away.
+    // cancel ends the check once the browser goes away.
     Task<bool> Allows(
         ClaimsPrincipal caller,
-        CancellationToken stop = default
+        CancellationToken cancel = default
     );
 
     // The app asks it as it starts.
@@ -239,12 +239,12 @@ public sealed class ClientAccess(string clientId) : AccessEnvelope(
 );
 ```
 
-If the rule asks a database, its function takes `stop` too. The question then ends once the browser goes away.
+If the rule asks a database, its function takes `cancel` too. The question then ends once the browser goes away.
 `ITeam` is an interface of our own:
 
 ```csharp
 public sealed class MemberAccess(ITeam team) : AccessEnvelope(
-    (caller, stop) => team.Includes(caller, stop)
+    (caller, cancel) => team.Includes(caller, cancel)
 );
 ```
 
@@ -332,23 +332,23 @@ The app asks [at each request](adr/0005-an-app-adds-roles-at-each-request.md) to
 no other. A role that `team` takes away is gone at the next click. If a policy of ASP.NET checks a role in a function of
 its own, the app cannot see that and asks for none.
 
-If the browser goes away, nobody needs the answer any more. A function that takes `stop` hands it to the database, and
+If the browser goes away, nobody needs the answer any more. A function that takes `cancel` hands it to the database, and
 the read [ends with the request](adr/0032-a-call-takes-its-cancellation-token.md):
 
 ```csharp
-new Roles((user, stop) => team.Roles(user.Id, stop))
+new Roles((user, cancel) => team.Roles(user.Id, cancel))
 ```
 
 As the app grows, the roles become an object of their own. `Roles` takes it as an `IRoleSource`:
 
 ```csharp
 public sealed class TeamRoleSource(ITeam team) : RoleSourceEnvelope(
-    (user, stop) => team.Roles(user.Id, stop)
+    (user, cancel) => team.Roles(user.Id, cancel)
 );
 ```
 
-Without a use for `stop`, `user => team.Roles(user.Id)` does as well. If the read is too dear, we put a cache of our own
-around it. `RoleSourceEnvelope` lives in `AspDeck.Role`.
+Without a use for `cancel`, `user => team.Roles(user.Id)` does as well. If the read is too dear, we put a cache of our
+own around it. `RoleSourceEnvelope` lives in `AspDeck.Role`.
 
 ## Requests from other websites
 

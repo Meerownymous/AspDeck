@@ -88,7 +88,7 @@ public abstract class AccessEnvelope(
     public AccessEnvelope(IAccess inner) : this(inner.Allows, inner.NeedsLogin, inner.NeedsRole)
     { }
 
-    public Task<bool> Allows(ClaimsPrincipal caller, CancellationToken stop = default) => allows(caller, stop);
+    public Task<bool> Allows(ClaimsPrincipal caller, CancellationToken cancel = default) => allows(caller, cancel);
 
     public bool NeedsLogin() => needsLogin();
 

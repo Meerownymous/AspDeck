@@ -2,17 +2,17 @@
 
 ## Decision
 
-A `CancellationToken` belongs to one call of a method. It is the last parameter, `stop`, and always optional:
+A `CancellationToken` belongs to one call of a method. It is the last parameter, `cancel`, and always optional:
 
 ```csharp
-Task<string[]> Roles(User user, CancellationToken stop = default);
+Task<string[]> Roles(User user, CancellationToken cancel = default);
 ```
 
 A function has a form with the token and one without:
 
 ```csharp
 new Roles(user => team.Roles(user.Id))
-new Roles((user, stop) => team.Roles(user.Id, stop))
+new Roles((user, cancel) => team.Roles(user.Id, cancel))
 ```
 
 During a request the token is the `RequestAborted` of ASP.NET.

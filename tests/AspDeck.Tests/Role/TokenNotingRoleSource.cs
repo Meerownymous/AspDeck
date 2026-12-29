@@ -10,9 +10,9 @@ public sealed class TokenNotingRoleSource(
     ConcurrentQueue<CancellationToken> tokens,
     params string[] roles
 ) : RoleSourceEnvelope(
-    (_, stop) =>
+    (_, cancel) =>
     {
-        tokens.Enqueue(stop);
+        tokens.Enqueue(cancel);
         return Task.FromResult(roles);
     }
 );

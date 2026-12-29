@@ -31,7 +31,7 @@ The parameter `id` takes the value of `{id}` in the path. The function may answe
 A route function names a `CancellationToken` among its parameters. ASP.NET cancels it once the browser goes away:
 
 ```csharp
-new Get("/orders", (CancellationToken stop) => orders.All(stop))
+new Get("/orders", (CancellationToken cancel) => orders.All(cancel))
 ```
 
 `orders` hands it to the database. The function may take further values beside it. If the read then throws an

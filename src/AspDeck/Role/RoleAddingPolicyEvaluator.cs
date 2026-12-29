@@ -61,9 +61,9 @@ public sealed class RoleAddingPolicyEvaluator(IRoleSource source, IPolicyEvaluat
             );
     }
 
-    private async Task<ClaimsIdentity> RoleIdentity(User user, CancellationToken stop) =>
+    private async Task<ClaimsIdentity> RoleIdentity(User user, CancellationToken cancel) =>
         new(
-            (await source.Roles(user, stop))
+            (await source.Roles(user, cancel))
                 .Select(role => new Claim(ClaimTypes.Role, role))
         );
 }

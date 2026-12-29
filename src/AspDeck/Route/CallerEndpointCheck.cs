@@ -23,8 +23,8 @@ public sealed class CallerEndpointCheck(
                         var isAllowed =
                             await allows(
                                 context.User,
-                                context.Resource is HttpContext { RequestAborted: var stop }
-                                    ? stop
+                                context.Resource is HttpContext { RequestAborted: var cancel }
+                                    ? cancel
                                     : CancellationToken.None
                             );
                         if (isAllowed && context.Resource is HttpContext request)
