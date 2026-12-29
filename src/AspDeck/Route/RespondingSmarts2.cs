@@ -1,0 +1,467 @@
+using System.Runtime.CompilerServices;
+using AspDeck.Http;
+using OneOf;
+
+namespace AspDeck.Route;
+
+/// <summary>
+/// Smarts that answer with a method of two values.
+/// </summary>
+public static partial class RespondingSmarts
+{
+    /// <summary>
+    /// Route that answers with the outcome of a method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TOutcome>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, TOutcome> valuesAsOutcome,
+        ICaseAnswer answer
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TOutcome>(
+                new MethodOutcome<T0, T1, TOutcome>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Refuses a single answer to several outcomes of a method.
+    /// </summary>
+    [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
+    [OverloadResolutionPriority(2)]
+    public static IRoute Responding<T0, T1, TOutcome, TAnswer>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, TOutcome> valuesAsOutcome,
+        TAnswer answer
+    )
+        where TOutcome : IOneOf
+        where TAnswer : ICaseAnswer =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TOutcome>(
+                new MethodOutcome<T0, T1, TOutcome>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Route that answers with the outcome of an asynchronous method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TOutcome>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, Task<TOutcome>> valuesAsOutcome,
+        ICaseAnswer answer
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TOutcome>(
+                new MethodOutcome<T0, T1, TOutcome>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Refuses a single answer to several outcomes of an asynchronous method.
+    /// </summary>
+    [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
+    [OverloadResolutionPriority(2)]
+    public static IRoute Responding<T0, T1, TOutcome, TAnswer>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, Task<TOutcome>> valuesAsOutcome,
+        TAnswer answer
+    )
+        where TOutcome : IOneOf
+        where TAnswer : ICaseAnswer =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TOutcome>(
+                new MethodOutcome<T0, T1, TOutcome>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Route that answers with the outcome of a method that takes a CancellationToken.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TOutcome>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, CancellationToken, Task<TOutcome>> valuesAsOutcome,
+        ICaseAnswer answer
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TOutcome>(
+                new MethodOutcome<T0, T1, TOutcome>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Refuses a single answer to several outcomes of a method that takes a CancellationToken.
+    /// </summary>
+    [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
+    [OverloadResolutionPriority(2)]
+    public static IRoute Responding<T0, T1, TOutcome, TAnswer>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, CancellationToken, Task<TOutcome>> valuesAsOutcome,
+        TAnswer answer
+    )
+        where TOutcome : IOneOf
+        where TAnswer : ICaseAnswer =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TOutcome>(
+                new MethodOutcome<T0, T1, TOutcome>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of two outcomes of a method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, OneOf<TCase0, TCase1>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of two outcomes of an asynchronous method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, Task<OneOf<TCase0, TCase1>>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of two outcomes of a method that takes a CancellationToken.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, CancellationToken, Task<OneOf<TCase0, TCase1>>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of three outcomes of a method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, OneOf<TCase0, TCase1, TCase2>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of three outcomes of an asynchronous method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, Task<OneOf<TCase0, TCase1, TCase2>>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of three outcomes of a method that takes a CancellationToken.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, CancellationToken, Task<OneOf<TCase0, TCase1, TCase2>>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of four outcomes of a method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2, TCase3>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third,
+                fourth
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of four outcomes of an asynchronous method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2, TCase3>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, Task<OneOf<TCase0, TCase1, TCase2, TCase3>>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third,
+                fourth
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of four outcomes of a method that takes a CancellationToken.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2, TCase3>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, CancellationToken, Task<OneOf<TCase0, TCase1, TCase2, TCase3>>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third,
+                fourth
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of five outcomes of a method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2, TCase3, TCase4>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth,
+        ICaseAnswer fifth
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third,
+                fourth,
+                fifth
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of five outcomes of an asynchronous method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2, TCase3, TCase4>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, Task<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth,
+        ICaseAnswer fifth
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third,
+                fourth,
+                fifth
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of five outcomes of a method that takes a CancellationToken.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2, TCase3, TCase4>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, CancellationToken, Task<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth,
+        ICaseAnswer fifth
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third,
+                fourth,
+                fifth
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of six outcomes of a method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth,
+        ICaseAnswer fifth,
+        ICaseAnswer sixth
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third,
+                fourth,
+                fifth,
+                sixth
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of six outcomes of an asynchronous method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, Task<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth,
+        ICaseAnswer fifth,
+        ICaseAnswer sixth
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third,
+                fourth,
+                fifth,
+                sixth
+            )
+        );
+
+    /// <summary>
+    /// Route that answers each of six outcomes of a method that takes a CancellationToken.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
+        this TakingRoute<(T0, T1)> route,
+        Func<T0, T1, CancellationToken, Task<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>> valuesAsOutcome,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth,
+        ICaseAnswer fifth,
+        ICaseAnswer sixth
+    ) =>
+        new RespondingRoute<(T0, T1)>(
+            route,
+            new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
+                new MethodOutcome<T0, T1, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(new TakingRoute<(T0, T1)>.TakenValue(route), valuesAsOutcome),
+                first,
+                second,
+                third,
+                fourth,
+                fifth,
+                sixth
+            )
+        );
+}

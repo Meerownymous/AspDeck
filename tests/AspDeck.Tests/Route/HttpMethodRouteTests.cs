@@ -29,6 +29,35 @@ public sealed class HttpMethodRouteTests
         );
     }
 
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("PATCH")]
+    [InlineData("DELETE")]
+    public async Task RefusesRouteWithoutAnswer(string method)
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Dictionary<string, IRoute>
+                    {
+                        ["GET"] = new Get("/orders"),
+                        ["POST"] = new Post("/orders"),
+                        ["PUT"] = new Put("/orders"),
+                        ["PATCH"] = new Patch("/orders"),
+                        ["DELETE"] = new Delete("/orders")
+                    }[method]
+                )
+            );
+
+        Assert.Equal(
+            $"The route {method} /orders has no answer. "
+            + "Hand it a function, or name a method with .Taking(…).Responding(…).",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
     [Fact]
     public async Task NamesRouteOfUnsupportedFunction()
     {

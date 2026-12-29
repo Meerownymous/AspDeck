@@ -1,0 +1,44 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+
+namespace AspDeck.Http;
+
+/// <summary>
+/// Answer that turns the outcome made of a request into a result.
+/// </summary>
+// It throws as its route is mapped if the outcome is a ValueTask or a Task without a value.
+public sealed class OutcomeHttpAnswer<TOutcome>(
+    IRequestValue<TOutcome> outcome,
+    Func<TOutcome, IResult> outcomeAsResult,
+    Action<EndpointBuilder> describe
+) : HttpAnswerEnvelope(
+    () =>
+    {
+        RefuseAwaitable();
+        return
+            async Task<IResult> (HttpContext request) =>
+                (await outcome.Value(request))
+                    .Match(
+                        outcomeAsResult,
+                        refused => Results.StatusCode(refused.Status)
+                    );
+    },
+    endpoint =>
+    {
+        IEndpointConventionBuilder conventions = endpoint;
+        outcome.Configure(endpoint);
+        conventions.Add(describe);
+    }
+)
+{
+    private static void RefuseAwaitable()
+    {
+        if (
+            typeof(TOutcome).GetMethods()
+                .Any(method => method.Name == "GetAwaiter")
+        )
+            throw new InvalidOperationException(
+                "Its method gives a ValueTask or a Task without a value. Let it give a Task<…>."
+            );
+    }
+}
