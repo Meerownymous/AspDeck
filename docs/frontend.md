@@ -109,7 +109,7 @@ development alone.
 | any other, also on another subdomain or port | read no answer. A plain form or `POST` still reaches a route of an app without a login by cookie or Basic Auth |
 
 **A script on a named website can do all that the logged-in user may**, so we name only websites we trust.
-If a website needs no user of ours, `WithoutCookies` keeps the cookie from it:
+If a website needs no user of ours, its pages can call `WithoutCookies`:
 
 ```csharp
 new AllowedOrigins("https://www.shop.example")
@@ -131,7 +131,7 @@ Which login works depends on where the frontend is. Here the app is at `https://
 
 | Login | Page at `https://www.shop.example` | Page on another domain |
 | --- | --- | --- |
-| `BasicAuthLogin` | works, if the page sends the header `Authorization` | the same |
+| `BasicAuthLogin` | works, if the page sends the header `Authorization`. `WithoutCookies` it changes data by JSON alone | the same |
 | `OpenIdLogin` | works, if the page calls `fetch` with `credentials: "include"` | 401, for the browser keeps the cookie back |
 
 | What we take care of | Why |
@@ -142,7 +142,8 @@ Which login works depends on where the frontend is. Here the app is at `https://
 | A form posts to `https://api.shop.example/logout` | a `fetch` cannot follow the way to the provider |
 
 After `/login` and `/logout` the user [comes back](adr/0034-a-login-leads-back-to-a-named-website.md) to a page of a named
-website, unless it is `WithoutCookies`:
+website, unless it is `WithoutCookies`. A logout from a page on another domain changes nothing, for the browser keeps the cookie
+back:
 
 ```html
 <form action="https://api.shop.example/login">

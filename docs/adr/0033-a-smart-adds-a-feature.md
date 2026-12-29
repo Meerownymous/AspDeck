@@ -2,7 +2,7 @@
 
 ## Decision
 
-Each option of an ingredient or a login comes in two forms, as an argument and as a smart:
+A new option of an ingredient or a login comes in two forms, as an argument and as a smart:
 
 ```csharp
 new AllowedOrigins(["https://www.shop.example"], new NoCookies())
@@ -13,8 +13,9 @@ new AllowedOrigins("https://www.shop.example")
 The argument is a [feature](0012-a-feature-changes-an-ingredient.md). The smart stands around the ingredient and adds the same
 feature from outside.
 
-An ingredient registers a `FeatureOwner` with its name, and reads its features by an `OwnedFeature`. A `FeaturedIngredient`
-hands each feature to the owners inside it. `FeaturedLogin` and `FeaturedRoute` do so for a login and a route.
+Such an ingredient registers a `FeatureOwner` with its name, and reads its features by an `OwnedFeature`.
+A `FeaturedIngredient`
+hands each feature to the owners inside it. `FeaturedLogin` does so for a login.
 
 ## Why
 
@@ -24,6 +25,7 @@ We want to add an option at the end of a line that stands, also around a class o
 
 - Smarts chain in any order. If two change the same value, the last one counts.
 - A smart gives back an `IIngredient` or an `ILogin`, so each place takes it.
+- An ingredient without a `FeatureOwner` takes features by its constructor alone.
 - Two logins of an app keep their features apart.
 - A smart compiles around any ingredient. The app [does not start](0002-an-app-put-together-wrong-does-not-start.md) if it changes
   nothing there.

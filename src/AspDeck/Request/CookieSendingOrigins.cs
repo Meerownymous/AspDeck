@@ -8,7 +8,7 @@ namespace AspDeck.Request;
 /// <summary>
 /// Origins of the websites whose pages may send a cookie to the app.
 /// </summary>
-public sealed class CookieOrigins(IServiceProvider services) : IEnumerable<string>
+public sealed class CookieSendingOrigins(IServiceProvider services) : IEnumerable<string>
 {
     public IEnumerator<string> GetEnumerator() =>
         services

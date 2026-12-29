@@ -36,7 +36,7 @@ All classes an app is put together from, in tables.
 | `RefusedValuesReport` | the names of those values in that 400, part of `StrictJson` |
 | `OnePerPurposeIngredient` | an ingredient for a purpose only one can serve, such as the error handling |
 | `JoinedIngredient` | several ingredients as one |
-| `FeaturedIngredient` | an ingredient with further features, for a smart of our own |
+| `FeaturedIngredient` | an ingredient with further features, if it has a `FeatureOwner` |
 | `AsIngredient` | an ingredient made of functions |
 
 ## Features

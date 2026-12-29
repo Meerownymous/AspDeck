@@ -1,7 +1,7 @@
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Smarts that keep the cookie of a login from other websites.
+/// Smarts that take the cookie of a login out of calls from other websites.
 /// </summary>
 public static class WithoutCookiesSmarts
 {

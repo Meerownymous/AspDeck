@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.LoginKey;
 
 /// <summary>
-/// Data protection of ASP.NET with the given keys.
+/// Data protection of ASP.NET with the given login keys.
 /// </summary>
 // Two with the same keys and application name read each other's texts, on any server.
 public sealed class LoginDataProtectionProvider(ILoginKeys keys, string applicationName, ILoggerFactory log) : IDataProtectionProvider

@@ -2,8 +2,8 @@
 
 ## Decision
 
-`WithoutCookies` keeps the cookie of a login from the websites in
-[`AllowedOrigins`](0027-an-app-names-the-websites-that-may-call-it.md):
+`WithoutCookies` lets no page of the websites in
+[`AllowedOrigins`](0027-an-app-names-the-websites-that-may-call-it.md) act with the cookie of a login:
 
 ```csharp
 new AllowedOrigins("https://www.shop.example")
@@ -31,7 +31,7 @@ everywhere.
 - A request without a login does what any stranger may do.
 - A script that sets `Authorization` itself passes with JSON. The browser asks ahead of it, and adds no login of its own.
 - The same script gets 403 for a form or an empty `POST`, which look like those of a browser.
-- A login by a certificate of the browser is not seen.
+- A login by a certificate or a Windows account is not seen.
 - A [login](0034-a-login-leads-back-to-a-named-website.md) does not lead back to such a website.
 
 ## Rejected

@@ -41,7 +41,7 @@ _Avoid_: auth, sign-in
 
 **Login key**:
 Secret that locks and opens the cookies of a **Login**. ASP.NET makes a new one every 90 days and keeps the old ones.
-_Avoid_: key, certificate, password, token
+_Avoid_: certificate, password, token
 
 **Provider**:
 Service that knows people and vouches for them, such as Microsoft or Keycloak. An `OpenIdLogin` sends a person there.

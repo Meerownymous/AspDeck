@@ -76,7 +76,7 @@ public sealed class OpenIdLogin : LoginEnvelope
     ) : this(
         loginPath,
         settings,
-        new KeysRoute(loginPath, settings, keys),
+        new LoginKeysRoute(loginPath, settings, keys),
         features
     )
     { }
@@ -140,7 +140,14 @@ public sealed class OpenIdLogin : LoginEnvelope
                     new EveryoneAccess(),
                     new Get(loginPath, (HttpContext request, string returnUrl = "/") =>
                         Results.Challenge(
-                            new AuthenticationProperties { RedirectUri = PageUrl(request, returnUrl) },
+                            new AuthenticationProperties
+                            {
+                                RedirectUri =
+                                    PageUrl(
+                                        new CookieSendingOrigins(request.RequestServices),
+                                        returnUrl
+                                    )
+                            },
                             [providerScheme]
                         )
                     ),
@@ -149,7 +156,10 @@ public sealed class OpenIdLogin : LoginEnvelope
                             request,
                             cookieScheme,
                             providerScheme,
-                            PageUrl(request, returnUrl)
+                            PageUrl(
+                                new CookieSendingOrigins(request.RequestServices),
+                                returnUrl
+                            )
                         )
                     )
                 )
@@ -157,7 +167,7 @@ public sealed class OpenIdLogin : LoginEnvelope
         )
     );
 
-    private sealed class KeysRoute(string loginPath, ISettings settings, ILoginKeys keys) : RouteEnvelope(
+    private sealed class LoginKeysRoute(string loginPath, ISettings settings, ILoginKeys keys) : RouteEnvelope(
         new AsRoute(
             builder =>
             {
@@ -285,8 +295,8 @@ public sealed class OpenIdLogin : LoginEnvelope
 
     private static bool IsLocalHttp(Uri url) => url.IsLoopback && url.Scheme == Uri.UriSchemeHttp;
 
-    private static string PageUrl(HttpContext request, string url) =>
-        new CookieOrigins(request.RequestServices)
+    private static string PageUrl(IEnumerable<string> origins, string url) =>
+        origins
             .Where(origin => IsPageOf(origin, url))
             .Select(origin => $"{origin}{PathWithQuery(url)}")
             .FirstOrDefault(

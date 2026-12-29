@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using AspDeck.Access;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
@@ -324,6 +325,39 @@ public sealed class AllowedOriginsTests
                     new HttpRequestMessage(HttpMethod.Post, "/wishes")
                     {
                         Headers = { { "Origin", origin }, { "Sec-Fetch-Site", "same-site" } }
+                    }
+                )
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("smart", "text/plain", HttpStatusCode.Forbidden)]
+    [InlineData("smart", "application/json", HttpStatusCode.OK)]
+    [InlineData("none", "text/plain", HttpStatusCode.OK)]
+    public async Task LetNamedWebsiteChangeWithBasicAuth(string withoutCookies, string media, HttpStatusCode status) =>
+        Assert.Equal(
+            status,
+            (
+                await new CredentialsSendingAnswers(
+                    "ada",
+                    "tea",
+                    new TestedApp(
+                        withoutCookies == "smart"
+                            ? new AllowedOrigins("https://www.shop.example")
+                                .WithoutCookies()
+                            : new AllowedOrigins("https://www.shop.example"),
+                        new Routes(
+                            new Closed(
+                                new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "tea"))),
+                                new Post("/orders", () => "Ordered")
+                            )
+                        )
+                    )
+                ).Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/orders")
+                    {
+                        Headers = { { "Origin", "https://www.shop.example" }, { "Sec-Fetch-Site", "cross-site" } },
+                        Content = new StringContent("7", Encoding.UTF8, media)
                     }
                 )
             ).Status

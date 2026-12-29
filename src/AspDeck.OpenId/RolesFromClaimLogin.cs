@@ -8,5 +8,5 @@ namespace AspDeck.OpenId;
 /// </summary>
 // An app with one around another kind of login does not start.
 public sealed class RolesFromClaimLogin(ILogin inner, string claim) : LoginEnvelope(
-    new FeaturedLogin<OpenIdConnectOptions>("RolesFrom", inner, new RolesClaim(claim))
+    new FeaturedLogin<OpenIdConnectOptions>(nameof(RolesFromSmarts.RolesFrom), inner, new RolesClaim(claim))
 );

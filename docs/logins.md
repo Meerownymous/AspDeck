@@ -66,7 +66,7 @@ The app now has a path `/login`, open to everyone. A page links to it and names 
 
 A user logs in at the provider and comes back to `/orders`. A cookie keeps them logged in until they close the browser, or stay
 away for 14 days. Every other route in the `Closed` answers 401 without that cookie. A `returnUrl` leads to a
-page of the app or of a [named website](frontend.md#call-the-app-from-another-website), and any other one to `/`.
+page of the app or of a [website we name](frontend.md#call-the-app-from-another-website), and any other one to `/`.
 
 | Setting | What it holds |
 | --- | --- |
@@ -379,7 +379,7 @@ or a `BasicAuthLogin` has a [rule against it built in](adr/0021-a-rule-says-whic
 | Who sends a `POST`, `PUT`, `PATCH` or `DELETE` | What happens |
 | --- | --- |
 | a page of our app | it passes |
-| a page of another website, also on another subdomain or port | 403, unless [`AllowedOrigins`](frontend.md#call-the-app-from-another-website) names it |
+| a page of another website, also on another subdomain or port | 403, unless [`AllowedOrigins`](frontend.md#call-the-app-from-another-website) name it. `WithoutCookies` has more rules |
 | a program such as `curl` | it passes, for no browser adds a login to it |
 
 A `GET` passes from everywhere, so a `Get` of ours must change nothing. The rule asks the headers `Sec-Fetch-Site` and

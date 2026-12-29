@@ -7,7 +7,7 @@ namespace AspDeck.Ingredient;
 /// Ingredient with further features.
 /// </summary>
 // They act behind those the ingredient has already.
-// It throws as it is configured if the ingredient takes no such feature.
+// It throws as it is configured if nothing in the ingredient asks for such features by a FeatureOwner.
 public sealed class FeaturedIngredient<TOptions>(
     string name,
     IIngredient inner,

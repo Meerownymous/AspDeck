@@ -14,7 +14,7 @@ namespace AspDeck.Ingredient;
 /// </summary>
 // Without a rule, an app has a SameOriginRule if browsers send its login along by themselves: a cookie or Basic Auth.
 // Any other app checks nothing.
-// The websites in AllowedOrigins pass that SameOriginRule. Without cookies, they pass it with no login alone.
+// The websites in AllowedOrigins pass that SameOriginRule. Without cookies, only their requests with no login of a browser do.
 public sealed class RequestCheck() : IngredientEnvelope(
     new AsIngredient(
         Place.Login,
@@ -44,7 +44,7 @@ public sealed class RequestCheck() : IngredientEnvelope(
                             .GetKeyedServices<string>(typeof(AllowedOrigins))
                             .ToArray()
                     ),
-                    [.. new CookieOrigins(services)]
+                    [.. new CookieSendingOrigins(services)]
                 )
             ]
             : [];
