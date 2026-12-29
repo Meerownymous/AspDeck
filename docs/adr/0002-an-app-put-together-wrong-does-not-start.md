@@ -16,7 +16,7 @@ An app does not start in nine cases:
 - `StaticFiles` [finds no folder](0022-a-file-goes-ahead-of-the-login.md), `FallbackPage`
   [no page](0023-an-unknown-path-gets-the-page.md), `ReverseProxy` [no address](0025-an-app-names-its-proxy.md),
   `AllowedOrigins` [no origin](0027-an-app-names-the-websites-that-may-call-it.md), `RequestLimit`
-  [no number](0029-a-caller-has-a-limit-of-requests.md).
+  [no number](0029-a-caller-has-a-limit-of-requests.md), `Cycle` [no pause](0031-a-cycle-runs-as-the-app-starts.md).
 
 The exception names the ingredients at fault.
 
@@ -32,6 +32,6 @@ We want to see a mistake at once. In 0.6.0 a second `Cycle` never runs.
 
 ## Rejected
 
-- A standard ingredient in place of a missing one: AspDeck would have to guess how people log in.
+- A standard ingredient in place of a missing one: AspDeck would guess how people log in.
 - A start with 401 for such routes: the mistake shows only in use.
-- The last of two ingredients wins: the order would count again.
+- The last of two ingredients wins: the order would count.
