@@ -3,7 +3,8 @@
 ## Decision
 
 `Https` redirects each request over HTTP with status 307. It acts at the place `Https`, ahead of all but the
-error handling and the [proxy](0025-an-app-names-its-proxy.md). The first port that exists counts:
+error handling, the [proxy](0025-an-app-names-its-proxy.md) and [`/health`](0026-a-hoster-asks-at-health.md).
+The first port that exists counts:
 
 1. the setting `HTTPS_PORT`
 2. the lowest one among the HTTPS addresses of the app
@@ -26,7 +27,6 @@ We want an app to work if its proxy alone has an HTTPS address.
   [rule for a login by cookie](0021-a-rule-says-which-requests-pass.md).
 - Behind a proxy that takes HTTPS off, the app redirects forever until it [names the proxy](0025-an-app-names-its-proxy.md).
 - A feature sets a longer time, subdomains or the preload list.
-- A health check over HTTP gets 307.
 
 ## Rejected
 

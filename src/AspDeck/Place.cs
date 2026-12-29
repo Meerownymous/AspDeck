@@ -21,12 +21,17 @@ public enum Place
     ReverseProxy,
 
     /// <summary>
+    /// Answer that tells whether the app works.
+    /// </summary>
+    Health,
+
+    /// <summary>
     /// Redirect of each request over HTTP.
     /// </summary>
     Https,
 
     /// <summary>
-    /// Middleware that sees every request that is not redirected to HTTPS.
+    /// Middleware that sees every request not answered by Health or redirected to HTTPS.
     /// </summary>
     BeforeFiles,
 
