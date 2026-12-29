@@ -8,7 +8,7 @@ The first port that exists counts:
 
 1. the setting `HTTPS_PORT`
 2. the lowest one among the HTTPS addresses of the app
-3. 443, with a warning in the log
+3. 443, with [a warning](0039-a-start-tells-what-looks-wrong.md) unless the app has an ingredient for its proxy
 
 An answer over HTTPS has the header `Strict-Transport-Security` with 30 days. Exceptions are `localhost`, `127.0.0.1`,
 `[::1]` and the answer to an exception, whose headers ASP.NET clears.
@@ -26,11 +26,12 @@ We want an app to work if its proxy alone has an HTTPS address.
 - A browser counts a page over HTTP as another website. Its `POST` gets 403 from the
   [rule for a login by cookie or Basic Auth](0021-a-rule-says-which-requests-pass.md).
 - Behind a proxy that takes HTTPS off, the app redirects forever until it [names the proxy](0025-an-app-names-its-proxy.md).
-- A feature sets a longer time, subdomains or the preload list.
+- `.For(…)` sets another time. Zero lets browsers go back to HTTP. Under a second no app starts.
+- `.WithSubdomains()` shuts out a subdomain without HTTPS.
 
 ## Rejected
 
-- `UseHttpsRedirection` of ASP.NET: without a port, or with two, it warns and answers over HTTP.
+- `UseHttpsRedirection` of ASP.NET: without a port it warns and answers over HTTP.
 - No start without an HTTPS address: an app behind a proxy has none.
-- Status 308: browsers keep it, also after the port changes.
+- Status 308: browsers keep it.
 - 365 days: a mistake would last a year.

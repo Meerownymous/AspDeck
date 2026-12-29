@@ -74,14 +74,13 @@ public sealed class WebAppTests
                 new AsIngredient(Place.ReverseProxy, _ => actedPlaces.Add(Place.ReverseProxy)),
                 new AsIngredient(Place.Compression, _ => actedPlaces.Add(Place.Compression)),
                 new AsIngredient(Place.OnError, _ => actedPlaces.Add(Place.OnError)),
-                new AsIngredient(Place.ErrorCompression, _ => actedPlaces.Add(Place.ErrorCompression)),
                 new AsIngredient(Place.Address, _ => actedPlaces.Add(Place.Address))
             );
         await app.StartAsync();
 
         Assert.Equal(
             [
-                Place.Address, Place.ErrorCompression, Place.OnError, Place.Compression, Place.ReverseProxy,
+                Place.Address, Place.OnError, Place.Compression, Place.ReverseProxy,
                 Place.Https, Place.BeforeFiles, Place.Files, Place.BeforeLogin, Place.RequestLimit, Place.Login,
                 Place.BeforeRoute, Place.Routes
             ],

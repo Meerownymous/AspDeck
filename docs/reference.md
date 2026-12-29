@@ -11,7 +11,7 @@ All classes an app is put together from, in tables.
 | `OpenApiDescription` | a description of the routes at `/openapi.json` in development, in `AspDeck.OpenApi` |
 | `StaticFiles` | the files of `wwwroot`, open to everyone. A browser asks for each one again |
 | `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
-| `ResponseCompression` | compressed text and JSON for browsers that ask for it |
+| `ResponseCompression` | compressed text and JSON over HTTP for browsers that ask for it, and over HTTPS by `.AlsoOverHttps()` |
 | `Https` | a redirect from HTTP to HTTPS, and browsers that stay there |
 | `ReverseProxy` | protocol, host and IP address of the visitor, from the proxies it names |
 | `UncheckedReverseProxy` | protocol and IP address of the visitor, from any sender |
@@ -29,6 +29,9 @@ All classes an app is put together from, in tables.
 | `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
 | `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
 | `RequestCheck` | 403 to a change another website sends, with a login by cookie or Basic Auth or an `AllowedRequests`, built in |
+| `StopAtWarnings` | no start if there is a `StartWarning` |
+| `StartWarning` | a warning in the log as the app starts, if a function finds a reason |
+| `StartWarningsReport` | the log of each `StartWarning`, or no start beside a `StopAtWarnings`, built in |
 | `RequiredLog` | no start without a target that writes, built in |
 | `Json` | other rules for JSON, on top of the built-in strict ones |
 | `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
@@ -51,6 +54,9 @@ All classes an app is put together from, in tables.
 | `CachedFiles` | `StaticFiles` | a browser keeps the files below a path, also by `.Cached(…)` |
 | `RevalidatedFiles` | `StaticFiles` | a browser asks for each file again, built in |
 | `ExceptedPath` | `FallbackPage` | an unknown path below the named one gets 404 or a result of ours, also by `.Except(…)` |
+| `HttpsCompression` | `ResponseCompression` | answers over HTTPS are compressed too, also by `.AlsoOverHttps()` |
+| `HstsMaxAge` | `Https` | how long a browser stays with HTTPS, also by `.For(…)` |
+| `Subdomains` | `Https` | a browser stays with HTTPS on each subdomain too, also by `.WithSubdomains()` |
 | `RolesClaim` | `OpenIdLogin` | the claim that holds the roles, also by `.RolesFrom(…)`, in `AspDeck.OpenId` |
 | `JoinedFeature` | every ingredient with features | several features as one |
 

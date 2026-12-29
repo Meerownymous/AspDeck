@@ -5,7 +5,6 @@ using AspDeck.Ingredient;
 using AspDeck.OpenId;
 using AspDeck.Route;
 using AspDeck.Testing;
-using AspDeck.Tests.Feature;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Logger;
 using AspDeck.Tests.OpenId;
@@ -170,7 +169,7 @@ public sealed class HttpsTests
             new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
                 new Https(
-                    new SubDomainsFeature()
+                    new Subdomains()
                         .InProduction()
                 )
             );
@@ -181,6 +180,47 @@ public sealed class HttpsTests
         Assert.Equal(
             [header],
             response.Headers.GetValues("Strict-Transport-Security")
+        );
+    }
+
+    [Theory]
+    [InlineData(365, "max-age=31536000; includeSubDomains")]
+    [InlineData(0, "max-age=0; includeSubDomains")]
+    public async Task TellsBrowserSpanAndSubdomains(int days, string header)
+    {
+        using var app =
+            new TestedApp(
+                new Https()
+                    .For(
+                        TimeSpan.FromDays(days)
+                    ).WithSubdomains()
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var response = await client.GetAsync("https://shop.example/orders");
+
+        Assert.Equal(
+            [header],
+            response.Headers.GetValues("Strict-Transport-Security")
+        );
+    }
+
+    [Theory]
+    [InlineData(-1_000)]
+    [InlineData(500)]
+    public async Task RefusesSpanWithoutSecond(int milliseconds)
+    {
+        using var app =
+            new TestedApp(
+                new Https()
+                    .For(
+                        TimeSpan.FromMilliseconds(milliseconds)
+                    )
+            );
+
+        Assert.Contains(
+            "HstsMaxAge",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
 
@@ -275,6 +315,61 @@ public sealed class HttpsTests
         }
 
         Assert.Single(messages, message => message.StartsWith("Warning") && message.Contains("443"));
+    }
+
+    [Theory]
+    [InlineData("https://localhost:5002", "0")]
+    [InlineData("http://localhost:5001", "8443")]
+    public async Task IsSilentWithKnownPort(string url, string port)
+    {
+        var messages = new ConcurrentQueue<string>();
+        using (
+            var app =
+                new TestedApp(
+                    new Https(),
+                    new Url(url),
+                    new AsIngredient(builder => builder.Configuration["HTTPS_PORT"] = port),
+                    new Log(
+                        new ProviderTarget(() => new BufferingLoggerProvider(messages))
+                    )
+                )
+        )
+            await app.StartAsync();
+
+        Assert.DoesNotContain(messages, message => message.StartsWith("Warning"));
+    }
+
+    [Fact]
+    public async Task LeadsToStandardPortSilentlyBehindProxy()
+    {
+        var messages = new ConcurrentQueue<string>();
+        var locations = new List<string>();
+        foreach (
+            var ingredients in
+            new IIngredient[] { new ReverseProxy("10.0.0.4"), new UncheckedReverseProxy() }
+                .SelectMany(proxy => new AllPermutations<IIngredient>(proxy, new Https(), new StopAtWarnings()))
+        )
+        {
+            using var app =
+                new TestedApp(
+                    new JoinedIngredient(ingredients),
+                    new Log(
+                        new ProviderTarget(() => new BufferingLoggerProvider(messages))
+                    )
+                );
+            await app.StartAsync();
+            using var client = app.GetTestClient();
+            using var response = await client.GetAsync("http://shop.example/orders");
+            locations.Add($"{response.Headers.Location}");
+        }
+
+        Assert.Equal(
+            (0, "https://shop.example/orders"),
+            (
+                messages.Count(message => message.StartsWith("Warning")),
+                Assert.Single(locations.Distinct())
+            )
+        );
     }
 
     [Fact]
