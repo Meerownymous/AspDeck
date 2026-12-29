@@ -1,47 +1,86 @@
 using AspDeck.Feature;
 using AspDeck.Setting;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace AspDeck.Ingredient;
 
 /// <summary>
 /// Ingredient that redirects each request over HTTP to HTTPS, and tells browsers to stay there.
 /// </summary>
-// Browsers stay for 30 days. On localhost, 127.0.0.1 and [::1] they are told nothing.
+// Browsers stay for 30 days, unless an HstsMaxAge names another span. On localhost, 127.0.0.1 and [::1] they are told nothing.
 // It leads to the port in the setting HTTPS_PORT, else to the lowest HTTPS port of the app, else to 443.
+// Without a port of the first two it warns as the app starts, unless the app has a ForwardedAddress.
 // It throws as it is configured if the app has another one.
 public sealed class Https(params IFeature<HstsOptions>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "redirect to HTTPS",
         nameof(Https),
-        new AsIngredient(
-            builder =>
-                builder.Services.AddHsts(options =>
-                    new JoinedFeature<HstsOptions>(features)
-                        .Configure(options, builder.Environment)
-                ),
-            Place.Https,
-            app =>
-            {
-                app.UseHsts();
-                AddRedirect(app);
-            }
+        new JoinedIngredient(
+            new AsIngredient(
+                builder =>
+                    builder.Services.AddHsts(options =>
+                        new JoinedFeature<HstsOptions>(features)
+                            .Configure(options, builder.Environment)
+                    ),
+                Place.Https,
+                app =>
+                {
+                    app.UseHsts();
+                    AddRedirect(app);
+                }
+            ),
+            new StartWarning(
+                $"The app listens on no HTTPS address and redirects requests over HTTP to port {STANDARD_PORT}. "
+                + "The setting HTTPS_PORT names the port and ends this warning. "
+                + $"Behind a proxy that takes HTTPS off, the app needs a {nameof(ReverseProxy)} "
+                + $"or an {nameof(UncheckedReverseProxy)}, or it redirects forever.",
+                services => HasPort(services) is false && HasProxy(services) is false
+            )
         )
     )
 )
 {
     private const int STANDARD_PORT = 443;
 
+    private readonly IFeature<HstsOptions>[] features = features;
+
+    /// <summary>
+    /// The given redirect with further features.
+    /// </summary>
+    public Https(Https https, params IFeature<HstsOptions>[] features) : this(
+        [.. https.features, .. features]
+    )
+    { }
+
+    private static bool HasProxy(IServiceProvider services) =>
+        services
+            .GetKeyedServices<string>(typeof(ForwardedAddress))
+            .Any();
+
+    private static bool HasPort(IServiceProvider services) =>
+        NamedPort(services.GetRequiredService<IConfiguration>()) > 0
+        || SecurePorts(
+            services.GetRequiredService<IServer>()
+                .Features
+                .GetRequiredFeature<IServerAddressesFeature>()
+                .Addresses
+        ).Length > 0;
+
+    private static int NamedPort(IConfiguration configuration) =>
+        new ConfigurationSettings(configuration)
+            .Value<ushort>("HTTPS_PORT", 0);
+
     private static void AddRedirect(WebApplication app)
     {
-        var namedPort =
-            new ConfigurationSettings(app.Configuration)
-                .Value<ushort>("HTTPS_PORT", 0);
+        var namedPort = NamedPort(app.Configuration);
         var portAfterStart = new Lazy<int>(() => NamedOrLowestPort(app, namedPort));
         app.Use(async (HttpContext request, RequestDelegate next) =>
             {
@@ -59,35 +98,20 @@ public sealed class Https(params IFeature<HstsOptions>[] features) : IngredientE
     private static bool HasStarted(WebApplication app) => app.Lifetime.ApplicationStarted.IsCancellationRequested;
 
     private static int NamedOrLowestPort(WebApplication app, int namedPort) =>
-        namedPort > 0 ? namedPort : LowestPortOrStandard(app);
-
-    private static int LowestPortOrStandard(WebApplication app)
-    {
-        var ports =
-            app.Urls
-                .Select(BindingAddress.Parse)
-                .Where(address => address.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase))
-                .Where(address => !address.IsNamedPipe)
-                .Select(address => address.Port)
-                .Where(port => port > 0)
-                .ToArray();
-        if (ports.Length == 0)
-            app.Services
-                .GetRequiredService<ILogger<Https>>()
-                .LogWarning(
-                    "The app listens on no HTTPS address and redirects requests over HTTP to port {Port}. "
-                    + "The setting HTTPS_PORT names the port and ends this warning. "
-                    + "Behind a proxy that takes HTTPS off, the app needs a {ReverseProxy} or an {UncheckedReverseProxy}, "
-                    + "or it redirects forever.",
-                    STANDARD_PORT,
-                    nameof(ReverseProxy),
-                    nameof(UncheckedReverseProxy)
-                );
-        return
-            ports
+        namedPort > 0
+            ? namedPort
+            : SecurePorts(app.Urls)
                 .DefaultIfEmpty(STANDARD_PORT)
                 .Min();
-    }
+
+    private static int[] SecurePorts(ICollection<string> urls) =>
+        urls
+            .Select(BindingAddress.Parse)
+            .Where(address => address.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase))
+            .Where(address => !address.IsNamedPipe)
+            .Select(address => address.Port)
+            .Where(port => port > 0)
+            .ToArray();
 
     private static void Redirect(HttpContext request, int port)
     {

@@ -7,42 +7,52 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that compresses text and JSON for browsers that ask for it, also over HTTPS.
+/// Ingredient that compresses text and JSON over HTTP for browsers that ask for it.
 /// </summary>
-// An answer gives a secret away by its length if it also repeats text of the request.
-// Routes in an Uncompressed stay plain.
+// Over HTTPS every answer stays plain, files too, unless it has an HttpsCompression.
+// Routes in an Uncompressed and the answer of an OnError always stay plain.
 // It throws as it is configured if the app has another one.
 public sealed class ResponseCompression(params IFeature<ResponseCompressionOptions>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "compression",
         nameof(ResponseCompression),
-        new JoinedIngredient(
-            new AsIngredient(
-                builder =>
-                    builder.Services
-                        .Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal)
-                        .Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal)
-                        .AddResponseCompression(options => SetOptions(options, features, builder.Environment)),
-                Place.ErrorCompression,
-                AddCompression
-            ),
-            new AsIngredient(Place.Compression, AddCompression)
+        new AsIngredient(
+            builder =>
+                builder.Services
+                    .Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal)
+                    .Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal)
+                    .AddResponseCompression(options => SetOptions(options, features, builder.Environment)),
+            Place.Compression,
+            AddCompression
         )
     )
 )
 {
+    private readonly IFeature<ResponseCompressionOptions>[] features = features;
+
+    /// <summary>
+    /// The given compression with further features.
+    /// </summary>
+    public ResponseCompression(
+        ResponseCompression compression,
+        params IFeature<ResponseCompressionOptions>[] features
+    ) : this(
+        [.. compression.features, .. features]
+    )
+    { }
+
     private static void SetOptions(
         ResponseCompressionOptions options,
         IFeature<ResponseCompressionOptions>[] features,
         IHostEnvironment environment
     )
     {
-        options.EnableForHttps = true;
         options.MimeTypes =
         [
             .. ResponseCompressionDefaults.MimeTypes,
@@ -58,10 +68,31 @@ public sealed class ResponseCompression(params IFeature<ResponseCompressionOptio
 
     private static void AddCompression(WebApplication app) =>
         app.UseMiddleware<ResponseCompressionMiddleware>(
-            new RouteAskingCompressionProvider(
-                new HeaderChangingCompressionProvider(app.Services.GetRequiredService<IResponseCompressionProvider>())
+            new HttpsSkippingCompressionProvider(
+                app.Services
+                    .GetRequiredService<IOptions<ResponseCompressionOptions>>()
+                    .Value,
+                new RouteAskingCompressionProvider(
+                    new HeaderChangingCompressionProvider(app.Services.GetRequiredService<IResponseCompressionProvider>())
+                )
             )
         );
+
+    private sealed class HttpsSkippingCompressionProvider(
+        ResponseCompressionOptions options,
+        IResponseCompressionProvider inner
+    ) : IResponseCompressionProvider
+    {
+        public ICompressionProvider? GetCompressionProvider(HttpContext context) =>
+            inner.GetCompressionProvider(context);
+
+        public bool ShouldCompressResponse(HttpContext context) =>
+            (options.EnableForHttps || context.Request.IsHttps is false)
+            && inner.ShouldCompressResponse(context);
+
+        public bool CheckRequestAcceptsCompression(HttpContext context) =>
+            inner.CheckRequestAcceptsCompression(context);
+    }
 
     private sealed class RouteAskingCompressionProvider(
         IResponseCompressionProvider inner

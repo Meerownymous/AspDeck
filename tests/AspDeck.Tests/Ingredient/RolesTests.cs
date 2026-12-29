@@ -293,7 +293,7 @@ public sealed class RolesTests
                         new GivenLoggerProvider(new MessageNotingLogger(messages))
                     )
                 ),
-                new AsIngredient(Place.ErrorCompression, app => app.Use(async (request, next) =>
+                new AsIngredient(Place.Address, app => app.Use(async (request, next) =>
                 {
                     await next(request);
                     end.SetResult(request.Response.StatusCode);

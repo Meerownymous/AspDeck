@@ -1,9 +1,12 @@
+using System.Collections.Concurrent;
 using System.Net;
+using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.OpenId;
 using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.Host;
+using AspDeck.Tests.Logger;
 using AspDeck.Tests.OpenId;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -166,6 +169,34 @@ public sealed class ReverseProxyTests
                     }
                 )
             ).Body
+        );
+    }
+
+    [Theory]
+    [InlineData("true", 1)]
+    [InlineData("TRUE", 1)]
+    [InlineData("false", 0)]
+    [InlineData("", 0)]
+    public async Task WarnsOnceOfSettingItSwitchesOff(string setting, int warnings)
+    {
+        var messages = new ConcurrentQueue<string>();
+        using (
+            var app =
+                new TestedApp(
+                    new ReverseProxy("10.0.0.4"),
+                    new AsIngredient(builder => builder.Configuration["FORWARDEDHEADERS_ENABLED"] = setting),
+                    new Log(
+                        new ProviderTarget(() => new BufferingLoggerProvider(messages))
+                    )
+                )
+        )
+            await app.StartAsync();
+
+        Assert.Equal(
+            warnings,
+            messages.Count(message =>
+                message.StartsWith("Warning") && message.Contains("ASPNETCORE_FORWARDEDHEADERS_ENABLED")
+            )
         );
     }
 

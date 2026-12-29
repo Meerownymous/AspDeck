@@ -4,7 +4,7 @@ A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**, **Role**,
-**Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Route group**, **Cycle** and **User** so far.
+**Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Route group**, **Cycle**, **User** and **Start warning** so far.
 
 ## Language
 
@@ -96,6 +96,11 @@ _Avoid_: visitor, principal, identity, account
 Work an app repeats after a fixed pause, such as removing old invitations every ten minutes. The pause begins as the
 work ends.
 _Avoid_: timer, cron, schedule
+
+**Start warning**:
+A line in the log about something that looks wrong as the app starts, such as an unknown HTTPS port. A `StrictStart`
+keeps such an app from starting.
+_Avoid_: error, hint, notice
 
 **Job**:
 One piece of work that waits outside a request and survives a restart, such as a mail to send. The app keeps it.

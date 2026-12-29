@@ -30,29 +30,27 @@ The redirect goes to the first of these ports that exists:
 | --- | --- |
 | the one in the setting `HTTPS_PORT`, or the environment variable `ASPNETCORE_HTTPS_PORT` | browsers use another port than the app |
 | the lowest one among the HTTPS addresses of the app | the app has its own certificate |
-| 443 | a proxy has the certificate. The app logs one warning after each start, unless we set the port |
+| 443 | a proxy has the certificate. Without an [ingredient for the proxy](#behind-a-proxy) the app logs a warning at the start |
 
 **Behind a proxy that takes HTTPS off, `Https` alone redirects forever**, for each request reaches the app over HTTP. A
 [`ReverseProxy`](#behind-a-proxy) beside it ends that.
 
-A longer time or the subdomains are a feature of our own. **A browser keeps to it until the time is over**, so each
-subdomain needs HTTPS first:
+Once all works, we let the browser stay for a year, on the subdomains too:
 
 ```csharp
-public sealed class YearWithSubDomains()
-    : FeatureEnvelope<HstsOptions>((options, _) =>
-        {
-            options.MaxAge = TimeSpan.FromDays(365);
-            options.IncludeSubDomains = true;
-        }
-    );
+new Https()
+    .For(TimeSpan.FromDays(365))
+    .WithSubdomains()
 ```
 
-```csharp
-new Https(new YearWithSubDomains().InProduction())
-```
+| What to know | Why |
+| --- | --- |
+| **`.WithSubdomains()` is safe only if every subdomain has HTTPS** | a browser no longer opens `http://old.shop.example`, also if another team runs it |
+| a browser keeps to it until the time is over | a shorter span reaches it only at its next visit over HTTPS |
+| `.For(TimeSpan.Zero)` is the way back | the browser forgets the rule at its next visit over HTTPS. Any other span below a second keeps the app from starting |
 
-`HstsOptions` comes from `Microsoft.AspNetCore.HttpsPolicy`. A test of such an app asks for a whole address, such as
+`new Https(new HstsMaxAge(TimeSpan.FromDays(365)).InProduction())` does so in one environment alone, and `new Subdomains()`
+goes the same way. Both live in `AspDeck.Feature`. A test of such an app asks for a whole address, such as
 `https://localhost/orders`, for `/orders` alone goes over HTTP.
 
 ## Behind a proxy
@@ -120,7 +118,40 @@ The host decides where a login and a link lead, so we name ours in the setting `
 ```
 
 The app then ignores any other host in `X-Forwarded-Host`, and answers 400 to any other `Host`. A proxy that changes `Host`
-needs that name in the list too. `ASPNETCORE_FORWARDEDHEADERS_ENABLED` of ASP.NET has no effect beside these ingredients.
+needs that name in the list too.
+
+ASP.NET has a variable that believes every sender, `ASPNETCORE_FORWARDEDHEADERS_ENABLED`. Both ingredients switch it off,
+and the app logs a warning at the start if it was on.
+
+## No start with a warning
+
+Some things look wrong at the start, and the app still runs. It logs a warning for each. With a `StrictStart` it
+[does not start](adr/0039-a-start-tells-what-looks-wrong.md), so we notice while we put a new version on the server:
+
+```csharp
+new WebApp(
+    new Url("https://localhost:5002"),
+    new StrictStart(),
+    new Https(),
+    new Routes(new Get("/orders", () => "Two green teas"))
+)
+```
+
+| Warning | What ends it |
+| --- | --- |
+| `Https` knows no port | an HTTPS address, the setting `HTTPS_PORT`, a `ReverseProxy` or an `UncheckedReverseProxy` |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` is on beside one of these two | we remove the variable. Some hosters set it for us, and there we leave `StrictStart` out |
+
+ASP.NET knows the addresses only once the app listens, so the app stops a moment after that.
+
+A warning of our own takes a text and a function, and `StrictStart` reads it too:
+
+```csharp
+new StartWarning(
+    "The disk is almost full.",
+    _ => new DriveInfo("/").AvailableFreeSpace < 1_000_000_000
+)
+```
 
 ## Health checks
 
@@ -247,13 +278,15 @@ span.
 ## Compression
 
 Text repeats itself, so it shrinks well. `ResponseCompression` sends it compressed to each browser that asks for it, and
-every browser does:
+every browser does. **Alone it does nothing over HTTPS.** There we ask for it with `.AlsoOverHttps()`, once we have read
+[what an attacker needs](#what-an-attacker-needs):
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
     // Pages, scripts and JSON travel compressed.
-    new ResponseCompression(),
+    new ResponseCompression()
+        .AlsoOverHttps(),
     new StaticFiles(),
     new Routes(
         new Get("/orders", () => orders.All())
@@ -272,13 +305,25 @@ calculation.
 
 | Answer | How it travels |
 | --- | --- |
-| JSON, HTML, JavaScript, CSS, SVG and other text, also the answer to an exception | compressed with Brotli or gzip, as the browser wishes |
+| JSON, HTML, JavaScript, CSS, SVG and other text | compressed with Brotli or gzip, as the browser wishes |
 | pictures, fonts, videos and archives, most of which are compressed already | plain |
 | a part of a file, and events of the server (`text/event-stream`) | plain |
 | any answer to a program that asks for no compression | plain |
+| the answer to an exception | plain |
+| any answer over HTTPS without `.AlsoOverHttps()` | plain |
 
-**A compressed answer can give a secret away, also over HTTPS**, if it repeats a text of the request beside the secret.
-Developers know this attack as BREACH:
+HTTPS is what the browser of the visitor uses. Behind a proxy that takes HTTPS off, the app needs a
+[`ReverseProxy`](#behind-a-proxy), or it sees HTTP and compresses.
+
+### What an attacker needs
+
+**A compressed answer can give a secret away, also over HTTPS.** Developers know this attack as BREACH. It needs all of
+these:
+
+- The answer is compressed.
+- It holds a secret, such as a token.
+- It repeats a text of the request.
+- The attacker sees how long the answer is, as in an open Wi-Fi, and makes the browser of the user ask again and again.
 
 | Step | Example |
 | --- | --- |
@@ -286,7 +331,7 @@ Developers know this attack as BREACH:
 | A page of the attacker lets the user's browser search for one guess after another | `/search?word=token=a`, then `token=b` |
 | The attacker reads the length of each answer on the line | the shortest one had the right guess |
 
-`Uncompressed` leaves such routes plain, also if they fail:
+`Uncompressed` leaves such routes plain, also beside `.AlsoOverHttps()`:
 
 ```csharp
 new Routes(
@@ -298,18 +343,5 @@ new Routes(
 )
 ```
 
-If we want no compression over HTTPS at all, we write a [feature](errors-and-logs.md#features) of our own.
-Most apps then send everything plain:
-
-```csharp
-public sealed class PlainOverHttps()
-    : FeatureEnvelope<ResponseCompressionOptions>((options, _) =>
-        options.EnableForHttps = false
-    );
-```
-
-`new ResponseCompression(new PlainOverHttps())` takes it, and `ResponseCompressionOptions` comes from
-`Microsoft.AspNetCore.ResponseCompression`. Behind a proxy it needs a
-[`ReverseProxy`](#behind-a-proxy), for the app sees HTTP otherwise. If our proxy compresses
-already, as nginx can, this ingredient is
-[needless](adr/0028-an-app-compresses-text-over-https.md).
+`new ResponseCompression(new HttpsCompression().InProduction())` asks for it in one environment alone. If our proxy
+compresses already, as nginx can, this ingredient is [needless](adr/0028-an-app-compresses-text-over-https.md).

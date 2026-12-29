@@ -39,12 +39,124 @@ public sealed class ResponseCompressionTests
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"{encoding}: Green tea"),
             await new EncodingTellingAnswers(acceptedEncodings, app)
-                .Answer("https://shop.example/orders")
+                .Answer("http://shop.example/orders")
+        );
+    }
+
+    [Theory]
+    [InlineData("orders")]
+    [InlineData("shop.js")]
+    [InlineData("unknown")]
+    [InlineData("failing")]
+    public async Task LeavesEveryAnswerOverHttpsPlain(string path)
+    {
+        using var folder = new TempDirectory();
+        using var app =
+            new FrontendApp(
+                folder,
+                [("wwwroot/index.html", "Tea"), ("wwwroot/shop.js", "Tea")],
+                new ResponseCompression(),
+                new StaticFiles(),
+                new FallbackPage(),
+                new OnError(_ => Results.Text("Tea")),
+                new Routes(
+                    new Get("/orders", () => "Tea"),
+                    new Get("/failing", string () => throw new InvalidOperationException("No tea"))
+                )
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            "plain: Tea",
+            (
+                await new EncodingTellingAnswers("br", app)
+                    .Answer($"https://shop.example/{path}")
+            ).Body
+        );
+    }
+
+    [Theory]
+    [InlineData("https", "plain")]
+    [InlineData("http", "br")]
+    public async Task CountsProtocolOfVisitorBehindProxy(string scheme, string encoding)
+    {
+        var answers = new List<string>();
+        foreach (
+            var ingredients in
+            new IIngredient[] { new ReverseProxy("10.0.0.4"), new UncheckedReverseProxy() }
+                .SelectMany(proxy => new AllPermutations<IIngredient>(proxy, new ResponseCompression()))
+        )
+        {
+            using var app =
+                new TestedApp(
+                    new ProxiedRequests(),
+                    new JoinedIngredient(ingredients),
+                    new Routes(new Get("/orders", () => "Green tea"))
+                );
+            await app.StartAsync();
+            answers.Add(
+                (
+                    await new EncodingTellingAnswers("br", app)
+                        .Answer($"{scheme}://shop.example/orders")
+                ).Body
+            );
+        }
+
+        Assert.Equal(
+            Enumerable.Repeat($"{encoding}: Green tea", 4),
+            answers
         );
     }
 
     [Fact]
-    public async Task CompressesEveryAnswerInEveryOrder()
+    public async Task CompressesForVisitorOverHttpsBehindProxyIfAsked()
+    {
+        using var app =
+            new TestedApp(
+                new ProxiedRequests(),
+                new ReverseProxy("10.0.0.4"),
+                new ResponseCompression()
+                    .AlsoOverHttps(),
+                new Routes(new Get("/orders", () => "Green tea"))
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            "br: Green tea",
+            (
+                await new EncodingTellingAnswers("br", app)
+                    .Answer("https://shop.example/orders")
+            ).Body
+        );
+    }
+
+    [Fact]
+    public async Task KeepsFeaturesOfCompressionItExtends()
+    {
+        using var app =
+            new TestedApp(
+                new ResponseCompression(
+                    new ResponseCompression(new HttpsCompression()),
+                    new JsonExcludingFeature()
+                ),
+                new Routes(
+                    new Get("/orders", () => "Green tea"),
+                    new Get("/teas", () => new[] { "Green" })
+                )
+            );
+        await app.StartAsync();
+        var answers = new EncodingTellingAnswers("br", app);
+        var bodies = new List<string>();
+        foreach (var path in new[] { "orders", "teas" })
+            bodies.Add(
+                (await answers.Answer($"https://shop.example/{path}")).Body
+            );
+
+        Assert.Equal(["br: Green tea", "plain: [\"Green\"]"], bodies);
+    }
+
+    [Fact]
+    public async Task CompressesAllButErrorsInEveryOrder()
     {
         const int PERMUTATIONS_OF_FIVE = 5 * 4 * 3 * 2;
         using var folder = new TempDirectory();
@@ -52,7 +164,8 @@ public sealed class ResponseCompressionTests
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new ResponseCompression(),
+                new ResponseCompression()
+                    .AlsoOverHttps(),
                 new StaticFiles(),
                 new FallbackPage(),
                 new Routes(
@@ -82,7 +195,7 @@ public sealed class ResponseCompressionTests
         Assert.Equal(
             Enumerable
                 .Repeat<string[]>(
-                    ["br: Green tea", "br: Sorry", "br: order()", "br: <h1>Tea</h1>"],
+                    ["br: Green tea", "plain: Sorry", "br: order()", "br: <h1>Tea</h1>"],
                     PERMUTATIONS_OF_FIVE
                 ).SelectMany(appTexts => appTexts),
             texts
@@ -150,7 +263,7 @@ public sealed class ResponseCompressionTests
     }
 
     [Fact]
-    public async Task CompressesBuiltInErrorWithoutRestOfFailedAnswer()
+    public async Task SendsBuiltInErrorPlainWithoutRestOfFailedAnswer()
     {
         using var app =
             new TestedApp(
@@ -170,14 +283,13 @@ public sealed class ResponseCompressionTests
                 .Answer("/failing");
 
         Assert.Equal(
-            (HttpStatusCode.InternalServerError, "br: {\"type\":"),
-            (answer.Status, answer.Body[..12])
+            (HttpStatusCode.InternalServerError, "plain: {\"type\":"),
+            (answer.Status, answer.Body[..15])
         );
     }
 
     [Theory]
     [InlineData("br", "/orders")]
-    [InlineData("br", "/failing")]
     [InlineData("br", "/shop.js")]
     [InlineData("identity", "/orders")]
     [InlineData("", "/shop.js")]
@@ -192,8 +304,7 @@ public sealed class ResponseCompressionTests
                 new StaticFiles(),
                 new AllowedOrigins("https://www.shop.example"),
                 new Routes(
-                    new Get("/orders", () => "Green tea"),
-                    new Get("/failing", string () => throw new InvalidOperationException("No tea"))
+                    new Get("/orders", () => "Green tea")
                 )
             );
         await app.StartAsync();
@@ -368,16 +479,16 @@ public sealed class ResponseCompressionTests
     }
 
     [Theory]
-    [InlineData("Development", "https", "plain")]
-    [InlineData("Development", "http", "br")]
-    [InlineData("Production", "https", "br")]
+    [InlineData("Development", "https", "br")]
+    [InlineData("Production", "https", "plain")]
+    [InlineData("Production", "http", "br")]
     public async Task TakesFeatureForOneEnvironment(string environment, string scheme, string encoding)
     {
         using var app =
             new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
                 new ResponseCompression(
-                    new PlainOverHttpsFeature()
+                    new HttpsCompression()
                         .InDevelopment()
                 ),
                 new Routes(new Get("/orders", () => "Green tea"))

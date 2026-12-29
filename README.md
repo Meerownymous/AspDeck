@@ -888,10 +888,11 @@ has two effects we should know:
 > **Ada:** As a user, I want the shop to open quickly on my phone, also on a slow connection.\
 > **Dev:** As a developer, I want smaller answers without a change to my routes.
 
-One ingredient makes text and JSON smaller:
+One ingredient makes text and JSON smaller. Alone it does nothing over HTTPS, so we ask for that too:
 
 ```csharp
 new ResponseCompression()
+    .AlsoOverHttps()
 ```
 
 | File | Size | Size with compression |
@@ -899,7 +900,7 @@ new ResponseCompression()
 | a script | 83 KB | 27 KB |
 | the JSON of 250 orders | 31 KB | 9 KB |
 
-There is one risk, which is called BREACH. Some answers have a secret in them and also repeat text from the request.
+Over HTTPS there is one risk, which is called BREACH. Some answers have a secret in them and also repeat text from the request.
 There an attacker can guess the secret from the size of the answer. We put such a route into an `Uncompressed`:
 
 ```csharp
@@ -1068,7 +1069,8 @@ var app =
         new Https(),
         new Health(),
         new RequestLimit(100, TimeSpan.FromMinutes(1)),
-        new ResponseCompression(),
+        new ResponseCompression()
+            .AlsoOverHttps(),
         new NoForeignFrames(),
         new StaticFiles(),
         new Routes(

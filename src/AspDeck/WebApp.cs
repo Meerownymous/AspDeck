@@ -11,6 +11,7 @@ namespace AspDeck;
 // It answers 400 to JSON that lacks a value, and names the values.
 // With a login by cookie or Basic Auth it answers 403 to a change that a browser sends for another website.
 // It does not start if its log has no target that writes. It prints a warning if a level turns the log off.
+// It logs each StartWarning as soon as it listens. Beside a StrictStart it stops there instead.
 // It logs why it does not start, or prints it to the error output if the log fails too.
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
     () =>
@@ -23,7 +24,8 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
                 new RouteChoice(),
                 new AccessCheck(),
                 new RequestCheck(),
-                new RequiredLog()
+                new RequiredLog(),
+                new StartWarningsReport()
             )
         )
 )

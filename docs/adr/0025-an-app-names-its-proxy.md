@@ -28,7 +28,8 @@ We do not want a visitor to pass as someone else by writing a header.
 - A forwarded host outside the setting `AllowedHosts` is ignored. ASP.NET checks `Host` first, so it needs that name too.
 - A visitor inside a named network can forge an address.
 - A proxy sets all three headers. A visitor could write the one it leaves out.
-- `ASPNETCORE_FORWARDEDHEADERS_ENABLED` has no effect beside either. It believes every sender.
+- `ASPNETCORE_FORWARDEDHEADERS_ENABLED` believes every sender. Both switch it off, and
+  [warn](0039-a-start-tells-what-looks-wrong.md).
 
 ## Rejected
 

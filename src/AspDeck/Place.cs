@@ -11,11 +11,6 @@ public enum Place
     Address,
 
     /// <summary>
-    /// Compression of the answer to an exception.
-    /// </summary>
-    ErrorCompression,
-
-    /// <summary>
     /// Answers to an exception from any later place.
     /// </summary>
     OnError,
