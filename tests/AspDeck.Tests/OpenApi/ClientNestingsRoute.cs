@@ -6,9 +6,9 @@ using AspDeck.Tests.Route;
 namespace AspDeck.Tests.OpenApi;
 
 /// <summary>
-/// Nestings with a login for one client, each with a Closed of its own, all in one Closed, and without any.
+/// Nestings of routes for one client, in three groups: own, shared and none.
 /// </summary>
-// Each stands below its index, such as /ada/own/0.
+// Each group says which Closed is around a nesting. A nesting stands below its index, such as /ada/own/0.
 public sealed class ClientNestingsRoute(string client, string[][] nestings, ILogin login) : RouteEnvelope(
     new UnmarkedGroup(
         $"/{client}",

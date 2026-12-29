@@ -279,13 +279,13 @@ new Closed(
 )
 ```
 
-Its readers see the routes they may call. A closed one is missing until we name it:
+A route that some reader may not call is missing until we name it:
 
 | Route | In the description |
 | --- | --- |
-| outside each `Closed`, or in an `Open` for everyone | yes |
-| in the same `Closed` as the `OpenApiRoute` | yes |
-| in another `Closed`, or in an `Open` with a role | after `.Described()` |
+| open to everyone | yes |
+| in the same `Closed` or `Open` as the `OpenApiRoute` | yes |
+| in another `Closed`, or in another `Open` with a role | after `.Described()` |
 | with an `[Authorize]` or a policy of ASP.NET | after `.Described()` |
 
 `.Described()` fits every route, a group too. It shows the route to each reader and opens it to nobody:
@@ -310,8 +310,8 @@ new RouteGroup("/partners",
 )
 ```
 
-An access of our own that needs no login is asked whether it lets in a caller without claims. If not, its routes are
-missing too.
+An access of our own that needs no login is asked whether it lets in the reader, and a caller without claims. If not,
+its routes are missing too.
 
 | What the description says | Example |
 | --- | --- |

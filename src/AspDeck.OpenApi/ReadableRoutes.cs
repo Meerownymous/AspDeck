@@ -2,7 +2,9 @@ using System.Security.Claims;
 using AspDeck.Route;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -11,68 +13,89 @@ namespace AspDeck.OpenApi;
 /// <summary>
 /// Routes that the caller of a description may read about.
 /// </summary>
-// Those of its route group that its callers may use, and those in a Described.
-// A route it is unsure about is missing.
+// Those of its route group that ask for no more than the description itself, and those in a Described.
+// A route with a further check is missing, even if the caller would pass it.
 public sealed class ReadableRoutes(HttpContext request) : IAsyncEnumerable<ApiDescription>
 {
     public async IAsyncEnumerator<ApiDescription> GetAsyncEnumerator(CancellationToken cancellationToken = default)
     {
         var fallbackPolicies = await FallbackPolicies();
-        var description = Metadata();
-        var routes = GroupRoutes(description);
-        var passed =
-            new PassedChecks(description, fallbackPolicies)
+        var descriptionMetadata = DescriptionMetadata();
+        var routes = GroupRoutes(descriptionMetadata);
+        var passedChecks =
+            new RequiredChecks(descriptionMetadata, fallbackPolicies)
                 .ToHashSet();
-        if (SeesClosedRoutes(description) is false)
-            passed.UnionWith(
-                await StrangerAccesses(routes, passed, cancellationToken)
-                    .ToArrayAsync(cancellationToken)
-            );
-        foreach (var route in routes)
+        var openAccesses =
+            await OpenAccesses(routes, cancellationToken)
+                .ToHashSetAsync(cancellationToken: cancellationToken);
+        foreach (var (route, endpoints) in routes)
             if (
-                SeesClosedRoutes(description)
-                || IsNamed(route)
-                || new PassedChecks(
-                    Metadata(route),
-                    fallbackPolicies
-                ).All(passed.Contains)
+                SeesClosedRoutes(descriptionMetadata)
+                || endpoints.All(metadata =>
+                    IsNamed(metadata)
+                    || new RequiredChecks(metadata, fallbackPolicies)
+                        .All(required => passedChecks.Contains(required) || openAccesses.Contains(required.Check))
+                )
             )
                 yield return route;
     }
 
-    private object[] Metadata() =>
+    private object[] DescriptionMetadata() =>
         new[] { request.GetEndpoint() }
             .OfType<Endpoint>()
             .SelectMany(endpoint => endpoint.Metadata)
             .ToArray();
 
-    private static IList<object> Metadata(ApiDescription route) => route.ActionDescriptor.EndpointMetadata;
+    private (ApiDescription Route, object[][] Endpoints)[] GroupRoutes(object[] descriptionMetadata)
+    {
+        var endpointsByAction =
+            request.RequestServices
+                .GetRequiredService<EndpointDataSource>()
+                .Endpoints
+                .SelectMany(
+                    endpoint => endpoint.Metadata.OfType<ActionDescriptor>(),
+                    (endpoint, action) => (action.Id, Metadata: endpoint.Metadata.ToArray())
+                ).ToLookup(mapped => mapped.Id, mapped => mapped.Metadata);
+        return
+            Descriptions()
+                .Select(route => (Route: route, Endpoints: Endpoints(route.ActionDescriptor, endpointsByAction)))
+                .Where(described =>
+                    described.Endpoints.Length > 0
+                    && described.Endpoints.All(metadata => IsInGroup(metadata, descriptionMetadata))
+                ).ToArray();
+    }
 
-    private ApiDescription[] GroupRoutes(object[] description) =>
-        request.RequestServices
-            .GetRequiredService<IApiDescriptionGroupCollectionProvider>()
-            .ApiDescriptionGroups
-            .Items
-            .SelectMany(group => group.Items)
-            .Where(route =>
-                description
-                    .OfType<GroupMember>()
-                    .All(group =>
-                        Metadata(route)
-                            .Contains(group)
-                    )
-            ).ToArray();
+    private IEnumerable<ApiDescription> Descriptions()
+    {
+        request.RequestServices.GetRequiredKeyedService<ApiDescriptionGroupCollection>(typeof(ReadableRoutes));
+        return
+            request.RequestServices
+                .GetRequiredService<IApiDescriptionGroupCollectionProvider>()
+                .ApiDescriptionGroups
+                .Items
+                .SelectMany(group => group.Items);
+    }
 
-    private bool SeesClosedRoutes(object[] description) =>
-        description
+    private static object[][] Endpoints(ActionDescriptor action, ILookup<string, object[]> endpointsByAction) =>
+        action.AttributeRouteInfo is { }
+            ? [.. endpointsByAction[action.Id]]
+            : [[.. action.EndpointMetadata]];
+
+    private static bool IsInGroup(object[] metadata, object[] descriptionMetadata) =>
+        descriptionMetadata
+            .OfType<GroupMember>()
+            .All(metadata.Contains);
+
+    private bool SeesClosedRoutes(object[] descriptionMetadata) =>
+        descriptionMetadata
             .OfType<ReaderRule>()
             .Any(rule => rule.SeesClosedRoutes)
         && request.RequestServices
             .GetRequiredService<IHostEnvironment>()
             .IsDevelopment();
 
-    private static bool IsNamed(ApiDescription route) =>
-        Metadata(route)
+    private static bool IsNamed(object[] metadata) =>
+        metadata
             .OfType<DescriptionRule>()
             .Any(rule => rule.IsForEachReader);
 
@@ -85,17 +108,17 @@ public sealed class ReadableRoutes(HttpContext request) : IAsyncEnumerable<ApiDe
             }.OfType<AuthorizationPolicy>()
             .ToArray();
 
-    private static IAsyncEnumerable<IAccess> StrangerAccesses(
-        ApiDescription[] routes,
-        HashSet<object> passed,
+    private IAsyncEnumerable<object> OpenAccesses(
+        (ApiDescription Route, object[][] Endpoints)[] routes,
         CancellationToken cancel
     ) =>
         routes
-            .Where(route => IsNamed(route) is false)
-            .SelectMany(Metadata)
-            .OfType<IAccess>()
+            .SelectMany(route => route.Endpoints)
+            .Where(metadata => IsNamed(metadata) is false)
+            .SelectMany(metadata => metadata.OfType<IAccess>())
             .Distinct()
-            .Where(access => passed.Contains(access) is false && access.NeedsLogin() is false)
+            .Where(access => access.NeedsLogin() is false)
             .ToAsyncEnumerable()
-            .Where(async (access, _) => await access.Allows(new ClaimsPrincipal(new ClaimsIdentity()), cancel));
+            .Where(async (access, _) => await access.Allows(new ClaimsPrincipal(new ClaimsIdentity()), cancel))
+            .Where(async (access, _) => await access.Allows(request.User, cancel));
 }

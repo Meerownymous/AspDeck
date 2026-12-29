@@ -34,7 +34,7 @@ We do not want a partner to read the paths of the staff because a line was forgo
 
 - A missing route leaves no schema, tag or login behind.
 - Two `Closed` with one login count as two.
-- An access without a login says whether it allows a stranger.
+- An access without a login has to allow both reader and stranger.
 - The paths of a login, `/health`, files and the `FallbackPage` stay out.
 - Another route at its path keeps an app [from starting](0002-an-app-put-together-wrong-does-not-start.md).
 - ASP.NET writes the description at each request, in 27 ms for 300 routes on a laptop.
@@ -45,6 +45,6 @@ We do not want a partner to read the paths of the staff because a line was forgo
 
 - Swashbuckle: ASP.NET has a package of its own.
 - The description in production by itself: it shows the inside.
-- `.WithClosed()` on an `OpenApiRoute`: one word would show all to partners.
+- `.WithClosed()` on an `OpenApiRoute`: it would show all to partners.
 - An access as a parameter: `Closed` and `Open` say it.
 - A new member of `ILogin`: each login of an app would have to write it.

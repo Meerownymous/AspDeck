@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Primitives;
 
 namespace AspDeck.OpenApi;
@@ -32,7 +33,7 @@ public sealed class OpenApiRoute(params IFeature<OpenApiOptions>[] features) : R
                 .MapOpenApi(PATH)
                 .WithMetadata(new PathOwner("the description of the API"))
                 .Finally(endpoint =>
-                    ChooseRoutes(
+                    PrepareRequests(
                         endpoint,
                         endpoints.ServiceProvider.GetRequiredKeyedService<string>(feature)
                     )
@@ -56,6 +57,13 @@ public sealed class OpenApiRoute(params IFeature<OpenApiOptions>[] features) : R
                         }
                     ).AddOptions<OpenApiOptions>(name)
                     .PostConfigure<IHttpContextAccessor>(LeaveOutUnreadable);
+                builder.Services.TryAddKeyedSingleton<ApiDescriptionGroupCollection>(
+                    typeof(ReadableRoutes),
+                    (services, _) =>
+                        services
+                            .GetRequiredService<IApiDescriptionGroupCollectionProvider>()
+                            .ApiDescriptionGroups
+                );
             }
         }
 
@@ -83,17 +91,17 @@ public sealed class OpenApiRoute(params IFeature<OpenApiOptions>[] features) : R
 
         private static void LeaveOutUnreadable(OpenApiOptions options, IHttpContextAccessor accessor)
         {
-            var chosen = options.ShouldInclude;
+            var isChosen = options.ShouldInclude;
             options.ShouldInclude = route =>
                 new[] { accessor.HttpContext }
                     .OfType<HttpContext>()
                     .SelectMany(request => new[] { request.Items[typeof(ReadableRoutes)] })
                     .OfType<HashSet<ApiDescription>>()
-                    .Any(readable => readable.Contains(route))
-                && chosen(route);
+                    .Any(readableRoutes => readableRoutes.Contains(route))
+                && isChosen(route);
         }
 
-        private static void ChooseRoutes(EndpointBuilder endpoint, string name)
+        private static void PrepareRequests(EndpointBuilder endpoint, string documentName)
         {
             foreach (
                 var answer in
@@ -102,21 +110,24 @@ public sealed class OpenApiRoute(params IFeature<OpenApiOptions>[] features) : R
             )
                 endpoint.RequestDelegate = async request =>
                 {
-                    request.Features.Set<IQueryFeature>(
-                        new QueryFeature(
-                            new QueryCollection(
-                                new Dictionary<string, StringValues>(
-                                    request.Request.Query,
-                                    StringComparer.OrdinalIgnoreCase
-                                ) { [DOCUMENT_NAME] = name }
-                            )
-                        )
-                    );
+                    AddDocumentName(request, documentName);
                     request.Items[typeof(ReadableRoutes)] =
                         await new ReadableRoutes(request)
                             .ToHashSetAsync(cancellationToken: request.RequestAborted);
                     await answer(request);
                 };
         }
+
+        private static void AddDocumentName(HttpContext request, string documentName) =>
+            request.Features.Set<IQueryFeature>(
+                new QueryFeature(
+                    new QueryCollection(
+                        new Dictionary<string, StringValues>(
+                            request.Request.Query,
+                            StringComparer.OrdinalIgnoreCase
+                        ) { [DOCUMENT_NAME] = documentName }
+                    )
+                )
+            );
     }
 }

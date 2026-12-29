@@ -1,30 +1,41 @@
 using System.Collections;
+using AspDeck.Login;
 using AspDeck.Route;
 using Microsoft.AspNetCore.Authorization;
 
 namespace AspDeck.OpenApi;
 
 /// <summary>
-/// Checks that each caller of a route has passed.
+/// Checks that a route asks of each caller, each with the login that names the caller.
 /// </summary>
+// Outside a Closed that login is the one of the app, here AppSchemes.
 // The fallback policies count for a route that names no rule at all.
-public sealed class PassedChecks(
+public sealed class RequiredChecks(
     IEnumerable<object> metadata,
     params AuthorizationPolicy[] fallbackPolicies
-) : IEnumerable<object>
+) : IEnumerable<(object Check, object Login)>
 {
-    public IEnumerator<object> GetEnumerator() =>
-        (
-            metadata
-                .OfType<IAllowAnonymous>()
-                .Any()
-                    ? []
-                    : Logins()
-                        .Concat(metadata.OfType<IAccess>())
-                        .Concat(OwnRules())
-        ).GetEnumerator();
+    public IEnumerator<(object Check, object Login)> GetEnumerator() =>
+        Checks()
+            .Select(check =>
+                (
+                    check,
+                    metadata
+                        .OfType<ILogin>()
+                        .LastOrDefault<object>(typeof(AppSchemes))
+                )
+            ).GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    private IEnumerable<object> Checks() =>
+        metadata
+            .OfType<IAllowAnonymous>()
+            .Any()
+                ? []
+                : Logins()
+                    .Concat(metadata.OfType<IAccess>())
+                    .Concat(OwnRules());
 
     private IEnumerable<object> Logins() =>
         metadata

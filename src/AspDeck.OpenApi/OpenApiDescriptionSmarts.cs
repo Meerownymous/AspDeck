@@ -9,5 +9,5 @@ public static class OpenApiDescriptionSmarts
     /// Description that has each closed route too.
     /// </summary>
     public static OpenApiDescription WithClosed(this OpenApiDescription description) =>
-        new OpenApiDescription(description, new ClosedRoutes());
+        new OpenApiDescription(description, new ShownClosedRoutes());
 }

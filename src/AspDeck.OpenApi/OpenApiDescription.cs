@@ -12,7 +12,7 @@ namespace AspDeck.OpenApi;
 /// <summary>
 /// Description of the routes of an app at /openapi.json, open to everyone and in development alone.
 /// </summary>
-// A closed route is missing unless a Described names it, or the description has ClosedRoutes.
+// A closed route is missing unless a Described names it, or the description has ShownClosedRoutes.
 // It throws as it is configured if the app has no Routes.
 public sealed class OpenApiDescription(
     IFeature<OpenApiOptions>[] features,
@@ -43,7 +43,7 @@ public sealed class OpenApiDescription(
     private readonly IFeature<EndpointBuilder>[] routeFeatures = routeFeatures;
 
     /// <summary>
-    /// Description without closed routes.
+    /// Description without features of its route.
     /// </summary>
     public OpenApiDescription(params IFeature<OpenApiOptions>[] features) : this(features, routeFeatures: [])
     { }

@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.OpenApi;
 
 /// <summary>
-/// Feature that describes each closed route in development.
+/// Feature that adds each closed route to a description in development.
 /// </summary>
-public sealed class ClosedRoutes() : FeatureEnvelope<EndpointBuilder>((endpoint, _) =>
+public sealed class ShownClosedRoutes() : FeatureEnvelope<EndpointBuilder>((endpoint, _) =>
     endpoint.Metadata.Add(new ReaderRule(SeesClosedRoutes: true))
 );

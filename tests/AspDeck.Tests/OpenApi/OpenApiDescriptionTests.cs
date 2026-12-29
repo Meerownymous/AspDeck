@@ -78,7 +78,7 @@ public sealed class OpenApiDescriptionTests
                                 "smart" =>
                                     new OpenApiDescription()
                                         .WithClosed(),
-                                "constructor" => new OpenApiDescription([], new ClosedRoutes()),
+                                "constructor" => new OpenApiDescription([], new ShownClosedRoutes()),
                                 _ => new OpenApiDescription()
                             },
                             new Routes(

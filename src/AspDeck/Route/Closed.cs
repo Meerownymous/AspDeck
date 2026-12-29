@@ -41,20 +41,22 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
     {
         private static void Guard(IEndpointConventionBuilder group, ILogin login)
         {
-            group.WithMetadata(new AskedLogin(login));
+            group.WithMetadata(new DistinctLogin(login));
             group.Finally(endpoint =>
             {
                 RefuseSecondLogin(endpoint);
                 RefuseAllowAnonymous(endpoint);
                 RefuseDynamicEndpoint(endpoint);
                 if (IsOpened(endpoint.Metadata) is false)
-                    new CallerEndpointCheck(
-                        login.Schemes(),
-                        (caller, _) =>
-                            Task.FromResult(
-                                login.Knows(caller)
-                            ),
-                        (_, _) => Task.FromResult(false)
+                    new PolicyMarkingEndpointCheck(
+                        new CallerEndpointCheck(
+                            login.Schemes(),
+                            (caller, _) =>
+                                Task.FromResult(
+                                    login.Knows(caller)
+                                ),
+                            (_, _) => Task.FromResult(false)
+                        )
                     ).AddTo(endpoint);
             });
         }

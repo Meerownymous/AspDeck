@@ -13,8 +13,10 @@ using AspDeck.Tests.Login;
 using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -180,6 +182,157 @@ public sealed class ReadableRoutesTests
             );
 
         Assert.All(bodies, body => Assert.StartsWith("/tea", body));
+    }
+
+    [Fact]
+    public async Task LeaveOutRouteWithSameCheckForOtherLogin() =>
+        Assert.Equal(
+            "/tea",
+            (
+                await new PathListingAnswers(
+                    new HostAnswers(
+                        new TestedApp(
+                            new Routes(
+                                new Get("/tea", () => "Green tea"),
+                                new Open(
+                                    new RoleAccess("editor"),
+                                    new Closed(new ShopTokenLogin(), new OpenApiRoute()),
+                                    new Get("/wages", () => "Green tea")
+                                )
+                            ),
+                            new TestLogin("ada", "editor")
+                        )
+                    )
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Fact]
+    public async Task LeaveOutRouteThatRefusesReader() =>
+        Assert.Equal(
+            "/tea",
+            (
+                await new PathListingAnswers(
+                    new HostAnswers(
+                        new TestedApp(
+                            new Routes(
+                                new Get("/tea", () => "Green tea"),
+                                new Closed(
+                                    new ShopTokenLogin(),
+                                    new OpenApiRoute(),
+                                    new Open(new UserRefusingAccess("ada"), new Get("/secret", () => "Green tea"))
+                                )
+                            ),
+                            new TestLogin("ada")
+                        )
+                    )
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Fact]
+    public async Task LeaveOutRouteWithCheckOfApp() =>
+        Assert.Equal(
+            "/tea",
+            (
+                await new PathListingAnswers(
+                    new HostAnswers(
+                        new TestedApp(
+                            new Routes(
+                                new OpenApiRoute(),
+                                new Get("/tea", () => "Green tea"),
+                                new AsRoute(
+                                    _ => { },
+                                    endpoints =>
+                                        endpoints
+                                            .MapGet("/checked", () => "Green tea")
+                                            .Finally(
+                                                new CallerEndpointCheck(
+                                                    [],
+                                                    (_, _) => Task.FromResult(false),
+                                                    (_, _) => Task.FromResult(false)
+                                                ).AddTo
+                                            )
+                                )
+                            )
+                        )
+                    )
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Theory]
+    [InlineData("open", "/tea /shop")]
+    [InlineData("closed", "/tea")]
+    [InlineData("described", "/tea /shop")]
+    [InlineData("missing", "/tea")]
+    public async Task FollowControllersToo(string controllers, string paths) =>
+        Assert.Equal(
+            paths
+                .Split(' ')
+                .Order(),
+            (
+                await new PathListingAnswers(
+                    new HostAnswers(
+                        new TestedApp(
+                            new Routes(
+                                new OpenApiRoute(),
+                                new Get("/tea", () => "Green tea"),
+                                controllers switch
+                                {
+                                    "open" => new ControllersRoute(),
+                                    "closed" => new Closed(new ShopTokenLogin(), new ControllersRoute()),
+                                    "described" => new Closed(
+                                        new ShopTokenLogin(),
+                                        new Described(new ControllersRoute())
+                                    ),
+                                    _ => new AsRoute(new ControllersRoute().Configure)
+                                }
+                            )
+                        )
+                    )
+                ).Answer("/openapi.json")
+            ).Body
+                .Split(' ')
+                .Order()
+        );
+
+    [Fact]
+    public async Task AreThereForEachOfFirstReaders()
+    {
+        const int ROUNDS = 20;
+        const int READERS = 8;
+        var bodies = new List<string>();
+        for (var round = 0; round < ROUNDS; round++)
+        {
+            using var app =
+                new TestedApp(
+                    new Routes(new OpenApiRoute(), new Get("/tea", () => "Green tea"))
+                );
+            await app.StartAsync();
+            using var client = app.GetTestClient();
+            using var gate = new Barrier(READERS);
+            bodies.AddRange(
+                await Task.WhenAll(
+                    Enumerable.Range(0, READERS)
+                        .Select(_ =>
+                            Task.Factory.StartNew(
+                                () =>
+                                {
+                                    gate.SignalAndWait();
+                                    return client.GetStringAsync("/openapi.json");
+                                },
+                                TaskCreationOptions.LongRunning
+                            ).Unwrap()
+                        )
+                )
+            );
+        }
+
+        Assert.Equal(
+            ROUNDS * READERS,
+            bodies.Count(body => body.Contains("/tea"))
+        );
     }
 
     [Theory]

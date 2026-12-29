@@ -24,7 +24,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         var group =
             endpoints
                 .MapGroup("")
-                .WithMetadata(new AskedAccess(access));
+                .WithMetadata(new DistinctAccess(access));
         AddAccess(
             group,
             access,
@@ -75,12 +75,14 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                 .ToArray()
         )
             endpoint.Metadata.Add(policy);
-        new CallerEndpointCheck(
-            schemes,
-            async (caller, cancel) =>
-                (access.NeedsLogin() is false || logins.All(login => login.Knows(caller)))
-                && await access.Allows(caller, cancel),
-            async (caller, cancel) => needsLogin is false && await access.Allows(caller, cancel)
+        new PolicyMarkingEndpointCheck(
+            new CallerEndpointCheck(
+                schemes,
+                async (caller, cancel) =>
+                    (access.NeedsLogin() is false || logins.All(login => login.Knows(caller)))
+                    && await access.Allows(caller, cancel),
+                async (caller, cancel) => needsLogin is false && await access.Allows(caller, cancel)
+            )
         ).AddTo(endpoint);
     }
 
