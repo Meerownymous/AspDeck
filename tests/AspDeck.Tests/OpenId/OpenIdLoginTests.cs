@@ -298,6 +298,37 @@ public sealed class OpenIdLoginTests
     }
 
     [Theory]
+    [InlineData("same-site", HttpStatusCode.OK)]
+    [InlineData("cross-site", HttpStatusCode.OK)]
+    [InlineData("same-origin", HttpStatusCode.Unauthorized)]
+    public async Task KeepsLoginAtLogoutOfOtherWebsite(string sender, HttpStatusCode status)
+    {
+        using var provider = new ProviderApp("ada");
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin(new ShopSettings()),
+                        new Get("/orders", () => "Green tea")
+                    )
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        var browser = new BrowserAnswers(app, provider);
+        await browser.Answer("/login");
+        await browser.Answer(
+            new HttpRequestMessage(HttpMethod.Post, "/logout") { Headers = { { "Sec-Fetch-Site", sender } } }
+        );
+
+        Assert.Equal(
+            status,
+            (await browser.Answer("/orders")).Status
+        );
+    }
+
+    [Theory]
     [InlineData("/logout")]
     [InlineData("/logout/callback")]
     [InlineData("/signout-oidc?iss=https://provider.example")]

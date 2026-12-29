@@ -76,6 +76,7 @@ public sealed class BrowserAnswers(IHost app, IHost provider, CookieContainer co
             ? new HttpRequestMessage
             {
                 Method = HttpMethod.Post,
+                Headers = { { "Sec-Fetch-Site", "cross-site" }, { "Origin", "https://provider.example" } },
                 Content = new StringContent(form, new MediaTypeHeaderValue("application/x-www-form-urlencoded"))
             }
             : new HttpRequestMessage();

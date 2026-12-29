@@ -29,8 +29,8 @@ We do not want the next person at a shared computer to come in through the sessi
 - If the provider offers no logout or is unreachable, the login of the app still ends.
 - A logout at the provider leaves the login of the app.
 - Two logins at one provider share its session, and each keeps its own cookie.
-- A page on a subdomain counts as the same website for a cookie. The check of
-  [ADR 0009](0009-an-app-has-protection-built-in.md) covers a `Post`, and so this path.
+- A page on a subdomain counts as the same website for a cookie. The rule of
+  [ADR 0021](0021-a-rule-says-which-requests-pass.md) turns its `POST` down.
 
 ## Rejected
 
