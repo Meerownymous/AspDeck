@@ -126,6 +126,28 @@ public sealed class ParameterRequestValueTests
     }
 
     [Fact]
+    public async Task KeepsValuesOfTheSameKindApart() =>
+        Assert.Equal(
+            "\"tea milk\"",
+            (
+                await new HostAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new Post("/notes/{name}")
+                                .Taking(new JsonBody<string>(), new RouteValue<string>("name"))
+                                .Responding((note, name) => $"{note} {name}", new Ok())
+                        )
+                    )
+                ).Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/notes/milk")
+                    {
+                        Content = new StringContent("\"tea\"", null, "application/json")
+                    }
+                )
+            ).Body
+        );
+
+    [Fact]
     public async Task RefusesMissingValueBehindOneOfTheSameKind() =>
         Assert.Equal(
             HttpStatusCode.BadRequest,
