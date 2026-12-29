@@ -321,6 +321,44 @@ new Get("/{id}", Results<Ok<Order>, NotFound> (User user, Guid id) =>
 The order of another user gets a 404 too. The class `Orders` stays as it is and knows nothing about HTTP.
 [Routes](routes.md#another-status-than-200) shows more answers.
 
+## A route names an answer for each outcome
+
+> **Ada:** As a packer, I want to open an order by its number, and to hear if it is wrong.\
+> **Dev:** As a developer, I want the build to fail if I forget an answer.
+
+A `OneOf` holds one of several values, and it comes with AspDeck. We add `using OneOf;`, a record and a method to
+`Orders.cs`:
+
+```csharp
+public sealed record NoSuchOrder(Guid Id);
+```
+
+```csharp
+public OneOf<Order, NoSuchOrder> Search(Guid id) =>
+    orders.FirstOrDefault(order => order.Id == id) is { } found
+        ? found
+        : new NoSuchOrder(id);
+```
+
+A new file `PackingRoutes.cs` has the route. It names what it takes, the method, and one answer for each outcome:
+
+```csharp
+using AspDeck.CaseAnswer;
+using AspDeck.Http;
+
+public sealed class PackingRoutes(Orders orders) : RouteEnvelope(
+    new Open(
+        new RoleAccess("staff"),
+        new Get("/packing/{id}")
+            .Taking(new RouteValue<Guid>("id"))
+            .Responding(orders.Search, new Ok(), new NotFound())
+    )
+);
+```
+
+In `ShopRoutes` it goes next to the `OrderRoutes`, inside the `Closed`. Without the `NotFound` the app does not compile.
+[Routes](routes.md#an-answer-for-each-outcome) shows this with a JSON body.
+
 ## A page loads without a login
 
 > **Ada:** As a user, I want to look at the teas before I log in.\

@@ -21,7 +21,8 @@ new Get("/orders/{id}", Results<Ok<Order>, NotFound> (Guid id) =>
 )
 ```
 
-AspDeck has no helper for it.
+A function has no helper for it. A method that returns a `OneOf` has one, by
+[ADR 0049](0049-a-route-names-an-answer-for-each-outcome.md).
 
 ## Why
 

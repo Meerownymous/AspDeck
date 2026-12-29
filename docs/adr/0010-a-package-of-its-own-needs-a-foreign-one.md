@@ -2,7 +2,8 @@
 
 ## Decision
 
-`AspDeck` holds every ingredient that .NET alone can serve. An ingredient that needs a further package lives in a package
+`AspDeck` holds every ingredient that .NET alone can serve. Its one foreign package is `OneOf`, by
+[ADR 0049](0049-a-route-names-an-answer-for-each-outcome.md). An ingredient that needs a further package lives in a package
 of its own:
 
 | Package | Holds |
