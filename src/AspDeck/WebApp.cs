@@ -9,6 +9,7 @@ namespace AspDeck;
 /// </summary>
 // Without an OnError of its own it answers 500 without details to an exception.
 // It answers 400 to JSON that lacks a value, and names the values.
+// With a login by cookie it answers 403 to a change that a browser sends for another website.
 // It does not start if its log has no target that writes. It prints a warning if a level turns the log off.
 // It logs why it does not start, or prints it to the error output if the log fails too.
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
@@ -21,6 +22,7 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
                 new JoinedIngredient(ingredients),
                 new RouteChoice(),
                 new AccessCheck(),
+                new RequestCheck(),
                 new RequiredLog()
             )
         )

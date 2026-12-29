@@ -318,6 +318,47 @@ new Routes(
 The way back from the provider needs HTTPS, though some browsers accept `http://localhost`. Behind a proxy that takes
 HTTPS off, the app has to know of it: we set `ASPNETCORE_FORWARDEDHEADERS_ENABLED` to `true` there.
 
+## Another website changes nothing in our app
+
+> **Ada:** As a user, I do not want another website to order in my name.\
+> **Dev:** As a developer, I want my app safe before I think of it.
+
+A browser may send Ada's cookie along with a form of another website. Developers know this attack as CSRF. An app with a
+login by cookie has a [rule against it built in](docs/adr/0021-a-rule-says-which-requests-pass.md):
+
+| Who sends a `POST`, `PUT`, `PATCH` or `DELETE` | What happens |
+| --- | --- |
+| a page of our app | it passes |
+| a page of another website, also on another subdomain or port | 403 |
+| a program such as `curl` | it passes, for no browser adds a cookie to it |
+
+A `GET` passes from everywhere, so a `Get` of ours must change nothing. The rule asks the headers `Sec-Fetch-Site` and
+`Origin`, which no page can forge. Without the first one it compares `Origin` with `Host`, so a proxy has to keep the `Host`.
+
+If a partner sends us orders from their website, we bring a rule of our own. It takes the place of the built-in one:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new AllowedRequests(
+        // The built-in rule holds for everyone else.
+        new PartnerAllowingRule(new SameOriginRule())
+    ),
+    new Routes(new OrderRoutes(orders))
+)
+```
+
+```csharp
+public sealed class PartnerAllowingRule(IRequestRule inner)
+    : RequestRuleEnvelope(async request =>
+        request.Request.Headers.Origin == "https://partner.example"
+        || await inner.Allows(request)
+    );
+```
+
+`AllowedRequests` takes a function too. It holds with any login, so an app whose people type a secret into the browser for a
+`BasicAuthLogin` adds `new AllowedRequests(new SameOriginRule())`. The rules live in `AspDeck.Request`.
+
 ## A deployment leaves people logged in
 
 > **Ada:** As a user, I want to stay logged in while the app gets a new version.\
@@ -833,11 +874,13 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup`, an `Open` or a `Closed` of them |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
+| `AllowedRequests` | a rule of our own for the requests the app answers, in place of the built-in one |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |
 | `FallbackOnError` | the built-in 500, also if an `OnError` fails |
 | `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
 | `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
+| `RequestCheck` | 403 to a change another website sends, with a login by cookie, built in |
 | `RequiredLog` | no start without a target that writes, built in |
 | `Json` | other rules for JSON, on top of the built-in strict ones |
 | `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
@@ -883,6 +926,13 @@ Keys of our own are an `IKeys`. A `KeysDataProtectionProvider` locks the cookies
 | --- | --- |
 | `EveryoneAccess` | everyone, with or without a login |
 | `RoleAccess` | each user with at least one of the roles it names |
+
+## Request rules
+
+| Request rule | Which requests it allows |
+| --- | --- |
+| `SameOriginRule` | all but a change that a browser sends for another website |
+| `AsRequestRule` | those a function allows |
 
 ## Settings
 
