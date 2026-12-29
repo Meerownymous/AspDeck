@@ -147,7 +147,7 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
             inner.Map(
                 endpoints
                     .MapGroup("")
-                    .WithMetadata(schemes)
+                    .WithMetadata(schemes, new PathOwner("a login"))
             )
     );
 

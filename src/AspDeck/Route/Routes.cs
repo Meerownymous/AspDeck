@@ -13,7 +13,8 @@ namespace AspDeck.Route;
 /// All routes of an app.
 /// </summary>
 // It throws as it is configured if ASP.NET cannot build the full path of a route, or if an app has a second one.
-// It throws too if a route takes a User and is open for everyone, or if a route answers the same path as a login.
+// It throws too if a route takes a User and is open for everyone.
+// Another route with the path of a login, or of any PathOwner, makes it throw as well.
 public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "routes",
@@ -21,6 +22,7 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
         new AsIngredient(
             builder =>
             {
+                builder.Services.AddKeyedSingleton<string>(typeof(Routes), nameof(Routes));
                 AddUser(builder.Services);
                 new JoinedRoute(routes)
                     .Configure(builder);
@@ -65,7 +67,7 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     {
         try
         {
-            RefusePathOfLogin(
+            RefuseOwnedPath(
                 endpoints.DataSources
                     .SelectMany(source => source.Endpoints)
                     .OfType<RouteEndpoint>()
@@ -83,28 +85,28 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
 
     private sealed record Call(string Method, string Path, int Order);
 
-    private static void RefusePathOfLogin(RouteEndpoint[] endpoints)
+    private static void RefuseOwnedPath(RouteEndpoint[] endpoints)
     {
-        var loginCalls =
+        var ownersByCall =
             endpoints
-                .Where(endpoint =>
+                .SelectMany(endpoint =>
                     endpoint.Metadata
-                        .OfType<ClosedSchemes>()
-                        .Any()
-                ).SelectMany(Calls)
-                .ToHashSet();
+                        .OfType<PathOwner>()
+                        .SelectMany(_ => Calls(endpoint), (owner, call) => (Call: call, Owner: owner))
+                ).GroupBy(owned => owned.Call, owned => owned.Owner)
+                .ToDictionary(owners => owners.Key, owners => owners.First());
         foreach (
             var call in
             endpoints
                 .SelectMany(Calls)
-                .Where(loginCalls.Contains)
+                .Where(ownersByCall.ContainsKey)
                 .GroupBy(call => call)
                 .Where(calls => calls.Count() > 1)
                 .Select(calls => calls.Key)
         )
             throw new InvalidOperationException(
-                $"The route {call.Method} {call.Path} belongs to a login, and another route has the same path. "
-                + "Name another path for one of them."
+                $"The route {call.Method} {call.Path} belongs to {ownersByCall[call].Name}, "
+                + "and another route has the same path. Name another path for one of them."
             );
     }
 
