@@ -12,7 +12,6 @@ using AspDeck.Tests.Access;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Logger;
 using AspDeck.Tests.Login;
-using AspDeck.Tests.Role;
 using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -82,6 +81,46 @@ public sealed class RolesTests
             ).Status
         );
 
+    [Fact]
+    public async Task TakeEachFormOfFunction()
+    {
+        Task<string[]> RolesOf(User user, CancellationToken cancel = default) =>
+            Task.FromResult<string[]>([$"{user.Name} {cancel.CanBeCanceled}"]);
+        Task<string[]> LateRolesOf(User user) => Task.FromResult<string[]>([$"{user.Name} late"]);
+        string[] ReadyRolesOf(User user) => [$"{user.Name} ready"];
+        var statuses = new List<HttpStatusCode>();
+        foreach (
+            var (roles, role) in
+            new[]
+            {
+                (new Roles(RolesOf), "ada True"),
+                (new Roles(LateRolesOf), "ada late"),
+                (new Roles(ReadyRolesOf), "ada ready"),
+                (new Roles((user, cancel) => RolesOf(user, cancel)), "ada True"),
+                (new Roles(async (user, cancel) => await RolesOf(user, cancel)), "ada True"),
+                (new Roles(user => RolesOf(user)), "ada False"),
+                (new Roles(async user => await LateRolesOf(user)), "ada late"),
+                (new Roles(user => [user.Name]), "ada")
+            }
+        )
+            statuses.Add(
+                (
+                    await new HostAnswers(
+                        new AbortableApp(
+                            new CancellationTokenSource().Token,
+                            new TestLogin("ada"),
+                            roles,
+                            new Routes(
+                                new Open(new RoleAccess(role), new Get("/settings", () => "dark"))
+                            )
+                        )
+                    ).Answer("/settings")
+                ).Status
+            );
+
+        Assert.All(statuses, status => Assert.Equal(HttpStatusCode.OK, status));
+    }
+
     [Theory]
     [InlineData("/hello")]
     [InlineData("/help")]
@@ -101,7 +140,7 @@ public sealed class RolesTests
                     await new HostAnswers(
                         new TestedApp(
                             new TestLogin("ada"),
-                            new Roles(new NameNotingRoleSource(askedNames, "admin")),
+                            new NameNotingRoles(askedNames, "admin"),
                             new Routes(
                                 new Get("/hello", () => "Green tea"),
                                 new Closed(
@@ -131,7 +170,7 @@ public sealed class RolesTests
         await new HostAnswers(
             new TestedApp(
                 new TestLogin("ada"),
-                new Roles(new NameNotingRoleSource(askedNames, "admin")),
+                new NameNotingRoles(askedNames, "admin"),
                 new Routes(
                     new Open(
                         new RoleAccess("admin", "editor"),
@@ -159,7 +198,7 @@ public sealed class RolesTests
                     await new HostAnswers(
                         new BasicAuthApp(
                             "green tea",
-                            new Roles(new NameNotingRoleSource(askedNames, "admin")),
+                            new NameNotingRoles(askedNames, "admin"),
                             new Open(new RoleAccess("admin"), new Get("/settings", () => "dark"))
                         )
                     ).Answer("/settings")
@@ -180,7 +219,7 @@ public sealed class RolesTests
                 (
                     await new CookieSendingAnswers(
                         new TestedApp(
-                            new Roles(new NameNotingRoleSource(askedNames, "admin")),
+                            new NameNotingRoles(askedNames, "admin"),
                             new Routes(
                                 new CookieRoute(
                                     new ClaimsIdentity([new Claim("sub", "1"), new Claim("name", "bob")], "Other"),
@@ -226,7 +265,11 @@ public sealed class RolesTests
             new AbortableApp(
                 cancellation.Token,
                 new TestLogin("ada"),
-                new Roles(new TokenNotingRoleSource(tokens, "admin")),
+                new Roles((_, cancel) =>
+                {
+                    tokens.Enqueue(cancel);
+                    return Task.FromResult<string[]>(["admin"]);
+                }),
                 new Routes(
                     new Open(new RoleAccess("admin"), new Get("/settings", () => "dark"))
                 )

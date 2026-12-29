@@ -4,7 +4,8 @@
 
 An app that runs on several servers hands its ingredients an object for what the servers share. `Cycle` and `JobWorker`
 take one that says whose turn it is. A login takes one that keeps the keys of its cookies. Each is optional in the
-constructor, and without it an ingredient works for one server. AspDeck declares the interfaces.
+constructor, and without it an ingredient works for one server. The keys are an
+[`IXmlRepository`](0036-an-interface-names-a-concept.md) of ASP.NET, and AspDeck declares the interface of the turn.
 
 ```csharp
 new Cycle("reminders", TimeSpan.FromDays(1), () => …)
@@ -22,7 +23,6 @@ servers reach, such as its database.
 ## Consequences
 
 - A [`RequestLimit`](0029-a-caller-has-a-limit-of-requests.md) shares nothing.
-- An app moves to several servers with one more argument for each such ingredient.
 - An app in a container names a lasting place for its keys, even on one server. Otherwise each deployment logs everyone
   out.
 - Each login with keys has a data protection of its own, so two may share keys. That of the app stays.

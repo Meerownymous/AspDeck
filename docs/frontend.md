@@ -122,7 +122,7 @@ As an argument it is `new AllowedOrigins(["https://www.shop.example"], new NoCoo
 | Request of such a page | What happens |
 | --- | --- |
 | a `fetch` with `credentials: "include"` | the page reads no answer |
-| a `POST`, `PUT`, `PATCH` or `DELETE` without a cookie | it passes the rule against other websites |
+| a `POST`, `PUT`, `PATCH` or `DELETE` without a cookie | it passes the check against other websites |
 | the same with a cookie, as a form on a subdomain sends it | [403](adr/0035-a-named-website-may-call-without-cookies.md) |
 | a form, plain text or an empty `POST` with the header `Authorization` | 403, for a browser may have added a typed password |
 | JSON with the header `Authorization` | it passes |
@@ -176,19 +176,8 @@ new AllowedOrigins(
 ```
 
 `CorsPolicy` comes from `Microsoft.AspNetCore.Cors.Infrastructure`. Beside `Https` the frontend calls the HTTPS address, for the
-browser [blocks a call that is redirected](adr/0027-an-app-names-the-websites-that-may-call-it.md). An app with an
-`AllowedRequests` of its own puts an `OriginAllowingRule` into it:
-
-```csharp
-new AllowedRequests(
-    new OriginAllowingRule(
-        new SameOriginRule(),
-        "https://www.shop.example"
-    )
-)
-```
-
-For websites `WithoutCookies` it is a `LoginlessRequestAllowingRule`, with the same arguments.
+browser [blocks a call that is redirected](adr/0027-an-app-names-the-websites-that-may-call-it.md). The named
+websites pass beside an [`AllowedRequests`](logins.md#requests-from-other-websites) too.
 
 ## Describe the routes with OpenAPI
 

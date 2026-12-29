@@ -4,6 +4,7 @@ using AspDeck.Access;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Login;
+using AspDeck.LoginKey;
 using AspDeck.OpenId;
 using AspDeck.Route;
 using AspDeck.Setting;
@@ -14,12 +15,14 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace AspDeck.Tests.OpenId;
@@ -674,7 +677,7 @@ public sealed class OpenIdLoginTests
                         {
                             "argument" => new OpenIdLogin(new ShopSettings(), new RolesClaim("groups")),
                             "argument with keys" =>
-                                new OpenIdLogin(new ShopSettings(), new RamLoginKeys(), new RolesClaim("groups")),
+                                new OpenIdLogin(new ShopSettings(), new RamXmlRepository(), new RolesClaim("groups")),
                             "smart" =>
                                 new OpenIdLogin(new ShopSettings())
                                     .RolesFrom("groups"),
@@ -795,7 +798,7 @@ public sealed class OpenIdLoginTests
     [Fact]
     public async Task KeepsPathKeysAndFeaturesBehindSmart()
     {
-        var keys = new RamLoginKeys();
+        var keys = new RamXmlRepository();
         using var app =
             new TestedApp(
                 new Routes(
@@ -815,7 +818,7 @@ public sealed class OpenIdLoginTests
             ("/staff/login/callback", 1, true, "groups"),
             (
                 $"{options.CallbackPath}",
-                (await keys.All()).Length,
+                keys.GetAllElements().Count,
                 options.Scope.Contains("phone"),
                 options.TokenValidationParameters.RoleClaimType
             )
@@ -887,7 +890,7 @@ public sealed class OpenIdLoginTests
     [InlineData("office", HttpStatusCode.Unauthorized)]
     public async Task AnswersCookieOfAppWithSameKeys(string secondClient, HttpStatusCode status)
     {
-        var keys = new RamLoginKeys();
+        var keys = new RamXmlRepository();
         var cookies = new CookieContainer();
         using var provider = new ProviderApp("ada");
         using var firstApp =
@@ -935,6 +938,47 @@ public sealed class OpenIdLoginTests
     }
 
     [Fact]
+    public async Task KeepsLoginWithRepositoryOfAspNet()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        var cookies = new CookieContainer();
+        using var provider = new ProviderApp("ada");
+        using var firstApp =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin(
+                            new ShopSettings(),
+                            new FileSystemXmlRepository(folder, NullLoggerFactory.Instance)
+                        )
+                    )
+                )
+            );
+        using var secondApp =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin(new ShopSettings(), new FolderLoginKeys(folder.FullName)),
+                        new Get("/orders", (User user) => user.Name)
+                    )
+                )
+            );
+        await provider.StartAsync();
+        await firstApp.StartAsync();
+        await secondApp.StartAsync();
+        await new BrowserAnswers(firstApp, provider, cookies)
+            .Answer("/login");
+        var answer =
+            await new BrowserAnswers(secondApp, provider, cookies)
+                .Answer("/orders");
+        folder.Delete(recursive: true);
+
+        Assert.Equal(new Answer(HttpStatusCode.OK, "ada"), answer);
+    }
+
+    [Fact]
     public async Task RefusesCookieOfAppWithOtherKeys()
     {
         var cookies = new CookieContainer();
@@ -943,7 +987,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings(), new RamLoginKeys()))
+                    new Closed(new OpenIdLogin(new ShopSettings(), new RamXmlRepository()))
                 )
             );
         using var secondApp =
@@ -951,7 +995,7 @@ public sealed class OpenIdLoginTests
                 provider,
                 new Routes(
                     new Closed(
-                        new OpenIdLogin(new ShopSettings(), new RamLoginKeys()),
+                        new OpenIdLogin(new ShopSettings(), new RamXmlRepository()),
                         new Get("/orders", () => "Green tea")
                     )
                 )
@@ -974,7 +1018,7 @@ public sealed class OpenIdLoginTests
     [Fact]
     public async Task FinishesLoginThatFirstAppBegan()
     {
-        var keys = new RamLoginKeys();
+        var keys = new RamXmlRepository();
         var cookies = new CookieContainer();
         using var provider = new ProviderApp("ada");
         using var firstApp =
@@ -1018,8 +1062,8 @@ public sealed class OpenIdLoginTests
     [Fact]
     public async Task MakesKeyOfEachLoginAtStart()
     {
-        var customerKeys = new RamLoginKeys();
-        var staffKeys = new RamLoginKeys();
+        var customerKeys = new RamXmlRepository();
+        var staffKeys = new RamXmlRepository();
         using var app =
             new TestedApp(
                 new Routes(
@@ -1028,11 +1072,10 @@ public sealed class OpenIdLoginTests
                 )
             );
         await app.StartAsync();
-        var allCustomerKeys = await customerKeys.All();
 
         Assert.Equal(
             (1, 1),
-            (allCustomerKeys.Length, (await staffKeys.All()).Length)
+            (customerKeys.GetAllElements().Count, staffKeys.GetAllElements().Count)
         );
     }
 
@@ -1050,7 +1093,7 @@ public sealed class OpenIdLoginTests
                     )
                 ),
                 new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings(), new UnreachableLoginKeys()))
+                    new Closed(new OpenIdLogin(new ShopSettings(), new UnreachableXmlRepository()))
                 )
             );
         await app.StartAsync();
@@ -1081,7 +1124,7 @@ public sealed class OpenIdLoginTests
                         new Routes(
                             new Get("/products", () => "Green tea"),
                             new Closed(
-                                new OpenIdLogin(new ShopSettings(), new UnreachableLoginKeys()),
+                                new OpenIdLogin(new ShopSettings(), new UnreachableXmlRepository()),
                                 new Get("/orders", () => "Two green teas")
                             )
                         )

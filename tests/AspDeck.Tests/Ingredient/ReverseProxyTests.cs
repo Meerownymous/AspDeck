@@ -1,7 +1,6 @@
 using System.Net;
 using AspDeck.Ingredient;
 using AspDeck.OpenId;
-using AspDeck.Request;
 using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.Host;
@@ -182,7 +181,7 @@ public sealed class ReverseProxyTests
             new AllPermutations<IIngredient>(
                 new ReverseProxy("10.0.0.4"),
                 new Https(),
-                new AllowedRequests(new SameOriginRule()),
+                new AllowedRequests(_ => false),
                 new Routes(
                     new Closed(
                         new OpenIdLogin(new ShopSettings()),
@@ -252,7 +251,7 @@ public sealed class ReverseProxyTests
                     new TestedApp(
                         new ProxiedRequests(),
                         new ReverseProxy("10.0.0.4"),
-                        new AllowedRequests(new SameOriginRule()),
+                        new AllowedRequests(_ => false),
                         new Routes(new Post("/orders", () => "Saved"))
                     )
                 ).Answer(

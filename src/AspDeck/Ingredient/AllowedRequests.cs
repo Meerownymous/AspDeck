@@ -1,31 +1,30 @@
-using AspDeck.Request;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that limits an app to the requests a rule allows.
+/// Requests that an app answers although another website sends them.
 /// </summary>
-// It takes the place of the built-in SameOriginRule.
+// It asks the function only about a request that the built-in check would refuse, and turns that check on in any app.
 // An app does not start with a second one.
-public sealed class AllowedRequests(IRequestRule rule) : IngredientEnvelope(
+public sealed class AllowedRequests(Func<HttpContext, Task<bool>> allowed) : IngredientEnvelope(
     new OnePerPurposeIngredient(
-        "request rule",
+        "allowed requests",
         nameof(AllowedRequests),
-        new AsIngredient(builder => builder.Services.AddSingleton(rule))
+        new AsIngredient(builder =>
+            builder.Services.AddKeyedSingleton<Func<HttpContext, Task<bool>>>(typeof(AllowedRequests), allowed)
+        )
     )
 )
 {
     /// <summary>
-    /// Requests that a function allows.
-    /// </summary>
-    public AllowedRequests(Func<HttpContext, Task<bool>> allows) : this(new AsRequestRule(allows))
-    { }
-
-    /// <summary>
     /// Requests that a function allows at once.
     /// </summary>
-    public AllowedRequests(Func<HttpContext, bool> allows) : this(new AsRequestRule(allows))
+    public AllowedRequests(Func<HttpContext, bool> allowed) : this(request =>
+        Task.FromResult(
+            allowed(request)
+        )
+    )
     { }
 }

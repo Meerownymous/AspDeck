@@ -161,8 +161,8 @@ An app with a database keeps the keys there. `IDatabase` is an interface of our 
 
 ```csharp
 public sealed class DatabaseLoginKeys(IDatabase database)
-    : LoginKeysEnvelope(
-        // All keys as a Task<string[]>, in any order.
+    : XmlRepositoryEnvelope(
+        // All keys as a string[], in any order.
         () => database.LoginKeys(),
         // Each key is XML of about 1,000 characters, and its
         // name is its own. The column has no limit.
@@ -171,7 +171,17 @@ public sealed class DatabaseLoginKeys(IDatabase database)
 ```
 
 An app that cannot read the keys at its start logs the reason and starts. `/login` then answers 500, and the routes behind it
-answer 401 until the keys are back. `FolderLoginKeys` and `LoginKeysEnvelope` live in `AspDeck.LoginKey`.
+answer 401 until the keys are back. `FolderLoginKeys` and `XmlRepositoryEnvelope` live in `AspDeck.LoginKey`.
+
+The keys are an `IXmlRepository` of ASP.NET, so a ready class does as well. This one comes with the package
+`Microsoft.AspNetCore.DataProtection.StackExchangeRedis`:
+
+```csharp
+new OpenIdLogin(
+    settings.Section("Login"),
+    new RedisXmlRepository(() => redis.GetDatabase(), "login-keys")
+)
+```
 
 ## The user
 
@@ -359,22 +369,22 @@ the read [ends with the request](adr/0032-a-call-takes-its-cancellation-token.md
 new Roles((user, cancel) => team.Roles(user.Id, cancel))
 ```
 
-As the app grows, the roles become an object of their own. `Roles` takes it as an `IRoleSource`:
+As the app grows, the work moves into a class of its own. `Roles` takes the method:
 
 ```csharp
-public sealed class TeamRoleSource(ITeam team) : RoleSourceEnvelope(
-    (user, cancel) => team.Roles(user.Id, cancel)
-);
+// Task<string[]> RolesOf(
+//     User user, CancellationToken cancel = default)
+new Roles(team.RolesOf)
 ```
 
-Without a use for `cancel`, `user => team.Roles(user.Id)` does as well. If the read is too dear, we put a cache of our
-own around it. `RoleSourceEnvelope` lives in `AspDeck.Role`.
+A method without `cancel` does as well. If there are two of that name, one with `cancel` and one without, we write the
+lambda, for C# cannot choose. If the read is too dear, `team` keeps a cache.
 
 ## Requests from other websites
 
 A browser may send a user's cookie along with a form of another website. It does the same with a
 password that a person typed in for a `BasicAuthLogin`. Developers know this attack as CSRF. An app with a login by cookie
-or a `BasicAuthLogin` has a [rule against it built in](adr/0021-a-rule-says-which-requests-pass.md):
+or a `BasicAuthLogin` has a [check against it built in](adr/0021-a-rule-says-which-requests-pass.md):
 
 | Who sends a `POST`, `PUT`, `PATCH` or `DELETE` | What happens |
 | --- | --- |
@@ -382,29 +392,26 @@ or a `BasicAuthLogin` has a [rule against it built in](adr/0021-a-rule-says-whic
 | a page of another website, also on another subdomain or port | 403, unless [`AllowedOrigins`](frontend.md#call-the-app-from-another-website) name it. `WithoutCookies` has more rules |
 | a program such as `curl` | it passes, for no browser adds a login to it |
 
-A `GET` passes from everywhere, so a `Get` of ours must change nothing. The rule asks the headers `Sec-Fetch-Site` and
+A `GET` passes from everywhere, so a `Get` of ours must change nothing. The check asks the headers `Sec-Fetch-Site` and
 `Origin`, which no page can forge. Without the first one it compares `Origin` with `Host`, so an app behind a proxy
 [names it](production.md#behind-a-proxy).
 
-If a partner sends us orders from their website, we bring a rule of our own. It takes the place of the built-in one:
+If a partner sends us orders from their website, a function names what passes too. The built-in check stays on for
+everyone else:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
-    new AllowedRequests(
-        // The built-in rule holds for everyone else.
-        new PartnerAllowingRule(new SameOriginRule())
+    new AllowedRequests(request =>
+        request.Request.Headers.Origin
+            == "https://partner.example"
     ),
     new Routes(new OrderRoutes(orders))
 )
 ```
 
-```csharp
-public sealed class PartnerAllowingRule(IRequestRule inner)
-    : RequestRuleEnvelope(async request =>
-        request.Request.Headers.Origin == "https://partner.example"
-        || await inner.Allows(request)
-    );
-```
+The page of the partner then acts for the user who is logged in. An async function does as well, and the app asks it only
+about a request that it would refuse.
 
-`AllowedRequests` takes a function too. It holds with any login. The rules live in `AspDeck.Request`.
+`AllowedRequests` turns the check on in any app, also without a login by cookie. It only adds what passes. A rule that
+refuses more is a [middleware](middleware.md) of our own.

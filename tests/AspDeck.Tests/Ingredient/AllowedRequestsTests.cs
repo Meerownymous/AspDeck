@@ -1,12 +1,13 @@
 using System.Net;
 using AspDeck.Ingredient;
+using AspDeck.Login;
 using AspDeck.OpenId;
-using AspDeck.Request;
 using AspDeck.Route;
+using AspDeck.Setting;
 using AspDeck.Testing;
+using AspDeck.Tests.Host;
 using AspDeck.Tests.Login;
 using AspDeck.Tests.OpenId;
-using AspDeck.Tests.Request;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -18,49 +19,144 @@ namespace AspDeck.Tests.Ingredient;
 public sealed class AllowedRequestsTests
 {
     [Theory]
-    [InlineData("https://partner.example", HttpStatusCode.OK)]
-    [InlineData("https://thief.example", HttpStatusCode.Forbidden)]
-    public async Task ReplaceBuiltInRule(string origin, HttpStatusCode status) =>
+    [InlineData("cookie", "https://partner.example", HttpStatusCode.OK)]
+    [InlineData("cookie", "https://thief.example", HttpStatusCode.Forbidden)]
+    [InlineData("cookie", "https://api.example", HttpStatusCode.OK)]
+    [InlineData("cookie", "", HttpStatusCode.OK)]
+    [InlineData("basic", "https://partner.example", HttpStatusCode.OK)]
+    [InlineData("basic", "https://thief.example", HttpStatusCode.Forbidden)]
+    [InlineData("basic", "https://api.example", HttpStatusCode.OK)]
+    [InlineData("basic", "", HttpStatusCode.OK)]
+    [InlineData("token", "https://partner.example", HttpStatusCode.OK)]
+    [InlineData("token", "https://thief.example", HttpStatusCode.Forbidden)]
+    [InlineData("token", "https://api.example", HttpStatusCode.OK)]
+    [InlineData("none", "https://partner.example", HttpStatusCode.OK)]
+    [InlineData("none", "https://thief.example", HttpStatusCode.Forbidden)]
+    [InlineData("none", "https://api.example", HttpStatusCode.OK)]
+    [InlineData("none", "", HttpStatusCode.OK)]
+    public async Task PassBesideBuiltInCheck(string login, string origin, HttpStatusCode status) =>
         Assert.Equal(
             status,
             (
                 await new HostAnswers(
                     new TestedApp(
-                        new AllowedRequests(new PartnerAllowingRule(new SameOriginRule())),
+                        new AllowedRequests(request => request.Request.Headers.Origin == "https://partner.example"),
                         new Routes(
                             new Post("/orders", () => "Ordered"),
-                            new Closed(new RoleGivingCookieLogin())
+                            login switch
+                            {
+                                "cookie" => new Closed(new RoleGivingCookieLogin()),
+                                "basic" =>
+                                    new Closed(
+                                        new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "tea")))
+                                    ),
+                                "token" => new Closed(new ShopTokenLogin()),
+                                _ => new JoinedRoute()
+                            }
+                        )
+                    )
+                ).Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "https://api.example/orders")
+                    {
+                        Headers = { { "Origin", origin } }
+                    }
+                )
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("smart", "https://partner.example", HttpStatusCode.OK)]
+    [InlineData("smart", "https://www.shop.example", HttpStatusCode.Forbidden)]
+    [InlineData("smart", "https://thief.example", HttpStatusCode.Forbidden)]
+    [InlineData("none", "https://partner.example", HttpStatusCode.OK)]
+    [InlineData("none", "https://www.shop.example", HttpStatusCode.OK)]
+    [InlineData("none", "https://thief.example", HttpStatusCode.Forbidden)]
+    public async Task KeepRulesOfAllowedOrigins(string withoutCookies, string origin, HttpStatusCode status) =>
+        Assert.Equal(
+            status,
+            (
+                await new CookieSendingAnswers(
+                    new TestedApp(
+                        withoutCookies == "smart"
+                            ? new AllowedOrigins("https://www.shop.example")
+                                .WithoutCookies()
+                            : new AllowedOrigins("https://www.shop.example"),
+                        new AllowedRequests(async request =>
+                        {
+                            await Task.Yield();
+                            return request.Request.Headers.Origin == "https://partner.example";
+                        }),
+                        new Routes(
+                            new Closed(
+                                new RoleGivingCookieLogin(),
+                                new Post("/orders", () => "Ordered")
+                            )
                         )
                     )
                 ).Answer(
                     new HttpRequestMessage(HttpMethod.Post, "/orders")
                     {
-                        Headers = { { "Sec-Fetch-Site", "cross-site" }, { "Origin", origin } }
+                        Headers = { { "Origin", origin }, { "Sec-Fetch-Site", "cross-site" } }
                     }
                 )
             ).Status
         );
 
     [Fact]
-    public async Task HoldWithoutCookieLogin() =>
+    public async Task TakeMethodsOfApp()
+    {
+        bool IsPartner(HttpContext request) => request.Request.Headers.Origin == "https://partner.example";
+        async Task<bool> IsLatePartner(HttpContext request)
+        {
+            await Task.Yield();
+            return IsPartner(request);
+        }
+        var statuses = new List<HttpStatusCode>();
+        foreach (var allowedRequests in new[] { new AllowedRequests(IsPartner), new AllowedRequests(IsLatePartner) })
+            statuses.Add(
+                (
+                    await new HostAnswers(
+                        new TestedApp(
+                            allowedRequests,
+                            new Routes(new Post("/orders", () => "Ordered"))
+                        )
+                    ).Answer(
+                        new HttpRequestMessage(HttpMethod.Post, "/orders")
+                        {
+                            Headers = { { "Origin", "https://partner.example" } }
+                        }
+                    )
+                ).Status
+            );
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK], statuses);
+    }
+
+    [Fact]
+    public async Task KeepOutIfFunctionFails() =>
         Assert.Equal(
-            HttpStatusCode.Forbidden,
+            HttpStatusCode.InternalServerError,
             (
                 await new HostAnswers(
                     new TestedApp(
-                        new Routes(new Get("/orders", () => "Green tea")),
-                        new AllowedRequests(_ => false)
+                        new AllowedRequests(bool (_) => throw new TimeoutException()),
+                        new Routes(new Post("/orders", () => "Ordered"))
                     )
-                ).Answer("/orders")
+                ).Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/orders")
+                    {
+                        Headers = { { "Origin", "https://thief.example" } }
+                    }
+                )
             ).Status
         );
 
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task LetProviderAnswer(bool ruleComesFirst)
+    public async Task LetProviderAnswer(bool allowedRequestsComeFirst)
     {
-        var rule = new AllowedRequests(new SameOriginRule());
+        var allowedRequests = new AllowedRequests(_ => false);
         var routes =
             new Routes(
                 new Closed(
@@ -69,7 +165,7 @@ public sealed class AllowedRequestsTests
                 )
             );
         using var provider = new ProviderApp("ada");
-        using var app = new ProviderAskingApp(provider, ruleComesFirst ? [rule, routes] : [routes, rule]);
+        using var app = new ProviderAskingApp(provider, allowedRequestsComeFirst ? [allowedRequests, routes] : [routes, allowedRequests]);
         await provider.StartAsync();
         await app.StartAsync();
 
@@ -108,6 +204,7 @@ public sealed class AllowedRequestsTests
             {
                 Headers =
                 {
+                    { "Origin", "https://partner.example" },
                     { "Cookie", token.Headers.GetValues("Set-Cookie") },
                     { "RequestVerificationToken", sendsToken ? await token.Content.ReadAsStringAsync() : "" }
                 }
@@ -118,9 +215,9 @@ public sealed class AllowedRequestsTests
     }
 
     [Fact]
-    public void RefuseSecondRule() =>
+    public void RefuseSecondFunction() =>
         Assert.StartsWith(
-            "An app can have one ingredient for the request rule",
+            "An app can have one ingredient for the allowed requests",
             Assert.Throws<InvalidOperationException>(() =>
                 new TestedApp(
                     new AllowedRequests(_ => true),
