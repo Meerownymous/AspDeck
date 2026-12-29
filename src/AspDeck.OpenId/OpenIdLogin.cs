@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,7 +65,7 @@ public sealed class OpenIdLogin : LoginEnvelope
     /// </summary>
     public OpenIdLogin(
         ISettings settings,
-        ILoginKeys keys,
+        IXmlRepository keys,
         params IFeature<OpenIdConnectOptions>[] features
     ) : this("/login", settings, keys, features)
     { }
@@ -76,7 +77,7 @@ public sealed class OpenIdLogin : LoginEnvelope
     public OpenIdLogin(
         string loginPath,
         ISettings settings,
-        ILoginKeys keys,
+        IXmlRepository keys,
         params IFeature<OpenIdConnectOptions>[] features
     ) : this(
         loginPath,
@@ -182,7 +183,7 @@ public sealed class OpenIdLogin : LoginEnvelope
         )
     );
 
-    private sealed class LoginKeysRoute(string loginPath, ISettings settings, ILoginKeys keys) : RouteEnvelope(
+    private sealed class LoginKeysRoute(string loginPath, ISettings settings, IXmlRepository keys) : RouteEnvelope(
         new AsRoute(
             builder =>
             {

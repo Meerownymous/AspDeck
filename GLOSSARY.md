@@ -4,7 +4,7 @@ A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**, **Role**,
-**Role source**, **Request rule**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Route group**, **Cycle** and **User** so far.
+**Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Route group**, **Cycle** and **User** so far.
 
 ## Language
 
@@ -54,16 +54,11 @@ _Avoid_: policy, permission, guard
 
 **Role**:
 A name for what a **User** may do, such as editor or admin. The **Login** brings it along,
-or a **Role source** knows it.
+or a function of the app knows it.
 _Avoid_: group, right, claim
 
-**Role source**:
-Object of an app that knows the **Roles** of a **User**. AspDeck asks it at each request to a route that needs a role.
-_Avoid_: role provider, role store
-
-**Request rule**:
-Says which requests an app answers, whoever is logged in. The built-in one refuses changes that a browser sends for
-a website the app does not name. Developers know this as CSRF protection, and ASP.NET calls it antiforgery.
+**Request check**:
+Refuses changes that a browser sends for a website the app does not name, whoever is logged in. Developers know this as CSRF protection, and ASP.NET calls it antiforgery.
 _Avoid_: filter, policy
 
 **Request limit**:

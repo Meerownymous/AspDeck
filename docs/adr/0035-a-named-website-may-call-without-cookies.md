@@ -10,8 +10,8 @@ new AllowedOrigins("https://www.shop.example")
     .WithoutCookies()
 ```
 
-The built-in [rule](0021-a-rule-says-which-requests-pass.md) lets a change by their pages pass if no browser added a login to
-it. A `LoginlessRequestAllowingRule` decides:
+The built-in [check](0021-a-rule-says-which-requests-pass.md) lets a change by their pages pass if no browser added a login
+to it:
 
 | Request of a named website | Answer |
 | --- | --- |

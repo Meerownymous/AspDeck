@@ -6,48 +6,39 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that answers 403 to a request the rule of the app refuses.
+/// Ingredient that answers 403 to a change that a browser sends for another website.
 /// </summary>
-// Without a rule, an app has a SameOriginRule if browsers send its login along by themselves: a cookie or Basic Auth.
-// Any other app checks nothing.
-// The websites in AllowedOrigins pass that SameOriginRule. Without cookies, only their requests with no login of a browser do.
+// It checks an app if browsers send its login along by themselves, a cookie or Basic Auth, or if it has AllowedRequests.
+// Every GET, HEAD and OPTIONS passes, and so does a request without the headers of a browser.
+// The websites in AllowedOrigins pass. Without cookies, only their requests with no login of a browser do.
 public sealed class RequestCheck() : IngredientEnvelope(
     new AsIngredient(
         Place.Login,
         app =>
         {
-            foreach (var rule in FirstRule(app.Services))
-                AddCheck(app, rule);
+            var allowedRequests =
+                app.Services
+                    .GetKeyedServices<Func<HttpContext, Task<bool>>>(typeof(AllowedRequests))
+                    .ToArray();
+            if (allowedRequests.Length > 0 || HasCookieLogin(app.Services) || HasBasicAuth(app.Services))
+                AddCheck(
+                    app,
+                    app.Services
+                        .GetKeyedServices<string>(typeof(AllowedOrigins))
+                        .ToArray(),
+                    [.. new CookieSendingOrigins(app.Services)],
+                    allowedRequests
+                );
         }
     )
 )
 {
-    private static IEnumerable<IRequestRule> FirstRule(IServiceProvider services) =>
-        services
-            .GetServices<IRequestRule>()
-            .Concat(
-                BuiltInRules(services)
-            ).Take(1);
-
-    private static IRequestRule[] BuiltInRules(IServiceProvider services) =>
-        HasCookieLogin(services) || HasBasicAuth(services)
-            ?
-            [
-                new OriginAllowingRule(
-                    new LoginlessRequestAllowingRule(
-                        new SameOriginRule(),
-                        services
-                            .GetKeyedServices<string>(typeof(AllowedOrigins))
-                            .ToArray()
-                    ),
-                    [.. new CookieSendingOrigins(services)]
-                )
-            ]
-            : [];
+    private const string RELATION_HEADER = "Sec-Fetch-Site";
 
     private static bool HasCookieLogin(IServiceProvider services) =>
         services
@@ -59,15 +50,66 @@ public sealed class RequestCheck() : IngredientEnvelope(
             .GetServices<HttpAuthenticationScheme>()
             .Any(login => login.Scheme.Equals("basic", StringComparison.OrdinalIgnoreCase));
 
-    private static void AddCheck(WebApplication app, IRequestRule rule) =>
+    private static void AddCheck(
+        WebApplication app,
+        string[] namedOrigins,
+        string[] cookieSendingOrigins,
+        Func<HttpContext, Task<bool>>[] allowedRequests
+    ) =>
         app.Use(async (HttpContext request, RequestDelegate next) =>
             {
-                if (await rule.Allows(request))
+                if (
+                    IsReading(request.Request.Method)
+                    || IsFromOwnPage(request.Request)
+                    || IsFromNamedWebsite(request.Request, namedOrigins, cookieSendingOrigins)
+                    || await IsAllowed(request, allowedRequests)
+                )
                     await next(request);
                 else
                     Refuse(request);
             }
         );
+
+    private static bool IsReading(string method) =>
+        HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method);
+
+    private static bool IsFromOwnPage(HttpRequest request)
+    {
+        var relation = $"{request.Headers[RELATION_HEADER]}";
+        return
+            relation.Length > 0
+                ? relation is "same-origin" or "none"
+                : IsOwnOrigin($"{request.Headers.Origin}", request.Host);
+    }
+
+    private static bool IsOwnOrigin(string origin, HostString host) =>
+        origin.Length == 0
+        || (
+            Uri.TryCreate(origin, UriKind.Absolute, out var sender)
+            && Uri.TryCreate($"{sender.Scheme}://{host}", UriKind.Absolute, out var app)
+            && sender.Authority == app.Authority
+        );
+
+    private static bool IsFromNamedWebsite(HttpRequest request, string[] namedOrigins, string[] cookieSendingOrigins) =>
+        (MayCarryBrowserLogin(request) ? cookieSendingOrigins : namedOrigins)
+            .Contains($"{request.Headers.Origin}");
+
+    private static bool MayCarryBrowserLogin(HttpRequest request) =>
+        request.Headers.Cookie.Count > 0
+        || (request.Headers.Authorization.Count > 0 && IsPlainPost(request));
+
+    private static bool IsPlainPost(HttpRequest request) =>
+        HttpMethods.IsPost(request.Method)
+        && (
+            MediaTypeHeaderValue.TryParse(request.ContentType, out var media) is false
+            || $"{media.MediaType}".ToLowerInvariant()
+                is "application/x-www-form-urlencoded" or "multipart/form-data" or "text/plain"
+        );
+
+    private static async Task<bool> IsAllowed(HttpContext request, Func<HttpContext, Task<bool>>[] allowedRequests) =>
+        (await Task.WhenAll(
+            allowedRequests.Select(allowed => allowed(request))
+        )).Contains(true);
 
     private static void Refuse(HttpContext request)
     {

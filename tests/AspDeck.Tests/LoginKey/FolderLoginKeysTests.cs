@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using AspDeck.LoginKey;
 using Xunit;
 
@@ -6,31 +7,42 @@ namespace AspDeck.Tests.LoginKey;
 public sealed class FolderLoginKeysTests
 {
     [Fact]
-    public async Task KeepsKeysForNextObject()
+    public void KeepsKeysForNextObject()
     {
         var folder = Directory.CreateTempSubdirectory();
-        await new FolderLoginKeys(folder.FullName)
-            .Add("first", "<key id=\"1\" />");
-        await new FolderLoginKeys(folder.FullName)
-            .Add("second", "<key id=\"2\" />");
+        new FolderLoginKeys(folder.FullName)
+            .StoreElement(
+                XElement.Parse("<key id=\"1\" />"),
+                "first"
+            );
+        new FolderLoginKeys(folder.FullName)
+            .StoreElement(
+                XElement.Parse("<key id=\"2\" />"),
+                "second"
+            );
         var keys =
-            await new FolderLoginKeys(folder.FullName)
-                .All();
+            new FolderLoginKeys(folder.FullName)
+                .GetAllElements();
         folder.Delete(recursive: true);
 
         Assert.Equal(
             ["<key id=\"1\" />", "<key id=\"2\" />"],
-            keys.Order()
+            keys
+                .Select(key => $"{key}")
+                .Order()
         );
     }
 
     [Fact]
-    public async Task MakesMissingFolder()
+    public void MakesMissingFolder()
     {
         var folder = Directory.CreateTempSubdirectory();
         var path = Path.Combine(folder.FullName, "login", "keys");
-        await new FolderLoginKeys(path)
-            .Add("first", "<key id=\"1\" />");
+        new FolderLoginKeys(path)
+            .StoreElement(
+                XElement.Parse("<key id=\"1\" />"),
+                "first"
+            );
         var files = Directory.GetFiles(path);
         folder.Delete(recursive: true);
 
@@ -38,24 +50,27 @@ public sealed class FolderLoginKeysTests
     }
 
     [Fact]
-    public async Task HasNoKeysInNewFolder()
+    public void HasNoKeysInNewFolder()
     {
         var folder = Directory.CreateTempSubdirectory();
         var keys =
-            await new FolderLoginKeys(folder.FullName)
-                .All();
+            new FolderLoginKeys(folder.FullName)
+                .GetAllElements();
         folder.Delete(recursive: true);
 
         Assert.Empty(keys);
     }
 
     [Fact]
-    public async Task ShowsKeysToOwnAccountAlone()
+    public void ShowsKeysToOwnAccountAlone()
     {
         const UnixFileMode OWNER_ALONE = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         var folder = Directory.CreateTempSubdirectory();
-        await new FolderLoginKeys(folder.FullName)
-            .Add("first", "<key id=\"1\" />");
+        new FolderLoginKeys(folder.FullName)
+            .StoreElement(
+                XElement.Parse("<key id=\"1\" />"),
+                "first"
+            );
         var file =
             folder
                 .GetFiles()

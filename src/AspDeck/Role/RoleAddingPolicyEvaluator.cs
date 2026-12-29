@@ -9,9 +9,12 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Role;
 
 /// <summary>
-/// Policy evaluator that gives a user the roles of a source if the route needs a role.
+/// Policy evaluator that gives a user the roles a function finds if the route needs a role.
 /// </summary>
-public sealed class RoleAddingPolicyEvaluator(IRoleSource source, IPolicyEvaluator inner) : IPolicyEvaluator
+public sealed class RoleAddingPolicyEvaluator(
+    Func<User, CancellationToken, Task<string[]>> userAsRoles,
+    IPolicyEvaluator inner
+) : IPolicyEvaluator
 {
     public async Task<AuthenticateResult> AuthenticateAsync(AuthorizationPolicy policy, HttpContext context)
     {
@@ -63,7 +66,7 @@ public sealed class RoleAddingPolicyEvaluator(IRoleSource source, IPolicyEvaluat
 
     private async Task<ClaimsIdentity> RoleIdentity(User user, CancellationToken cancel) =>
         new(
-            (await source.Roles(user, cancel))
+            (await userAsRoles(user, cancel))
                 .Select(role => new Claim(ClaimTypes.Role, role))
         );
 }

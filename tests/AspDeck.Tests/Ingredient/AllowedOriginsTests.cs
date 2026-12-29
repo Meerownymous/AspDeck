@@ -5,7 +5,6 @@ using AspDeck.Access;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Login;
-using AspDeck.Request;
 using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
@@ -425,15 +424,15 @@ public sealed class AllowedOriginsTests
         );
 
     [Fact]
-    public async Task LeaveLastWordToAllowedRequests() =>
+    public async Task LetNamedWebsiteChangeBesideAllowedRequests() =>
         Assert.Equal(
-            HttpStatusCode.Forbidden,
+            HttpStatusCode.OK,
             (
                 await new CorsCheckingAnswers(
                     "https://shop.example",
                     new TestedApp(
                         new AllowedOrigins("https://shop.example"),
-                        new AllowedRequests(new SameOriginRule()),
+                        new AllowedRequests(_ => false),
                         new Routes(new Post("/orders", () => "Ordered"))
                     )
                 ).Answer(
