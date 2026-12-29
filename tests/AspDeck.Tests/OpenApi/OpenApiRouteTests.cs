@@ -49,15 +49,16 @@ public sealed class OpenApiRouteTests
                                 new Closed(
                                     new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                                     new Get("/me", (User user) => user)
-                                ),
+                                ).Described(),
                                 new Closed(
                                     new OpenIdLogin(new ShopSettings()),
                                     new Open(
                                         new RoleAccess("admin"),
                                         new Get("/staff", (double? size) => size)
                                     )
-                                ),
+                                ).Described(),
                                 new Closed(new ShopTokenLogin(), new Get("/token", () => 3))
+                                    .Described()
                             )
                         )
                     ).Answer("/openapi.json")
@@ -540,34 +541,6 @@ public sealed class OpenApiRouteTests
     }
 
     [Theory]
-    [InlineData("/customers/openapi.json")]
-    [InlineData("/staff/openapi.json")]
-    public async Task StandsInSeveralGroups(string path) =>
-        Assert.Equal(
-            """[{"BasicAuthLogin":[]}]""",
-            (
-                await new JsonPartAnswers(
-                    new HostAnswers(
-                        new TestedApp(
-                            new Routes(
-                                new RouteGroup("/customers", new OpenApiRoute()),
-                                new RouteGroup("/staff", new OpenApiRoute()),
-                                new Closed(
-                                    new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
-                                    new Get("/orders", () => "Green tea")
-                                )
-                            )
-                        )
-                    ),
-                    "paths",
-                    "/orders",
-                    "get",
-                    "security"
-                ).Answer(path)
-            ).Body
-        );
-
-    [Theory]
     [InlineData("3.0")]
     [InlineData("3.1")]
     public async Task IsValidInEachVersion(string version)
@@ -583,7 +556,7 @@ public sealed class OpenApiRouteTests
                                 new Closed(
                                     new OpenIdLogin(new ShopSettings()),
                                     new Get("/orders/{id}", (Guid id) => new Order(id))
-                                )
+                                ).Described()
                             )
                         )
                     ).Answer("/openapi.json")

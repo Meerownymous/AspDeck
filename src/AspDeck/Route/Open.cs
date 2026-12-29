@@ -1,3 +1,4 @@
+using AspDeck.Access;
 using AspDeck.Login;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -20,7 +21,10 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
     new JoinedRoute(routes).Configure,
     endpoints =>
     {
-        var group = endpoints.MapGroup("");
+        var group =
+            endpoints
+                .MapGroup("")
+                .WithMetadata(new AskedAccess(access));
         AddAccess(
             group,
             access,

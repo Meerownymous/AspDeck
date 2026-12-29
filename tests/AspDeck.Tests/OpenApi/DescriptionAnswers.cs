@@ -12,7 +12,10 @@ public sealed class DescriptionAnswers(IRoute route, params string[] names) : An
     new JsonPartAnswers(
         new HostAnswers(
             new TestedApp(
-                new Routes(new OpenApiRoute(), route)
+                new Routes(
+                    new OpenApiRoute(),
+                    route.Described()
+                )
             )
         ),
         names

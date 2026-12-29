@@ -1,52 +1,122 @@
 using AspDeck.Feature;
 using AspDeck.Route;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
 
 namespace AspDeck.OpenApi;
 
 /// <summary>
-/// Description of the routes of an app at /openapi.json, in the format OpenAPI.
+/// Description of the routes beside it at /openapi.json, in the format OpenAPI.
 /// </summary>
-// It names all routes, closed ones too, but none that a login brings along.
+// In a RouteGroup it has the routes of that group alone.
+// A route is missing if a reader may not call it, such as one in another Closed, unless a Described names it.
 // Whoever may use this route may read it: everyone, or inside a Closed the callers of its login.
 public sealed class OpenApiRoute(params IFeature<OpenApiOptions>[] features) : RouteEnvelope(
-    builder => AddDescription(builder, new JoinedFeature<OpenApiOptions>(features)),
-    endpoints =>
-        endpoints
-            .MapOpenApi(PATH)
-            .WithMetadata(new PathOwner("the description of the API"))
+    new DescribingRoute(
+        new JoinedFeature<OpenApiOptions>(features)
+    )
 )
 {
     private const string PATH = "/openapi.json";
+    private const string DOCUMENT_NAME = "documentName";
 
-    private static void AddDescription(WebApplicationBuilder builder, IFeature<OpenApiOptions> feature)
+    private sealed class DescribingRoute(IFeature<OpenApiOptions> feature) : RouteEnvelope(
+        builder => AddDescription(builder, feature),
+        endpoints =>
+            endpoints
+                .MapOpenApi(PATH)
+                .WithMetadata(new PathOwner("the description of the API"))
+                .Finally(endpoint =>
+                    ChooseRoutes(
+                        endpoint,
+                        endpoints.ServiceProvider.GetRequiredKeyedService<string>(feature)
+                    )
+                )
+    )
     {
-        if (builder.Services.All(service => typeof(OpenApiRoute).Equals(service.ServiceKey) is false))
+        private static void AddDescription(WebApplicationBuilder builder, IFeature<OpenApiOptions> feature)
         {
-            builder.Services
-                .AddKeyedSingleton<string>(typeof(OpenApiRoute), PATH)
-                .AddOpenApi(DescribeRoutes);
+            if (builder.Services.All(service => feature.Equals(service.ServiceKey) is false))
+            {
+                var name = $"{Guid.NewGuid()}";
+                builder.Services
+                    .AddHttpContextAccessor()
+                    .AddKeyedSingleton<string>(feature, name)
+                    .AddOpenApi(
+                        name,
+                        options =>
+                        {
+                            DescribeRoutes(options, $"{builder.Environment.ApplicationName} | v1");
+                            feature.Configure(options, builder.Environment);
+                        }
+                    ).AddOptions<OpenApiOptions>(name)
+                    .PostConfigure<IHttpContextAccessor>(LeaveOutUnreadable);
+            }
         }
-        builder.Services.AddOpenApi(options => feature.Configure(options, builder.Environment));
-    }
 
-    private static void DescribeRoutes(OpenApiOptions options)
-    {
-        options.ShouldInclude = IsOfApp;
-        options
-            .AddSchemaTransformer(new TextOmittingSchemaTransformer())
-            .AddOperationTransformer(new LoginNamingOperationTransformer())
-            .AddDocumentTransformer(new LoginDescribingDocumentTransformer())
-            .AddDocumentTransformer(new ValueCompletingDocumentTransformer())
-            .AddDocumentTransformer(new OperationNamingDocumentTransformer())
-            .AddDocumentTransformer(new PathJoiningDocumentTransformer());
-    }
+        private static void DescribeRoutes(OpenApiOptions options, string title)
+        {
+            options.ShouldInclude = IsOfApp;
+            options
+                .AddSchemaTransformer(new TextOmittingSchemaTransformer())
+                .AddOperationTransformer(new LoginNamingOperationTransformer())
+                .AddDocumentTransformer((document, _, _) =>
+                    {
+                        document.Info.Title = title;
+                        return Task.CompletedTask;
+                    }
+                ).AddDocumentTransformer(new LoginDescribingDocumentTransformer())
+                .AddDocumentTransformer(new ValueCompletingDocumentTransformer())
+                .AddDocumentTransformer(new OperationNamingDocumentTransformer())
+                .AddDocumentTransformer(new PathJoiningDocumentTransformer());
+        }
 
-    private static bool IsOfApp(ApiDescription route) =>
-        route.ActionDescriptor.EndpointMetadata
-            .OfType<ClosedSchemes>()
-            .Any() is false;
+        private static bool IsOfApp(ApiDescription route) =>
+            route.ActionDescriptor.EndpointMetadata
+                .OfType<ClosedSchemes>()
+                .Any() is false;
+
+        private static void LeaveOutUnreadable(OpenApiOptions options, IHttpContextAccessor accessor)
+        {
+            var chosen = options.ShouldInclude;
+            options.ShouldInclude = route =>
+                new[] { accessor.HttpContext }
+                    .OfType<HttpContext>()
+                    .SelectMany(request => new[] { request.Items[typeof(ReadableRoutes)] })
+                    .OfType<HashSet<ApiDescription>>()
+                    .Any(readable => readable.Contains(route))
+                && chosen(route);
+        }
+
+        private static void ChooseRoutes(EndpointBuilder endpoint, string name)
+        {
+            foreach (
+                var answer in
+                new[] { endpoint.RequestDelegate }
+                    .OfType<RequestDelegate>()
+            )
+                endpoint.RequestDelegate = async request =>
+                {
+                    request.Features.Set<IQueryFeature>(
+                        new QueryFeature(
+                            new QueryCollection(
+                                new Dictionary<string, StringValues>(
+                                    request.Request.Query,
+                                    StringComparer.OrdinalIgnoreCase
+                                ) { [DOCUMENT_NAME] = name }
+                            )
+                        )
+                    );
+                    request.Items[typeof(ReadableRoutes)] =
+                        await new ReadableRoutes(request)
+                            .ToHashSetAsync(cancellationToken: request.RequestAborted);
+                    await answer(request);
+                };
+        }
+    }
 }

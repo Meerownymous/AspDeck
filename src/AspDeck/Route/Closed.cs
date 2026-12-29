@@ -1,3 +1,4 @@
+using AspDeck.Login;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -40,7 +41,7 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
     {
         private static void Guard(IEndpointConventionBuilder group, ILogin login)
         {
-            group.WithMetadata(login);
+            group.WithMetadata(new AskedLogin(login));
             group.Finally(endpoint =>
             {
                 RefuseSecondLogin(endpoint);

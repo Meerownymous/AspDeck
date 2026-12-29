@@ -15,7 +15,7 @@ public sealed class CallerEndpointCheck(
 ) : EndpointCheckEnvelope(endpoint =>
     {
         var passedKey = new object();
-        endpoint.Metadata.Add(
+        var policy =
             new AuthorizationPolicyBuilder([.. schemes])
                 .RequireAssertion(async context =>
                     {
@@ -32,8 +32,9 @@ public sealed class CallerEndpointCheck(
                             request.Items[passedKey] = true;
                         return isAllowed;
                     }
-                ).Build()
-        );
+                ).Build();
+        endpoint.Metadata.Add(policy);
+        endpoint.Metadata.Add(new CallerPolicy(policy));
         if (endpoint.RequestDelegate is { } answer)
         {
             endpoint.RequestDelegate = async request =>
