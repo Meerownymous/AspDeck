@@ -16,7 +16,9 @@ public sealed class RouteGroup(string path, params IRoute[] routes) : RouteEnvel
         try
         {
             route.Map(
-                endpoints.MapGroup(path)
+                endpoints
+                    .MapGroup(path)
+                    .WithMetadata(new GroupMember(Guid.NewGuid()))
             );
         }
         catch (Exception exception)

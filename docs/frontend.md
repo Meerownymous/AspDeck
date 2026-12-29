@@ -245,7 +245,9 @@ The package comes with version 0.7.0. Until then we [take the code from GitHub](
 new WebApp(
     new Url("http://localhost:5001"),
     // GET /openapi.json answers with the description.
-    new OpenApiDescription(),
+    // WithClosed adds the routes that need a login.
+    new OpenApiDescription()
+        .WithClosed(),
     new Routes(
         new Get("/orders/{id}", (Guid id) => orders.Order(id)),
         new Closed(
@@ -276,6 +278,40 @@ new Closed(
     new OrderRoutes(orders)
 )
 ```
+
+A route that some reader may not call is missing until we name it:
+
+| Route | In the description |
+| --- | --- |
+| open to everyone | yes |
+| in the same `Closed` or `Open` as the `OpenApiRoute` | yes |
+| in another `Closed`, or in another `Open` with a role | after `.Described()` |
+| with an `[Authorize]` or a policy of ASP.NET | after `.Described()` |
+
+`.Described()` fits every route, a group too. It shows the route to each reader and opens it to nobody:
+
+```csharp
+new Closed(
+    new OpenIdLogin(settings.Section("Login")),
+    new Get("/prices", () => prices.All())
+        .Described(),
+    // Partners do not learn of this one.
+    new Get("/wages", () => wages.All())
+)
+```
+
+Inside a `RouteGroup` a description has the routes of that group alone. An app may have several:
+
+```csharp
+new RouteGroup("/partners",
+    // GET /partners/openapi.json
+    new OpenApiRoute(),
+    new Get("/orders", () => orders.All())
+)
+```
+
+An access of our own that needs no login is asked whether it lets in the reader, and a caller without claims. If not,
+its routes are missing too.
 
 | What the description says | Example |
 | --- | --- |

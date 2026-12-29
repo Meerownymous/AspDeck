@@ -86,8 +86,8 @@ Tells whether something an app needs works now, such as its disk. The hoster lea
 _Avoid_: probe, heartbeat, monitor
 
 **Description**:
-List of the routes of an app that a tool can read, with the values each one takes and the **Login** it needs. Its
-format is OpenAPI, formerly known as Swagger.
+List of the routes of an app or a **Route group** that a tool can read, with the values each one takes and the **Login**
+it needs. Its format is OpenAPI, formerly known as Swagger.
 _Avoid_: specification, schema, documentation
 
 **Route group**:

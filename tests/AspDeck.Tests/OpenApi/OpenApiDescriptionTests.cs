@@ -1,9 +1,13 @@
 using System.Net;
+using AspDeck.Access;
 using AspDeck.Ingredient;
 using AspDeck.OpenApi;
+using AspDeck.OpenId;
 using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.Host;
+using AspDeck.Tests.Login;
+using AspDeck.Tests.OpenId;
 using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -53,6 +57,114 @@ public sealed class OpenApiDescriptionTests
                     )
                 ).Answer("/openapi.json")
             ).Status
+        );
+
+    [Theory]
+    [InlineData("", "/tea")]
+    [InlineData("smart", "/tea /orders /articles")]
+    [InlineData("constructor", "/tea /orders /articles")]
+    public async Task HasClosedRoutesByOptionAlone(string option, string paths) =>
+        Assert.Equal(
+            paths,
+            (
+                await new PathListingAnswers(
+                    new HostAnswers(
+                        new TestedApp(
+                            () => WebApplication.CreateBuilder(
+                                new WebApplicationOptions { EnvironmentName = "Development" }
+                            ),
+                            option switch
+                            {
+                                "smart" =>
+                                    new OpenApiDescription()
+                                        .WithClosed(),
+                                "constructor" => new OpenApiDescription([], new ShownClosedRoutes()),
+                                _ => new OpenApiDescription()
+                            },
+                            new Routes(
+                                new Get("/tea", () => "Green tea"),
+                                new Closed(
+                                    new OpenIdLogin(new ShopSettings()),
+                                    new Get("/orders", () => "Green tea"),
+                                    new Open(new RoleAccess("editor"), new Get("/articles", () => "Green tea"))
+                                )
+                            )
+                        )
+                    )
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Fact]
+    public async Task KeepsFeatureBesideClosedRoutes() =>
+        Assert.Equal(
+            "\"Shop\"",
+            (
+                await new JsonPartAnswers(
+                    new HostAnswers(
+                        new TestedApp(
+                            () => WebApplication.CreateBuilder(
+                                new WebApplicationOptions { EnvironmentName = "Development" }
+                            ),
+                            new OpenApiDescription(new ShopTitleFeature())
+                                .WithClosed(),
+                            new Routes()
+                        )
+                    ),
+                    "info",
+                    "title"
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Fact]
+    public async Task LeavesOtherDescriptionWithoutClosedRoutes() =>
+        Assert.Equal(
+            "/shop/tea",
+            (
+                await new PathListingAnswers(
+                    new HostAnswers(
+                        new TestedApp(
+                            () => WebApplication.CreateBuilder(
+                                new WebApplicationOptions { EnvironmentName = "Development" }
+                            ),
+                            new OpenApiDescription()
+                                .WithClosed(),
+                            new Routes(
+                                new RouteGroup(
+                                    "/shop",
+                                    new OpenApiRoute(),
+                                    new Get("/tea", () => "Green tea"),
+                                    new Closed(new ShopTokenLogin(), new Get("/orders", () => "Green tea"))
+                                )
+                            )
+                        )
+                    )
+                ).Answer("/shop/openapi.json")
+            ).Body
+        );
+
+    [Theory]
+    [InlineData("Development", "/tea")]
+    [InlineData("Production", "")]
+    public async Task ShowsClosedRoutesInDevelopmentAlone(string environment, string paths) =>
+        Assert.Equal(
+            paths,
+            (
+                await new PathListingAnswers(
+                    new HostAnswers(
+                        new TestedApp(
+                            () => WebApplication.CreateBuilder(
+                                new WebApplicationOptions { EnvironmentName = environment }
+                            ),
+                            new Routes(
+                                new ClosedShowingRoute(new OpenApiRoute()),
+                                new Closed(new ShopTokenLogin(), new Get("/tea", () => "Green tea"))
+                            )
+                        )
+                    )
+                ).Answer("/openapi.json")
+            ).Body
         );
 
     [Fact]

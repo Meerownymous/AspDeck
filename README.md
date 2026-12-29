@@ -1008,10 +1008,11 @@ With `using AspDeck.OpenApi;` we can add this ingredient:
 
 ```csharp
 new OpenApiDescription()
+    .WithClosed()
 ```
 
-Now `/openapi.json` describes our routes. It works only in development, because strangers should not get a list of
-everything we have.
+Now `/openapi.json` describes our routes, and by `.WithClosed()` those behind a login too. It works only in development,
+because strangers should not get a list of everything we have.
 
 ## Our own ingredient adds what is missing
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 namespace AspDeck.OpenApi;
@@ -23,7 +24,14 @@ public sealed class PathJoiningDocumentTransformer : IOpenApiDocumentTransformer
     )
     {
         LogEqualRoutes(
-            context.DescriptionGroups.SelectMany(group => group.Items),
+            context.DescriptionGroups
+                .SelectMany(group => group.Items)
+                .Where(
+                    context.ApplicationServices
+                        .GetRequiredService<IOptionsMonitor<OpenApiOptions>>()
+                        .Get(context.DocumentName)
+                        .ShouldInclude
+                ),
             context.ApplicationServices.GetRequiredService<ILogger<OpenApiRoute>>()
         );
         foreach (var (path, firstPath) in EqualPaths(document))

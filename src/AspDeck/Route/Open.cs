@@ -1,3 +1,4 @@
+using AspDeck.Access;
 using AspDeck.Login;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -20,7 +21,10 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
     new JoinedRoute(routes).Configure,
     endpoints =>
     {
-        var group = endpoints.MapGroup("");
+        var group =
+            endpoints
+                .MapGroup("")
+                .WithMetadata(new DistinctAccess(access));
         AddAccess(
             group,
             access,
@@ -71,12 +75,14 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                 .ToArray()
         )
             endpoint.Metadata.Add(policy);
-        new CallerEndpointCheck(
-            schemes,
-            async (caller, cancel) =>
-                (access.NeedsLogin() is false || logins.All(login => login.Knows(caller)))
-                && await access.Allows(caller, cancel),
-            async (caller, cancel) => needsLogin is false && await access.Allows(caller, cancel)
+        new PolicyMarkingEndpointCheck(
+            new CallerEndpointCheck(
+                schemes,
+                async (caller, cancel) =>
+                    (access.NeedsLogin() is false || logins.All(login => login.Knows(caller)))
+                    && await access.Allows(caller, cancel),
+                async (caller, cancel) => needsLogin is false && await access.Allows(caller, cancel)
+            )
         ).AddTo(endpoint);
     }
 

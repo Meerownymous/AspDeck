@@ -1,4 +1,5 @@
 using AspDeck.Access;
+using AspDeck.OpenApi;
 using AspDeck.Route;
 using Microsoft.AspNetCore.Authorization;
 
@@ -15,12 +16,14 @@ public sealed class NestedRoute(string[] blocks, int requests, ILogin login) : R
         "OpenForEveryone" => new Open(new EveryoneAccess(), new NestedRoute(blocks[1..], requests, login)),
         "OpenForAdmin" => new Open(new RoleAccess("admin"), new NestedRoute(blocks[1..], requests, login)),
         "Uncompressed" => new Uncompressed(new NestedRoute(blocks[1..], requests, login)),
+        "Described" => new Described(new NestedRoute(blocks[1..], requests, login)),
         "Limited" =>
             new Limited(
                 requests,
                 TimeSpan.FromMinutes(1),
                 new NestedRoute(blocks[1..], requests, login)
             ),
+        "Get, OpenApiRoute" => new JoinedRoute(new Get("", () => "Green tea"), new OpenApiRoute()),
         "Get" => new Get("", () => "Green tea"),
         "Get [Authorize]" => new Get("", [Authorize] () => "Green tea"),
         "Get [Role]" => new Get("", [Authorize(Roles = "admin")] () => "Green tea"),
