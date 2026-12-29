@@ -169,23 +169,31 @@ public sealed class RolesTests
     public async Task BelongToUserOfClosed()
     {
         var askedNames = new ConcurrentQueue<string>();
-        await new CookieSendingAnswers(
-            new TestedApp(
-                new Roles(new NameNotingRoleSource(askedNames, "admin")),
-                new Routes(
-                    new CookieRoute(
-                        new ClaimsIdentity([new Claim("sub", "1"), new Claim("name", "bob")], "Other"),
-                        new ClaimsIdentity([new Claim("sub", "2"), new Claim("name", "ada")], "Cookies")
-                    ),
-                    new Closed(
-                        new CookieReadingLogin(),
-                        new Open(new RoleAccess("admin"), new Get("/settings", () => "dark"))
-                    )
-                )
-            )
-        ).Answer("/settings");
 
-        Assert.Equal(["ada"], askedNames);
+        Assert.Equal(
+            (HttpStatusCode.OK, 1, true),
+            (
+                (
+                    await new CookieSendingAnswers(
+                        new TestedApp(
+                            new Roles(new NameNotingRoleSource(askedNames, "admin")),
+                            new Routes(
+                                new CookieRoute(
+                                    new ClaimsIdentity([new Claim("sub", "1"), new Claim("name", "bob")], "Other"),
+                                    new ClaimsIdentity([new Claim("sub", "2"), new Claim("name", "ada")], "Cookies")
+                                ),
+                                new Closed(
+                                    new CookieReadingLogin(),
+                                    new Open(new RoleAccess("admin"), new Get("/settings", () => "dark"))
+                                )
+                            )
+                        )
+                    ).Answer("/settings")
+                ).Status,
+                askedNames.Count,
+                askedNames.Contains("ada")
+            )
+        );
     }
 
     [Fact]

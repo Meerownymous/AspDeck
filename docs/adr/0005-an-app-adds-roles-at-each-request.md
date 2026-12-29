@@ -10,8 +10,8 @@ until the next one.
 new Roles(user => team.Roles(user.Id))
 ```
 
-A route needs a role if an [`IAccess`](0004-a-route-is-closed-until-it-is-opened.md) around it says so by `NeedsRole`, as
-`RoleAccess` does, or by an `[Authorize]` with roles. AspDeck asks once for all rules of a request.
+A route needs a role by an [`IAccess`](0004-a-route-is-closed-until-it-is-opened.md) whose `NeedsRole` says so, or by an
+`[Authorize]` with roles. AspDeck asks once a request.
 
 ## Why
 
@@ -22,8 +22,9 @@ rights until the login ends.
 
 - A request on such a route costs one more read in the app.
 - An app has one source. A second `Roles` keeps it from starting.
-- The `ClaimsPrincipal` of such a route has these roles too. A cookie the app makes of it would keep them.
-- If the source throws, the route stays closed and answers 500.
+- A cookie the app makes of the user on such a route keeps these roles.
+- An `IAccess` of an app needs the new `NeedsRole`. AspDeck cannot tell otherwise which route needs a role.
+- A policy that checks a role in a function sees those of the login alone.
 - An app that finds the read too dear puts a cache around its source.
 - An app with Google as provider needs a source of its own for roles, for Google sends none.
 

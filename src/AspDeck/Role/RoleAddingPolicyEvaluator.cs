@@ -18,7 +18,7 @@ public sealed class RoleAddingPolicyEvaluator(IRoleSource source, IPolicyEvaluat
         var login = await inner.AuthenticateAsync(policy, context);
         return
             NeedsRole(policy, context) && login is { Succeeded: true, Ticket: { } ticket }
-                ? await WithRoles(ticket, context)
+                ? await AddRoles(ticket, context)
                 : login;
     }
 
@@ -42,7 +42,7 @@ public sealed class RoleAddingPolicyEvaluator(IRoleSource source, IPolicyEvaluat
                 .Any()
         );
 
-    private async Task<AuthenticateResult> WithRoles(AuthenticationTicket ticket, HttpContext context)
+    private async Task<AuthenticateResult> AddRoles(AuthenticationTicket ticket, HttpContext context)
     {
         context.User =
             new ClaimsPrincipal(
