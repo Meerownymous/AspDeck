@@ -11,9 +11,19 @@ public enum Place
     Address,
 
     /// <summary>
+    /// Compression of the answer to an exception.
+    /// </summary>
+    ErrorCompression,
+
+    /// <summary>
     /// Answers to an exception from any later place.
     /// </summary>
     OnError,
+
+    /// <summary>
+    /// Compression of each answer from any later place.
+    /// </summary>
+    Compression,
 
     /// <summary>
     /// Real address of a request that a proxy hands on.
