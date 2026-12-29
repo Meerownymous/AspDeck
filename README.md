@@ -1,20 +1,32 @@
 # AspDeck
 
-AspDeck is a library for ASP.NET. We write a web app as a list of objects, and each object is one thing the app has:
+AspDeck is a library for ASP.NET. A web app with it looks like this:
 
 ```csharp
-new WebApp(
+await new WebApp(
     new Url("http://localhost:5001"),
-    new StaticFiles(),
     new Routes(
-        new ProductRoutes(products),
-        new Closed(login, new OrderRoutes(orders))
+        new Get("/health", () => "ok"),
+        new Closed(new BasicAuthLogin(settings),
+            new Get("/todos", () => todoRepo.All()),
+            new Get("/todos/{id}", (Guid id) => todoRepo.Find(id)),
+            new Post("/todos",
+                (NewTodo wish) => todoRepo.Add(wish)
+            ),
+            new Put("/todos/{id}",
+                (Guid id, NewTodo wish) =>
+                    todoRepo.Edit(id, wish)
+            ),
+            new Delete("/todos/{id}",
+                (Guid id) => todoRepo.Delete(id)
+            )
+        )
     )
-)
+).RunAsync();
 ```
 
-We see at one glance what the app has and which routes need a login. Each object brings the services it needs. When the
-list gets long, we move a part of it into a class, as `OrderRoutes` here. So a big app reads like a small one.
+We write a web app as a list of objects, and each object is one thing the app has. We see at one glance what the app has
+and which routes need a login. Each object brings the services it needs.
 
 ## Welcome
 
