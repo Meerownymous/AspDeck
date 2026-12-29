@@ -1,8 +1,11 @@
 # Routes
 
-This page has the details of routes and of the JSON they read. The [README](../README.md#return-some-data) shows the first ones.
+This page has the details of routes and of the JSON they read. The [README](../README.md#a-route-sends-our-data-as-json) shows the first ones.
 
 ## Values from the path
+
+> **Ada:** As a user, I want to see one of my orders.\
+> **Dev:** As a developer, I want a route to say what it answers and nothing about HTTP.
 
 ```csharp
 public sealed record Order(Guid Id, string Item);
@@ -21,6 +24,9 @@ new Routes(
 The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
 
 ## Values from the body
+
+> **Ada:** As a user, I want to order something, change it and cancel it.\
+> **Dev:** As a developer, I want what the user sends as a value of my own.
 
 The body of a request is the JSON it brings along. A record of our own names its values:
 
@@ -100,6 +106,9 @@ compiler, a `JsonSerializerContext`, leaves out the check of a `struct`.
 
 ## Groups
 
+> **Ada:** As a user, I want all my settings in one place.\
+> **Dev:** As a developer, I want to write a shared path once.
+
 ```csharp
 new Routes(
     new RouteGroup("/settings",
@@ -119,6 +128,9 @@ A `RouteGroup` is a route itself, so it works wherever a single route does. A va
 `/orders/{id}`, reaches each route inside.
 
 ## A class for several routes
+
+> **Ada:** As a user, I want orders to work alike in every app.\
+> **Dev:** As a developer, I want to use a part of one app in the next one.
 
 We give the part a name. `IOrders` is an interface of our own that finds the orders:
 

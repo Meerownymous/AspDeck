@@ -1,8 +1,11 @@
 # Cycles
 
-This page has the details of work that repeats. The [README](../README.md#repeat-some-work) shows a first cycle.
+This page has the details of work that repeats. The [README](../README.md#a-cycle-repeats-work-by-itself) shows a first cycle.
 
 ## Repeat work
+
+> **Ada:** As a user, I want an old invitation to be gone, so nobody uses it by mistake.\
+> **Dev:** As a developer, I want to clean up every ten minutes without a second program.
 
 A `Cycle` has a name, a pause and the work it repeats:
 

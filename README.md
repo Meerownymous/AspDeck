@@ -52,17 +52,35 @@ new Closed(
 ```
 
 Now both routes need the login, and so does the next one we add there. The login also brings the services and the
-middleware it needs. We can write the parts of an app in any order, and AspDeck runs them in the right one. Many
-mistakes stop the app right at the start. For example, if the password is missing in the settings, or if there are two
-error handlers, we get an exception that says so.
+middleware it needs. We can write the parts of an app in any order, and AspDeck runs them in the right one.
+
+Many mistakes stop the app right at the start. For example, if the password is missing in the settings, we read this:
+
+```
+The setting "Login:Secret" is missing in the environment Development.
+```
 
 The same objects still work when the app is big. When the list is too long, we move some routes into a class and use
-this class like a single route. A class can hold other classes, so a hundred routes can still be a short list. We do not
-have to rewrite the app with controllers.
+this class like a single route:
 
-A few protections are always on. Callers never see the details of an exception, and JSON with missing values gets an
-error before our code runs. If people log in with a cookie, another website cannot use this cookie to change something
-in our app.
+```csharp
+new Closed(
+    new OpenIdLogin(settings.Section("Login")),
+    new OrderRoutes(orders),
+    new InvoiceRoutes(invoices)
+)
+```
+
+A class can hold other classes, so a hundred routes can still be a short list. We do not have to rewrite the app with
+controllers.
+
+A few protections are [always on](docs/adr/0009-an-app-has-protection-built-in.md), and we do not have to add them:
+
+| What happens | What the app answers |
+| --- | --- |
+| our code throws an exception | a 500 without any details |
+| a value is missing in the JSON of a request | a 400 with the name of the value, before our code runs |
+| another website uses the login cookie of a user to change something | a 403 |
 
 AspDeck uses normal ASP.NET inside, so we can still add its middleware and services. It needs .NET 10. It has not
 reached version 1.0, so names can still change.
@@ -90,15 +108,20 @@ global using AspDeck.Route;
 global using AspDeck.Setting;
 ```
 
-## Start an app
+## An app is a list of what it has
+
+> **Ada:** As a user, I want to open the tea shop in my browser.\
+> **Dev:** As a developer, I want to see at one glance what the app has.
 
 Let's build a small tea shop. Open `Program.cs`, delete what is there and type this:
 
 ```csharp
 var app =
     new WebApp(
+        // The app listens on this address.
         new Url("http://localhost:5001"),
         new Routes(
+            // The start page is one line of text for now.
             new Get("/", () => "Welcome to the tea shop")
         )
     );
@@ -118,7 +141,10 @@ a `GET` request comes in for its path, it runs the function and sends back the r
 
 After each change below, stop the app with Ctrl+C and start it again.
 
-## Return some data
+## A route sends our data as JSON
+
+> **Ada:** As a user, I want to see which teas there are and what they cost.\
+> **Dev:** As a developer, I want to return my own objects and leave the JSON to the app.
 
 The shop needs products. We add a file `Product.cs` with a record:
 
@@ -140,7 +166,9 @@ var app =
         new Url("http://localhost:5001"),
         new Routes(
             new Get("/", () => "Welcome to the tea shop"),
+            // All products, as a JSON list.
             new Get("/products", () => products),
+            // One product, or a 404 if we do not have it.
             new Get("/products/{id}", (int id) =>
                 products.Any(tea => tea.Id == id)
                     ? Results.Ok(products.First(tea => tea.Id == id))
@@ -159,7 +187,10 @@ $ curl http://localhost:5001/products/1
 
 If we want another status code, we return one of the `Results` of ASP.NET. Here `/products/7` gets a 404.
 
-## Take an order
+## A route reads an order from the request
+
+> **Ada:** As a user, I want to order tea, and I want to know what I forgot to fill in.\
+> **Dev:** As a developer, I want each order to be complete before my code runs.
 
 Now somebody wants to buy tea. The browser sends us JSON, and we want it as a C# object. We need three small classes, so
 we add a file `Orders.cs`:
@@ -219,7 +250,10 @@ in the record, such as `string? Note = null`.
 
 There are also `Put`, `Patch` and `Delete`. [Routes](docs/routes.md) shows them, and what the JSON check does not see.
 
-## Move routes into a class
+## A class keeps the order routes together
+
+> **Ada:** As a user, I want a mistake in my orders fixed on the same day.\
+> **Dev:** As a developer, I want to find everything about orders in one file.
 
 We have five routes now, and `Program.cs` starts to get long. So we move the order routes into their own class,
 `OrderRoutes.cs`:
@@ -272,7 +306,10 @@ var app =
 await app.RunAsync();
 ```
 
-## Add a login
+## A login closes routes
+
+> **Ada:** As a user, I want my orders closed to strangers.\
+> **Dev:** As a developer, I want a new route to be locked, also if I forget a line.
 
 At the moment everyone can read all orders. We start with the simplest login there is, basic authentication: the caller
 sends a name and a password with each request.
@@ -285,6 +322,7 @@ new Routes(
         new Product(1, "Green tea", 4.50m),
         new Product(2, "Earl Grey", 3.90m)
     ),
+    // Without the login nobody gets to the orders.
     new Closed(
         new BasicAuthLogin(settings.Section("Login")),
         new OrderRoutes(orders)
@@ -322,12 +360,17 @@ $ curl -u anna:i-like-green-tea http://localhost:5001/orders
 
 If we forget one of the two settings, the app does not start.
 
-Basic authentication sends the password with every request, and without HTTPS other people in the network can read it.
-So use it only with HTTPS when the app is online. It is made for programs. If people type the password into a browser,
-the browser keeps it, and another website can use it to send changes to our app.
-[One more ingredient](docs/logins.md#requests-from-other-websites) stops that.
+Basic authentication sends the password with every request. This has two risks:
 
-## Know who is logged in
+| Risk | What we do |
+| --- | --- |
+| without HTTPS, other people in the network can read the password | we use this login only with HTTPS when the app is online |
+| a browser keeps the password, and another website can use it to send changes to our app | we use this login for programs, or we add [one more ingredient](docs/logins.md#requests-from-other-websites) |
+
+## A route knows who is logged in
+
+> **Ada:** As a user, I want to see my own orders, and nobody else should see them.\
+> **Dev:** As a developer, I want to save each order together with its owner.
 
 Everyone should see only their own orders. A route can ask for the `User`, just like it asks for an `id`. We change
 `OrderRoutes`:
@@ -387,7 +430,10 @@ The route HTTP: GET /orders/ takes a User and is open for everyone.
 Put a Closed with a login around it, or leave the User out.
 ```
 
-## Write a test
+## A test checks that the orders stay closed
+
+> **Ada:** As a user, I want my orders to stay private when the shop gets a new version.\
+> **Dev:** As a developer, I want a test to fail if I open the orders by mistake.
 
 We want to be sure that the orders stay closed. For the test we need the same routes as in the app, so we put them all
 into one class, `ShopRoutes.cs`:
@@ -422,7 +468,8 @@ Next to `TeaShop` we create a test project. We use xUnit here, but any test fram
 cd ..
 dotnet new xunit -n TeaShop.Tests
 dotnet add TeaShop.Tests reference TeaShop/TeaShop.csproj
-dotnet add TeaShop.Tests reference AspDeck/src/AspDeck.Testing/AspDeck.Testing.csproj
+dotnet add TeaShop.Tests reference \
+    AspDeck/src/AspDeck.Testing/AspDeck.Testing.csproj
 ```
 
 This goes into `TeaShop.Tests/ShopRoutesTests.cs`:
@@ -483,7 +530,10 @@ cd TeaShop
 
 A test can also [send other requests or look at headers](docs/tests.md).
 
-## Give some users more rights
+## A role opens a route to the staff
+
+> **Ada:** As a packer in the shop, I want to see all orders, so I know what to pack.\
+> **Dev:** As a developer, I want to see next to a route who may use it.
 
 The people who pack the tea have to see all orders. We give them the role `staff`, and we add a route for them to
 `OrderRoutes`:
@@ -495,6 +545,7 @@ public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
         new Post("/", (User user, NewOrder order) =>
             orders.Add(user.Id, order)
         ),
+        // Only the staff may see the orders of everyone.
         new Open(
             new RoleAccess("staff"),
             new Get("/all", () => orders.All())
@@ -505,7 +556,7 @@ public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
 
 `Open` says who may use the routes inside. Here it is every user with the role `staff`. All other users get a 403.
 
-Basic authentication knows nothing about roles. So we add an ingredient that does. It goes into the `WebApp`, for
+Basic authentication knows nothing about roles, so we add an ingredient that does. It goes into the `WebApp`, for
 example after the `Url`:
 
 ```csharp
@@ -522,14 +573,22 @@ new WebApp(
 ```
 
 In a real app this function would ask the database. AspDeck calls it for each request to a route that needs a role. If
-Anna leaves the team and we take her role away, her next request gets a 403.
+Anna leaves the team and we take her role away, her next request gets a 403. Now she still has it:
+
+```bash
+$ curl -u anna:i-like-green-tea http://localhost:5001/orders/all
+[]
+```
 
 In a test we write `new TestLogin("ben", "staff")`.
 
 If one route in the `Closed` should be open for everyone, we put it into an `Open` with an `EveryoneAccess`. We can also
 [write a rule of our own](docs/logins.md#open-routes).
 
-## Add a frontend
+## A page loads without a login
+
+> **Ada:** As a user, I want to look at the teas before I log in.\
+> **Dev:** As a developer, I want my page and my routes in one app.
 
 Now we add a page. We create a folder `wwwroot` in `TeaShop` and put an `index.html` into it:
 
@@ -557,20 +616,31 @@ One more ingredient in the `WebApp` sends the files of this folder to the browse
 new StaticFiles()
 ```
 
-Restart the app and open http://localhost:5001. You should see a list with two teas.
+Restart the app and open http://localhost:5001, and you should see a list with two teas.
 
-Everyone can read the files in `wwwroot`, also without a login, so never put a secret there.
+**Everyone can read the files in `wwwroot`, also without a login, so never put a secret there.**
 
 Many frontends draw their own pages in the browser, for example `/cart`. When a user reloads such a page, the app gets a
-request for `/cart` and has no route for it. With `new FallbackPage()` it answers with `index.html`. But then we also
-get this page, and no 404, if we make a typing mistake in the path of a `Get`.
+request for `/cart` and has no route for it. If our frontend works like this, we answer with `index.html`:
+
+```csharp
+new FallbackPage()
+```
+
+But then we also get this page, and no 404, if we make a typing mistake in the path of a `Get`.
 [One more route](docs/frontend.md#answer-unknown-paths-with-the-page) helps with that.
 
-## Log in with an account
+## People log in with their own account
+
+> **Ada:** As a user, I want to log in with an account I already have.\
+> **Dev:** As a developer, I want to know my users and store no passwords.
 
 One password for everybody is not enough for a shop. People should log in with an account they already have, for example
-from Microsoft. The usual way for this is OpenID Connect. Our app sends the user to the login page of a provider, here
-Microsoft. The provider checks the password, sends the user back and tells us who they are.
+from Microsoft. The usual way for this is OpenID Connect:
+
+- Our app sends the user to the login page of a provider, here Microsoft
+- The provider checks the password
+- The provider sends the user back and tells us who they are
 
 You need an account at a provider to try this. If you have none, keep the `BasicAuthLogin` and just read on.
 
@@ -592,9 +662,13 @@ new Routes(
 ```
 
 The routes and the tests stay as they are. But we delete the line with `Roles`. At a provider people can often choose
-their own name, and we do not want a stranger who is called `anna` to see all orders. The provider can send the roles
-itself, under the name `roles`. These roles are in the login cookie, so a change counts only after the next login. If we
-need it at once, we keep `Roles` and check the `Id` of the user.
+their own name, and we do not want a stranger who is called `anna` to see all orders. There are two safe ways to give
+someone the role:
+
+| Who knows the roles | When a change counts |
+| --- | --- |
+| the provider, which sends them under the name `roles` | after the next login, because they are in the login cookie |
+| our app, if we keep `Roles` and check the `Id` of the user | at the next request |
 
 At the provider we register our app and get three values for the settings:
 
@@ -637,13 +711,31 @@ The app has two new paths now, `/login` and `/logout`. We use them in `index.htm
 After the login a cookie in the browser remembers the user. Open https://localhost:5002/orders, and you see your own
 orders, an empty list at first.
 
-A bad website could try to use this cookie and send an order for our user. This is called CSRF. AspDeck answers such a
-request with a 403, and we do not have to do anything. It checks only `POST`, `PUT`, `PATCH` and `DELETE`, so a `Get`
-should never change data.
-
 An app can also have [two logins](docs/logins.md#log-in-at-a-provider), for example for customers and staff.
 
-## Repeat some work
+## Another website cannot order for our users
+
+> **Ada:** As a user, I do not want another website to order tea in my name.\
+> **Dev:** As a developer, I want my app to be safe before I think of it.
+
+A bad website could try to use the login cookie and send an order for our user. This is called CSRF, and
+AspDeck [stops it by itself](docs/logins.md#requests-from-other-websites).
+
+A browser tells us in a header if a request comes from another website. With `curl` we can write this header ourselves.
+We try it with `/logout`, because everyone can call this path (`-k` accepts the certificate we made):
+
+```bash
+curl -k -i -X POST https://localhost:5002/logout \
+    -H "Sec-Fetch-Site: cross-site"
+```
+
+The answer is a 403, and it is the same for our orders when a user is logged in. AspDeck checks only `POST`, `PUT`,
+`PATCH` and `DELETE`, so a `Get` should never change data.
+
+## A cycle repeats work by itself
+
+> **Ada:** As the owner of the shop, I want to know during the day how many orders we have.\
+> **Dev:** As a developer, I want this number every ten minutes without a second program.
 
 Some work has no request, for example cleaning up old data. A `Cycle` does it again and again. We only print the number
 of orders here, every ten minutes:
@@ -657,13 +749,14 @@ new Cycle(
 ```
 
 The first run is right after the start, and then there is a pause of ten minutes after each run. If the work throws an
-exception, we find it in the log, and the next run still comes.
+exception, we find it in the log, and the next run still comes. Be careful if the work sends mails, because it runs
+again each time the app starts, so also with each new version. [Long work](docs/cycles.md) should stop when the app
+stops.
 
-Be careful if the work sends mails. It runs again each time the app starts, so also when we put a new version on the
-server. If the app runs on two servers, both of them do the work. [Long work](docs/cycles.md) should also stop when the
-app stops.
+## An error shows no details to the user
 
-## Handle errors
+> **Ada:** As a user, I want a clear answer if something fails.\
+> **Dev:** As a developer, I want to read the error in the log, and nobody else should see it.
 
 If a route throws an exception, the caller gets a 500 without any details, and the exception is in the log. This works
 without an ingredient. If we want our own text, we add an `OnError`:
@@ -677,24 +770,21 @@ new OnError(exception =>
 The exception is still in the log. The log goes to the console and the other usual places of ASP.NET. With a `Log` we
 [choose the places](docs/errors-and-logs.md#where-the-log-goes), and then only these get it.
 
-## Go live
+## The shop moves to a server
 
-We want to put the shop on a server. Let's say there is nginx on this server. It takes the requests from the internet
-over HTTPS and passes them on to our app over HTTP. This is called a reverse proxy.
+> **Ada:** As a user, I want to open the shop on my phone, at home and on the train.\
+> **Dev:** As a developer, I want to put the app on a server without a change in the code.
 
-The address of the app is different there, so we move it into the settings. For our machine we add this to
-`appsettings.json`, and leave the rest of the file as it is:
+Let's say there is nginx on our server. It takes the requests from the internet over HTTPS and passes them on to our app
+over HTTP. This is called a reverse proxy. The address of the app is different there, so we move it into the settings.
+
+For our machine we add this to `appsettings.json`, and leave the rest of the file as it is:
 
 ```json
 "Shop": {
-  "Url": "https://localhost:5002",
-  "Keys": "../login-keys"
+  "Url": "https://localhost:5002"
 }
 ```
-
-We need the folder in `Keys` a bit later. On the server we use environment variables. `Shop__Url` is
-`http://localhost:5001`, `Shop__Keys` is a folder there, and we set the three values of the login. The provider also
-needs the two callback addresses with our real domain.
 
 In `Program.cs` this line replaces the old `Url`:
 
@@ -702,43 +792,133 @@ In `Program.cs` this line replaces the old `Url`:
 new Url(settings.Value("Shop:Url"))
 ```
 
-And we add these ingredients:
+On the server we use environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `Shop__Url` | `http://localhost:5001` |
+| `Login__Authority`, `Login__ClientId`, `Login__Secret` | the three values from the provider |
+
+The provider also needs the two callback addresses with our real domain, such as `https://shop.example/login/callback`.
+The next steps add what a shop on the internet needs, one ingredient at a time.
+
+## The app behind nginx knows its visitor
+
+> **Ada:** As a user, I want to come back to the shop after I log in.\
+> **Dev:** As a developer, I want my app to work behind nginx like it does on my machine.
+
+The app gets all its requests from nginx. It sees the address of nginx and HTTP, but the visitor has another address and
+uses HTTPS. The login needs the real values, or the way back from the provider leads to a wrong address.
 
 ```csharp
-new ReverseProxy("127.0.0.1"),
-new Https(),
-new Health(),
-new RequestLimit(100, TimeSpan.FromMinutes(1)),
+// nginx runs on the same machine.
+new ReverseProxy("127.0.0.1")
+```
+
+nginx can send the real values along if we put [a few lines](docs/production.md#behind-a-proxy) into its configuration.
+Anyone can send such information, so we name the address of our proxy, and the app believes only this one.
+
+We also set the environment variable `AllowedHosts` to our domain:
+
+```bash
+AllowedHosts=shop.example
+```
+
+Without it, someone can send a wrong domain, and the app would use it in links and in the login.
+
+## Every page loads over HTTPS
+
+> **Ada:** As a user, I do not want other people in my network to read my orders.\
+> **Dev:** As a developer, I want each visitor on HTTPS, also after a click on an old link.
+
+Old links and typed addresses often begin with `http://`. One ingredient takes care of them:
+
+```csharp
+new Https()
+```
+
+It sends visitors who come over HTTP to the same page with HTTPS. The browser then uses only HTTPS for the next 30
+days. Do not use it behind a proxy without the `ReverseProxy`, or it [redirects forever](docs/production.md#https).
+
+## A health check shows if the app still works
+
+> **Ada:** As a user, I want the shop back soon if it hangs.\
+> **Dev:** As a developer, I want the server to notice this and restart the app.
+
+An app can hang and still look like it is running. So we give the server an address where it can ask:
+
+```csharp
+new Health()
+```
+
+The app now answers at `/health` with a 200, and the system that runs our app can ask there. If no answer comes, it can
+restart the app. We can also [add checks](docs/production.md#health-checks), for example for the disk, and then the app
+answers with a 503 when one of them fails.
+
+| What to know | Why |
+| --- | --- |
+| do not check the database there | many systems restart the app after a 503, and a restart would not help the database |
+| a check has to be fast | everyone can call `/health`, also without a login |
+| the system asks with a host name from `AllowedHosts` | with another name it gets a 400 |
+
+## A limit stops a caller who asks too often
+
+> **Ada:** As a user, I want the shop to be fast, also when someone else runs a script against it.\
+> **Dev:** As a developer, I want to say how many requests are enough.
+
+A script can send thousands of requests in a minute, and then the shop gets slow for everyone. We set a limit:
+
+```csharp
+// Each user can send 100 requests per minute.
+new RequestLimit(100, TimeSpan.FromMinutes(1))
+```
+
+After that the user gets a 429 until the minute is over. On routes without a login, the app counts per IP address. This
+has two effects we should know:
+
+| Situation | What happens |
+| --- | --- |
+| many people share one address, for example in a big office | when it has no requests left, everyone there has to wait, also users with a login. So do not make the number too small |
+| the app is behind nginx, and we forget the `ReverseProxy` | all visitors have the address of nginx and share one limit |
+
+[Production](docs/production.md#limit-requests) says which requests count.
+
+## Compression makes pages load faster
+
+> **Ada:** As a user, I want the shop to open quickly on my phone, also on a slow connection.\
+> **Dev:** As a developer, I want smaller answers without a change to my routes.
+
+One ingredient makes text and JSON smaller:
+
+```csharp
 new ResponseCompression()
 ```
 
-**ReverseProxy**: nginx can tell our app who the visitor is and that they use HTTPS. For this it needs
-[a few lines](docs/production.md#behind-a-proxy) in its configuration. Anyone can send such information, so we name the
-address of our proxy, and the app believes only this one. We also set the environment variable `AllowedHosts` to our
-domain, such as `shop.example`. Without it, someone can send a wrong domain, and the app would use it in links and in
-the login.
+| File | Size | Size with compression |
+| --- | --- | --- |
+| a script | 83 KB | 27 KB |
+| the JSON of 250 orders | 31 KB | 9 KB |
 
-**Https** sends visitors who come over HTTP to the same page with HTTPS. The browser then uses only HTTPS for the next
-30 days. Do not use it behind a proxy without the `ReverseProxy`, or it redirects forever.
+There is one risk, which is called BREACH. Some answers have a secret in them and also repeat text from the request.
+There an attacker can guess the secret from the size of the answer. We put such a route into an `Uncompressed`:
 
-**Health** answers at `/health` with a 200, so the system that runs our app can see if it still works. We can
-[add checks](docs/production.md#health-checks), for example for the disk, and then it answers with a 503 when one of
-them fails. Many systems restart the app after a 503, so do not check the database there. A restart would not help it.
-Everyone can call `/health`, so a check has to be fast. It also needs a host name from `AllowedHosts`, or it gets a 400.
+```csharp
+new Uncompressed(
+    new Get("/search", (string word) => $"We looked for {word}")
+)
+```
 
-**RequestLimit** gives each user 100 requests per minute, and then a 429. On routes without a login it counts per IP
-address. When an address has no requests left, everyone there has to wait, also users with a login. This can happen in a
-big office, so do not make the number too small. Without the `ReverseProxy`, all visitors share the address of nginx and
-one limit. Two servers count separately.
+This route is then sent as before. [Production](docs/production.md#compression) shows how the attack works.
 
-**ResponseCompression** makes text and JSON smaller, so pages load faster on a slow connection. It has one risk. Some
-answers have a secret in them and also repeat text from the request. There an attacker can guess the secret from the
-size of the answer, which is called BREACH. We put such a route
-[into an `Uncompressed`](docs/production.md#compression), and it is sent as before.
+## People stay logged in after an update
 
-There is one more thing for a server. ASP.NET locks the login cookie with a key and saves this key on the machine. In a
-container the key is lost with each new version, and all users have to log in again. So we choose the folder for the
-keys. We add `using AspDeck.Key;` and change the login:
+> **Ada:** As a user, I want to stay logged in when the shop gets a new version.\
+> **Dev:** As a developer, I want to update the shop at any time of the day.
+
+ASP.NET locks the login cookie with a key and saves this key on the machine. In a container the key is lost with each
+new version, and all users have to log in again. So we choose the folder for the keys.
+
+We add `using AspDeck.Key;` to `Program.cs` and change the login:
 
 ```csharp
 new OpenIdLogin(
@@ -747,11 +927,53 @@ new OpenIdLogin(
 )
 ```
 
-In a container this has to be a folder that stays, such as a volume. Keep it safe and out of git, because whoever can
-read it can log in as any user. If the app cannot use the folder, it still starts, but nobody can log in. The
+For our machine the folder goes into `appsettings.json`:
+
+```json
+"Shop": {
+  "Url": "https://localhost:5002",
+  "Keys": "../login-keys"
+}
+```
+
+On the server we set the environment variable, here to a folder that stays when the container is replaced:
+
+```bash
+Shop__Keys=/data/login-keys
+```
+
+**Keep this folder safe and out of git.** Whoever can read it can log in as any user. If the app cannot use the folder,
+it still starts, but nobody can log in. The
 [log](docs/logins.md#keep-people-logged-in-after-a-deployment) says why.
 
-## Call the app from another website
+## A second server needs the same keys
+
+> **Ada:** As a user, I want to use the shop while one of its servers is down.\
+> **Dev:** As a developer, I want to know what changes when I add a second server.
+
+The shop is made for one server so far. If we start it on two, each of them works alone, and we have to look at a few
+things:
+
+| Part | What happens with two servers |
+| --- | --- |
+| `Orders` | each server has its own orders in memory, so we need a database |
+| `FolderKeys` | both servers need the same keys, or a user of one is a stranger on the other |
+| `RequestLimit` | each server counts by itself, so a user can send twice the number |
+| `Cycle` | each server does the work |
+
+For the keys we use a folder that both servers can reach:
+
+```bash
+Shop__Keys=/mnt/shared/login-keys
+```
+
+Start [only one server the first time](docs/logins.md#keep-people-logged-in-after-a-deployment), so that both do not
+make a key at the same moment.
+
+## A page on another website calls the shop
+
+> **Ada:** As a user, I want the shop to work, wherever its pages come from.\
+> **Dev:** As a developer, I want to put my frontend on a server of its own.
 
 Maybe the frontend moves to its own address later, `https://www.shop.example`, and the app stays on
 `https://shop.example`. A browser does not show a page the answers of another website, except when that website allows
@@ -766,13 +988,17 @@ A script on that website can then do everything the logged-in user can do, so on
 The login cookie works only if both addresses are on the same domain and use HTTPS. The page also has to
 [ask the browser to send it](docs/frontend.md#call-the-app-from-another-website).
 
-## Describe the routes
+## OpenAPI describes our routes for other tools
+
+> **Ada:** As a user, I want a page that never asks for something the shop no longer has.\
+> **Dev:** As a developer, I want a tool to write the client code of my frontend.
 
 A frontend in TypeScript should know our routes and their data. OpenAPI is a file format for this, and there are tools
 that [write the client code](docs/frontend.md#describe-the-routes-with-openapi) from it. We need one more project:
 
 ```bash
-dotnet add reference ../AspDeck/src/AspDeck.OpenApi/AspDeck.OpenApi.csproj
+dotnet add reference \
+    ../AspDeck/src/AspDeck.OpenApi/AspDeck.OpenApi.csproj
 ```
 
 With `using AspDeck.OpenApi;` we can add this ingredient:
@@ -784,7 +1010,10 @@ new OpenApiDescription()
 Now `/openapi.json` describes our routes. It works only in development, because strangers should not get a list of
 everything we have.
 
-## Write your own ingredient
+## Our own ingredient adds what is missing
+
+> **Ada:** As a user, I do not want another website to show the shop inside its own page and fool me.\
+> **Dev:** As a developer, I want to add a piece of ASP.NET that AspDeck does not have.
 
 Sometimes we need something from ASP.NET that AspDeck does not have. Then we write an ingredient. This one tells the
 browser that no other website may show our shop inside a frame. We save it as `NoForeignFrames.cs`:
@@ -792,6 +1021,7 @@ browser that no other website may show our shop inside a frame. We save it as `N
 ```csharp
 public sealed class NoForeignFrames() : IngredientEnvelope(
     new AsIngredient(
+        // It runs before the files and the routes.
         Place.BeforeFiles,
         app => app.Use((context, next) =>
         {
@@ -802,7 +1032,11 @@ public sealed class NoForeignFrames() : IngredientEnvelope(
 );
 ```
 
-`IngredientEnvelope` works like `RouteEnvelope`, so in the app we write `new NoForeignFrames()`.
+`IngredientEnvelope` works like `RouteEnvelope`, so in the app we write one short line:
+
+```csharp
+new NoForeignFrames()
+```
 
 `Place.BeforeFiles` says when it runs, and there are [two more places](docs/middleware.md) to choose from. AspDeck
 cannot know the order of two ingredients of our own with the same place. If one has to run first, we put both into a
@@ -859,6 +1093,8 @@ await app.RunAsync();
 
 If we want this list shorter too, we can move the ingredients for the server into a class. It is an `IngredientEnvelope`
 with a `JoinedIngredient` inside.
+
+---
 
 ## More to read
 

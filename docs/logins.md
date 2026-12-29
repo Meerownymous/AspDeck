@@ -1,6 +1,6 @@
 # Logins, users and roles
 
-This page has the details of who gets into an app. The [README](../README.md#add-a-login) adds a first login.
+This page has the details of who gets into an app. The [README](../README.md#a-login-closes-routes) adds a first login.
 
 ## Close routes
 
@@ -110,6 +110,9 @@ The way back from the provider needs HTTPS, though some browsers accept `http://
 
 ## Keep people logged in after a deployment
 
+> **Ada:** As a user, I want to stay logged in while the app gets a new version.\
+> **Dev:** As a developer, I want each server of my app to know who is logged in.
+
 ASP.NET locks the cookie of a login with keys, and keeps them on the machine. A new container starts without them, and
 everyone is logged out. An `OpenIdLogin` takes an object that keeps the keys where we say:
 
@@ -182,6 +185,9 @@ open for everyone.
 
 ## Open routes
 
+> **Ada:** As a user, I want to read the help before I log in.\
+> **Dev:** As a developer, I want to name the few open routes among closed ones.
+
 `Open` stands around routes and takes an access: the rule that says who may use them. `EveryoneAccess` lets
 every caller in, a person or a program:
 
@@ -251,6 +257,9 @@ several `Open` stand around a route, [each has to let the caller in](adr/0004-a-
 
 ## Roles
 
+> **Ada:** As an editor, I want to write articles and leave the settings to the admins.\
+> **Dev:** As a developer, I want to see beside a route who may use it.
+
 A role is a name for what a user may do. `RoleAccess` lets in each user with at least one of the roles it names:
 
 ```csharp
@@ -282,6 +291,9 @@ A `BasicAuthLogin` knows none, so its clients get 403 here.
 | a cookie of ASP.NET, on any other route | a redirect to its login page | a redirect to its page for denied access |
 
 ## Roles from your own app
+
+> **Ada:** As a user, I do not want a former admin to change my settings.\
+> **Dev:** As a developer, I want the roles of my own app to count at each request.
 
 `Roles` asks our app for the roles of a user. They count beside those of the login:
 

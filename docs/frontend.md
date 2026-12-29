@@ -1,6 +1,6 @@
 # Frontend
 
-This page has the details of an app with pages in the browser. The [README](../README.md#add-a-frontend) adds the first page.
+This page has the details of an app with pages in the browser. The [README](../README.md#a-page-loads-without-a-login) adds the first page.
 
 ## Serve files
 
@@ -47,6 +47,9 @@ A project with `Sdk="Microsoft.NET.Sdk"` copies the folder itself, by
 [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md).
 
 ## Answer unknown paths with the page
+
+> **Ada:** As a user, I want to reload my order and send its link to a friend.\
+> **Dev:** As a developer, I want the frontend to draw its own pages.
 
 Many frontends have one file, `index.html`, and draw a page such as `/orders/7` in the browser. The app has no route for
 it, so a reload gets 404. `FallbackPage` answers with `index.html`, and the frontend draws the page:

@@ -1,6 +1,6 @@
 # Errors and logs
 
-This page says what happens if something fails. The [README](../README.md#handle-errors) has the short form.
+This page says what happens if something fails. The [README](../README.md#an-error-shows-no-details-to-the-user) has the short form.
 
 ## Answers to an exception
 
@@ -38,6 +38,9 @@ An app with two `OnError` [does not start](adr/0002-an-app-put-together-wrong-do
 
 ## Features
 
+> **Ada:** As a user, I want an app that people keep an eye on.\
+> **Dev:** As a developer, I want a quiet log at my desk and a loud one in production.
+
 A feature is a small change to an ingredient. `OnError` takes features behind its answer, or alone if the built-in
 answer is fine:
 
@@ -59,6 +62,9 @@ feature `OnError` logs as an error. If two such features hold in one environment
 Features live in `AspDeck.Feature`, and `LogLevel` comes from `Microsoft.Extensions.Logging`.
 
 ## Where the log goes
+
+> **Ada:** As a user, I want an app back soon after it failed.\
+> **Dev:** As a developer, I want to read why it failed, where I look for it.
 
 A target is where the lines of a log go. `Log` takes each one as a feature, so an environment may have its own:
 

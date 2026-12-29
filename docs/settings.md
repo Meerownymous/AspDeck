@@ -1,8 +1,11 @@
 # Settings
 
-This page shows how an app reads its settings. The [README](../README.md#add-a-login) reads the first ones.
+This page shows how an app reads its settings. The [README](../README.md#a-login-closes-routes) reads the first ones.
 
 ## Read a value
+
+> **Ada:** As a user, I want my data behind a secret nobody finds in the code.\
+> **Dev:** As a developer, I want to change a value without a new build.
 
 `appsettings.json` holds the values of an app:
 

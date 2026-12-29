@@ -1,8 +1,11 @@
 # Tests
 
-This page has the details of tests in memory. The [README](../README.md#write-a-test) has the first ones.
+This page has the details of tests in memory. The [README](../README.md#a-test-checks-that-the-orders-stay-closed) has the first ones.
 
 ## Ask an app
+
+> **Ada:** As a user, I want an app that still works after each change.\
+> **Dev:** As a developer, I want many tests at once, and none to wait for a port.
 
 A test project adds the package `AspDeck.Testing`. It comes with version 0.7.0, and until then we [take the code from GitHub](../README.md#install). Its `TestedApp` takes the same ingredients as a `WebApp`:
 
@@ -51,6 +54,9 @@ var contentType = response.Content.Headers.ContentType;
 `GetTestClient()` comes from `Microsoft.AspNetCore.TestHost`. Its client follows no redirect and keeps no cookie.
 
 ## Log in a user
+
+> **Ada:** As a user, I want my drafts closed to everyone but editors.\
+> **Dev:** As a developer, I want a test to show who may use which route.
 
 `TestLogin` runs every request as one user with the roles we give it:
 
