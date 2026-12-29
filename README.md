@@ -197,11 +197,11 @@ Middleware picks one of three places, and a request passes them in this order:
 
 | Place | What the middleware sees |
 | --- | --- |
-| `BeforeFiles` | every request that [`Https`](#a-request-over-http-goes-to-https) does not redirect, before the app chooses its route |
+| `BeforeFiles` | every request that [`Https`](#a-request-over-http-goes-to-https) does not redirect, except for `/health`, before the app chooses its route |
 | `BeforeLogin` | each request no file answers |
 | `BeforeRoute` | each request the login lets through |
 
-In an app without `Https`, files and a login, each of them sees every request. `app.Use` comes from
+In an app without `Health`, `Https`, files and a login, each of them sees every request. `app.Use` comes from
 `Microsoft.AspNetCore.Builder`.
 
 Two ingredients at one place run in
@@ -408,7 +408,8 @@ app without `StaticFiles` or `index.html` [does not start](docs/adr/0002-an-app-
 > **Ada:** As a user, I do not want anyone in my network to read my orders.\
 > **Dev:** As a developer, I want every page to load over HTTPS, whatever link led there.
 
-`Https` redirects each request over HTTP to the same page over HTTPS. Files, routes, the login and unknown paths are all
+`Https` redirects each request over HTTP to the same page over HTTPS, except for
+[`/health`](#a-hoster-learns-whether-an-app-works). Files, routes, the login and unknown paths are all
 [behind it](docs/adr/0024-a-request-over-http-goes-to-https.md):
 
 ```csharp
@@ -527,6 +528,81 @@ The host decides where a login and a link lead, so we name ours in the setting `
 
 The app then ignores any other host in `X-Forwarded-Host`, and answers 400 to any other `Host`. A proxy that changes `Host`
 needs that name in the list too. `ASPNETCORE_FORWARDEDHEADERS_ENABLED` of ASP.NET has no effect beside these ingredients.
+
+## A hoster learns whether an app works
+
+> **Ada:** As a user, I want the shop back soon after it hangs.\
+> **Dev:** As a developer, I want the hoster to notice and restart it.
+
+A hoster is where our app runs, such as Azure or Kubernetes. It asks an app now and then, and `Health` answers:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // GET /health answers 200, with or without a login.
+    new Health(),
+    new Https(),
+    new Routes(new Get("/orders", () => "Two green teas"))
+)
+```
+
+An app that hangs gives no answer, so the hoster restarts it. A check of our own answers 503 once something fails:
+
+```csharp
+new Health(
+    "disk",
+    () => new DriveInfo("/").AvailableFreeSpace > 1_000_000_000
+)
+```
+
+A check that waits, such as for a database, takes a signal that stops it. We give it a name of its own as the app
+grows. `IDatabase` is an interface of our own:
+
+```csharp
+public sealed class DatabaseHealthCheck(IDatabase database)
+    : HealthCheckEnvelope(
+        () => "database",
+        // The check stops as soon as nobody waits for it.
+        stop => database.Answers(stop)
+    );
+```
+
+```csharp
+new Health(
+    new DatabaseHealthCheck(database),
+    new AsHealthCheck(
+        "disk",
+        () => new DriveInfo("/").AvailableFreeSpace > 1_000_000_000
+    )
+)
+```
+
+A check that throws or takes longer than three seconds counts as failed. The answer is `Healthy` or `Unhealthy` alone,
+and the log has the name of the check and the reason. `HealthCheckEnvelope` and
+`AsHealthCheck` live in `AspDeck.Check`.
+
+Which checks belong there depends on what our hoster does with a 503:
+
+| What the hoster does | Which checks we name |
+| --- | --- |
+| restarts the app, as a `livenessProbe` of Kubernetes | none, or those a restart mends |
+| sends visitors to another server, as a `readinessProbe` | those that fail on one server alone, such as its disk |
+| tells us by mail | all, the database too |
+
+A restart mends no database that is down, and [takes the app away as well](docs/adr/0026-a-hoster-asks-at-health.md). A
+hoster that wants two answers asks a route of our own for the second one, such as `/ready`. Beside `Https` it has
+to ask that route over HTTPS.
+
+What to set at the hoster:
+
+| Setting | Value |
+| --- | --- |
+| address | `/health` over HTTP or HTTPS, and `Https` does not redirect it |
+| time limit | five seconds, so the app answers first and the log has the reason |
+| host | one from our setting `AllowedHosts`, or the app answers 400 |
+
+Everyone can ask `/health`, and each request runs each check. A check is therefore quick and cheap. One that ignores
+its signal goes on after the three seconds, and the next request starts another run.
 
 ## Another website changes nothing in our app
 
@@ -1101,6 +1177,7 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | `ReverseProxy` | protocol, host and IP address of the visitor, from the proxies it names |
 | `UncheckedReverseProxy` | protocol and IP address of the visitor, from any sender |
 | `ForwardedAddress` | protocol, host and IP address of the visitor, by options of ASP.NET, part of the two above |
+| `Health` | 200 or 503 at `/health`, open to everyone |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `AllowedRequests` | a rule of our own for the requests the app answers, in place of the built-in one |
@@ -1155,6 +1232,15 @@ Keys of our own are an `IKeys`. A `KeysDataProtectionProvider` locks the cookies
 | --- | --- |
 | `EveryoneAccess` | everyone, with or without a login |
 | `RoleAccess` | each user with at least one of the roles it names |
+
+## Health checks
+
+| Health check | What it tells |
+| --- | --- |
+| `AsHealthCheck` | what a function tells |
+
+A check of our own is an `IHealthCheck` of `AspDeck`. The checks that an app adds by `AddHealthChecks` of ASP.NET count too, and
+`Degraded` of ASP.NET gets 200.
 
 ## Request rules
 
