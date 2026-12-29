@@ -9,7 +9,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that hides personal data ahead of every log target, if the app has a LogWithoutPersonalData.
 /// </summary>
-// It has to stand behind each ingredient that brings a logger factory, and throws as it is configured if one comes later.
+// It throws as it is configured if the app gets another logger factory later.
 public sealed class PersonalDataHiding() : IngredientEnvelope(
     new AsIngredient(
         builder =>
@@ -24,12 +24,12 @@ public sealed class PersonalDataHiding() : IngredientEnvelope(
 {
     private static void HidePersonalData(IServiceCollection services)
     {
-        var visible =
+        var visibleLoggers =
             services.Last(service => service.ServiceType == typeof(ILoggerFactory) && service.IsKeyedService is false);
         services
             .RemoveAll<ILoggerFactory>()
             .Add(
-                Keyed(visible)
+                Keyed(visibleLoggers)
             );
         services
             .AddKeyedSingleton<ILoggerFactory>(
@@ -50,15 +50,15 @@ public sealed class PersonalDataHiding() : IngredientEnvelope(
             );
     }
 
-    private static ServiceDescriptor Keyed(ServiceDescriptor visible) =>
-        visible switch
+    private static ServiceDescriptor Keyed(ServiceDescriptor loggers) =>
+        loggers switch
         {
             { ImplementationInstance: { } instance } =>
                 new(typeof(ILoggerFactory), typeof(LogWithoutPersonalData), instance),
             { ImplementationFactory: { } factory } =>
-                new(typeof(ILoggerFactory), typeof(LogWithoutPersonalData), (services, _) => factory(services), visible.Lifetime),
+                new(typeof(ILoggerFactory), typeof(LogWithoutPersonalData), (services, _) => factory(services), loggers.Lifetime),
             { ImplementationType: { } implementation } =>
-                new(typeof(ILoggerFactory), typeof(LogWithoutPersonalData), implementation, visible.Lifetime),
+                new(typeof(ILoggerFactory), typeof(LogWithoutPersonalData), implementation, loggers.Lifetime),
             _ => throw new InvalidOperationException("The app has a logger factory that nothing makes.")
         };
 

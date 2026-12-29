@@ -116,31 +116,35 @@ public sealed class RequestLimit(int requests, TimeSpan span, TimeProvider clock
         request.Response.StatusCode = StatusCodes.Status429TooManyRequests;
         request.Response.Headers.RetryAfter = $"{Math.Ceiling(remaining.TotalSeconds):F0}";
         if (IsFirstOfSpan(lease))
-            LogRefusal(
-                request.RequestServices.GetRequiredService<ILogger<RequestLimit>>(),
-                callerName,
-                $"{request.Response.Headers.RetryAfter}",
-                request.RequestServices
-                    .GetRequiredService<IServiceProviderIsKeyedService>()
-                    .IsKeyedService(typeof(ILoggerFactory), typeof(LogWithoutPersonalData))
-            );
+            LogRefusal(request, callerName);
     }
 
-    private static void LogRefusal(ILogger log, string callerName, string seconds, bool hidesPersonalData)
+    private static void LogRefusal(HttpContext request, string callerName)
     {
-        if (hidesPersonalData)
+        var log = request.RequestServices.GetRequiredService<ILogger<RequestLimit>>();
+        if (HidesPersonalData(request.RequestServices))
             log.LogInformation(
                 "One {Caller} has used up its limit and gets 429 for the next {Seconds} seconds.",
-                callerName.Split(' ')[0],
-                seconds
+                CallerKind(callerName),
+                $"{request.Response.Headers.RetryAfter}"
             );
         else
             log.LogInformation(
                 "The {Caller} has used up its limit and gets 429 for the next {Seconds} seconds.",
                 callerName,
-                seconds
+                $"{request.Response.Headers.RetryAfter}"
             );
     }
+
+    private static bool HidesPersonalData(IServiceProvider services) =>
+        services
+            .GetRequiredService<IServiceProviderIsKeyedService>()
+            .IsKeyedService(typeof(ILoggerFactory), typeof(LogWithoutPersonalData));
+
+    private static string CallerKind(string callerName) =>
+        new[] { "user", "address" }
+            .Where(callerName.StartsWith)
+            .FirstOrDefault("sender");
 
     private static bool IsFirstOfSpan(RateLimitLease refusal) =>
         refusal.TryGetMetadata(MetadataName.ReasonPhrase, out var _);

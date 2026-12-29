@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Route;
@@ -30,9 +31,7 @@ public sealed class LogWithoutPersonalDataTests
                 new LogWithoutPersonalData()
                     .Showing<Customer>(customer => new { customer.Id })
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .LogInformation(pattern, new Customer(7, "ada@shop.example"));
 
         Assert.EndsWith(
@@ -54,9 +53,7 @@ public sealed class LogWithoutPersonalDataTests
                     new ShownFields<Customer>(customer => customer.Id)
                 )
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .LogInformation("Order of {Customer}", new Customer(7, "ada@shop.example"));
 
         Assert.Contains("Order of 7 |", notes.Last());
@@ -74,9 +71,7 @@ public sealed class LogWithoutPersonalDataTests
                     .Showing<Drink>(_ => "a drink")
                     .Showing<TimeSpan>(span => span.TotalDays)
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .LogInformation(
                 "{Customer} {Drink} {Span} {Drink} {Nobody}",
                 new Customer(7, "ada@shop.example"),
@@ -100,9 +95,7 @@ public sealed class LogWithoutPersonalDataTests
                     .Showing<Customer>(customer => customer)
                     .Showing<Customer>(customer => customer.Id)
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .LogInformation("Order of {Customer}", new Customer(7, "ada@shop.example"));
 
         Assert.Contains("Order of 7 |", notes.Last());
@@ -119,9 +112,7 @@ public sealed class LogWithoutPersonalDataTests
                 new LogWithoutPersonalData()
                     .Showing<Customer>(customer => customer.Id)
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .LogInformation(
                 "{List} {Query} {Mixed} {Numbers}",
                 customers.ToList(),
@@ -146,9 +137,7 @@ public sealed class LogWithoutPersonalDataTests
                 new LogWithoutPersonalData()
                     .Showing<Customer>(customer => customer.Id)
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .LogTeas(new Customer(7, "ada@shop.example"), 3);
 
         Assert.Contains("3 teas for 7 |", notes.Last());
@@ -164,9 +153,7 @@ public sealed class LogWithoutPersonalDataTests
                 new LogWithoutPersonalData()
                     .Showing<Customer>(customer => customer.Id)
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .LogInformation(
                 "{Customer:D3}, {Day:yyyy-MM-dd}, {Price,8:N2}, {Tea,-6}!",
                 new Customer(7, "ada@shop.example"),
@@ -189,10 +176,7 @@ public sealed class LogWithoutPersonalDataTests
                 new LogWithoutPersonalData()
                     .Showing<Customer>(customer => new { customer.Id })
             );
-        var log =
-            app.Services
-                .GetRequiredService<ILoggerFactory>()
-                .CreateLogger("Shop");
+        var log = new HostLogger(app, "Shop");
         log.BeginScope("Shop of {Customer}", ada);
         log.BeginScope(ada);
         log.BeginScope(new Dictionary<string, object> { ["Owner"] = ada });
@@ -220,9 +204,7 @@ public sealed class LogWithoutPersonalDataTests
                 ),
                 new Log(new ConsoleTarget())
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .BeginScope("Shop of {Customer}", new Customer(7, "ada@shop.example"));
 
         Assert.Equal("Shop of { Id = 7 }", notes.Last());
@@ -238,15 +220,144 @@ public sealed class LogWithoutPersonalDataTests
                 new LogWithoutPersonalData()
                     .Showing<Customer>(_ => throw new TimeoutException("ada@shop.example"))
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .LogInformation("Order of {Customer}", new Customer(7, "ada@shop.example"));
 
         Assert.EndsWith(
             """Order of [hidden] | [{"key":"Customer","value":"[hidden]"},{"key":"{OriginalFormat}","value":"Order of {Customer}"}]""",
             notes.Last()
         );
+    }
+
+    [Fact]
+    public void HidesListThatCannotBeRead()
+    {
+        var notes = new ConcurrentQueue<string>();
+        using var app =
+            new NotingApp(
+                notes,
+                new LogWithoutPersonalData()
+                    .Showing<Customer>(customer => customer.Id)
+            );
+        new HostLogger(app, "Shop")
+            .LogInformation(
+                "Orders of {List}",
+                Enumerable.Range(0, 1)
+                    .Select<int, Customer>(_ => throw new TimeoutException())
+            );
+
+        Assert.EndsWith(
+            """Orders of [hidden] | [{"key":"List","value":"[hidden]"},{"key":"{OriginalFormat}","value":"Orders of {List}"}]""",
+            notes.Last()
+        );
+    }
+
+    [Fact]
+    public void ShowsNamedFieldsOfShownValue()
+    {
+        var notes = new ConcurrentQueue<string>();
+        var order = new CustomerOrder(3, new Customer(7, "ada@shop.example"));
+        using var app =
+            new NotingApp(
+                notes,
+                new LogWithoutPersonalData()
+                    .Showing<Customer>(customer => customer.Id)
+                    .Showing<CustomerOrder>(shown => shown.Customer)
+                    .Showing<DateOnly>(_ => new[] { order })
+            );
+        new HostLogger(app, "Shop")
+            .LogInformation("{Order} {Day}", order, new DateOnly(2026, 12, 29));
+
+        Assert.Contains("Shop: 7 7 |", notes.Last());
+    }
+
+    [Fact]
+    public void KeepsListWithoutNamedValue()
+    {
+        var notes = new ConcurrentQueue<string>();
+        using var app =
+            new NotingApp(
+                notes,
+                new LogWithoutPersonalData()
+                    .Showing<Customer>(customer => customer.Id)
+            );
+        new HostLogger(app, "Shop")
+            .LogInformation("{Customer} {Tea}", new Customer(7, "ada@shop.example"), new JsonObject { ["tea"] = 1 });
+
+        Assert.Contains("""{"key":"Tea","value":{"tea":1}}""", notes.Last());
+    }
+
+    [Fact]
+    public void ReadsQueryOnce()
+    {
+        var reads = new ConcurrentQueue<int>();
+        using var app =
+            new NotingApp(
+                new ConcurrentQueue<string>(),
+                new LogWithoutPersonalData()
+                    .Showing<Customer>(customer => customer.Id)
+            );
+        new HostLogger(app, "Shop")
+            .LogInformation(
+                "Numbers {Query}",
+                Enumerable.Range(1, 2)
+                    .Select(number =>
+                    {
+                        reads.Enqueue(number);
+                        return number;
+                    })
+            );
+
+        Assert.Equal([1, 2], reads);
+    }
+
+    [Fact]
+    public void KeepsLevelOfOneTarget()
+    {
+        var notes = new ConcurrentQueue<string>();
+        using var app =
+            new NotingApp(
+                notes,
+                new LogWithoutPersonalData(),
+                new AsIngredient(builder =>
+                    builder.Logging.AddFilter((target, _, level) =>
+                        $"{target}".EndsWith(nameof(ContentNotingLoggerProvider)) is false || level >= LogLevel.Warning
+                    )
+                )
+            );
+        var log = new HostLogger(app, "Shop");
+        log.LogInformation("Tea is ready");
+        log.LogWarning("Tea is out");
+
+        Assert.Equal(
+            ["Tea is out"],
+            notes
+                .Where(note => note.StartsWith("Shop: "))
+                .Select(note => note["Shop: ".Length..note.IndexOf(" |")])
+        );
+    }
+
+    [Fact]
+    public void HidesFieldsAsAppIsConfigured()
+    {
+        var notes = new ConcurrentQueue<string>();
+        using var app =
+            new NotingApp(
+                notes,
+                new AsIngredient(
+                    Place.Address,
+                    configured =>
+                        configured.Services
+                            .GetRequiredService<ILoggerFactory>()
+                            .CreateLogger("Shop")
+                            .LogInformation("Order of {Customer}", new Customer(7, "ada@shop.example"))
+                ),
+                new LogWithoutPersonalData()
+                    .Showing<Customer>(customer => customer.Id)
+            );
+        _ = app.Services;
+
+        Assert.Single(notes, note => note.Contains("Order of 7 |"));
     }
 
     [Fact]
@@ -264,13 +375,9 @@ public sealed class LogWithoutPersonalDataTests
                     }),
                 new AsIngredient(builder => builder.Logging.AddFilter("Tea", LogLevel.Warning))
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .LogInformation("Order of {Customer}", new Customer(7, "ada@shop.example"));
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Tea")
+        new HostLogger(app, "Tea")
             .LogInformation("Order of {Customer}", new Customer(8, "ben@shop.example"));
 
         Assert.Equal([7], asked);
@@ -279,7 +386,7 @@ public sealed class LogWithoutPersonalDataTests
     [Theory]
     [InlineData(true, "The app refused POST /orders/{id} of another website. |")]
     [InlineData(false, "The app refused POST /orders/ada of the origin \"https://ben.example\". |")]
-    public async Task HidesPathAndOriginOfRefusedRequest(bool hides, string text)
+    public async Task WritesPathOfRefusedRequestWithoutIngredientAlone(bool hides, string text)
     {
         var notes = new ConcurrentQueue<string>();
         await new HostAnswers(
@@ -399,9 +506,7 @@ public sealed class LogWithoutPersonalDataTests
     {
         var notes = new ConcurrentQueue<string>();
         using var app = new NotingApp(notes, new LogWithoutPersonalData());
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("System.Net.Http.HttpClient.mail.ClientHandler")
+        new HostLogger(app, "System.Net.Http.HttpClient.mail.ClientHandler")
             .LogInformation(pattern, "7", "https://mail.example/ada");
 
         Assert.Equal(
@@ -463,9 +568,7 @@ public sealed class LogWithoutPersonalDataTests
         )
         {
             using var app = new TestedApp(ingredients);
-            app.Services
-                .GetRequiredService<ILoggerFactory>()
-                .CreateLogger("Shop")
+            new HostLogger(app, "Shop")
                 .LogInformation("Order of {Customer}", new Customer(7, "ada@shop.example"));
         }
 
@@ -485,9 +588,7 @@ public sealed class LogWithoutPersonalDataTests
                     .Showing<Customer>(customer => customer.Id),
                 new AsIngredient(builder => builder.Logging.AddProvider(new ContentNotingLoggerProvider(notes)))
             );
-        app.Services
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("Shop")
+        new HostLogger(app, "Shop")
             .LogInformation("Order of {Customer}", new Customer(7, "ada@shop.example"));
 
         Assert.Contains("Order of 7 |", notes.Last());

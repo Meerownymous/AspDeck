@@ -6,7 +6,7 @@ namespace AspDeck.LogLine;
 /// <summary>
 /// Logger that writes others in place of the values that the given functions find.
 /// </summary>
-// The last function that finds a value counts. It finds an element of a list too, and nothing deeper.
+// The last function that finds a value counts. It finds an element of a list and the result of another function too.
 public sealed class ValueReplacingLogger(
     ILogger inner,
     Func<object[], ILookup<object, object>>[] replacements
@@ -16,8 +16,8 @@ public sealed class ValueReplacingLogger(
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
-        var replaced = ReplacedStates([state]);
-        return replaced.Length == 0 ? inner.BeginScope(state) : inner.BeginScope(replaced[0]);
+        var replacedStates = ReplacedOrHiddenStates([state]);
+        return replacedStates.Length == 0 ? inner.BeginScope(state) : inner.BeginScope(replacedStates[0]);
     }
 
     public bool IsEnabled(LogLevel logLevel) => inner.IsEnabled(logLevel);
@@ -32,133 +32,176 @@ public sealed class ValueReplacingLogger(
     {
         if (inner.IsEnabled(logLevel))
         {
-            var replaced =
-                ReplacedStates(
+            var replacedStates =
+                ReplacedOrHiddenStates(
                     new[] { state }
                         .OfType<object>()
                         .ToArray()
                 );
-            if (replaced.Length == 0)
+            if (replacedStates.Length == 0)
                 inner.Log(logLevel, eventId, state, exception, formatter);
             else
-                inner.Log(logLevel, eventId, replaced[0], exception, (text, _) => $"{text}");
+                inner.Log(logLevel, eventId, replacedStates[0], exception, (text, _) => $"{text}");
         }
     }
 
-    private object[] ReplacedStates(object[] states)
+    private object[] ReplacedOrHiddenStates(object[] states)
     {
-        var named =
+        var namedValues =
             new LogStateValues(states)
                 .ToArray();
+        object[] shownStates =
+        [
+            WithContents(namedValues, _ => "[hidden]")
+        ];
+        try
+        {
+            shownStates = ReplacedStates(states, namedValues);
+        }
+        catch
+        { }
+        return shownStates;
+    }
+
+    private object[] ReplacedStates(object[] states, KeyValuePair<string, object>[] namedValues)
+    {
         var contents =
-            named.Length == 0
+            namedValues.Length == 0
                 ? states
-                : named
+                : namedValues
                     .Where(value => value.Key != PATTERN_NAME)
                     .Select(value => value.Value)
                     .ToArray();
-        var found = Found([.. states, .. contents]);
-        ILookup<object, object>[] allFound = [
-            .. found,
-            FoundSequences(contents, found)
-        ];
+        var results = Results([.. states, .. contents], contents, replacements);
         return
-            allFound.Any(replaced => replaced.Count > 0)
+            results.Any(result => result.Shown.Count > 0)
                 ? states
                     .Select(state =>
-                        Replacements(state, allFound)
+                        ShownContents(state, results)
                             .FirstOrDefault(
-                                WithReplacements(named, allFound)
+                                WithContents(
+                                    namedValues,
+                                    content => ShownOrSame(content, results)
+                                )
                             )
                     ).ToArray()
                 : [];
     }
 
-    private static TextFormingLogValues WithReplacements(
-        KeyValuePair<string, object>[] named,
-        ILookup<object, object>[] found
+    private static TextFormingLogValues WithContents(
+        KeyValuePair<string, object>[] namedValues,
+        Func<object, object> contentAsShown
     ) =>
         new(
-            named
+            namedValues
                 .Select(value =>
                     value.Key == PATTERN_NAME
                         ? value
                         : new KeyValuePair<string, object>(
                             value.Key,
-                            ReplacedOrSame(value.Value, found)
+                            contentAsShown(value.Value)
                         )
                 ).ToArray()
         );
 
-    private ILookup<object, object> FoundSequences(object[] contents, ILookup<object, object>[] found)
+    private static Result[] Results(
+        object[] contents,
+        object[] possibleLists,
+        Func<object[], ILookup<object, object>>[] replacements
+    )
+    {
+        var results =
+            replacements
+                .Reverse()
+                .Select(replacement =>
+                    new Result(
+                        replacement(contents),
+                        replacements
+                            .Where(other => other != replacement)
+                            .ToArray()
+                    )
+                ).ToArray();
+        return
+        [
+            .. results,
+            new Result(
+                ShownLists(
+                    possibleLists
+                        .Where(content => results.All(result => result.Shown.Contains(content) is false))
+                        .ToArray(),
+                    replacements
+                ),
+                []
+            )
+        ];
+    }
+
+    private static ILookup<object, object> ShownLists(
+        object[] contents,
+        Func<object[], ILookup<object, object>>[] replacements
+    )
     {
         var texts =
             contents
                 .OfType<string>()
                 .ToArray<object>();
-        var collections =
-            contents
-                .OfType<ICollection>()
-                .ToArray<object>();
+        object[] queries =
+        [
+            .. contents.OfType<IEnumerator>(),
+            .. contents.OfType<IQueryable>()
+        ];
         return
             contents
                 .OfType<IEnumerable>()
-                .Where(sequence => texts.Contains(sequence, ReferenceEqualityComparer.Instance) is false)
-                .Where(sequence => found.All(replaced => replaced.Contains(sequence) is false))
-                .Distinct(ReferenceEqualityComparer.Instance)
-                .OfType<IEnumerable>()
+                .Where(list => texts.Contains(list, ReferenceEqualityComparer.Instance) is false)
                 .SelectMany(
-                    sequence =>
-                        ReplacedSequence(
-                            sequence,
-                            collections.Contains(sequence, ReferenceEqualityComparer.Instance)
+                    list =>
+                        ShownElements(
+                            list
+                                .Cast<object>()
+                                .ToArray(),
+                            queries.Contains(list, ReferenceEqualityComparer.Instance),
+                            replacements
                         ),
-                    (sequence, replaced) => (Sequence: sequence, Replaced: replaced)
-                ).ToLookup<(IEnumerable Sequence, object Replaced), object, object>(
-                    pair => pair.Sequence,
-                    pair => pair.Replaced,
-                    ReferenceEqualityComparer.Instance
-                );
+                    (list, shown) => new KeyValuePair<object, object>(list, shown)
+                ).ToLookup(pair => pair.Key, pair => pair.Value, ReferenceEqualityComparer.Instance);
     }
 
-    private object[] ReplacedSequence(IEnumerable sequence, bool readableAgain)
+    private static object[][] ShownElements(
+        object[] elements,
+        bool isQuery,
+        Func<object[], ILookup<object, object>>[] replacements
+    )
     {
-        object[] replaced = ["[hidden]"];
-        try
-        {
-            var elements =
-                sequence
-                    .Cast<object>()
-                    .ToArray();
-            var found = Found(elements);
-            replaced =
-                readableAgain && found.All(shown => shown.Count == 0)
-                    ? []
-                    :
-                    [
-                        WithReplacements(elements, found)
-                    ];
-        }
-        catch
-        { }
-        return replaced;
+        var results = Results(elements, [], replacements);
+        return
+            isQuery || results.Any(result => result.Shown.Count > 0)
+                ?
+                [
+                    elements
+                        .Select(element => ShownOrSame(element, results))
+                        .ToArray()
+                ]
+                : [];
     }
 
-    private static object[] WithReplacements(object[] elements, ILookup<object, object>[] found) =>
-        elements
-            .Select(element => ReplacedOrSame(element, found))
-            .ToArray();
+    private static object ShownOrSame(object content, Result[] results) =>
+        ShownContents(content, results)
+            .FirstOrDefault(content);
 
-    private ILookup<object, object>[] Found(object[] values) =>
-        replacements
-            .Reverse()
-            .Select(replacement => replacement(values))
-            .ToArray();
+    private static IEnumerable<object> ShownContents(object content, Result[] results) =>
+        results.SelectMany(result =>
+            result.Shown[content]
+                .Select(shown =>
+                    ShownOrSame(
+                        shown,
+                        Results([shown], [shown], result.OtherReplacements)
+                    )
+                )
+        );
 
-    private static object ReplacedOrSame(object value, ILookup<object, object>[] found) =>
-        Replacements(value, found)
-            .FirstOrDefault(value);
-
-    private static IEnumerable<object> Replacements(object value, ILookup<object, object>[] found) =>
-        found.SelectMany(replaced => replaced[value]);
+    private sealed record Result(
+        ILookup<object, object> Shown,
+        Func<object[], ILookup<object, object>>[] OtherReplacements
+    );
 }

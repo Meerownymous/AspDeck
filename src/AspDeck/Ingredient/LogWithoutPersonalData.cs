@@ -6,8 +6,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that keeps the personal data in the lines of AspDeck and ASP.NET out of the log.
 /// </summary>
-// Lines of ASP.NET with the path or query of a request are not written.
-// Lines of the app stay whole, but for the values that a ShownFields names.
+// It leaves out each line of ASP.NET with the path or query of a request.
 // It throws as it is configured if the app has another one.
 public sealed class LogWithoutPersonalData(params IFeature<IServiceCollection>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(

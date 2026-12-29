@@ -19,7 +19,7 @@ public sealed class PersonalDataHidingLoggers(
 
     private readonly string[] aspNetNames =
     [
-        "ActionId", "ActionName", "AssemblyName", "AuthenticationScheme", "CandidateCount", "ConnectionId", "ContentLength",
+        "ActionId", "ActionName", "AuthenticationScheme", "CandidateCount", "ConnectionId", "ContentLength",
         "Count", "CreationDate", "Duration", "ElapsedMilliseconds", "Endpoint", "EndpointName", "Endpoints", "ErrorCode",
         "ExpirationDate", "FilterType", "HttpMethod", "HubName", "KeyId", "Method", "ParameterName", "ParameterType",
         "PolicyName", "Protocol", "RequestId", "RoutePattern", "RouteTemplate", "Scheme", "Schemes", "Size", "StatusCode",

@@ -12,17 +12,15 @@ public sealed class NameCheckingLogger(ILogger inner, string[] knownNames, strin
 {
     private const string PATTERN_NAME = "{OriginalFormat}";
 
-    private readonly HashSet<string> knownNames = [.. knownNames];
-
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
-        var known =
+        var knownValues =
             new LogStateValues(state)
                 .Where(value => knownNames.Contains(value.Key))
                 .ToArray();
         return
-            (known.Length == 0 ? NullLogger.Instance : inner)
-                .BeginScope(new TextFormingLogValues(known));
+            (knownValues.Length == 0 ? NullLogger.Instance : inner)
+                .BeginScope(new TextFormingLogValues(knownValues));
     }
 
     public bool IsEnabled(LogLevel logLevel) => inner.IsEnabled(logLevel);

@@ -168,8 +168,9 @@ new LogWithoutPersonalData(
 | a text we put together | `log.LogInformation($"Order of {customer}")` | a pattern with `{Customer}` |
 | a value inside another one | an `Order` with a `Customer`, a map, a list in a list | `.Showing<Order>(…)` |
 | the text of an exception | `throw new InvalidOperationException($"No tea for {customer}")`, or the value of a request in one of ASP.NET | an exception with an id |
+| an id that a caller sends, on old settings | `TraceId` with the propagator from before .NET 10 | the standard propagator |
 | a line of another library | the SQL of a database | its own settings |
 | the reason why a login of our own fails | `AuthenticateResult.Fail($"{name} is unknown")` | a reason without the name |
-| a line written past the log of the app | a logger from `LoggerFactory.Create`, `Console.WriteLine` | the `ILogger` of the app |
+| a line written past the log of the app | a logger from `LoggerFactory.Create` or from a service provider we build ourselves, `Console.WriteLine` | the `ILogger` of the app |
 
 [The decision](adr/0037-a-log-names-what-it-shows.md) has the reasons.

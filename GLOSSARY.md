@@ -29,7 +29,7 @@ _Avoid_: sink, destination, output, provider
 
 **Personal data**:
 What tells something about a person, such as a name, an IP address or the path of a request. A `LogWithoutPersonalData`
-keeps it out of the log.
+keeps that of a request out of the log.
 _Avoid_: PII, sensitive data
 
 **Place**:
