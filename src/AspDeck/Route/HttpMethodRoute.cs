@@ -19,8 +19,8 @@ public sealed class HttpMethodRoute(string method, string pattern, Delegate answ
     {
         try
         {
-            RequestDelegateFactory.Create(
-                answer,
+            RequestDelegateFactory.InferMetadata(
+                answer.Method,
                 new RequestDelegateFactoryOptions
                 {
                     ServiceProvider = services,

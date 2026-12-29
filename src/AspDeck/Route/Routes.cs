@@ -1,3 +1,4 @@
+using System.Reflection;
 using AspDeck.Ingredient;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -12,7 +13,7 @@ namespace AspDeck.Route;
 /// <summary>
 /// All routes of an app.
 /// </summary>
-// It throws as it is configured if ASP.NET cannot build the full path of a route, or if an app has a second one.
+// It throws as it is configured if ASP.NET cannot build one of them, or if an app has a second Routes.
 // It throws too if a route takes a User and is open for everyone.
 // Another route with the path of a login, or of any PathOwner, makes it throw as well.
 public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
@@ -30,12 +31,14 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
             Place.Routes,
             app =>
             {
-                new UserLoginVerifyingRoute(
-                    new JoinedRoute(
-                        [
-                            .. app.Services.GetKeyedServices<IRoute>(typeof(Routes)),
-                            .. routes
-                        ]
+                new StickyRoute(
+                    new UserLoginVerifyingRoute(
+                        new JoinedRoute(
+                            [
+                                .. app.Services.GetKeyedServices<IRoute>(typeof(Routes)),
+                                .. routes
+                            ]
+                        )
                     )
                 ).Map(app);
                 VerifyPaths(app);
@@ -63,16 +66,21 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
                     "The request has no user. Its login has to bring a claim NameIdentifier or \"sub\"."
                 );
 
-    private static void VerifyPaths(IEndpointRouteBuilder endpoints)
-    {
-        try
-        {
+    private static void VerifyPaths(IEndpointRouteBuilder endpoints) =>
+        RefuseUnreadablePath(() =>
             RefuseOwnedPath(
                 endpoints.DataSources
                     .SelectMany(source => source.Endpoints)
                     .OfType<RouteEndpoint>()
                     .ToArray()
-            );
+            )
+        );
+
+    private static void RefuseUnreadablePath(Action readEndpoints)
+    {
+        try
+        {
+            readEndpoints();
         }
         catch (RoutePatternException exception)
         {
@@ -130,6 +138,87 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
         metadata
             .OfType<IHostMetadata>()
             .All(host => host.Hosts.Count == 0);
+
+    private sealed class StickyRoute(IRoute inner) : RouteEnvelope(
+        endpoints =>
+        {
+            var otherSources = endpoints.DataSources.ToArray();
+            var group = endpoints.MapGroup("");
+            inner.Map(group);
+            var addedSources =
+                endpoints.DataSources
+                    .Except(otherSources)
+                    .ToArray();
+            var keptSource = new CompositeEndpointDataSource(addedSources);
+            RefuseUnreadablePath(() => BuildEndpoints(keptSource, group, endpoints.ServiceProvider));
+            foreach (var source in addedSources)
+                endpoints.DataSources.Remove(source);
+            endpoints.DataSources.Add(keptSource);
+        }
+    )
+    {
+        private static void BuildEndpoints(
+            EndpointDataSource source,
+            IEndpointConventionBuilder group,
+            IServiceProvider services
+        )
+        {
+            try
+            {
+                _ = source.Endpoints;
+            }
+            catch
+            {
+                group.Add(endpoint => RefuseBrokenFunction(endpoint, services));
+                _ = source.Endpoints;
+                throw;
+            }
+        }
+
+        private static void RefuseBrokenFunction(EndpointBuilder endpoint, IServiceProvider services)
+        {
+            try
+            {
+                foreach (var function in endpoint.Metadata.OfType<MethodInfo>())
+                    RequestDelegateFactory.Create(
+                        function,
+                        context => context,
+                        new RequestDelegateFactoryOptions
+                        {
+                            ServiceProvider = services,
+                            DisableInferBodyFromParameters =
+                                Methods(endpoint)
+                                    .Any(method => method is
+                                        "GET" or "DELETE" or "HEAD" or "OPTIONS" or "TRACE" or "CONNECT"
+                                    )
+                        }
+                    );
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidOperationException(
+                    $"The route {MethodsAndPath(endpoint)} cannot be built. {exception.Message}",
+                    exception
+                );
+            }
+        }
+
+        private static string MethodsAndPath(EndpointBuilder endpoint) =>
+            string.Join(
+                " ",
+                Methods(endpoint)
+                    .Concat(
+                        new[] { endpoint }
+                            .OfType<RouteEndpointBuilder>()
+                            .Select(route => $"{route.RoutePattern.RawText}")
+                    )
+            );
+
+        private static IEnumerable<string> Methods(EndpointBuilder endpoint) =>
+            endpoint.Metadata
+                .OfType<IHttpMethodMetadata>()
+                .SelectMany(metadata => metadata.HttpMethods);
+    }
 
     private sealed class UserLoginVerifyingRoute(IRoute inner) : RouteEnvelope(
         endpoints =>

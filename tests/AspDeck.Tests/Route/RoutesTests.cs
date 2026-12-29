@@ -7,10 +7,14 @@ using AspDeck.Testing;
 using AspDeck.Tests.Access;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Login;
+using AspDeck.Tests.OpenApi;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -72,6 +76,134 @@ public sealed class RoutesTests
 
         Assert.Contains(
             "'number'",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task BuildsRouteOnce()
+    {
+        var builds = 0;
+        await new HostAnswers(
+            new TestedApp(
+                new AsIngredient(builder => builder.Services.AddAuthorization()),
+                new Routes(
+                    new AsRoute(
+                        _ => { },
+                        endpoints =>
+                        {
+                            var group = endpoints.MapGroup("/shop");
+                            IEndpointConventionBuilder conventions = group;
+                            conventions.Add(_ => builds++);
+                            group.MapGet("/orders", () => "orders");
+                        }
+                    )
+                )
+            )
+        ).Answer("/shop/orders");
+
+        Assert.Equal(1, builds);
+    }
+
+    [Theory]
+    [InlineData("in the routes")]
+    [InlineData("beside the routes")]
+    public async Task AnswersControllerAddedLater(string place)
+    {
+        using var arrival = new CancellationTokenSource();
+        var controllers = new ControllersRoute();
+        using var app =
+            new TestedApp(
+                new AsIngredient(builder =>
+                    {
+                        controllers.Configure(builder);
+                        builder.Services
+                            .AddSingleton<IActionDescriptorProvider>(new LateActionProvider(arrival.Token))
+                            .AddSingleton<IActionDescriptorChangeProvider>(new OneChangeProvider(arrival.Token));
+                    }
+                ),
+                new Routes(
+                    new Get("/orders", () => "orders"),
+                    place == "in the routes"
+                        ? new AsRoute(_ => { }, controllers.Map)
+                        : new JoinedRoute()
+                ),
+                new AsIngredient(
+                    Place.Routes,
+                    webApp =>
+                    {
+                        if (place == "beside the routes")
+                            controllers.Map(webApp);
+                    }
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        await client.GetStringAsync("/orders");
+        await arrival.CancelAsync();
+
+        Assert.Equal(
+            "Green tea",
+            await client.GetStringAsync("/shop")
+        );
+    }
+
+    [Theory]
+    [InlineData("of AspDeck")]
+    [InlineData("of ASP.NET")]
+    public async Task NamesRouteOfUnwritableAnswer(string kind)
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Get("/orders", () => "orders"),
+                    new RouteGroup(
+                        "/shop",
+                        kind == "of AspDeck"
+                            ? new Get("/price", () => new TwiceNamedPrice(1m, 2m))
+                            : new AsRoute(
+                                _ => { },
+                                endpoints => endpoints.MapGet("/price", () => new TwiceNamedPrice(1m, 2m))
+                            )
+                    )
+                )
+            );
+
+        Assert.StartsWith(
+            "The route GET /shop/price cannot be built.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task NamesFaultBehindRouteWithBody()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Post("/orders", (NewOrder order) => order.Item),
+                    new Get("/me", (User user) => user.Name)
+                )
+            );
+
+        Assert.Contains(
+            "/me takes a User and is open for everyone",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task TellsWhyBodyIsUnreadable()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Post("/price", (TwiceNamedPrice price) => $"{price.Net}")
+                )
+            );
+
+        Assert.StartsWith(
+            "The route POST /price cannot be built. The JSON property name",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
