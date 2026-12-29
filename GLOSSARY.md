@@ -5,7 +5,7 @@ A web app for ASP.NET, composed of objects.
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**, **Role**,
 **Middleware**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**,
-**Personal data**, **HTTP answer**, **Request value**, **Outcome**, **Case answer**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job**, **Job worker** and
+**Personal data**, **HTTP answer**, **Request value**, **Outcome**, **Case answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job**, **Job worker** and
 **Retry** so far.
 
 ## Language
@@ -113,6 +113,15 @@ _Avoid_: response, union
 **Case answer**:
 What a route sends for one **Outcome**, such as `Created` or `NotFound`.
 _Avoid_: HTTP result, status object
+
+**Use case**:
+One thing a user wants of the app, such as ordering tea, as an object that knows nothing about HTTP. The library Eluvion
+builds one as a chain of steps.
+_Avoid_: service, handler, command
+
+**Wish**:
+What a **Use case** takes, such as the new order somebody sends. A route makes it of a **Request value**.
+_Avoid_: input, command, request
 
 **Route group**:
 Routes under one path, such as all below `/settings`. It may hold further groups.
