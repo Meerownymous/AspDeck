@@ -1,5 +1,7 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using AspDeck.Access;
+using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Login;
 using AspDeck.OpenId;
@@ -360,6 +362,232 @@ public sealed class FallbackPageTests
         Assert.Contains(
             "index.html",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("GET", "/api/ordres", "404 ")]
+    [InlineData("GET", "/api", "404 ")]
+    [InlineData("GET", "/API/ordres/7", "404 ")]
+    [InlineData("HEAD", "/api/ordres", "404 ")]
+    [InlineData("POST", "/api/ordres", "404 ")]
+    [InlineData("GET", "/partners/ordres", "410 Gone")]
+    [InlineData("DELETE", "/partners/ordres", "410 Gone")]
+    [InlineData("OPTIONS", "/partners/ordres", "410 Gone")]
+    [InlineData("GET", "/partners/app.js", "410 Gone")]
+    [InlineData("GET", "/partners/.git", "410 Gone")]
+    [InlineData("GET", "/partners/new/ordres", "200 New")]
+    [InlineData("GET", "/partners/orders", "200 Green tea")]
+    [InlineData("GET", "/partners/baskets", "405 ")]
+    [InlineData("GET", "/apiary", "200 <h1>Tea</h1>")]
+    [InlineData("GET", "/orders/api", "200 <h1>Tea</h1>")]
+    public async Task ExceptsPaths(string method, string path, string answer)
+    {
+        using var folder = new TempDirectory();
+        var given =
+            await new HostAnswers(
+                new FrontendApp(
+                    folder,
+                    [("wwwroot/index.html", "<h1>Tea</h1>")],
+                    new StaticFiles(),
+                    new FallbackPage(new ExceptedPath("/api/"))
+                        .Except(
+                            "/partners",
+                            Results.Text("Gone", statusCode: 410)
+                        ).Except(
+                            "/partners/new",
+                            Results.Text("New")
+                        ),
+                    new Routes(
+                        new RouteGroup("/partners",
+                            new Get("/orders", () => "Green tea"),
+                            new Post("/baskets", () => "A basket")
+                        )
+                    )
+                )
+            ).Answer(
+                new HttpRequestMessage(new HttpMethod(method), path)
+            );
+
+        Assert.Equal(answer, $"{(int)given.Status} {given.Body}");
+    }
+
+    [Fact]
+    public async Task ExceptsPathBehindPathBase()
+    {
+        using var folder = new TempDirectory();
+
+        Assert.Equal(
+            new Answer(HttpStatusCode.NotFound, ""),
+            await new HostAnswers(
+                new FrontendApp(
+                    folder,
+                    [("wwwroot/index.html", "<h1>Tea</h1>")],
+                    new AsIngredient(Place.BeforeFiles, app => app.UsePathBase("/shop")),
+                    new StaticFiles(),
+                    new FallbackPage()
+                        .Except("/api")
+                )
+            ).Answer("/shop/api/ordres")
+        );
+    }
+
+    [Fact]
+    public async Task ExceptsPathWithoutLogin()
+    {
+        using var folder = new TempDirectory();
+
+        Assert.Equal(
+            new Answer(HttpStatusCode.NotFound, ""),
+            await new HostAnswers(
+                new FrontendApp(
+                    folder,
+                    [("wwwroot/index.html", "<h1>Tea</h1>")],
+                    new AsIngredient(builder =>
+                        builder.Services
+                            .AddAuthorizationBuilder()
+                            .SetFallbackPolicy(
+                                new AuthorizationPolicyBuilder()
+                                    .RequireAuthenticatedUser()
+                                    .Build()
+                            )
+                    ),
+                    new StaticFiles(),
+                    new FallbackPage()
+                        .Except("/api"),
+                    new Routes(
+                        new Closed(
+                            new BasicAuthLogin(
+                                new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                            ),
+                            new Get("/orders", () => "Green tea")
+                        )
+                    )
+                )
+            ).Answer("/api/ordres")
+        );
+    }
+
+    [Theory]
+    [InlineData("api")]
+    [InlineData("")]
+    [InlineData("/api/{*path}")]
+    public async Task RefusesUselessException(string path)
+    {
+        using var folder = new TempDirectory();
+        using var app =
+            new FrontendApp(
+                folder,
+                [("wwwroot/index.html", "<h1>Tea</h1>")],
+                new StaticFiles(),
+                new FallbackPage()
+                    .Except(path)
+            );
+
+        Assert.StartsWith(
+            $"\"{path}\" is no path.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task RefusesSecondOne()
+    {
+        using var folder = new TempDirectory();
+        using var app =
+            new FrontendApp(
+                folder,
+                [("wwwroot/index.html", "<h1>Tea</h1>")],
+                new StaticFiles(),
+                new FallbackPage(),
+                new FallbackPage()
+                    .Except("/api")
+            );
+
+        Assert.Contains(
+            "FallbackPage, FallbackPage",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task LetsBrowserAskForPageAgain()
+    {
+        using var folder = new TempDirectory();
+
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "no-cache"),
+            await new CacheTellingAnswers(
+                new FrontendApp(
+                    folder,
+                    [("wwwroot/index.html", "<h1>Tea</h1>")],
+                    new StaticFiles()
+                        .Cached(
+                            "/",
+                            TimeSpan.FromDays(365)
+                        ),
+                    new FallbackPage()
+                )
+            ).Answer("/orders/7")
+        );
+    }
+
+    [Fact]
+    public async Task AnswersUnchangedPageWith304()
+    {
+        using var folder = new TempDirectory();
+        using var app =
+            new FrontendApp(
+                folder,
+                [("wwwroot/index.html", "<h1>Tea</h1>")],
+                new StaticFiles(),
+                new FallbackPage()
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var first = await client.GetAsync("/orders/7");
+        using var question = new HttpRequestMessage(HttpMethod.Get, "/orders/7");
+        question.Headers.TryAddWithoutValidation("If-None-Match", $"{first.Headers.ETag}");
+        using var second = await client.SendAsync(question);
+
+        Assert.Equal("NotModified no-cache", $"{second.StatusCode} {second.Headers.CacheControl}");
+    }
+
+    [Fact]
+    public async Task AnswersManyRequestsWithOneProblem()
+    {
+        using var folder = new TempDirectory();
+        using var app =
+            new FrontendApp(
+                folder,
+                [("wwwroot/index.html", "<h1>Tea</h1>")],
+                new AsIngredient(builder =>
+                    builder.Services.AddProblemDetails(options =>
+                        options.CustomizeProblemDetails = problem =>
+                            problem.ProblemDetails.Extensions[$"{problem.HttpContext.Request.Path}"] = "asked"
+                    )
+                ),
+                new StaticFiles(),
+                new FallbackPage()
+                    .Except(
+                        "/api",
+                        Results.Problem(statusCode: 404, title: "No such address")
+                    )
+            );
+        await app.StartAsync();
+        await new RunningAnswers(app)
+            .Answer("/api/first");
+
+        Assert.Equal(
+            """{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"No such address","status":404,"/api/second":"asked"}""",
+            Regex.Replace(
+                (
+                    await new RunningAnswers(app)
+                        .Answer("/api/second")
+                ).Body,
+                "\"traceId\":\"[^\"]*\",",
+                ""
+            )
         );
     }
 }

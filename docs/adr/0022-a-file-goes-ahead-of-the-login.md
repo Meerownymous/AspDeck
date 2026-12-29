@@ -18,13 +18,14 @@ We want an app to find its files if an editor starts it in the build output, whi
 
 ## Consequences
 
-- Everyone can read the folder, also if a fallback policy of ASP.NET asks each route for a login.
-- A file wins over a route with the same path.
+- Everyone can read the folder, also if a fallback policy asks each route for a login.
+- A file wins over a route such as `/{*page}`, and
+  [shares no fixed path](0038-a-file-leaves-a-fixed-path-to-its-route.md) with one.
 - Middleware at `BeforeFiles` may change the path, and sees no route yet.
 - A name that begins with a dot is left to the routes, except for `.well-known`. ASP.NET by itself serves
   `.git/config.txt`.
 - In development ASP.NET puts the folder of the project first.
-- An app without the folder does not start, by [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md).
+- Without the folder an app does not start, by [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md).
 
 ## Rejected
 

@@ -1,36 +1,108 @@
+using AspDeck.Feature;
+using AspDeck.Route;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 
 namespace AspDeck.Ingredient;
 
 /// <summary>
 /// Files of the folder wwwroot, open to everyone.
 /// </summary>
+// A browser asks at each use whether a file is still the same, unless CachedFiles let it keep the file.
 // A name that begins with a dot stays closed, except for the folder .well-known.
 // It looks where the app runs, beside its program, and in the project it was built from.
-// It throws as it is configured if there is no such folder.
-public sealed class StaticFiles() : IngredientEnvelope(
-    new AsIngredient(
-        builder => builder.Services.AddKeyedSingleton<string>(typeof(StaticFiles), FOLDER),
-        Place.Files,
-        app =>
-        {
-            SetFolderOrThrow(app);
-            app.UseWhen(
-                request => HasHiddenPart(request.Request.Path) is false,
-                files => files.UseFileServer(
-                    new FileServerOptions { DefaultFilesOptions = { DefaultFileNames = ["index.html"] } }
-                )
-            );
-        }
+// It throws as it is configured if there is no such folder, or if the app has a second StaticFiles.
+// An app does not start if a file answers the fixed path of a route for GET.
+public sealed class StaticFiles(params IFeature<StaticFileOptions>[] features) : IngredientEnvelope(
+    new OnePerPurposeIngredient(
+        "files of wwwroot",
+        nameof(StaticFiles),
+        new AsIngredient(
+            builder => builder.Services.AddKeyedSingleton<string>(typeof(StaticFiles), FOLDER),
+            Place.Files,
+            app =>
+            {
+                SetFolderOrThrow(app);
+                var options = Options(features, app.Environment);
+                app.UseWhen(
+                    request => HasHiddenPart(request.Request.Path) is false,
+                    files => files.UseFileServer(options)
+                );
+                app.Use(next =>
+                {
+                    RefuseHiddenRoute(app, options.StaticFileOptions);
+                    return next;
+                });
+            }
+        )
     )
 )
 {
     private const string FOLDER = "wwwroot";
+
+    private readonly IFeature<StaticFileOptions>[] features = features;
+
+    /// <summary>
+    /// The given static files with further features.
+    /// </summary>
+    public StaticFiles(StaticFiles files, params IFeature<StaticFileOptions>[] features) : this(
+        [.. files.features, .. features]
+    )
+    { }
+
+    private static FileServerOptions Options(IFeature<StaticFileOptions>[] features, IHostEnvironment environment)
+    {
+        var options = new FileServerOptions { DefaultFilesOptions = { DefaultFileNames = ["index.html"] } };
+        new JoinedFeature<StaticFileOptions>([new RevalidatedFiles(), .. features])
+            .Configure(options.StaticFileOptions, environment);
+        return options;
+    }
+
+    private static void RefuseHiddenRoute(WebApplication app, StaticFileOptions options)
+    {
+        foreach (
+            var hidden in
+            new FileHiddenRoutes(
+                app.Services
+                    .GetRequiredService<EndpointDataSource>()
+                    .Endpoints,
+                file => IsServed(file, options, app.Environment.WebRootFileProvider)
+            ).Take(1)
+        )
+            throw new InvalidOperationException(
+                $"The file {FOLDER}{hidden.File} answers GET {hidden.Path} ahead of the route GET {hidden.Path}. "
+                + "Name another path for the route, or rename the file."
+            );
+    }
+
+    private static bool IsServed(string file, StaticFileOptions options, IFileProvider folder)
+    {
+        var ownFolder = options.FileProvider is IFileProvider given ? given : folder;
+        var path = new PathString(file);
+        return
+            HasHiddenPart(file) is false
+            && path.StartsWithSegments(options.RequestPath, out var name)
+            && ownFolder
+                .GetFileInfo($"{name.Value}")
+                .Exists
+            && HasServedEnding(file, options);
+    }
+
+    private static bool HasServedEnding(string file, StaticFileOptions options)
+    {
+        var endings =
+            options.ContentTypeProvider is IContentTypeProvider given
+                ? given
+                : new FileExtensionContentTypeProvider();
+        return options.ServeUnknownFileTypes || endings.TryGetContentType(file, out var _);
+    }
 
     private static bool HasHiddenPart(PathString path) =>
         path.HasValue
