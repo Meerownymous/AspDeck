@@ -1,0 +1,254 @@
+# Frontend
+
+This page has the details of an app with pages in the browser. The [README](../README.md#add-a-frontend) adds the first page.
+
+## Serve files
+
+A frontend is what runs in the browser: pages, scripts and pictures. We put its files into the folder `wwwroot` of our
+project, and one line serves them:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // GET / answers with wwwroot/index.html.
+    new StaticFiles(),
+    new Routes(
+        new Closed(
+            new OpenIdLogin(settings.Section("Login")),
+            new Get("/orders", () => "Two green teas")
+        )
+    )
+)
+```
+
+**We put nothing secret into this folder, for everyone can read it**, whatever login the app has. `appsettings.json` and
+source maps such as `app.js.map` are no exception. A file also
+[goes ahead of a route](adr/0022-a-file-goes-ahead-of-the-login.md) with the same path.
+
+`StaticFiles` leaves a few paths to the routes. Without a route and a [`FallbackPage`](#answer-unknown-paths-with-the-page)
+they get 404:
+
+| Path | Example |
+| --- | --- |
+| a file or folder whose name begins with a dot, except `.well-known` | `/.env`, `/.git/config.txt` |
+| a file whose ending ASP.NET does not know | `/orders.db` |
+| a folder without an `index.html` | `/pictures/` |
+
+The first of these folders that exists counts:
+
+| Folder | When it is there |
+| --- | --- |
+| `wwwroot` where we start the app | at our own desk with `dotnet run` |
+| `wwwroot` beside the program | after `dotnet publish` of a project with `Sdk="Microsoft.NET.Sdk.Web"` |
+| `wwwroot` of the project, wherever we start the app | after a build of such a project |
+
+A project with `Sdk="Microsoft.NET.Sdk"` copies the folder itself, by
+`<Content Include="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />`. Without a folder the app
+[does not start](adr/0002-an-app-put-together-wrong-does-not-start.md).
+
+## Answer unknown paths with the page
+
+Many frontends have one file, `index.html`, and draw a page such as `/orders/7` in the browser. The app has no route for
+it, so a reload gets 404. `FallbackPage` answers with `index.html`, and the frontend draws the page:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new StaticFiles(),
+    // GET /orders/7 answers with wwwroot/index.html.
+    new FallbackPage(),
+    new Routes(
+        // GET /api/orders answers with the orders.
+        new Get("/api/orders", () => "Two green teas"),
+        // Any other GET below /api gets 404.
+        new Get("/api/{*path}", () => Results.NotFound())
+    )
+)
+```
+
+Everyone can load the page, whatever login the app has. Files and routes
+[go ahead of it](adr/0023-an-unknown-path-gets-the-page.md):
+
+| Request | Answer |
+| --- | --- |
+| `GET` of a closed route | 401 or 403, as without the page |
+| `GET` of a path that has only a `Post` | 405 |
+| `POST` to an unknown path | 404 |
+| `GET /app.js` or `/users/a.b` without such a file: a dot follows the last slash | 404 |
+| `GET /.git/config`: a part begins with a dot | 404 |
+| `GET` of a wrong path such as `/api/ordres`, without the last route above | the page, with 200 |
+
+The page names its files from the root, `<script src="/app.js">`, for `app.js` alone would mean `/orders/app.js` here. An
+app without `StaticFiles` or `index.html` [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md).
+
+## Call the app from another website
+
+A browser hides the answer from a page that calls another website. `AllowedOrigins` names the websites whose pages may call
+our app. Developers know this as CORS:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // Pages of the shop may call this app from a browser.
+    new AllowedOrigins("https://www.shop.example"),
+    new Routes(new Get("/orders", () => "Two green teas"))
+)
+```
+
+A name is an origin: scheme, host and port. With a path or a `*` the app
+[does not start](adr/0002-an-app-put-together-wrong-does-not-start.md). With
+`new AllowedOrigins(settings.Values<string>("Websites"))` they come from our settings, so `http://localhost:3000` counts in
+development alone.
+
+| Website | What its pages may do |
+| --- | --- |
+| a named one | call with every method and header, and pass the [rule against other websites](logins.md#requests-from-other-websites) |
+| any other, also on another subdomain or port | read no answer. A plain form or `POST` still reaches a route of an app without a login by cookie |
+
+**A script on a named website can do all that the logged-in user may**, so we name only websites we trust.
+
+Which login works depends on where the frontend is. Here the app is at `https://api.shop.example`:
+
+| Login | Page at `https://www.shop.example` | Page on another domain |
+| --- | --- | --- |
+| `BasicAuthLogin` | works, if the page sends the header `Authorization` | the same |
+| `OpenIdLogin` | works, if the page calls `fetch` with `credentials: "include"` | 401, for the browser keeps the cookie back |
+
+| What we take care of | Why |
+| --- | --- |
+| Page and app use the same scheme, such as `http://localhost:3000` and `http://localhost:5001` | the browser may keep the cookie back otherwise |
+| A person types the secret of a `BasicAuthLogin` in | everyone can read a script |
+| Two apps below a shared domain of a hoster, such as `azurewebsites.net`, count as different domains | the cookie stays back between them |
+| A form posts to `https://api.shop.example/logout` | a `fetch` cannot follow the way to the provider |
+
+`/login` leads back to a page of the app alone. A route of ours takes the user on to the frontend, by a link to
+`https://api.shop.example/login?returnUrl=/shop`:
+
+```csharp
+new Get(
+    "/shop",
+    () => Results.Redirect("https://www.shop.example")
+)
+```
+
+A page can read the status, the body and a few headers such as `Content-Type`. More of them are a
+[feature](errors-and-logs.md#features) of our own:
+
+```csharp
+public sealed class ReadableLocation()
+    : FeatureEnvelope<CorsPolicy>((policy, _) =>
+        {
+            policy.ExposedHeaders.Add("Location");
+            // The browser asks ahead of a PUT or a JSON, and
+            // now remembers the answer for ten minutes.
+            policy.PreflightMaxAge = TimeSpan.FromMinutes(10);
+        }
+    );
+```
+
+```csharp
+new AllowedOrigins(
+    ["https://www.shop.example"],
+    new ReadableLocation()
+)
+```
+
+`CorsPolicy` comes from `Microsoft.AspNetCore.Cors.Infrastructure`. Beside `Https` the frontend calls the HTTPS address, for the
+browser [blocks a call that is redirected](adr/0027-an-app-names-the-websites-that-may-call-it.md). An app with an
+`AllowedRequests` of its own puts an `OriginAllowingRule` into it:
+
+```csharp
+new AllowedRequests(
+    new OriginAllowingRule(
+        new SameOriginRule(),
+        "https://www.shop.example"
+    )
+)
+```
+
+## Describe the routes with OpenAPI
+
+A description lists the routes of an app in a form that tools can read. Its format is OpenAPI, and it lives in a package of
+its own:
+
+```bash
+dotnet add package AspDeck.OpenApi
+```
+
+The package comes with version 0.7.0. Until then we [take the code from GitHub](../README.md#install).
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // GET /openapi.json answers with the description.
+    new OpenApiDescription(),
+    new Routes(
+        new Get("/orders/{id}", (Guid id) => orders.Order(id)),
+        new Closed(
+            new BasicAuthLogin(settings.Section("Login")),
+            new Post("/orders", (NewOrder order) => orders.Add(order))
+        )
+    )
+)
+```
+
+A generator then writes the client, such as this one for TypeScript:
+
+```bash
+npx openapi-typescript http://localhost:5001/openapi.json -o api.ts
+```
+
+`OpenApiDescription` is [there in development alone](adr/0030-an-app-describes-its-routes.md), for a description shows
+the inside of an app. Development is set by `ASPNETCORE_ENVIRONMENT=Development`. Elsewhere the path gets 404.
+
+If others need the description of the running app, we put an `OpenApiRoute` in its place. It is a route, and what stands
+around it says who may read it:
+
+```csharp
+new Closed(
+    new BasicAuthLogin(settings.Section("Partners")),
+    // Partners read it at /openapi.json.
+    new OpenApiRoute(),
+    new OrderRoutes(orders)
+)
+```
+
+| What the description says | Example |
+| --- | --- |
+| each route with its values and its answer | `id` in the path, `NewOrder` as the body, `Order` as the answer |
+| which values a request [must have](routes.md#missing-and-wrong-values) | `item` and `count`, and `note` may be missing |
+| a name for each route, made of method and path | `getOrdersById` for `GET /orders/{id}` |
+| the login a route needs, and 401 and 403 among its answers | `BasicAuthLogin`, or the cookie of an `OpenIdLogin` |
+
+It leaves out a `User`, for no caller sends one. `/login`, `/logout`, `/health` and files are left out too, for a browser or a
+hoster asks for them. A function that gives `Results` tells nothing of its answer.
+
+An attribute gives a route another name, or keeps it out:
+
+```csharp
+new Get("/orders", [EndpointName("allOrders")] () => orders.All()),
+new Get("/internal", [ExcludeFromDescription] () => "Green tea")
+```
+
+A [feature](errors-and-logs.md#features) changes the rest, such as the version for a tool that reads OpenAPI
+3.0 alone:
+
+```csharp
+public sealed class OpenApi30()
+    : FeatureEnvelope<OpenApiOptions>((options, _) =>
+        options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0
+    );
+```
+
+`new OpenApiDescription(new OpenApi30())` takes it, and so does an `OpenApiRoute`. The attributes come from
+`Microsoft.AspNetCore.Routing`, `OpenApiOptions` from `Microsoft.AspNetCore.OpenApi` and `OpenApiSpecVersion` from
+`Microsoft.OpenApi`.
+
+A login of our own that reads a token says so, by its name in ASP.NET. Without this line the description names the header
+`Authorization`:
+
+```csharp
+builder.Services.AddSingleton(
+    new HttpAuthenticationScheme("Token", "bearer")
+);
+```

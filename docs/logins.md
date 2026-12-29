@@ -1,0 +1,357 @@
+# Logins, users and roles
+
+This page has the details of who gets into an app. The [README](../README.md#add-a-login) adds a first login.
+
+## Close routes
+
+```csharp
+var settings = new AppSettings();
+
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(
+        // Everyone may see the products.
+        new Get("/products", () => "Green tea"),
+        new Closed(
+            // It reads Login:ClientId and Login:Secret.
+            new BasicAuthLogin(settings.Section("Login")),
+            // Only this client may see the orders.
+            new Get("/orders", () => "Two green teas")
+        )
+    )
+)
+```
+
+`Closed` says what is closed, and the login inside says how to get in. `BasicAuthLogin` asks each request for a client id and
+a secret. A client is a program or a person that calls the app. A request without them gets 401 on every route inside:
+
+```bash
+curl -u "shop-frontend:my secret" http://localhost:5001/orders
+```
+
+| Where a `Closed` stands | What happens |
+| --- | --- |
+| around all routes | a route we forget to open [stays locked](adr/0004-a-route-is-closed-until-it-is-opened.md) |
+| beside another `Closed` | each lets in [callers of its own login alone](adr/0017-a-closed-takes-its-login.md) |
+| inside another `Closed` | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
+| around a route with an `[AllowAnonymous]` | the app does not start |
+
+Basic authentication sends the secret along with each request, so an app in production needs HTTPS. Without its two
+settings the app does not start.
+
+## Log in at a provider
+
+A provider is a service that knows people, such as Microsoft or Keycloak. OpenID Connect is the way to ask it. The
+login lives in a package of its own:
+
+```bash
+dotnet add package AspDeck.OpenId
+```
+
+The package comes with version 0.7.0. Until then we [take the code from GitHub](../README.md#install).
+
+```csharp
+new Closed(
+    // It reads Login:Authority, Login:ClientId and Login:Secret.
+    new OpenIdLogin(settings.Section("Login")),
+    new Get("/orders", () => "Two green teas")
+)
+```
+
+The app now has a path `/login`, open to everyone. A page links to it and names the way back:
+
+```html
+<a href="/login?returnUrl=/orders">Log in</a>
+```
+
+A user logs in at the provider and comes back to `/orders`. A cookie keeps them logged in until they close the browser, or stay
+away for 14 days. Every other route in the `Closed` answers 401 without that cookie. A `returnUrl` outside the app leads to `/`.
+
+| Setting | What it holds |
+| --- | --- |
+| `Authority` | the address of the provider, such as `https://login.microsoftonline.com/{tenant}/v2.0`. It needs HTTPS, except on our own machine |
+| `ClientId` | the name the provider gave our app |
+| `Secret` | the secret the provider gave our app |
+
+At the provider we enter the address of our app with `/login/callback` as the one to come back to. The provider sends
+roles as the claim `roles`. Microsoft names it so, and in Keycloak we add a mapper with that name to the ID token.
+
+A form logs them out, here and at the provider:
+
+```html
+<form method="post" action="/logout">
+    <button>Log out</button>
+</form>
+```
+
+They come back to `/`, or to the page in `returnUrl`. A link does nothing, for
+[another website could set one too](adr/0020-a-logout-is-a-post.md). At the provider we enter the address of our app
+with `/logout/callback` as the one to come back to after a logout.
+
+An app with customers and staff has two logins, each with [a path and a cookie of its
+own](adr/0019-a-login-at-a-provider-has-its-own-path.md):
+
+```csharp
+new Routes(
+    new Closed(
+        new OpenIdLogin(settings.Section("Login")),
+        new OrderRoutes(orders)
+    ),
+    new Closed(
+        // Staff log in at /staff/login and out at /staff/logout.
+        new OpenIdLogin("/staff/login", settings.Section("Staff")),
+        new StaffRoutes(orders)
+    )
+)
+```
+
+The way back from the provider needs HTTPS, though some browsers accept `http://localhost`. An app behind a proxy
+[names it](production.md#behind-a-proxy), or the way back leads to HTTP.
+
+## Keep people logged in after a deployment
+
+ASP.NET locks the cookie of a login with keys, and keeps them on the machine. A new container starts without them, and
+everyone is logged out. An `OpenIdLogin` takes an object that keeps the keys where we say:
+
+```csharp
+new OpenIdLogin(
+    settings.Section("Login"),
+    // The folder outlives the container.
+    new FolderKeys("/data/login-keys")
+)
+```
+
+Several servers with the same keys, login path and settings know each other's logins. One may finish a login that another one
+began. Two logins of an app [may share the keys](adr/0008-an-app-brings-what-its-servers-share.md) or have their own.
+
+**Whoever reads or changes this folder can log in as anyone, with every role.** `FolderKeys` does not encrypt the keys:
+
+| What we take care of | Why |
+| --- | --- |
+| The folder stays out of the repo, the image and open backups | each copy of a key opens the app |
+| All servers run under one account | on Linux and macOS no other account can read the files |
+| On Windows we limit the folder to that account | the files take the rights of the folder |
+
+If two servers start at the same moment with no keys yet, each makes one of its own. They may refuse each other's cookies
+for a day, so the very first start is one server alone.
+
+An app with a database keeps the keys there. `IDatabase` is an interface of our own:
+
+```csharp
+public sealed class DatabaseKeys(IDatabase database) : KeysEnvelope(
+    // All keys as a Task<string[]>, in any order.
+    () => database.LoginKeys(),
+    // Each key is XML of about 1,000 characters, and its
+    // name is its own. The column has no limit.
+    (name, key) => database.AddLoginKey(name, key)
+);
+```
+
+An app that cannot read the keys at its start logs the reason and starts. `/login` then answers 500, and the routes behind it
+answer 401 until the keys are back. `FolderKeys` and `KeysEnvelope` live in `AspDeck.Key`.
+
+## The user
+
+A route in a `Closed` names a `User` among its parameters:
+
+```csharp
+new Closed(
+    new BasicAuthLogin(settings.Section("Login")),
+    // GET /me answers with the user as JSON.
+    new Get("/me", (User user) => user),
+    // POST /orders saves the order under its owner.
+    new Post(
+        "/orders",
+        (User user, NewOrder order) =>
+            orders.Save(user.Id, order.Item)
+    )
+)
+```
+
+`orders` is an object of our own. The user has three values:
+
+| Value | What it holds |
+| --- | --- |
+| `Id` | a `Guid`, [the same at every login](adr/0006-a-route-takes-its-user-as-a-parameter.md) with one provider |
+| `Name` | the name, or an empty text. With `BasicAuthLogin` it is the client id |
+| `Email` | the email, or an empty text. `BasicAuthLogin` knows none |
+
+A person who logs in at two providers is two users. Two `BasicAuthLogin` with the same client id share one user.
+An app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) if a route takes a `User` and is
+open for everyone.
+
+## Open routes
+
+`Open` stands around routes and takes an access: the rule that says who may use them. `EveryoneAccess` lets
+every caller in, a person or a program:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(
+        new Closed(
+            new BasicAuthLogin(settings.Section("Login")),
+            new RouteGroup("/orders",
+                // GET /orders asks for the login.
+                new Get("/", () => "Two green teas"),
+                // GET /orders/help is open for everyone.
+                new Open(
+                    new EveryoneAccess(),
+                    new Get("/help", () => "Ask us")
+                )
+            )
+        )
+    )
+)
+```
+
+An access is an `IAccess`:
+
+```csharp
+public interface IAccess
+{
+    // The app asks it about callers without a login too.
+    Task<bool> Allows(ClaimsPrincipal caller);
+
+    // The app asks it as it starts.
+    bool NeedsLogin();
+
+    // If so, the caller has the roles of the app too.
+    bool NeedsRole();
+}
+```
+
+We write one of our own for any other rule. It may answer at once or with a `Task`:
+
+```csharp
+public sealed class ClientAccess(string clientId) : AccessEnvelope(
+    caller => caller.HasClaim(ClaimTypes.Name, clientId)
+);
+```
+
+`AccessEnvelope` takes up to three functions:
+
+| Function | Without it |
+| --- | --- |
+| whether the caller is allowed | |
+| whether the access needs a login | it needs one |
+| whether it asks for a role | it asks for none |
+
+In an app without a login, an access of our own answers 500 to a caller it refuses.
+
+`new Open(new ClientAccess("shop-frontend"), …)` answers 403 to every other client, and 401 without a login. Where
+several `Open` stand around a route, [each has to let the caller in](adr/0004-a-route-is-closed-until-it-is-opened.md).
+
+| Routes that no login covers | What happens |
+| --- | --- |
+| without an `Open` | they are open |
+| in an `Open` whose access needs a login | the app does not start |
+
+`EveryoneAccess` and `AccessEnvelope` live in `AspDeck.Access`, and `ClaimTypes` in `System.Security.Claims`.
+
+## Roles
+
+A role is a name for what a user may do. `RoleAccess` lets in each user with at least one of the roles it names:
+
+```csharp
+new Closed(
+    login,
+    // Editors and admins may write articles.
+    new Open(
+        new RoleAccess("editor", "admin"),
+        new Post("/articles", (NewArticle article) => article)
+    ),
+    // Only admins may change the settings.
+    new Open(
+        new RoleAccess("admin"),
+        new RouteGroup("/settings",
+            new Put("/theme", (Theme theme) => theme)
+        )
+    )
+)
+```
+
+`NewArticle` and `Theme` are records of our own. The roles come from the `login`, such as an `OpenIdLogin`.
+A `BasicAuthLogin` knows none, so its clients get 403 here.
+
+| Login | Caller without a login | User without the role |
+| --- | --- | --- |
+| `BasicAuthLogin` | 401 | 403 |
+| `OpenIdLogin` | 401 | 403 |
+| a cookie of ASP.NET, on a route whose function takes or returns a record | 401 | 403 |
+| a cookie of ASP.NET, on any other route | a redirect to its login page | a redirect to its page for denied access |
+
+## Roles from your own app
+
+`Roles` asks our app for the roles of a user. They count beside those of the login:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // team is an object of our own. It answers with a
+    // Task<string[]>, or with a string[] at once.
+    new Roles(user => team.Roles(user.Id)),
+    new Routes(
+        new Closed(
+            login,
+            new Open(
+                new RoleAccess("admin"),
+                new Get("/settings", () => "dark")
+            )
+        )
+    )
+)
+```
+
+The app asks [at each request](adr/0005-an-app-adds-roles-at-each-request.md) to a route that needs a role, and at
+no other. A role that `team` takes away is gone at the next click. If a policy of ASP.NET checks a role in a function of
+its own, the app cannot see that and asks for none.
+
+As the app grows, the roles become an object of their own. `Roles` takes it as an `IRoleSource`:
+
+```csharp
+public sealed class TeamRoleSource(ITeam team) : RoleSourceEnvelope(
+    user => team.Roles(user.Id)
+);
+```
+
+If the read is too dear, we put a cache of our own around it. `RoleSourceEnvelope` lives in `AspDeck.Role`.
+
+## Requests from other websites
+
+A browser may send a user's cookie along with a form of another website. Developers know this attack as CSRF. An app with a
+login by cookie has a [rule against it built in](adr/0021-a-rule-says-which-requests-pass.md):
+
+| Who sends a `POST`, `PUT`, `PATCH` or `DELETE` | What happens |
+| --- | --- |
+| a page of our app | it passes |
+| a page of another website, also on another subdomain or port | 403, unless [`AllowedOrigins`](frontend.md#call-the-app-from-another-website) names it |
+| a program such as `curl` | it passes, for no browser adds a cookie to it |
+
+A `GET` passes from everywhere, so a `Get` of ours must change nothing. The rule asks the headers `Sec-Fetch-Site` and
+`Origin`, which no page can forge. Without the first one it compares `Origin` with `Host`, so an app behind a proxy
+[names it](production.md#behind-a-proxy).
+
+If a partner sends us orders from their website, we bring a rule of our own. It takes the place of the built-in one:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new AllowedRequests(
+        // The built-in rule holds for everyone else.
+        new PartnerAllowingRule(new SameOriginRule())
+    ),
+    new Routes(new OrderRoutes(orders))
+)
+```
+
+```csharp
+public sealed class PartnerAllowingRule(IRequestRule inner)
+    : RequestRuleEnvelope(async request =>
+        request.Request.Headers.Origin == "https://partner.example"
+        || await inner.Allows(request)
+    );
+```
+
+`AllowedRequests` takes a function too. It holds with any login, so an app whose people type a secret into the browser for a
+`BasicAuthLogin` adds `new AllowedRequests(new SameOriginRule())`. The rules live in `AspDeck.Request`.
