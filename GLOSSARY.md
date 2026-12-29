@@ -5,7 +5,8 @@ A web app for ASP.NET, composed of objects.
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**, **Role**,
 **Middleware**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**,
-**Personal data**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job** and **Job worker** so far.
+**Personal data**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job**, **Job worker** and
+**Retry** so far.
 
 ## Language
 
@@ -125,3 +126,7 @@ _Avoid_: task, message, event, queue item
 **Job worker**:
 An **Ingredient** that does the waiting **Jobs** of one kind.
 _Avoid_: background service, consumer, processor
+
+**Retry**:
+Further try at a **Job** whose work failed, after a pause. A job that a crash cut off runs again without being one.
+_Avoid_: attempt, redelivery, repetition

@@ -15,8 +15,8 @@ new JobWorker<Mail>("mails", mails, (mail, cancel) => smtp.Send(mail, cancel))
 | `Postpone(job, failedTries, pause)` | stores the count, and the job is due after the pause |
 | `Fail(job)` | keeps the job as failed |
 
-The worker asks as the app starts, and again five seconds after it found none. A failed job gets ten tries, a minute
-apart.
+The worker asks as the app starts, and again five seconds after it found none. A failed job gets
+[ten tries with growing pauses](0046-a-failed-job-waits-by-a-list-of-pauses.md).
 
 ## Why
 

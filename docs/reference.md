@@ -66,6 +66,7 @@ All classes an app is put together from, in tables.
 | `FirstRunTime` | `Cycle` | the first run waits for a time of day, also by `.FirstRunAt(…)` |
 | `FirstRunDelay` | `Cycle` | the first run waits for a span of time, also by `.FirstRunAfter(…)` |
 | `TurnTaking` | `Cycle` | the work runs on one server at a time, by turns the app keeps, also by `.WithTurns(…)` |
+| `Retries` | `JobWorker` | how often a failed job is tried and after which pauses, also by `.WithRetries(…)` |
 | `AddressLimitBypass` | `RequestLimit` | users with a login pass even if their IP address has used up its limit, also by `.UsersBypassAddressLimit()` |
 | `HstsMaxAge` | `Https` | how long a browser stays with HTTPS, also by `.For(…)` |
 | `Subdomains` | `Https` | a browser stays with HTTPS on each subdomain too, also by `.WithSubdomains()` |
@@ -73,6 +74,16 @@ All classes an app is put together from, in tables.
 | `JoinedFeature` | every ingredient with features | several features as one |
 
 `ProblemCopyingResult`, `FileHiddenRoutes` and `NormalizedPaths` are parts of `StaticFiles` and `FallbackPage`.
+
+## Pauses between tries
+
+| Pauses | How often a failed job is tried |
+| --- | --- |
+| `GrowingPauses` | ten times or as we say, each pause twice as long as the one before |
+| `EndlessTries` | without end, by the pauses of another list and then by its last one |
+| `SingleTry` | once |
+
+They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
 
 ## Logins
 

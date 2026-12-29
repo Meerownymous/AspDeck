@@ -41,13 +41,13 @@ new JobWorker<Mail>(
 | the app stops during the work | the work gets a signal, and the app waits for it by its `ShutdownTimeout`. If it throws, the job runs again after the start, and no try counts |
 | the work returns although it got the signal | the job counts as done |
 | the app crashes during the work, or before the end is stored | the job runs again after the start |
-| the work throws | the log has a warning, the others go on, and the job runs again after a minute |
-| the work throws at the tenth try | the log has an error, and the job stays stored as failed |
+| the work throws | the log has a warning, the others go on, and the job runs again after [a growing pause](#choose-the-tries-of-a-failed-job) |
+| the work throws at the last try, by default the tenth | the log has an error, and the job stays stored as failed |
 | the storage is down as the worker asks | the log has an error, and the worker asks again after the pause |
 | the storage is down as the worker ends or postpones a job | the log has an error, and the worker tells the storage again after the pause. It does no other job until then |
 | the app stops while the storage is down | the worker tells it once more. If that fails, the job runs again after the start |
 | the app runs on two servers | both may do the same job |
-| the pause is below a millisecond or above 49 days | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
+| the pause between two questions is below a millisecond or above 49 days | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
 
 **A job may run twice.** A mail can arrive twice if the app crashes, or stops without its storage, right after
 the work. Work that must happen once hands an id of the job on, so the other side knows it again. Payment services call it an idempotency key.
@@ -60,6 +60,63 @@ An app may have several workers. Each has jobs of one kind, and slow invoices ho
 ```csharp
 new JobWorker<Mail>("mails", mails, mail => smtp.Send(mail)),
 new JobWorker<Invoice>("invoices", invoices, invoice => printer.Print(invoice))
+```
+
+## Choose the tries of a failed job
+
+> **Ada:** As a user, I want my mail an hour later if the mail server is down, but I never want to pay twice.\
+> **Dev:** As a developer, I want to say for each kind of job how often it is tried.
+
+A failed job gets ten tries. The first pause is a minute, and each one is twice as long as the one before. The last try
+comes about eight and a half hours after the first. `.WithRetries(…)` takes other pauses, from `AspDeck.Retry`:
+
+```csharp
+new JobWorker<Payment>("payments", payments, payment => bank.Pay(payment))
+    .WithRetries(new SingleTry())
+```
+
+| The pauses | How often a job is tried |
+| --- | --- |
+| `new GrowingPauses()` | ten times, the default |
+| `new GrowingPauses(TimeSpan.FromSeconds(5), 4)` | four times, after at least 5, 10 and 20 seconds. No pause grows beyond a day |
+| `new EndlessTries()` | until it succeeds. The pauses grow to about four hours and stay there |
+| `new EndlessTries([TimeSpan.FromMinutes(5)])` | until it succeeds, every five minutes. The last pause of a list repeats |
+| `new SingleTry()` | once |
+| `[TimeSpan.FromMinutes(1), TimeSpan.FromHours(1)]` | three times. Any `IEnumerable<TimeSpan>` fits |
+
+The exception can decide too. A bank that is down may answer later, and a declined card stays declined:
+
+```csharp
+new JobWorker<Payment>("payments", payments, payment => bank.Pay(payment))
+    .WithRetries(failure =>
+        failure is CardDeclinedException
+            ? new SingleTry()
+            : new GrowingPauses()
+    )
+```
+
+| What happens | What the worker does |
+| --- | --- |
+| a job fails for the third time | it waits for the third pause, whatever the exceptions before were |
+| a new version of the app allows fewer tries | a job beyond them gets one more try, and fails for good if that throws |
+| the function throws, or the next pause is below a millisecond or above 49 days | the log has an error for it and one for the job, which stays stored as failed |
+| a job has endless tries | each failure is a warning in the log, and none is an error |
+| a worker has two `.WithRetries(…)` | the last one counts |
+
+**A single try ends at a failure that the app sees.** If the app crashes during the payment, or the stop cuts it off,
+nobody knows whether the bank has the money. The job then runs again, also with a `SingleTry`. A timeout leaves the same
+doubt, and there the job fails. So a payment always hands on [an id of the job](#send-a-mail-for-each-order), and the bank takes it once.
+
+`new Retries(…)` is the feature behind the smart, in `AspDeck.Feature`. It can hold at our own desk alone:
+
+```csharp
+new JobWorker<Mail>(
+    "mails",
+    mails,
+    mail => smtp.Send(mail),
+    new Retries(new SingleTry())
+        .InDevelopment()
+)
 ```
 
 ## Keep the jobs in a database
@@ -199,7 +256,7 @@ An `IJobs` over another storage keeps these promises:
 | each of them may come twice for one job, and the second call succeeds | after a lost answer of the storage, the worker does no other job |
 | each of them throws if the storage is down, also after a time without an answer | the worker waits for it, and the log says nothing |
 
-`SELECT * FROM mails WHERE failed_at IS NOT NULL` shows the failed ones. This gives them ten new tries:
+`SELECT * FROM mails WHERE failed_at IS NOT NULL` shows the failed ones. This gives them all their tries again:
 
 ```sql
 UPDATE mails

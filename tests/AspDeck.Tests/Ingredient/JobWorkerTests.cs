@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
+using AspDeck.Retry;
 using AspDeck.Testing;
 using AspDeck.Tests.Clock;
 using AspDeck.Tests.Job;
@@ -417,17 +418,16 @@ public sealed class JobWorkerTests
 
         Assert.Equal(
             [
-                .. Enumerable
-                    .Range(1, 9)
-                    .Select(number =>
-                        $"Warning: A job of the job worker mails failed at try {number} of 10. System.TimeoutException"
+                .. new GrowingPauses()
+                    .Select((pause, index) =>
+                        $"Warning: A job of the job worker mails failed at try {index + 1}. "
+                        + $"The next one comes after {pause}. System.TimeoutException"
                     ),
-                "Error: A job of the job worker mails failed at try 10 of 10. System.TimeoutException"
+                "Error: A job of the job worker mails failed at try 10, its last one. System.TimeoutException"
             ],
             messages
                 .Where(message => message.Contains("job worker"))
-                .Select(message => message.Split(':', 3))
-                .Select(parts => $"{parts[0]}:{parts[1]}")
+                .Select(message => message.Split(": The operation")[0])
         );
     }
 
