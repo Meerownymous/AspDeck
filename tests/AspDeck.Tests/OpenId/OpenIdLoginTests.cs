@@ -7,6 +7,7 @@ using AspDeck.OpenId;
 using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
+using AspDeck.Tests.Key;
 using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -568,6 +569,215 @@ public sealed class OpenIdLoginTests
             (
                 await new BrowserAnswers(app, provider)
                     .Answer("/login?returnUrl=/orders")
+            ).Status
+        );
+    }
+
+    [Theory]
+    [InlineData("shop", HttpStatusCode.OK)]
+    [InlineData("office", HttpStatusCode.Unauthorized)]
+    public async Task AnswersCookieOfAppWithSameKeys(string secondClient, HttpStatusCode status)
+    {
+        var keys = new RamKeys();
+        var cookies = new CookieContainer();
+        using var provider = new ProviderApp("ada");
+        using var firstApp =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings(), keys))
+                )
+            );
+        using var secondApp =
+            new ProviderAskingApp(
+                provider,
+                new AsIngredient(builder =>
+                    builder.Services
+                        .AddDataProtection()
+                        .UseEphemeralDataProtectionProvider()
+                ),
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin(
+                            new GivenSettings(
+                                ("Authority", "https://provider.example"),
+                                ("ClientId", secondClient),
+                                ("Secret", "green tea")
+                            ),
+                            keys
+                        ),
+                        new Get("/orders", () => "Green tea")
+                    )
+                )
+            );
+        await provider.StartAsync();
+        await firstApp.StartAsync();
+        await secondApp.StartAsync();
+        await new BrowserAnswers(firstApp, provider, cookies)
+            .Answer("/login");
+
+        Assert.Equal(
+            status,
+            (
+                await new BrowserAnswers(secondApp, provider, cookies)
+                    .Answer("/orders")
+            ).Status
+        );
+    }
+
+    [Fact]
+    public async Task RefusesCookieOfAppWithOtherKeys()
+    {
+        var cookies = new CookieContainer();
+        using var provider = new ProviderApp("ada");
+        using var firstApp =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings(), new RamKeys()))
+                )
+            );
+        using var secondApp =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin(new ShopSettings(), new RamKeys()),
+                        new Get("/orders", () => "Green tea")
+                    )
+                )
+            );
+        await provider.StartAsync();
+        await firstApp.StartAsync();
+        await secondApp.StartAsync();
+        await new BrowserAnswers(firstApp, provider, cookies)
+            .Answer("/login");
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (
+                await new BrowserAnswers(secondApp, provider, cookies)
+                    .Answer("/orders")
+            ).Status
+        );
+    }
+
+    [Fact]
+    public async Task FinishesLoginThatFirstAppBegan()
+    {
+        var keys = new RamKeys();
+        var cookies = new CookieContainer();
+        using var provider = new ProviderApp("ada");
+        using var firstApp =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings(), keys))
+                )
+            );
+        using var secondApp =
+            new ProviderAskingApp(
+                provider,
+                new AsIngredient(builder =>
+                    builder.Services
+                        .AddDataProtection()
+                        .UseEphemeralDataProtectionProvider()
+                ),
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin(new ShopSettings(), keys),
+                        new Get("/orders", (User user) => user.Name)
+                    )
+                )
+            );
+        await provider.StartAsync();
+        await firstApp.StartAsync();
+        await secondApp.StartAsync();
+        using var client = firstApp.GetTestClient();
+        client.BaseAddress = new Uri("https://shop.example");
+        using var response = await client.GetAsync("/login?returnUrl=/orders");
+        foreach (var cookie in response.Headers.GetValues("Set-Cookie"))
+            cookies.SetCookies(new Uri("https://shop.example/login/callback"), cookie);
+
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "ada"),
+            await new BrowserAnswers(secondApp, provider, cookies)
+                .Answer($"{response.Headers.Location}")
+        );
+    }
+
+    [Fact]
+    public async Task MakesKeyOfEachLoginAtStart()
+    {
+        var customerKeys = new RamKeys();
+        var staffKeys = new RamKeys();
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings(), customerKeys)),
+                    new Closed(new OpenIdLogin("/staff/login", new ShopSettings(), staffKeys))
+                )
+            );
+        await app.StartAsync();
+        var allCustomerKeys = await customerKeys.All();
+
+        Assert.Equal(
+            (1, 1),
+            (allCustomerKeys.Length, (await staffKeys.All()).Length)
+        );
+    }
+
+    [Fact]
+    public async Task LogsWhyKeysCannotBeReadAtStart()
+    {
+        var lines = new ConcurrentQueue<string>();
+        using var app =
+            new TestedApp(
+                new Log(
+                    new ProviderTarget(() =>
+                        new GivenLoggerProvider(
+                            new MessageNotingLogger(lines)
+                        )
+                    )
+                ),
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings(), new UnreachableKeys()))
+                )
+            );
+        await app.StartAsync();
+
+        Assert.Contains(
+            lines,
+            line => line.StartsWith("Error") && line.Contains("The database of the keys is away.")
+        );
+    }
+
+    [Theory]
+    [InlineData("/products", HttpStatusCode.OK)]
+    [InlineData("/orders", HttpStatusCode.Unauthorized)]
+    [InlineData("/login", HttpStatusCode.InternalServerError)]
+    public async Task AnswersWithoutReadableKeys(string path, HttpStatusCode status)
+    {
+        using var provider = new ProviderApp("ada");
+        await provider.StartAsync();
+        var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("Cookie", $".AspNetCore.OpenIdLogin%20%2Flogin=CfDJ8{new string('A', 60)}");
+
+        Assert.Equal(
+            status,
+            (
+                await new HostAnswers(
+                    new ProviderAskingApp(
+                        provider,
+                        new Routes(
+                            new Get("/products", () => "Green tea"),
+                            new Closed(
+                                new OpenIdLogin(new ShopSettings(), new UnreachableKeys()),
+                                new Get("/orders", () => "Two green teas")
+                            )
+                        )
+                    )
+                ).Answer(request)
             ).Status
         );
     }
