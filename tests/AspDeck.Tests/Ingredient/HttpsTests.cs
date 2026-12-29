@@ -187,7 +187,8 @@ public sealed class HttpsTests
     [Theory]
     [InlineData("https://localhost:5002", "https://localhost:5003")]
     [InlineData("https://localhost:5003", "https://localhost:5002")]
-    [InlineData("https://*:5002", "https://unix:/tmp/shop.sock")]
+    [InlineData("https://*:5002", "https://pipe:/shop")]
+    [InlineData("https://*:5002", "https://*:0")]
     public async Task LeadsToLowestHttpsPortOfApp(string firstUrl, string secondUrl)
     {
         using var app =
