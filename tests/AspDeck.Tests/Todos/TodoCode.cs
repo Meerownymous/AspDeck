@@ -20,7 +20,7 @@ public sealed class TodoCode(string route) : TextEnvelope(
 
         public static class TodoApp
         {
-            public static IRoute Route(ITodos todoRepo) => {{route}};
+            public static IRoute Route(ITodos todoRepo, ILogin todoLogin) => {{route}};
         }
         """
     )

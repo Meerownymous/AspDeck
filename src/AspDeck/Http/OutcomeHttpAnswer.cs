@@ -6,7 +6,7 @@ namespace AspDeck.Http;
 /// <summary>
 /// Answer that turns the outcome made of a request into a result.
 /// </summary>
-// It throws as its route is mapped if the outcome is a ValueTask or a Task without a value.
+// It throws as its route is mapped if the outcome is an IResult, a ValueTask or a Task without a value.
 public sealed class OutcomeHttpAnswer<TOutcome>(
     IRequestValue<TOutcome> outcome,
     Func<TOutcome, IResult> outcomeAsResult,
@@ -14,7 +14,7 @@ public sealed class OutcomeHttpAnswer<TOutcome>(
 ) : HttpAnswerEnvelope(
     () =>
     {
-        RefuseAwaitable();
+        RefuseUnreadableOutcome();
         return
             async Task<IResult> (HttpContext request) =>
                 (await outcome.Value(request))
@@ -31,7 +31,7 @@ public sealed class OutcomeHttpAnswer<TOutcome>(
     }
 )
 {
-    private static void RefuseAwaitable()
+    private static void RefuseUnreadableOutcome()
     {
         if (
             typeof(TOutcome).GetMethods()
@@ -39,6 +39,10 @@ public sealed class OutcomeHttpAnswer<TOutcome>(
         )
             throw new InvalidOperationException(
                 "Its method gives a ValueTask or a Task without a value. Let it give a Task<…>."
+            );
+        if (typeof(TOutcome).IsAssignableTo(typeof(IResult)))
+            throw new InvalidOperationException(
+                "Its method gives a result of ASP.NET. Hand the function to the route itself, without .Taking(…)."
             );
     }
 }

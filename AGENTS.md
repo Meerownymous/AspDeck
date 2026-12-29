@@ -20,7 +20,7 @@ line.
 `docs/csharp-stack.md` is for an app. AspDeck itself references neither Apia nor Eluvion, by
 [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md).
 
-AspDeck brings `OneOf` along and works without a further library. The README, the guide and every example outside [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md)
+AspDeck brings `OneOf` along and works without a further library. Beside it, the README, the guide and every example outside [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md)
 use plain C# alone, without a call of Eluvion, Apia or Tonga.
 
 ### A new feature

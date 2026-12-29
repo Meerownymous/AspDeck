@@ -5,7 +5,7 @@ using OneOf;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Smarts that answer with a method of no value.
+/// Smarts that answer with a method.
 /// </summary>
 public static partial class RespondingSmarts
 {
@@ -21,7 +21,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<TOutcome>(outcome),
+                new MethodRequestValue<TOutcome>(outcome),
                 answer
             )
         );
@@ -41,7 +41,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<TOutcome>(outcome),
+                new MethodRequestValue<TOutcome>(outcome),
                 answer
             )
         );
@@ -58,7 +58,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<TOutcome>(outcome),
+                new MethodRequestValue<TOutcome>(outcome),
                 answer
             )
         );
@@ -78,7 +78,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<TOutcome>(outcome),
+                new MethodRequestValue<TOutcome>(outcome),
                 answer
             )
         );
@@ -95,7 +95,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<TOutcome>(tokenAsOutcome),
+                new MethodRequestValue<TOutcome>(tokenAsOutcome),
                 answer
             )
         );
@@ -115,7 +115,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<TOutcome>(tokenAsOutcome),
+                new MethodRequestValue<TOutcome>(tokenAsOutcome),
                 answer
             )
         );
@@ -133,7 +133,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1>(
-                new MethodOutcome<OneOf<TCase0, TCase1>>(outcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1>>(outcome),
                 first,
                 second
             )
@@ -152,7 +152,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1>(
-                new MethodOutcome<OneOf<TCase0, TCase1>>(outcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1>>(outcome),
                 first,
                 second
             )
@@ -171,7 +171,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1>(
-                new MethodOutcome<OneOf<TCase0, TCase1>>(tokenAsOutcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1>>(tokenAsOutcome),
                 first,
                 second
             )
@@ -191,7 +191,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2>>(outcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2>>(outcome),
                 first,
                 second,
                 third
@@ -212,7 +212,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2>>(outcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2>>(outcome),
                 first,
                 second,
                 third
@@ -233,7 +233,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2>>(tokenAsOutcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2>>(tokenAsOutcome),
                 first,
                 second,
                 third
@@ -255,7 +255,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2, TCase3>>(outcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2, TCase3>>(outcome),
                 first,
                 second,
                 third,
@@ -278,7 +278,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2, TCase3>>(outcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2, TCase3>>(outcome),
                 first,
                 second,
                 third,
@@ -301,7 +301,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2, TCase3>>(tokenAsOutcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2, TCase3>>(tokenAsOutcome),
                 first,
                 second,
                 third,
@@ -325,7 +325,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(outcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(outcome),
                 first,
                 second,
                 third,
@@ -350,7 +350,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(outcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(outcome),
                 first,
                 second,
                 third,
@@ -375,7 +375,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(tokenAsOutcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(tokenAsOutcome),
                 first,
                 second,
                 third,
@@ -401,7 +401,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(outcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(outcome),
                 first,
                 second,
                 third,
@@ -428,7 +428,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(outcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(outcome),
                 first,
                 second,
                 third,
@@ -455,7 +455,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<ValueTuple>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-                new MethodOutcome<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(tokenAsOutcome),
+                new MethodRequestValue<OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(tokenAsOutcome),
                 first,
                 second,
                 third,

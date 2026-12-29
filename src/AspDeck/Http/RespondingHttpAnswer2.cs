@@ -3,7 +3,7 @@ using OneOf;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Answer to an outcome with one of two cases.
+/// Answers to two outcomes of a method, one for each.
 /// </summary>
 public sealed class RespondingHttpAnswer<T0, T1>(
     IRequestValue<OneOf<T0, T1>> outcome,

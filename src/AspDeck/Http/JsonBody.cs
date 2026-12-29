@@ -9,13 +9,13 @@ namespace AspDeck.Http;
 /// JSON body of a request.
 /// </summary>
 // A body that cannot be read refuses the request, as it does for a function that takes the same record.
-// It throws as its endpoint is built if another value takes the body too.
+// It throws as its endpoint is built if two values take the body.
 public sealed class JsonBody<T>() : RequestValueEnvelope<T>(
     new ParameterRequestValue<T>(
         keep => ([FromBody] T body, HttpContext request) => keep(request, body),
         (endpoint, metadata) =>
         {
-            RefuseSecondBody(endpoint);
+            RemoveEmptyRefusal(endpoint);
             foreach (var part in metadata)
                 endpoint.Metadata.Add(part);
             endpoint.Metadata.Add(
@@ -30,13 +30,15 @@ public sealed class JsonBody<T>() : RequestValueEnvelope<T>(
 )
     where T : notnull
 {
-    private static void RefuseSecondBody(EndpointBuilder endpoint)
+    private static void RemoveEmptyRefusal(EndpointBuilder endpoint)
     {
-        if (
+        foreach (
+            var refusal in
             endpoint.Metadata
-                .OfType<IAcceptsMetadata>()
-                .Any()
+                .OfType<IProducesResponseTypeMetadata>()
+                .Where(answer => answer.StatusCode == StatusCodes.Status400BadRequest)
+                .ToArray()
         )
-            throw new InvalidOperationException("It takes the body twice. Take one record with all its values.");
+            endpoint.Metadata.Remove(refusal);
     }
 }

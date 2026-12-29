@@ -5,7 +5,7 @@ A web app for ASP.NET, composed of objects.
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**, **Role**,
 **Middleware**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**,
-**Personal data**, **HTTP answer**, **Request value**, **Outcome**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job**, **Job worker** and
+**Personal data**, **HTTP answer**, **Request value**, **Outcome**, **Case answer**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job**, **Job worker** and
 **Retry** so far.
 
 ## Language
@@ -106,9 +106,13 @@ What a route takes from a request for a method, such as its JSON body or a value
 _Avoid_: input, argument, binding, source
 
 **Outcome**:
-What comes of a method, such as the new order or a duplicate. A method with several returns a `OneOf`, and the route
-names an answer for each case.
-_Avoid_: result, response, union
+One thing that can come of a method, such as the new order or a duplicate. A method with several outcomes returns a
+`OneOf`, and the route names a case answer for each.
+_Avoid_: response, union
+
+**Case answer**:
+What a route sends for one **Outcome**, such as `Created` or `NotFound`.
+_Avoid_: HTTP result, status object
 
 **Route group**:
 Routes under one path, such as all below `/settings`. It may hold further groups.

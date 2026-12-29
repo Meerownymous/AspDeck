@@ -4,12 +4,12 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck;
 
 /// <summary>
-/// Answer to one case of an outcome.
+/// Answer to one outcome of a method.
 /// </summary>
 public interface ICaseAnswer
 {
     /// <summary>
-    /// Result for the value of the case.
+    /// Result for the outcome.
     /// </summary>
     IResult Result<T>(T value);
 

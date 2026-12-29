@@ -6,44 +6,44 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Routes below /shelf that take none to three numbers, by each form of a method.
+/// Paths below /shelf with none to three numbers, each with a route for a form of a method.
 /// </summary>
 public sealed class ShelfRoutes : TheoryData<string, IRoute>
 {
     public ShelfRoutes()
     {
         Add(
-            "plain 0",
+            "/shelf",
             new Get("/shelf")
                 .Taking()
                 .Responding(
-                    () => $"shelf",
+                    () => "shelf",
                     new Ok()
                 )
         );
         Add(
-            "task 0",
+            "/shelf",
             new Get("/shelf")
                 .Taking()
                 .Responding(
-                    () => Task.FromResult($"shelf"),
+                    () => Task.FromResult("shelf"),
                     new Ok()
                 )
         );
         Add(
-            "token 0",
+            "/shelf",
             new Get("/shelf")
                 .Taking()
                 .Responding(
                     cancel =>
                         Task.FromResult(
-                            cancel.CanBeCanceled ? $"shelf" : "no token"
+                            cancel.CanBeCanceled ? "shelf" : "no token"
                         ),
                     new Ok()
                 )
         );
         Add(
-            "plain 1",
+            "/shelf/1",
             new Get("/shelf/{first}")
                 .Taking(new RouteValue<int>("first"))
                 .Responding(
@@ -52,7 +52,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 )
         );
         Add(
-            "task 1",
+            "/shelf/1",
             new Get("/shelf/{first}")
                 .Taking(new RouteValue<int>("first"))
                 .Responding(
@@ -61,7 +61,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 )
         );
         Add(
-            "token 1",
+            "/shelf/1",
             new Get("/shelf/{first}")
                 .Taking(new RouteValue<int>("first"))
                 .Responding(
@@ -73,7 +73,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 )
         );
         Add(
-            "plain 2",
+            "/shelf/1/2",
             new Get("/shelf/{first}/{second}")
                 .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
                 .Responding(
@@ -82,7 +82,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 )
         );
         Add(
-            "task 2",
+            "/shelf/1/2",
             new Get("/shelf/{first}/{second}")
                 .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
                 .Responding(
@@ -91,7 +91,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 )
         );
         Add(
-            "token 2",
+            "/shelf/1/2",
             new Get("/shelf/{first}/{second}")
                 .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
                 .Responding(
@@ -103,7 +103,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 )
         );
         Add(
-            "plain 3",
+            "/shelf/1/2/3",
             new Get("/shelf/{first}/{second}/{third}")
                 .Taking(
                     new RouteValue<int>("first"),
@@ -115,7 +115,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 )
         );
         Add(
-            "task 3",
+            "/shelf/1/2/3",
             new Get("/shelf/{first}/{second}/{third}")
                 .Taking(
                     new RouteValue<int>("first"),
@@ -127,7 +127,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 )
         );
         Add(
-            "token 3",
+            "/shelf/1/2/3",
             new Get("/shelf/{first}/{second}/{third}")
                 .Taking(
                     new RouteValue<int>("first"),

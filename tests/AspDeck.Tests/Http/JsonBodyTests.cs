@@ -8,6 +8,7 @@ using AspDeck.Testing;
 using AspDeck.Tests.OpenApi;
 using AspDeck.Tests.Todos;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -61,10 +62,10 @@ public sealed class JsonBodyTests
     }
 
     [Theory]
-    [InlineData("", HttpStatusCode.BadRequest)]
-    [InlineData("null", HttpStatusCode.BadRequest)]
-    [InlineData("tea", HttpStatusCode.UnsupportedMediaType)]
-    public async Task RefusesWhatIsNoRecord(string body, HttpStatusCode expected) =>
+    [InlineData("", "application/json", HttpStatusCode.BadRequest)]
+    [InlineData("null", "application/json", HttpStatusCode.BadRequest)]
+    [InlineData("tea", "text/plain", HttpStatusCode.UnsupportedMediaType)]
+    public async Task RefusesWhatIsNoRecord(string body, string format, HttpStatusCode expected) =>
         Assert.Equal(
             expected,
             (
@@ -79,7 +80,7 @@ public sealed class JsonBodyTests
                 ).Answer(
                     new HttpRequestMessage(HttpMethod.Post, "/todos")
                     {
-                        Content = new StringContent(body, null, body == "tea" ? "text/plain" : "application/json")
+                        Content = new StringContent(body, null, format)
                     }
                 )
             ).Status
@@ -151,6 +152,39 @@ public sealed class JsonBodyTests
         Assert.Equal(
             "The route POST /todos cannot be built. It takes the body twice. Take one record with all its values.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("body first")]
+    [InlineData("path first")]
+    public async Task ListsOneRefusalBesideValueOfPath(string order)
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Dictionary<string, IRoute>
+                    {
+                        ["body first"] =
+                            new Put("/todos/{id}")
+                                .Taking(new JsonBody<NewTodo>(), new RouteValue<int>("id"))
+                                .Responding((_, id) => id, new NoContent()),
+                        ["path first"] =
+                            new Put("/todos/{id}")
+                                .Taking(new RouteValue<int>("id"), new JsonBody<NewTodo>())
+                                .Responding((id, _) => id, new NoContent())
+                    }[order]
+                )
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            ["400 HttpValidationProblemDetails", "204 Void"],
+            app.Services
+                .GetRequiredService<EndpointDataSource>()
+                .Endpoints
+                .SelectMany(endpoint => endpoint.Metadata.OfType<IProducesResponseTypeMetadata>())
+                .Select(answer => $"{answer.StatusCode} {answer.Type?.Name}")
         );
     }
 

@@ -5,7 +5,7 @@ namespace AspDeck.Http;
 /// <summary>
 /// Outcome of a method that takes a value of a request.
 /// </summary>
-public sealed class MethodOutcome<T, TOutcome>(
+public sealed class MethodRequestValue<T, TOutcome>(
     IRequestValue<T> value,
     Func<T, CancellationToken, Task<TOutcome>> valueAsOutcome
 ) : RequestValueEnvelope<TOutcome>(
@@ -24,7 +24,7 @@ public sealed class MethodOutcome<T, TOutcome>(
     /// <summary>
     /// Outcome of a method that no one can cancel.
     /// </summary>
-    public MethodOutcome(IRequestValue<T> value, Func<T, Task<TOutcome>> valueAsOutcome) : this(
+    public MethodRequestValue(IRequestValue<T> value, Func<T, Task<TOutcome>> valueAsOutcome) : this(
         value,
         (taken, _) => valueAsOutcome(taken)
     )
@@ -33,7 +33,7 @@ public sealed class MethodOutcome<T, TOutcome>(
     /// <summary>
     /// Outcome of a method that answers at once.
     /// </summary>
-    public MethodOutcome(IRequestValue<T> value, Func<T, TOutcome> valueAsOutcome) : this(
+    public MethodRequestValue(IRequestValue<T> value, Func<T, TOutcome> valueAsOutcome) : this(
         value,
         (taken, _) =>
             Task.FromResult(

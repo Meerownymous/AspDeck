@@ -1,7 +1,7 @@
 namespace AspDeck.Http;
 
 /// <summary>
-/// Answer that says what is missing in place of a function.
+/// Answer that throws with the given advice as its route is mapped.
 /// </summary>
 public sealed class MissingHttpAnswer(string advice) : HttpAnswerEnvelope(
     () => throw new InvalidOperationException(advice),

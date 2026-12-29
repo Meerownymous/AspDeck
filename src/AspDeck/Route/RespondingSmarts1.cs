@@ -4,9 +4,6 @@ using OneOf;
 
 namespace AspDeck.Route;
 
-/// <summary>
-/// Smarts that answer with a method of a value.
-/// </summary>
 public static partial class RespondingSmarts
 {
     /// <summary>
@@ -20,7 +17,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 answer
             )
         );
@@ -40,7 +37,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 answer
             )
         );
@@ -56,7 +53,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 answer
             )
         );
@@ -76,7 +73,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 answer
             )
         );
@@ -92,7 +89,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 answer
             )
         );
@@ -112,7 +109,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TOutcome>(
-                new MethodOutcome<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, TOutcome>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 answer
             )
         );
@@ -129,7 +126,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second
             )
@@ -147,7 +144,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second
             )
@@ -165,7 +162,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second
             )
@@ -184,7 +181,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third
@@ -204,7 +201,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third
@@ -224,7 +221,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third
@@ -245,7 +242,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2, TCase3>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2, TCase3>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third,
@@ -267,7 +264,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2, TCase3>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2, TCase3>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third,
@@ -289,7 +286,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2, TCase3>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2, TCase3>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third,
@@ -312,7 +309,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third,
@@ -336,7 +333,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third,
@@ -360,7 +357,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third,
@@ -385,7 +382,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third,
@@ -411,7 +408,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third,
@@ -437,7 +434,7 @@ public static partial class RespondingSmarts
         new RespondingRoute<T>(
             route,
             new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-                new MethodOutcome<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
+                new MethodRequestValue<T, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>(new TakingRoute<T>.TakenValue(route), valueAsOutcome),
                 first,
                 second,
                 third,

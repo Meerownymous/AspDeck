@@ -91,8 +91,8 @@ They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
 | Answer | What a route sends |
 | --- | --- |
 | `AsHttpAnswer` | the result of a function |
-| `RespondingHttpAnswer` | an answer for each of one to six outcomes, part of `.Responding(…)` |
-| `OutcomeHttpAnswer` | a result that a function makes of an outcome, part of the one above |
+| `RespondingHttpAnswer` | an answer for each of one to six outcomes |
+| `OutcomeHttpAnswer` | a result that a function makes of an outcome |
 | `MissingHttpAnswer` | nothing, for it stops the start with a text |
 
 An answer of our own is an `IHttpAnswer`, and an `HttpAnswerEnvelope` makes one of functions or of another answer.
@@ -107,9 +107,8 @@ These classes live in `AspDeck.Http`. A `Get` takes a list directly too.
 | `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a `User` |
 | `JoinedRequestValue` | two or three values as one |
 | `EmptyRequestValue` | nothing |
-| `MethodOutcome` | the outcome of a method that takes such values |
 
-A route takes them by `.Taking(…)`, which makes a `TakingRoute` of it, and `.Responding(…)` makes a `RespondingRoute`. A
+A `MethodRequestValue` is the outcome of a method that takes such values. A route takes them by `.Taking(…)`, which makes a `TakingRoute` of it, and `.Responding(…)` makes a `RespondingRoute`. A
 value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one of a function. They live in `AspDeck.Http`.
 
 ## Answers to an outcome

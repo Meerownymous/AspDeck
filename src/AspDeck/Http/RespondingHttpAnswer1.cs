@@ -1,7 +1,7 @@
 namespace AspDeck.Http;
 
 /// <summary>
-/// Answer to an outcome with a single case.
+/// Answer to the only outcome of a method.
 /// </summary>
 public sealed class RespondingHttpAnswer<TOutcome>(
     IRequestValue<TOutcome> outcome,

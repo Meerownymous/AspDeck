@@ -150,12 +150,14 @@ new Routes(
 )
 ```
 
+`AddValidation` of ASP.NET does not check such a body, so a route that needs it takes a function.
+
 A missing answer, or a method with other parameters, does not compile. A route without a method stops the start. A bad
 value gets the [same 400](#missing-and-wrong-values) as at every other route, and the method does not run.
 
 | What a route takes | How we write it |
 | --- | --- |
-| the JSON body | `new JsonBody<NewTodo>()`, once in a route |
+| the JSON body | `new JsonBody<NewTodo>()`, once in a `Post`, `Put` or `Patch` |
 | a value of the path, also from a `RouteGroup` | `new RouteValue<Guid>("id")`, for a `Guid`, a number, a date or a text |
 | two or three of them | one behind the other, in the order of the method |
 | nothing | `.Taking()` |
@@ -175,7 +177,7 @@ method with a `Task` may have a `CancellationToken` as its last parameter.
 | The method | What we do |
 | --- | --- |
 | exists with and without a token | we write a lambda, for C# cannot choose |
-| returns nothing | it returns a value, such as the todo it removed |
+| returns nothing | we let it return a value, such as the todo it removed |
 | takes its values in another order | we write a lambda: `(id, todo) => todoRepo.Edit(todo, id)` |
 
 ### The namespaces

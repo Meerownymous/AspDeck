@@ -10,7 +10,7 @@ public sealed class Delete(string pattern, IHttpAnswer[] answers) : RouteEnvelop
     new HttpMethodRoute("DELETE", pattern, answers)
 )
 {
-    private readonly (string Pattern, IHttpAnswer[] Answers) parts = (pattern, answers);
+    private readonly (string Pattern, IHttpAnswer[] Answers) patternAndAnswers = (pattern, answers);
 
     /// <summary>
     /// Route that still lacks its answer.
@@ -28,8 +28,8 @@ public sealed class Delete(string pattern, IHttpAnswer[] answers) : RouteEnvelop
     /// Given route with the answer added.
     /// </summary>
     public Delete(Delete route, IHttpAnswer answer) : this(
-        route.parts.Pattern,
-        [.. route.parts.Answers, answer]
+        route.patternAndAnswers.Pattern,
+        [.. route.patternAndAnswers.Answers, answer]
     )
     { }
 

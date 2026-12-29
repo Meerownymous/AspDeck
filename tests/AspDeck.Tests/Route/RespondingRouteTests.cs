@@ -83,22 +83,29 @@ public sealed class RespondingRouteTests
     public async Task RunsNoMethodForRefusedRequest(string path, string body)
     {
         var runs = 0;
-        await new HostAnswers(
-            new TestedApp(
-                new Routes(
-                    new Put("/todos/{id}")
-                        .Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>())
-                        .Responding((_, _) => runs++, new Ok())
-                )
-            )
-        ).Answer(
-            new HttpRequestMessage(HttpMethod.Put, path)
-            {
-                Content = new StringContent(body, null, "application/json")
-            }
-        );
 
-        Assert.Equal(0, runs);
+        Assert.Equal(
+            (HttpStatusCode.BadRequest, 0),
+            (
+                (
+                    await new HostAnswers(
+                        new TestedApp(
+                            new Routes(
+                                new Put("/todos/{id}")
+                                    .Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>())
+                                    .Responding((_, _) => runs++, new Ok())
+                            )
+                        )
+                    ).Answer(
+                        new HttpRequestMessage(HttpMethod.Put, path)
+                        {
+                            Content = new StringContent(body, null, "application/json")
+                        }
+                    )
+                ).Status,
+                runs
+            )
+        );
     }
 
     [Theory]
@@ -143,10 +150,7 @@ public sealed class RespondingRouteTests
 
     [Theory]
     [ClassData(typeof(ShelfRoutes))]
-    public async Task CallsEachFormOfMethod(string form, IRoute route)
-    {
-        var path = "/shelf/1/2/3"[..(6 + 2 * int.Parse(form[^1..]))];
-
+    public async Task CallsEachFormOfMethod(string path, IRoute route) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{path.Trim('/').Replace('/', ' ')}\""),
             await new HostAnswers(
@@ -155,7 +159,6 @@ public sealed class RespondingRouteTests
                 )
             ).Answer(path)
         );
-    }
 
     [Theory]
     [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Search, new Ok(), new NotFound())")]
@@ -167,21 +170,22 @@ public sealed class RespondingRouteTests
         );
 
     [Theory]
-    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created())")]
-    [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Search, new Ok())")]
-    [InlineData("new Delete(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Remove, new Ok())")]
-    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created(), new Conflict(), new Ok())")]
-    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add)")]
-    [InlineData("new Post(\"/todos\").Taking(new JsonBody<Todo>()).Responding(todoRepo.Add, new Created(), new Conflict())")]
-    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Edit, new Ok(), new NotFound())")]
-    [InlineData("new Put(\"/todos/{id}\").Taking(new JsonBody<NewTodo>(), new RouteValue<Guid>(\"id\")).Responding(todoRepo.Edit, new Ok(), new NotFound())")]
-    [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<NewTodo>(\"id\")).Responding(todo => todo, new Ok())")]
-    [InlineData("new Post(\"/todos\").Responding(todoRepo.Add, new Created(), new Conflict())")]
-    [InlineData("new RouteGroup(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created(), new Conflict())")]
-    [InlineData("new Open(new Post(\"/todos\")).Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created(), new Conflict())")]
-    [InlineData("new Get(\"/todos\").Taking().Responding(todoRepo.All, new Ok()).Responding(todoRepo.All, new Ok())")]
-    public void RefusesMistakeAtCompileTime(string route) =>
-        Assert.NotEmpty(
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created())", "CS0619")]
+    [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Search, new Ok())", "CS0619")]
+    [InlineData("new Delete(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Remove, new Ok())", "CS0619")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created(), new Conflict(), new Ok())", "CS0411")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add)", "CS1501")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<Todo>()).Responding(todoRepo.Add, new Created(), new Conflict())", "CS0411")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Edit, new Ok(), new NotFound())", "CS0411")]
+    [InlineData("new Put(\"/todos/{id}\").Taking(new JsonBody<NewTodo>(), new RouteValue<Guid>(\"id\")).Responding(todoRepo.Edit, new Ok(), new NotFound())", "CS0411")]
+    [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<NewTodo>(\"id\")).Responding(todo => todo, new Ok())", "CS0311")]
+    [InlineData("new Post(\"/todos\").Responding(todoRepo.Add, new Created(), new Conflict())", "CS0411")]
+    [InlineData("new RouteGroup(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created(), new Conflict())", "CS1929")]
+    [InlineData("new Get(\"/todos\").Taking().Responding(todoRepo.All, new Ok()).Responding(todoRepo.All, new Ok())", "CS1929")]
+    [InlineData("new Closed(todoLogin).Taking().Responding(todoRepo.All, new Ok())", "CS1929")]
+    public void RefusesMistakeAtCompileTime(string route, string error) =>
+        Assert.Equal(
+            [error],
             new CompilerErrors(new TodoCode(route))
         );
 
@@ -244,6 +248,24 @@ public sealed class RespondingRouteTests
                 await new RepeatingAnswers(2, new RunningAnswers(app))
                     .Answer("/todos")
             ).Status
+        );
+    }
+
+    [Fact]
+    public async Task RefusesResultOfAspNetBeforeStart()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Get("/todos")
+                        .Taking()
+                        .Responding(() => Results.NotFound(), new Ok())
+                )
+            );
+
+        Assert.Contains(
+            "The route GET /todos cannot be built. Its method gives a result of ASP.NET.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
 

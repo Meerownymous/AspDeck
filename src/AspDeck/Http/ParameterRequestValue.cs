@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -10,9 +11,8 @@ namespace AspDeck.Http;
 /// <summary>
 /// Value that ASP.NET reads for the parameter of a function.
 /// </summary>
-// The function hands its parameter to the given one, together with the request:
-// keep => (User user, HttpContext request) => keep(request, user)
 // It refuses the requests that ASP.NET refuses for the function, with the same status.
+// It throws as its endpoint is built if two values take the body.
 public sealed class ParameterRequestValue<T>(
     Func<Action<HttpContext, T>, Delegate> keepAsFunction,
     Action<EndpointBuilder, IEnumerable<object>> describe
@@ -20,8 +20,8 @@ public sealed class ParameterRequestValue<T>(
     async request =>
     {
         request.Features.Set(new KeptParameter([]));
-        foreach (var reading in Readings(request, keepAsFunction))
-            await reading.Read(request);
+        await ReadingOrThrow(request, keepAsFunction)
+            .Read(request);
         return
             request.Features.GetRequiredFeature<KeptParameter>().Values is [var value]
                 ? value
@@ -33,6 +33,7 @@ public sealed class ParameterRequestValue<T>(
         conventions.Add(builder =>
         {
             var reading = Reading(keepAsFunction, builder.ApplicationServices);
+            RefuseSecondBody(builder.Metadata, reading.EndpointMetadata);
             describe(builder, reading.EndpointMetadata);
             builder.Metadata.Add(new ParameterReading(keepAsFunction, reading.RequestDelegate));
         });
@@ -52,16 +53,32 @@ public sealed class ParameterRequestValue<T>(
     )
     { }
 
-    private static IEnumerable<ParameterReading> Readings(
+    private static ParameterReading ReadingOrThrow(
         HttpContext request,
         Func<Action<HttpContext, T>, Delegate> keepAsFunction
     ) =>
-        request.GetEndpoint() is { } endpoint
-            ? endpoint.Metadata
-                .GetOrderedMetadata<ParameterReading>()
-                .Where(reading => reading.KeepAsFunction == keepAsFunction)
-                .Take(1)
-            : [];
+        new[] { request.GetEndpoint() }
+            .OfType<Endpoint>()
+            .SelectMany(endpoint => endpoint.Metadata.GetOrderedMetadata<ParameterReading>())
+            .Where(reading => reading.KeepAsFunction == keepAsFunction)
+            .Take(1)
+            .ToArray() is [var known]
+                ? known
+                : throw new InvalidOperationException(
+                    "The endpoint does not know this value. Call its Configure in the one of the value around it."
+                );
+
+    private static void RefuseSecondBody(IEnumerable<object> known, IEnumerable<object> added)
+    {
+        if (
+            new[] { known, added }.All(metadata =>
+                metadata
+                    .OfType<IAcceptsMetadata>()
+                    .Any()
+            )
+        )
+            throw new InvalidOperationException("It takes the body twice. Take one record with all its values.");
+    }
 
     private static RequestDelegateResult Reading(
         Func<Action<HttpContext, T>, Delegate> keepAsFunction,

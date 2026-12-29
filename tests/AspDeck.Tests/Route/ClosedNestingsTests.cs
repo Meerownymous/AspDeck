@@ -179,7 +179,7 @@ public sealed class ClosedNestingsTests
                 "AsRoute", "BasicAuthLogin", "Closed", "Delete", "Described", "DistinctLogin",
                 "DynamicEndpointRefusingRoute", "Get", "HttpMethodRoute", "JoinedRoute", "Limited", "LoginRoute",
                 "MarkedRoute", "MarkReadingLogin", "MiddlewareRoute", "Open", "OpenApiRoute", "OpenIdLogin", "Patch",
-                "Post", "Put", "RouteGroup", "Uncompressed"
+                "Post", "Put", "RespondingRoute`1", "RouteGroup", "TakingRoute`1", "Uncompressed"
             ],
             new[] { typeof(IRoute).Assembly, typeof(OpenApiRoute).Assembly, typeof(OpenIdLogin).Assembly }
                 .SelectMany(assembly => assembly.GetExportedTypes())

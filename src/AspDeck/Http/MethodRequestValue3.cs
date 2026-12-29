@@ -3,11 +3,11 @@ namespace AspDeck.Http;
 /// <summary>
 /// Outcome of a method that takes three values of a request.
 /// </summary>
-public sealed class MethodOutcome<T0, T1, T2, TOutcome>(
+public sealed class MethodRequestValue<T0, T1, T2, TOutcome>(
     IRequestValue<(T0, T1, T2)> values,
     Func<T0, T1, T2, CancellationToken, Task<TOutcome>> valuesAsOutcome
 ) : RequestValueEnvelope<TOutcome>(
-    new MethodOutcome<(T0, T1, T2), TOutcome>(
+    new MethodRequestValue<(T0, T1, T2), TOutcome>(
         values,
         (taken, cancel) => valuesAsOutcome(taken.Item1, taken.Item2, taken.Item3, cancel)
     )
@@ -16,7 +16,7 @@ public sealed class MethodOutcome<T0, T1, T2, TOutcome>(
     /// <summary>
     /// Outcome of a method that no one can cancel.
     /// </summary>
-    public MethodOutcome(IRequestValue<(T0, T1, T2)> values, Func<T0, T1, T2, Task<TOutcome>> valuesAsOutcome) : this(
+    public MethodRequestValue(IRequestValue<(T0, T1, T2)> values, Func<T0, T1, T2, Task<TOutcome>> valuesAsOutcome) : this(
         values,
         (first, second, third, _) => valuesAsOutcome(first, second, third)
     )
@@ -25,7 +25,7 @@ public sealed class MethodOutcome<T0, T1, T2, TOutcome>(
     /// <summary>
     /// Outcome of a method that answers at once.
     /// </summary>
-    public MethodOutcome(IRequestValue<(T0, T1, T2)> values, Func<T0, T1, T2, TOutcome> valuesAsOutcome) : this(
+    public MethodRequestValue(IRequestValue<(T0, T1, T2)> values, Func<T0, T1, T2, TOutcome> valuesAsOutcome) : this(
         values,
         (first, second, third, _) =>
             Task.FromResult(
