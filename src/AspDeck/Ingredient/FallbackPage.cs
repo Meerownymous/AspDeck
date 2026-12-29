@@ -1,7 +1,14 @@
+using AspDeck.Feature;
+using AspDeck.Route;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using AnswersByPath = System.Collections.Generic.IList<(
+    Microsoft.AspNetCore.Http.PathString Path,
+    Microsoft.AspNetCore.Http.IResult Answer
+)>;
 
 namespace AspDeck.Ingredient;
 
@@ -9,46 +16,116 @@ namespace AspDeck.Ingredient;
 /// Page index.html for each GET of a path without a route, open to everyone.
 /// </summary>
 // A path of a file, such as /app.js, and a name that begins with a dot still get 404.
-// It throws as it is configured if the app has no StaticFiles, or if their folder has no index.html.
+// Below an ExceptedPath each method gets the result of that path. Of two that fit, the last one counts.
+// It throws as it is configured if the app has no StaticFiles, if their folder has no index.html,
+// or if the app has a second FallbackPage.
 public sealed class FallbackPage : IngredientEnvelope
 {
     private const string PAGE = "index.html";
 
+    private readonly IFeature<AnswersByPath>[] features;
+
     /// <summary>
     /// Page of the folder that StaticFiles serve.
     /// </summary>
-    public FallbackPage() : this(
-        new Endpoint(default, new EndpointMetadataCollection(new AllowAnonymousAttribute()), PAGE)
+    public FallbackPage(params IFeature<AnswersByPath>[] features) : this(
+        new Endpoint(default, new EndpointMetadataCollection(new AllowAnonymousAttribute()), PAGE),
+        features
     )
     { }
 
-    private FallbackPage(Endpoint page) : base(
-        new JoinedIngredient(
-            new AsIngredient(
-                Place.BeforeLogin,
-                app =>
-                {
-                    RefuseMissingFiles(app);
-                    RefuseMissingPage(app);
-                    app.Use((request, next) =>
+    /// <summary>
+    /// The given page with further features.
+    /// </summary>
+    public FallbackPage(FallbackPage page, params IFeature<AnswersByPath>[] features) : this(
+        [.. page.features, .. features]
+    )
+    { }
+
+    private FallbackPage(Endpoint page, IFeature<AnswersByPath>[] features) : base(
+        new OnePerPurposeIngredient(
+            "page for unknown paths",
+            nameof(FallbackPage),
+            new JoinedIngredient(
+                new AsIngredient(
+                    Place.BeforeLogin,
+                    app =>
                     {
-                        if (IsForPage(request))
-                            request.SetEndpoint(page);
-                        return next(request);
-                    });
-                }
-            ),
-            new AsIngredient(
-                Place.Routes,
-                app => app.UseWhen(request => request.GetEndpoint() == page, ServePage)
+                        RefuseMissingFiles(app);
+                        RefuseMissingPage(app);
+                        ChooseAnswer(
+                            app,
+                            page,
+                            Exceptions(features, page, app.Environment)
+                        );
+                    }
+                ),
+                new AsIngredient(
+                    Place.Routes,
+                    app =>
+                    {
+                        app.UseWhen(request => request.GetEndpoint() == page, ServePage);
+                        app.Use((HttpContext request, RequestDelegate next) =>
+                            request.GetEndpoint() is { RequestDelegate: RequestDelegate answer } endpoint
+                            && endpoint.Metadata == page.Metadata
+                                ? answer(request)
+                                : next(request)
+                        );
+                    }
+                )
             )
         )
     )
-    { }
+    {
+        this.features = features;
+    }
+
+    private static (PathString Path, Endpoint Answer)[] Exceptions(
+        IFeature<AnswersByPath>[] features,
+        Endpoint page,
+        IHostEnvironment environment
+    )
+    {
+        var exceptions = new List<(PathString Path, IResult Answer)>();
+        new JoinedFeature<AnswersByPath>(features)
+            .Configure(exceptions, environment);
+        return
+        [
+            .. exceptions.Select(exception =>
+                (
+                    exception.Path,
+                    new Endpoint(
+                        new ProblemCopyingResult(exception.Answer).ExecuteAsync,
+                        page.Metadata,
+                        $"{nameof(ExceptedPath)} {exception.Path}"
+                    )
+                )
+            )
+        ];
+    }
+
+    private static void ChooseAnswer(
+        WebApplication app,
+        Endpoint page,
+        (PathString Path, Endpoint Answer)[] exceptions
+    ) =>
+        app.Use((request, next) =>
+        {
+            if (request.GetEndpoint() is not Endpoint)
+            {
+                var answer =
+                    exceptions
+                        .Where(exception => request.Request.Path.StartsWithSegments(exception.Path))
+                        .Select(exception => exception.Answer)
+                        .LastOrDefault(page);
+                if (answer != page || IsForPage(request))
+                    request.SetEndpoint(answer);
+            }
+            return next(request);
+        });
 
     private static bool IsForPage(HttpContext request) =>
         (HttpMethods.IsGet(request.Request.Method) || HttpMethods.IsHead(request.Request.Method))
-        && request.GetEndpoint() is not Endpoint
         && CanBeFile($"{request.Request.Path.Value}") is false;
 
     private static bool CanBeFile(string path) =>
@@ -72,7 +149,13 @@ public sealed class FallbackPage : IngredientEnvelope
                 }
             }
         );
-        files.UseStaticFiles();
+        var options = new StaticFileOptions();
+        new RevalidatedFiles()
+            .Configure(
+                options,
+                files.ApplicationServices.GetRequiredService<IHostEnvironment>()
+            );
+        files.UseStaticFiles(options);
     }
 
     private static void RefuseMissingFiles(WebApplication app)

@@ -22,8 +22,19 @@ new WebApp(
 ```
 
 **We put nothing secret into this folder, for everyone can read it**, whatever login the app has. `appsettings.json` and
-source maps such as `app.js.map` are no exception. A file also
-[goes ahead of a route](adr/0022-a-file-goes-ahead-of-the-login.md) with the same path.
+source maps such as `app.js.map` are no exception.
+
+A file [goes ahead of a route](adr/0022-a-file-goes-ahead-of-the-login.md), so we
+[give each path to one of them](adr/0038-a-file-leaves-a-fixed-path-to-its-route.md):
+
+| In `wwwroot` | Beside it | What happens |
+| --- | --- | --- |
+| `about.html` | `new Get("/about.html", …)` | the app does not start, and the message names both |
+| `teas/index.html` | `new Get("/teas", …)` | the same |
+| `teas/green.html` | `new Get("/teas/{name}", …)` | the app starts, and the file answers `/teas/green.html` |
+| `about.html` | `new Post("/about.html", …)` | both work |
+
+The app looks once as it starts, so a file we add later wins without a word.
 
 `StaticFiles` leaves a few paths to the routes. Without a route and a [`FallbackPage`](#answer-unknown-paths-with-the-page)
 they get 404:
@@ -46,6 +57,28 @@ A project with `Sdk="Microsoft.NET.Sdk"` copies the folder itself, by
 `<Content Include="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />`. Without a folder the app
 [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md).
 
+## Show new files after a deployment
+
+> **Ada:** As a user, I want to see the new page without clearing my browser.\
+> **Dev:** As a developer, I want files that never change to load once.
+
+A browser keeps each file, and [asks at each use](adr/0037-a-browser-asks-for-each-file.md) whether it is still the same. So a
+new page shows right after a deployment. The answer for an unchanged file is short: 304, without the file.
+
+Tools such as Vite give a script a new name whenever it changes, such as `/assets/app.3f2a.js`. The browser may keep such
+a file and never ask:
+
+```csharp
+new StaticFiles()
+    .Cached("/assets", TimeSpan.FromDays(365))
+```
+
+As an argument it is `new StaticFiles(new CachedFiles("/assets", TimeSpan.FromDays(365)))`. Several add up, and if two fit a
+file, the last one counts. **A browser that keeps a file for a year does not see a change of it**, so `index.html` stays
+outside such a path.
+
+A path begins with a slash, or the app does not start. It counts whole parts: `/assets` fits `/assets/app.js`, and leaves `/assets-old/app.js` out.
+
 ## Answer unknown paths with the page
 
 > **Ada:** As a user, I want to reload my order and send its link to a friend.\
@@ -59,12 +92,12 @@ new WebApp(
     new Url("http://localhost:5001"),
     new StaticFiles(),
     // GET /orders/7 answers with wwwroot/index.html.
-    new FallbackPage(),
+    // Any other request below /api gets 404.
+    new FallbackPage()
+        .Except("/api"),
     new Routes(
         // GET /api/orders answers with the orders.
-        new Get("/api/orders", () => "Two green teas"),
-        // Any other GET below /api gets 404.
-        new Get("/api/{*path}", () => Results.NotFound())
+        new Get("/api/orders", () => "Two green teas")
     )
 )
 ```
@@ -79,7 +112,25 @@ Everyone can load the page, whatever login the app has. Files and routes
 | `POST` to an unknown path | 404 |
 | `GET /app.js` or `/users/a.b` without such a file: a dot follows the last slash | 404 |
 | `GET /.git/config`: a part begins with a dot | 404 |
-| `GET` of a wrong path such as `/api/ordres`, without the last route above | the page, with 200 |
+| any method at a wrong path such as `/api/ordres` | 404 by the `.Except("/api")` above, and for a `GET` the page without it |
+| a change that a page of another website sends there, in an app with a login | [403](logins.md#requests-from-other-websites) |
+
+If the script on the page reads errors as JSON, we name the answer:
+
+```csharp
+new FallbackPage()
+    .Except(
+        "/api",
+        Results.Problem(
+            statusCode: 404,
+            title: "No such address"
+        )
+    )
+```
+
+This one object answers every request. `Results.Json`, `Results.Text` and `Results.Problem` can do that. **A stream
+handed to `Results.Stream` cannot, for the first request uses it up.** Several `Except` add up, and if two fit a path, the last one
+counts. As an argument it is `new FallbackPage(new ExceptedPath("/api"))`.
 
 The page names its files from the root, `<script src="/app.js">`, for `app.js` alone would mean `/orders/app.js` here. An
 app without `StaticFiles` or `index.html` [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md).

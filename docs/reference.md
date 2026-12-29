@@ -9,7 +9,7 @@ All classes an app is put together from, in tables.
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed` or an `Uncompressed` of them |
 | `OpenApiDescription` | a description of the routes at `/openapi.json` in development, in `AspDeck.OpenApi` |
-| `StaticFiles` | the files of `wwwroot`, open to everyone |
+| `StaticFiles` | the files of `wwwroot`, open to everyone. A browser asks for each one again |
 | `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
 | `ResponseCompression` | compressed text and JSON for browsers that ask for it |
 | `Https` | a redirect from HTTP to HTTPS, and browsers that stay there |
@@ -48,8 +48,13 @@ All classes an app is put together from, in tables.
 | `AzureTarget` | `Log` | Azure App Service has the log |
 | `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
 | `NoCookies` | `AllowedOrigins` | pages of the named websites call without the cookie of a login, also by `.WithoutCookies()` |
+| `CachedFiles` | `StaticFiles` | a browser keeps the files below a path, also by `.Cached(…)` |
+| `RevalidatedFiles` | `StaticFiles` | a browser asks for each file again, built in |
+| `ExceptedPath` | `FallbackPage` | an unknown path below the named one gets 404 or a result of ours, also by `.Except(…)` |
 | `RolesClaim` | `OpenIdLogin` | the claim that holds the roles, also by `.RolesFrom(…)`, in `AspDeck.OpenId` |
 | `JoinedFeature` | every ingredient with features | several features as one |
+
+`ProblemCopyingResult`, `FileHiddenRoutes` and `NormalizedPaths` are parts of `StaticFiles` and `FallbackPage`.
 
 ## Logins
 

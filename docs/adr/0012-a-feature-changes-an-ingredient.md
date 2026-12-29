@@ -27,6 +27,7 @@ feature, such as a level, stays with that feature.
 - `NoLogging` holds for an answered exception. ASP.NET still logs one whose answer fails or has begun already.
 - A feature for the log also turns off the other diagnostics of ASP.NET for an answered exception.
 - A [smart](0033-a-smart-fits-what-it-extends.md) makes a new ingredient of one that stands, with a further feature.
+- A feature of `FallbackPage` adds to a list of paths and results, for ASP.NET has no options for that.
 - An app writes an `IFeature` of its own for a change AspDeck lacks.
 
 ## Rejected

@@ -627,8 +627,8 @@ request for `/cart` and has no route for it. If our frontend works like this, we
 new FallbackPage()
 ```
 
-But then we also get this page, and no 404, if we make a typing mistake in the path of a `Get`.
-[One more route](docs/frontend.md#answer-unknown-paths-with-the-page) helps with that.
+But then we also get this page, and no 404, if our script asks for `/api/prodcts` by mistake. If all our routes begin with
+`/api`, we [keep the page away from there](docs/frontend.md#answer-unknown-paths-with-the-page) with `.Except("/api")`.
 
 ## People log in with their own account
 
