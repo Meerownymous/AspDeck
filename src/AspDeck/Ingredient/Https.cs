@@ -67,6 +67,7 @@ public sealed class Https(params IFeature<HstsOptions>[] features) : IngredientE
             app.Urls
                 .Select(BindingAddress.Parse)
                 .Where(address => address.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase))
+                .Where(address => !address.IsNamedPipe)
                 .Select(address => address.Port)
                 .Where(port => port > 0)
                 .ToArray();
