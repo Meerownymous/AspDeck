@@ -1,11 +1,10 @@
 using AspDeck.Feature;
-using AspDeck.Host;
-using AspDeck.LogLine;
 using AspDeck.Retry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RetryRule = System.Func<System.Exception, System.Collections.Generic.IEnumerable<System.TimeSpan>>;
+using TurnFeature = AspDeck.IFeature<System.Collections.Generic.IList<AspDeck.ITurns>>;
 
 namespace AspDeck.Ingredient;
 
@@ -19,6 +18,7 @@ namespace AspDeck.Ingredient;
 // A job whose next pause is below a millisecond or above 49 days fails for good.
 // If the storage fails, the log has an error, and the worker asks again after the pause.
 // If the storage cannot take the outcome of a job, the worker hands it over again after the pause, ahead of other jobs.
+// With turns, it asks for jobs and does them while it has the turn of its name, and gives the turn back behind them.
 // It throws as it is configured with a pause below a millisecond or above 49 days.
 public sealed class JobWorker<TJob> : IngredientEnvelope
 {
@@ -29,33 +29,27 @@ public sealed class JobWorker<TJob> : IngredientEnvelope
     private readonly string name;
     private readonly (IJobs<TJob> Jobs, Func<TJob, CancellationToken, Task> Work) duty;
     private readonly (TimeSpan Pause, TimeProvider Clock) timing;
-    private readonly IFeature<IList<RetryRule>>[] features;
+    private readonly (IFeature<IList<RetryRule>>[] Retries, TurnFeature[] Turns) features;
 
     private JobWorker(
         string name,
         (IJobs<TJob> Jobs, Func<TJob, CancellationToken, Task> Work) duty,
         (TimeSpan Pause, TimeProvider Clock) timing,
-        IFeature<IList<RetryRule>>[] features
+        (IFeature<IList<RetryRule>>[] Retries, TurnFeature[] Turns) features
     ) : base(
         new JoinedIngredient(
             new VerifiedPause($"job worker {name}", timing.Pause),
             new AsIngredient(builder =>
             {
-                var failureAsPauses = LastRule(features, builder.Environment);
-                builder.Services.AddSingleton<IHostedService>(services =>
-                    new RepeatedWork(
-                        _ => Task.CompletedTask,
-                        WorkAsNextPause(
-                            name,
-                            duty,
-                            failureAsPauses,
-                            timing,
-                            new FallbackPrintingLogger(services.GetRequiredService<ILogger<JobWorker<TJob>>>())
-                        ),
-                        timing.Clock,
-                        services.GetRequiredService<IHostApplicationLifetime>()
-                    )
-                );
+                var failureAsPauses = LastRule(features.Retries, builder.Environment);
+                new TurnTakingWork(
+                    ($"job worker {name}", $"job worker {name}"),
+                    (timing.Pause, TimeSpan.Zero, timing.Clock),
+                    features.Turns,
+                    services => services.GetRequiredService<ILogger<JobWorker<TJob>>>(),
+                    _ => Task.CompletedTask,
+                    logger => WorkAsNextPause(name, duty, failureAsPauses, timing, logger)
+                ).Configure(builder);
             })
         )
     )
@@ -80,7 +74,7 @@ public sealed class JobWorker<TJob> : IngredientEnvelope
         name,
         (jobs, work),
         (pause, clock),
-        features
+        (features, [])
     )
     { }
 
@@ -143,7 +137,19 @@ public sealed class JobWorker<TJob> : IngredientEnvelope
         worker.name,
         worker.duty,
         worker.timing,
-        [.. worker.features, .. features]
+        ([.. worker.features.Retries, .. features], worker.features.Turns)
+    )
+    { }
+
+    /// <summary>
+    /// The given worker, on one server at a time.
+    /// </summary>
+    // Of two such features the last one counts.
+    public JobWorker(JobWorker<TJob> worker, TurnFeature turns) : this(
+        worker.name,
+        worker.duty,
+        worker.timing,
+        (worker.features.Retries, [.. worker.features.Turns, turns])
     )
     { }
 
@@ -158,20 +164,20 @@ public sealed class JobWorker<TJob> : IngredientEnvelope
         return rules[^1];
     }
 
-    private static Func<CancellationToken, Task<TimeSpan>> WorkAsNextPause(
+    private static Func<CancellationToken, CancellationToken, Task<TimeSpan>> WorkAsNextPause(
         string name,
         (IJobs<TJob> Jobs, Func<TJob, CancellationToken, Task> Work) duty,
         RetryRule failureAsPauses,
         (TimeSpan Pause, TimeProvider Clock) timing,
         ILogger logger
     ) =>
-        async cancel =>
+        async (cancel, appStop) =>
         {
             var dueJobs = await DueJobsOrNone(name, duty.Jobs, logger, cancel);
             foreach (var dueJob in dueJobs.TakeWhile(_ => cancel.IsCancellationRequested is false))
             {
                 var note = await DoJob(name, duty, failureAsPauses, dueJob, logger, cancel);
-                await StoreNote(name, note, timing, logger, cancel);
+                await StoreNote(name, note, timing, logger, appStop);
             }
             return dueJobs.Count == 0 ? timing.Pause : TimeSpan.Zero;
         };
@@ -219,7 +225,7 @@ public sealed class JobWorker<TJob> : IngredientEnvelope
         { }
         catch (Exception exception) when (cancel.IsCancellationRequested)
         {
-            logger.LogWarning(exception, "A job of the job worker {JobWorker} was cut off by the stop.", name);
+            logger.LogWarning(exception, "A job of the job worker {JobWorker} was cut off by the signal to stop.", name);
         }
         catch (Exception exception)
         {

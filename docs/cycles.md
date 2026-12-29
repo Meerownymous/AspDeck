@@ -99,6 +99,7 @@ new Cycle(
 
 The server that has the turn does the work and keeps the turn for one pause after it. The others ask again each minute,
 or after the pause if that is shorter. The name tells the turns apart, so each cycle needs its own.
+A [`JobWorker`](jobs.md#share-the-jobs-among-several-servers) of the same name has another turn.
 
 | What happens | What the cycle does |
 | --- | --- |
@@ -176,7 +177,7 @@ these promises:
 | one clock counts for all, such as `now()` of the database | a server whose clock is ahead takes a turn too early |
 | a span of zero gives the turn back | a stop at the wrong moment costs the reminder of a day |
 | the turn is stored before `Take` answers `true`, and it survives a restart of the storage | a restart gives the turn to a second server |
-| `Take` throws if the storage is down, and ends on the signal of `cancel` | the log says nothing of the outage, and a question goes on in the background |
+| `Take` throws if the storage is down, and ends on the signal of `cancel` | the log says nothing of the outage, and a stop waits for the answer, ten seconds at most |
 
 A test hands over turns in memory, and [a clock](#grow) that waits for no pause.
 

@@ -714,6 +714,7 @@ things:
 | `FolderLoginKeys` | both servers need the same keys, or a user of one is a stranger on the other |
 | `RequestLimit` | each server counts by itself, so a user can send twice the number |
 | `Cycle` | each server does the work, unless they [take turns](cycles.md#take-turns-on-several-servers) |
+| `JobWorker` | both may do the same job, unless they [take turns](jobs.md#share-the-jobs-among-several-servers) |
 
 For the keys we use a folder that both servers can reach:
 

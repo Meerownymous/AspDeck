@@ -19,6 +19,7 @@ All classes an app is put together from, in tables.
 | `Health` | 200 or 503 at `/health` or a path of ours, open to everyone. An app may have several |
 | `Cycle` | work that repeats after a fixed pause, and an app may have several |
 | `JobWorker` | the waiting jobs of one kind done, also after a restart. The app keeps them in an `IJobs` |
+| `TurnTakingWork` | work that repeats, on one server at a time if it has turns, part of both |
 | `VerifiedPause` | no start with a pause below a millisecond or above 49 days, part of both |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
@@ -65,7 +66,7 @@ All classes an app is put together from, in tables.
 | `HealthCheckTimeout` | `Health` | how long a check may take, also by `.Within(…)` |
 | `FirstRunTime` | `Cycle` | the first run waits for a time of day, also by `.FirstRunAt(…)` |
 | `FirstRunDelay` | `Cycle` | the first run waits for a span of time, also by `.FirstRunAfter(…)` |
-| `TurnTaking` | `Cycle` | the work runs on one server at a time, by turns the app keeps, also by `.WithTurns(…)` |
+| `TurnTaking` | `Cycle`, `JobWorker` | the work runs on one server at a time, by turns the app keeps, also by `.WithTurns(…)` |
 | `Retries` | `JobWorker` | how often a failed job is tried and after which pauses, also by `.WithRetries(…)` |
 | `AddressLimitBypass` | `RequestLimit` | users with a login pass even if their IP address has used up its limit, also by `.UsersBypassAddressLimit()` |
 | `HstsMaxAge` | `Https` | how long a browser stays with HTTPS, also by `.For(…)` |

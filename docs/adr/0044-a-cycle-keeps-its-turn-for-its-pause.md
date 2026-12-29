@@ -33,4 +33,4 @@ free again as the second one asks.
 - A turn without a holder: slow work could not keep it.
 - A lock that its holder opens: a crashed server never does.
 - `DistributedLock` or another package: every app [would depend on it](0010-a-package-of-its-own-needs-a-foreign-one.md).
-- [A function](0036-an-interface-names-a-concept.md): cycles and job workers both take turns.
+- [A function](0036-an-interface-names-a-concept.md): cycles and [job workers](0047-servers-take-turns-at-jobs-of-a-kind.md) both take turns.

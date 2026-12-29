@@ -1,6 +1,4 @@
 using AspDeck.Feature;
-using AspDeck.Host;
-using AspDeck.LogLine;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -21,10 +19,6 @@ namespace AspDeck.Ingredient;
 // With turns, it works while it has the turn of its name, and keeps the turn for the pause behind its work.
 public sealed class Cycle : IngredientEnvelope
 {
-    private const int MIN_TURN_MINUTES = 1;
-    private const int TAKES_PER_TURN = 3;
-    private const int MAX_ANSWER_SECONDS = 10;
-
     private readonly string name;
     private readonly Func<CancellationToken, Task> work;
     private readonly (TimeSpan Pause, TimeProvider Clock) timing;
@@ -41,23 +35,19 @@ public sealed class Cycle : IngredientEnvelope
             new AsIngredient(builder =>
             {
                 var startAsFirstRun = FirstRun(features.FirstRuns, builder.Environment);
-                var allTurns = new List<ITurns>();
-                new JoinedFeature<IList<ITurns>>(features.Turns)
-                    .Configure(allTurns, builder.Environment);
-                builder.Services.AddSingleton<IHostedService>(services =>
-                    new RepeatedWork(
-                        cancel => WaitForFirstRun(startAsFirstRun, timing.Clock, cancel),
-                        RunAsNextPause(
-                            name,
-                            work,
-                            timing,
-                            allTurns,
-                            new FallbackPrintingLogger(services.GetRequiredService<ILogger<Cycle>>())
-                        ),
-                        timing.Clock,
-                        services.GetRequiredService<IHostApplicationLifetime>()
-                    )
-                );
+                new TurnTakingWork(
+                    ($"cycle {name}", name),
+                    (timing.Pause, timing.Pause, timing.Clock),
+                    features.Turns,
+                    services => services.GetRequiredService<ILogger<Cycle>>(),
+                    cancel => WaitForFirstRun(startAsFirstRun, timing.Clock, cancel),
+                    logger =>
+                        async (cancel, _) =>
+                        {
+                            await RunOrLogFailure(name, work, logger, cancel);
+                            return timing.Pause;
+                        }
+                ).Configure(builder);
             })
         )
     )
@@ -151,153 +141,6 @@ public sealed class Cycle : IngredientEnvelope
     )
     { }
 
-    private static Func<CancellationToken, Task<TimeSpan>> RunAsNextPause(
-        string name,
-        Func<CancellationToken, Task> work,
-        (TimeSpan Pause, TimeProvider Clock) timing,
-        IReadOnlyList<ITurns> allTurns,
-        ILogger logger
-    )
-    {
-        var holder = Guid.NewGuid();
-        return
-            allTurns is [.., var turns]
-                ? cancel =>
-                    RunInTurn(
-                        name,
-                        work,
-                        timing,
-                        (span, stop) =>
-                            TakeTurn(
-                                name,
-                                cancelTake => turns.Take(name, holder, span, cancelTake),
-                                timing.Clock,
-                                logger,
-                                stop
-                            ),
-                        logger,
-                        cancel
-                    )
-                : async cancel =>
-                {
-                    await RunOrLogFailure(name, work, logger, cancel);
-                    return timing.Pause;
-                };
-    }
-
-    private static async Task<TimeSpan> RunInTurn(
-        string name,
-        Func<CancellationToken, Task> work,
-        (TimeSpan Pause, TimeProvider Clock) timing,
-        Func<TimeSpan, CancellationToken, Task<TurnAnswer>> take,
-        ILogger logger,
-        CancellationToken cancel
-    )
-    {
-        var shortestTurn = TimeSpan.FromMinutes(MIN_TURN_MINUTES);
-        var span = timing.Pause > shortestTurn ? timing.Pause : shortestTurn;
-        var taken = await take(span, cancel) == TurnAnswer.Taken;
-        if (cancel.IsCancellationRequested)
-            await take(TimeSpan.Zero, CancellationToken.None);
-        else if (taken)
-        {
-            await RunAndKeepTurn(
-                name,
-                work,
-                stop => Task.Delay(span / TAKES_PER_TURN, timing.Clock, stop),
-                stop => take(span, stop),
-                logger,
-                cancel
-            );
-            await take(timing.Pause, CancellationToken.None);
-        }
-        return taken || timing.Pause < shortestTurn ? timing.Pause : shortestTurn;
-    }
-
-    private static async Task RunAndKeepTurn(
-        string name,
-        Func<CancellationToken, Task> work,
-        Func<CancellationToken, Task> wait,
-        Func<CancellationToken, Task<TurnAnswer>> retakeAsAnswer,
-        ILogger logger,
-        CancellationToken cancel
-    )
-    {
-        using var workStop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        using var workEnd = new CancellationTokenSource();
-        var keptTurn =
-            KeepTurn(
-                name,
-                wait,
-                retakeAsAnswer,
-                workStop,
-                logger,
-                workEnd.Token
-            );
-        await RunOrLogFailure(name, work, logger, workStop.Token);
-        await workEnd.CancelAsync();
-        await keptTurn;
-    }
-
-    private static async Task KeepTurn(
-        string name,
-        Func<CancellationToken, Task> wait,
-        Func<CancellationToken, Task<TurnAnswer>> retakeAsAnswer,
-        CancellationTokenSource workStop,
-        ILogger logger,
-        CancellationToken cancel
-    )
-    {
-        try
-        {
-            var earlierAnswer = TurnAnswer.Taken;
-            var answer = TurnAnswer.Taken;
-            while (answer == TurnAnswer.Taken || (answer, earlierAnswer) == (TurnAnswer.Unknown, TurnAnswer.Taken))
-            {
-                await wait(cancel);
-                earlierAnswer = answer;
-                answer = await retakeAsAnswer(cancel);
-            }
-            cancel.ThrowIfCancellationRequested();
-            logger.LogWarning("The cycle {Cycle} lost its turn, so its work was told to stop.", name);
-            await RunOrLogFailure(name, _ => workStop.CancelAsync(), logger, cancel);
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-        { }
-    }
-
-    private static async Task<TurnAnswer> TakeTurn(
-        string name,
-        Func<CancellationToken, Task<bool>> take,
-        TimeProvider clock,
-        ILogger logger,
-        CancellationToken cancel
-    )
-    {
-        using var takeStop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        var answer = TurnAnswer.Unknown;
-        try
-        {
-            answer =
-                await take(takeStop.Token)
-                    .WaitAsync(
-                        TimeSpan.FromSeconds(MAX_ANSWER_SECONDS),
-                        clock,
-                        cancel
-                    )
-                        ? TurnAnswer.Taken
-                        : TurnAnswer.Refused;
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-        { }
-        catch (Exception exception)
-        {
-            logger.LogError(exception, "The cycle {Cycle} could not ask for its turn.", name);
-            await RunOrLogFailure(name, _ => takeStop.CancelAsync(), logger, cancel);
-        }
-        return answer;
-    }
-
     private static Func<DateTimeOffset, DateTimeOffset> FirstRun(
         IFeature<FirstRuns>[] features,
         IHostEnvironment environment
@@ -354,12 +197,5 @@ public sealed class Cycle : IngredientEnvelope
         {
             logger.LogError(exception, "A run of the cycle {Cycle} failed.", name);
         }
-    }
-
-    private enum TurnAnswer
-    {
-        Taken,
-        Refused,
-        Unknown
     }
 }

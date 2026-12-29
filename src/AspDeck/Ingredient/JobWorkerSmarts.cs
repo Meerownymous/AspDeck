@@ -21,4 +21,10 @@ public static class JobWorkerSmarts
         Func<Exception, IEnumerable<TimeSpan>> failureAsPauses
     ) =>
         new JobWorker<TJob>(worker, new Retries(failureAsPauses));
+
+    /// <summary>
+    /// Worker that does its jobs on one server at a time.
+    /// </summary>
+    public static JobWorker<TJob> WithTurns<TJob>(this JobWorker<TJob> worker, ITurns turns) =>
+        new JobWorker<TJob>(worker, new TurnTaking(turns));
 }

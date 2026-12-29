@@ -29,6 +29,7 @@ We want [no order without its mail](0007-an-app-keeps-its-jobs.md) if the app st
 - The last three may come twice for one job.
 - Work that returns after the signal of a stop counts as done. If it throws then, the job runs again, and no try counts.
 - The storage counts the pause by its own clock.
+- Two servers may do the same job, unless they [take turns](0047-servers-take-turns-at-jobs-of-a-kind.md).
 - Work gives a `Task`. A function that gives a `ValueTask` fails the build, for nobody would wait for it.
 
 ## Rejected
