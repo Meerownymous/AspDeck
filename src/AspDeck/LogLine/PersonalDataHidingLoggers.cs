@@ -13,8 +13,7 @@ public sealed class PersonalDataHidingLoggers(
 {
     private readonly string[] aspDeckNames =
     [
-        "AuthenticationScheme", "Caller", "Cycle", "FailureMessage", "Method", "Path", "Paths", "Port", "ReverseProxy",
-        "Route", "Seconds", "UncheckedReverseProxy"
+        "AuthenticationScheme", "Caller", "Cycle", "FailureMessage", "Method", "Path", "Paths", "Route", "Seconds", "Warning"
     ];
 
     private readonly string[] aspNetNames =

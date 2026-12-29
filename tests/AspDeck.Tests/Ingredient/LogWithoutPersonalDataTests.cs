@@ -482,6 +482,21 @@ public sealed class LogWithoutPersonalDataTests
     }
 
     [Fact]
+    public async Task KeepsStartWarnings()
+    {
+        var notes = new ConcurrentQueue<string>();
+        using var app =
+            new NotingApp(
+                notes,
+                new LogWithoutPersonalData(),
+                new StartWarning("The disk is almost full.", _ => true)
+            );
+        await app.StartAsync();
+
+        Assert.Contains(notes, note => note.Contains("The disk is almost full."));
+    }
+
+    [Fact]
     public async Task HidesAddressAtLimit()
     {
         var notes = new ConcurrentQueue<string>();

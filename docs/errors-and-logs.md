@@ -177,4 +177,4 @@ new LogWithoutPersonalData(
 | what ASP.NET writes to files of its own | `AddW3CLogging` | leave it out |
 | the bytes of a connection, under a name of ours | `UseConnectionLogging("wire")` | `UseConnectionLogging()`, which writes no bytes then |
 
-[The decision](adr/0037-a-log-names-what-it-shows.md) has the reasons.
+[The decision](adr/0040-a-log-names-what-it-shows.md) has the reasons.
