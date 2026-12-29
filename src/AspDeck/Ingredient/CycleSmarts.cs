@@ -18,4 +18,10 @@ public static class CycleSmarts
     /// Cycle whose first run waits for a span of time.
     /// </summary>
     public static Cycle FirstRunAfter(this Cycle cycle, TimeSpan span) => new Cycle(cycle, new FirstRunDelay(span));
+
+    /// <summary>
+    /// Cycle that runs on one server at a time.
+    /// </summary>
+    public static Cycle WithTurns(this Cycle cycle, ITurns turns) =>
+        new Cycle(cycle, new TurnTaking(turns));
 }

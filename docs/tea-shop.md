@@ -698,7 +698,7 @@ things:
 | `Orders` | each server has its own orders in memory, so we need a database |
 | `FolderLoginKeys` | both servers need the same keys, or a user of one is a stranger on the other |
 | `RequestLimit` | each server counts by itself, so a user can send twice the number |
-| `Cycle` | each server does the work |
+| `Cycle` | each server does the work, unless they [take turns](cycles.md#take-turns-on-several-servers) |
 
 For the keys we use a folder that both servers can reach:
 

@@ -1,0 +1,36 @@
+# A cycle keeps its turn for its pause
+
+## Decision
+
+`.WithTurns(…)` lets the servers of an app take turns at a `Cycle`. The app implements `ITurns`:
+
+```csharp
+Task<bool> Take(string name, Guid holder, TimeSpan span, CancellationToken cancel = default);
+```
+
+Each start of an app is a new holder. It takes the turn for one pause, at least a minute. Slow work takes it again at
+each third of that span. As the work ends, the turn lasts one more pause.
+
+A server without the turn asks again each minute, or after a shorter pause.
+
+## Why
+
+We do not want a customer to get two reminders if two servers start minutes apart. A lock around the work is
+free again as the second one asks.
+
+## Consequences
+
+- A new version that starts within the pause sends nothing twice.
+- The turn of a crashed server ends by itself, and its work waits for that.
+- If `Take` throws, the cycle logs an error, starts no work and asks again.
+- Work that lost its turn, or got no answer twice, gets the signal of a stop.
+- The first run of `.FirstRunAt(…)` waits for the turn of an earlier run.
+- The clock of the storage counts.
+- An app that stops while it asks gives the turn back by a span of zero.
+
+## Rejected
+
+- A turn without a holder: slow work could not keep it.
+- A lock that its holder opens: a crashed server never does.
+- `DistributedLock` or another package: every app [would depend on it](0010-a-package-of-its-own-needs-a-foreign-one.md).
+- [A function](0036-an-interface-names-a-concept.md): cycles and job workers both take turns.
