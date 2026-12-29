@@ -13,35 +13,34 @@ namespace AspDeck.Ingredient;
 /// </summary>
 // A name is an origin, such as https://shop.example. A subdomain or another port needs a name of its own.
 // Such a page may use every method and header, and acts for the user who is logged in.
+// With NoCookies it calls without the cookie of a login.
 // It throws as it is configured without a name, if a name is no origin, or if the app has a second AllowedOrigins.
 public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "calls from other websites",
         nameof(AllowedOrigins),
-        new AsIngredient(
-            builder =>
-            {
-                builder.Services.AddCors();
-                foreach (var origin in OriginsOrThrow(origins))
-                    builder.Services.AddKeyedSingleton<string>(typeof(AllowedOrigins), origin);
-            },
-            Place.AllowedOrigins,
-            app =>
-            {
-                AddVary(app);
-                app.UseMiddleware<CorsMiddleware>(
-                    Policy(
-                        app.Services
-                            .GetKeyedServices<string>(typeof(AllowedOrigins))
-                            .ToArray(),
-                        app.Services
-                            .GetKeyedServices<string>(typeof(RequestLimit))
-                            .ToArray(),
-                        features,
-                        app.Environment
-                    )
-                );
-            }
+        new FeaturedIngredient<CorsPolicy>(
+            nameof(AllowedOrigins),
+            new AsIngredient(
+                builder =>
+                {
+                    builder.Services
+                        .AddCors()
+                        .AddSingleton(new FeatureOwner<CorsPolicy>(nameof(AllowedOrigins)))
+                        .AddKeyedSingleton<CorsPolicy>(typeof(AllowedOrigins), (services, _) => Policy(services));
+                    foreach (var origin in OriginsOrThrow(origins))
+                        builder.Services.AddKeyedSingleton<string>(typeof(AllowedOrigins), origin);
+                },
+                Place.AllowedOrigins,
+                app =>
+                {
+                    AddVary(app);
+                    app.UseMiddleware<CorsMiddleware>(
+                        app.Services.GetRequiredKeyedService<CorsPolicy>(typeof(AllowedOrigins))
+                    );
+                }
+            ),
+            features
         )
     )
 )
@@ -59,22 +58,28 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
                 $"The {nameof(AllowedOrigins)} name no website. They need one, such as https://shop.example."
             );
 
-    private static CorsPolicy Policy(
-        string[] origins,
-        string[] readableHeaders,
-        IFeature<CorsPolicy>[] features,
-        IHostEnvironment environment
-    )
+    private static CorsPolicy Policy(IServiceProvider services)
     {
         var policy =
-            new CorsPolicyBuilder(origins)
-                .AllowAnyMethod()
+            new CorsPolicyBuilder(
+                services
+                    .GetKeyedServices<string>(typeof(AllowedOrigins))
+                    .ToArray()
+            ).AllowAnyMethod()
                 .AllowAnyHeader()
                 .AllowCredentials()
-                .WithExposedHeaders(readableHeaders)
-                .Build();
-        new JoinedFeature<CorsPolicy>(features)
-            .Configure(policy, environment);
+                .WithExposedHeaders(
+                    services
+                        .GetKeyedServices<string>(typeof(RequestLimit))
+                        .ToArray()
+                ).Build();
+        new OwnedFeature<CorsPolicy>(
+            new FeatureOwner<CorsPolicy>(nameof(AllowedOrigins)),
+            services
+        ).Configure(
+            policy,
+            services.GetRequiredService<IHostEnvironment>()
+        );
         return policy;
     }
 

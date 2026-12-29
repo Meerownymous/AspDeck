@@ -4,7 +4,7 @@ namespace AspDeck;
 /// Secret keys, each a text of XML.
 /// </summary>
 // Whoever has one can open and forge what it locks.
-public interface IKeys
+public interface ILoginKeys
 {
     /// <summary>
     /// All keys, in any order.

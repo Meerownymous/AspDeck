@@ -106,9 +106,26 @@ development alone.
 | Website | What its pages may do |
 | --- | --- |
 | a named one | call with every method and header, and pass the [rule against other websites](logins.md#requests-from-other-websites) |
-| any other, also on another subdomain or port | read no answer. A plain form or `POST` still reaches a route of an app without a login by cookie |
+| any other, also on another subdomain or port | read no answer. A plain form or `POST` still reaches a route of an app without a login by cookie or Basic Auth |
 
 **A script on a named website can do all that the logged-in user may**, so we name only websites we trust.
+If a website needs no user of ours, `WithoutCookies` keeps the cookie from it:
+
+```csharp
+new AllowedOrigins("https://www.shop.example")
+    .WithoutCookies()
+```
+
+As an argument it is `new AllowedOrigins(["https://www.shop.example"], new NoCookies())`. It holds for each website the
+`AllowedOrigins` name:
+
+| Request of such a page | What happens |
+| --- | --- |
+| a `fetch` with `credentials: "include"` | the page reads no answer |
+| a `POST`, `PUT`, `PATCH` or `DELETE` without a cookie | it passes the rule against other websites |
+| the same with a cookie, as a form on a subdomain sends it | [403](adr/0035-a-named-website-may-call-without-cookies.md) |
+| a form, plain text or an empty `POST` with the header `Authorization` | 403, for a browser may have added a typed password |
+| JSON with the header `Authorization` | it passes |
 
 Which login works depends on where the frontend is. Here the app is at `https://api.shop.example`:
 
@@ -124,14 +141,15 @@ Which login works depends on where the frontend is. Here the app is at `https://
 | Two apps below a shared domain of a hoster, such as `azurewebsites.net`, count as different domains | the cookie stays back between them |
 | A form posts to `https://api.shop.example/logout` | a `fetch` cannot follow the way to the provider |
 
-`/login` leads back to a page of the app alone. A route of ours takes the user on to the frontend, by a link to
-`https://api.shop.example/login?returnUrl=/shop`:
+After `/login` and `/logout` the user [comes back](adr/0034-a-login-leads-back-to-a-named-website.md) to a page of a named
+website, unless it is `WithoutCookies`:
 
-```csharp
-new Get(
-    "/shop",
-    () => Results.Redirect("https://www.shop.example")
-)
+```html
+<form action="https://api.shop.example/login">
+    <input type="hidden" name="returnUrl"
+        value="https://www.shop.example/cart">
+    <button>Log in</button>
+</form>
 ```
 
 A page can read the status, the body and a few headers such as `Content-Type`. More of them are a
@@ -168,6 +186,8 @@ new AllowedRequests(
     )
 )
 ```
+
+For websites `WithoutCookies` it is a `LoginlessRequestAllowingRule`, with the same arguments.
 
 ## Describe the routes with OpenAPI
 

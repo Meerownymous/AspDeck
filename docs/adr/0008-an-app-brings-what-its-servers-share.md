@@ -28,7 +28,7 @@ servers reach, such as its database.
 - Each login with keys has a data protection of its own, so two may share keys. That of the app stays.
 - A second server reads a cookie if its login has the same keys, path, authority and client id.
 - An app loads the keys as it starts. If it cannot, it logs the reason and starts.
-- `FolderKeys` writes plain text. Whoever reads or adds a key can log in as anyone.
+- `FolderLoginKeys` writes plain text. Whoever reads or adds a key can log in as anyone.
 
 ## Rejected
 

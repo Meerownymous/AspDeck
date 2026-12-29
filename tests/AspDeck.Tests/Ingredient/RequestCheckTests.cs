@@ -81,8 +81,38 @@ public sealed class RequestCheckTests
             ).Status
         );
 
-    [Fact]
-    public async Task ChecksNothingWithoutCookieLogin() =>
+    [Theory]
+    [InlineData("cross-site", HttpStatusCode.Forbidden)]
+    [InlineData("same-site", HttpStatusCode.Forbidden)]
+    [InlineData("same-origin", HttpStatusCode.OK)]
+    [InlineData("", HttpStatusCode.OK)]
+    public async Task ChecksRequestsWithBasicAuthOfBrowser(string sender, HttpStatusCode status) =>
+        Assert.Equal(
+            status,
+            (
+                await new CredentialsSendingAnswers(
+                    "ada",
+                    "green tea",
+                    new TestedApp(
+                        new Routes(
+                            new Closed(
+                                new BasicAuthLogin(
+                                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
+                                ),
+                                new Post("/orders", () => "Ordered")
+                            )
+                        )
+                    )
+                ).Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/orders") { Headers = { { "Sec-Fetch-Site", sender } } }
+                )
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("without login")]
+    [InlineData("with token")]
+    public async Task ChecksNothingWithoutLoginOfBrowser(string login) =>
         Assert.Equal(
             HttpStatusCode.OK,
             (
@@ -90,11 +120,7 @@ public sealed class RequestCheckTests
                     new TestedApp(
                         new Routes(
                             new Post("/orders", () => "Ordered"),
-                            new Closed(
-                                new BasicAuthLogin(
-                                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                                )
-                            )
+                            login == "with token" ? new Closed(new ShopTokenLogin()) : new JoinedRoute()
                         )
                     )
                 ).Answer(

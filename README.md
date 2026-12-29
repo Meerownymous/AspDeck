@@ -365,7 +365,7 @@ Basic authentication sends the password with every request. This has two risks:
 | Risk | What we do |
 | --- | --- |
 | without HTTPS, other people in the network can read the password | we use this login only with HTTPS when the app is online |
-| a browser keeps the password, and another website can use it to send changes to our app | we use this login for programs, or we add [one more ingredient](docs/logins.md#requests-from-other-websites) |
+| a browser keeps the password, and another website could use it to send changes to our app | nothing, because AspDeck [stops them by itself](docs/logins.md#requests-from-other-websites) |
 
 ## A route knows who is logged in
 
@@ -667,7 +667,7 @@ someone the role:
 
 | Who knows the roles | When a change counts |
 | --- | --- |
-| the provider, which sends them under the name `roles` | after the next login, because they are in the login cookie |
+| the provider, which sends them under the name `roles` or [another one](docs/logins.md#log-in-at-a-provider) | after the next login, because they are in the login cookie |
 | our app, if we keep `Roles` and check the `Id` of the user | at the next request |
 
 At the provider we register our app and get three values for the settings:
@@ -918,12 +918,14 @@ This route is then sent as before. [Production](docs/production.md#compression) 
 ASP.NET locks the login cookie with a key and saves this key on the machine. In a container the key is lost with each
 new version, and all users have to log in again. So we choose the folder for the keys.
 
-We add `using AspDeck.Key;` to `Program.cs` and change the login:
+We add `using AspDeck.LoginKey;` to `Program.cs` and change the login:
 
 ```csharp
 new OpenIdLogin(
     settings.Section("Login"),
-    new FolderKeys(settings.Value("Shop:Keys"))
+    new FolderLoginKeys(
+        settings.Value("Shop:LoginKeys")
+    )
 )
 ```
 
@@ -932,14 +934,14 @@ For our machine the folder goes into `appsettings.json`:
 ```json
 "Shop": {
   "Url": "https://localhost:5002",
-  "Keys": "../login-keys"
+  "LoginKeys": "../login-keys"
 }
 ```
 
 On the server we set the environment variable, here to a folder that stays when the container is replaced:
 
 ```bash
-Shop__Keys=/data/login-keys
+Shop__LoginKeys=/data/login-keys
 ```
 
 **Keep this folder safe and out of git.** Whoever can read it can log in as any user. If the app cannot use the folder,
@@ -957,14 +959,14 @@ things:
 | Part | What happens with two servers |
 | --- | --- |
 | `Orders` | each server has its own orders in memory, so we need a database |
-| `FolderKeys` | both servers need the same keys, or a user of one is a stranger on the other |
+| `FolderLoginKeys` | both servers need the same keys, or a user of one is a stranger on the other |
 | `RequestLimit` | each server counts by itself, so a user can send twice the number |
 | `Cycle` | each server does the work |
 
 For the keys we use a folder that both servers can reach:
 
 ```bash
-Shop__Keys=/mnt/shared/login-keys
+Shop__LoginKeys=/mnt/shared/login-keys
 ```
 
 Start [only one server the first time](docs/logins.md#keep-people-logged-in-after-a-deployment), so that both do not
@@ -1053,7 +1055,7 @@ new AsIngredient(builder => builder.Services.AddHttpClient())
 This is our `Program.cs` now, without the parts that not every app needs:
 
 ```csharp
-using AspDeck.Key;
+using AspDeck.LoginKey;
 using AspDeck.OpenId;
 
 var settings = new AppSettings();
@@ -1073,7 +1075,9 @@ var app =
             new ShopRoutes(
                 new OpenIdLogin(
                     settings.Section("Login"),
-                    new FolderKeys(settings.Value("Shop:Keys"))
+                    new FolderLoginKeys(
+                        settings.Value("Shop:LoginKeys")
+                    )
                 ),
                 orders
             )

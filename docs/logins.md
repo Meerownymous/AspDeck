@@ -65,7 +65,8 @@ The app now has a path `/login`, open to everyone. A page links to it and names 
 ```
 
 A user logs in at the provider and comes back to `/orders`. A cookie keeps them logged in until they close the browser, or stay
-away for 14 days. Every other route in the `Closed` answers 401 without that cookie. A `returnUrl` outside the app leads to `/`.
+away for 14 days. Every other route in the `Closed` answers 401 without that cookie. A `returnUrl` leads to a
+page of the app or of a [named website](frontend.md#call-the-app-from-another-website), and any other one to `/`.
 
 | Setting | What it holds |
 | --- | --- |
@@ -75,6 +76,24 @@ away for 14 days. Every other route in the `Closed` answers 401 without that coo
 
 At the provider we enter the address of our app with `/login/callback` as the one to come back to. The provider sends
 roles as the claim `roles`. Microsoft names it so, and in Keycloak we add a mapper with that name to the ID token.
+
+If our provider has another name for them, `RolesFrom` says which:
+
+```csharp
+// The roles are in the claim "groups".
+new OpenIdLogin(settings.Section("Login"))
+    .RolesFrom("groups")
+```
+
+The name may come from the settings, here from `Login:Roles`:
+
+```csharp
+new OpenIdLogin(settings.Section("Login"))
+    .RolesFrom(settings.Value("Login:Roles"))
+```
+
+As an argument it is a [feature](errors-and-logs.md#features): `new OpenIdLogin(settings.Section("Login"), new RolesClaim("groups"))`.
+A new name counts from the next login on.
 
 A form logs them out, here and at the provider:
 
@@ -120,14 +139,14 @@ everyone is logged out. An `OpenIdLogin` takes an object that keeps the keys whe
 new OpenIdLogin(
     settings.Section("Login"),
     // The folder outlives the container.
-    new FolderKeys("/data/login-keys")
+    new FolderLoginKeys("/data/login-keys")
 )
 ```
 
 Several servers with the same keys, login path and settings know each other's logins. One may finish a login that another one
 began. Two logins of an app [may share the keys](adr/0008-an-app-brings-what-its-servers-share.md) or have their own.
 
-**Whoever reads or changes this folder can log in as anyone, with every role.** `FolderKeys` does not encrypt the keys:
+**Whoever reads or changes this folder can log in as anyone, with every role.** `FolderLoginKeys` does not encrypt the keys:
 
 | What we take care of | Why |
 | --- | --- |
@@ -141,17 +160,18 @@ for a day, so the very first start is one server alone.
 An app with a database keeps the keys there. `IDatabase` is an interface of our own:
 
 ```csharp
-public sealed class DatabaseKeys(IDatabase database) : KeysEnvelope(
-    // All keys as a Task<string[]>, in any order.
-    () => database.LoginKeys(),
-    // Each key is XML of about 1,000 characters, and its
-    // name is its own. The column has no limit.
-    (name, key) => database.AddLoginKey(name, key)
-);
+public sealed class DatabaseLoginKeys(IDatabase database)
+    : LoginKeysEnvelope(
+        // All keys as a Task<string[]>, in any order.
+        () => database.LoginKeys(),
+        // Each key is XML of about 1,000 characters, and its
+        // name is its own. The column has no limit.
+        (name, key) => database.AddLoginKey(name, key)
+    );
 ```
 
 An app that cannot read the keys at its start logs the reason and starts. `/login` then answers 500, and the routes behind it
-answer 401 until the keys are back. `FolderKeys` and `KeysEnvelope` live in `AspDeck.Key`.
+answer 401 until the keys are back. `FolderLoginKeys` and `LoginKeysEnvelope` live in `AspDeck.LoginKey`.
 
 ## The user
 
@@ -352,14 +372,15 @@ own around it. `RoleSourceEnvelope` lives in `AspDeck.Role`.
 
 ## Requests from other websites
 
-A browser may send a user's cookie along with a form of another website. Developers know this attack as CSRF. An app with a
-login by cookie has a [rule against it built in](adr/0021-a-rule-says-which-requests-pass.md):
+A browser may send a user's cookie along with a form of another website. It does the same with a
+password that a person typed in for a `BasicAuthLogin`. Developers know this attack as CSRF. An app with a login by cookie
+or a `BasicAuthLogin` has a [rule against it built in](adr/0021-a-rule-says-which-requests-pass.md):
 
 | Who sends a `POST`, `PUT`, `PATCH` or `DELETE` | What happens |
 | --- | --- |
 | a page of our app | it passes |
 | a page of another website, also on another subdomain or port | 403, unless [`AllowedOrigins`](frontend.md#call-the-app-from-another-website) names it |
-| a program such as `curl` | it passes, for no browser adds a cookie to it |
+| a program such as `curl` | it passes, for no browser adds a login to it |
 
 A `GET` passes from everywhere, so a `Get` of ours must change nothing. The rule asks the headers `Sec-Fetch-Site` and
 `Origin`, which no page can forge. Without the first one it compares `Origin` with `Host`, so an app behind a proxy
@@ -386,5 +407,4 @@ public sealed class PartnerAllowingRule(IRequestRule inner)
     );
 ```
 
-`AllowedRequests` takes a function too. It holds with any login, so an app whose people type a secret into the browser for a
-`BasicAuthLogin` adds `new AllowedRequests(new SameOriginRule())`. The rules live in `AspDeck.Request`.
+`AllowedRequests` takes a function too. It holds with any login. The rules live in `AspDeck.Request`.

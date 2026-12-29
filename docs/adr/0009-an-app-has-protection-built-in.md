@@ -6,7 +6,7 @@ An app has three ingredients without naming them:
 
 - Error handling logs an exception and answers 500 without details.
 - Strict JSON answers 400 to a request that lacks a value, and names it.
-- With a login by cookie, a check turns down requests that another website sends in the name of a user.
+- With a login by cookie or Basic Auth, a check turns down requests another website sends in the name of a user.
 
 An ingredient of the app has the last word on its purpose: an `OnError` answers first, a `Json` changes the strict
 rules, and an `AllowedRequests` [replaces the rule of the check](0021-a-rule-says-which-requests-pass.md).

@@ -30,7 +30,7 @@ not see it.
 - If the browser goes away, an `OperationCanceledException` ends the request. The route stays closed, and the log has no
   error.
 - A source that throws another exception as it is stopped leaves an error in the log.
-- `IKeys` has no token, for ASP.NET reads and stores keys without one.
+- `ILoginKeys` has no token, for ASP.NET reads and stores keys without one.
 - `IRequestRule` has none either, for its `HttpContext` brings it along.
 
 ## Rejected

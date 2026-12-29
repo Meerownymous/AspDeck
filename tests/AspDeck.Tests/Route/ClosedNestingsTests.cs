@@ -95,16 +95,22 @@ public sealed class ClosedNestingsTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task LetInPeopleOfTheirProviderLoginAlone(bool closedIsFirst)
+    [InlineData(true, "none")]
+    [InlineData(false, "none")]
+    [InlineData(true, "smart")]
+    [InlineData(false, "smart")]
+    public async Task LetInPeopleOfTheirProviderLoginAlone(bool closedIsFirst, string rolesFrom)
     {
         const int DEPTH = 2;
         var mistakes = new List<string>();
         var nestings =
             new ClosedNestings(DEPTH)
                 .ToArray();
-        var login = new OpenIdLogin(new ShopSettings());
+        var login =
+            rolesFrom == "smart"
+                ? new OpenIdLogin(new ShopSettings())
+                    .RolesFrom("roles")
+                : new OpenIdLogin(new ShopSettings());
         IRoute[] routes =
         [
             new JoinedRoute(
@@ -170,9 +176,9 @@ public sealed class ClosedNestingsTests
     public void MissNoRouteAndNoLogin() =>
         Assert.Equal(
             [
-                "AsRoute", "BasicAuthLogin", "Closed", "Delete", "Get", "HttpMethodRoute", "JoinedRoute", "LoginRoute",
-                "MarkReadingLogin", "Open", "OpenApiRoute", "OpenIdLogin", "Patch", "Post", "Put", "RouteGroup",
-                "Uncompressed"
+                "AsRoute", "BasicAuthLogin", "Closed", "Delete", "FeaturedLogin`1", "FeaturedRoute`1", "Get",
+                "HttpMethodRoute", "JoinedRoute", "LoginRoute", "MarkReadingLogin", "Open", "OpenApiRoute", "OpenIdLogin",
+                "Patch", "Post", "Put", "RolesFromClaimLogin", "RouteGroup", "Uncompressed"
             ],
             new[] { typeof(IRoute).Assembly, typeof(OpenApiRoute).Assembly, typeof(OpenIdLogin).Assembly }
                 .SelectMany(assembly => assembly.GetExportedTypes())

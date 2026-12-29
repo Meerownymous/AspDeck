@@ -242,6 +242,93 @@ public sealed class AllowedOriginsTests
             ).Status
         );
 
+    [Theory]
+    [InlineData("argument", false)]
+    [InlineData("smart", false)]
+    [InlineData("none", true)]
+    public async Task LetPageSendCookies(string withoutCookies, bool allowed)
+    {
+        using var app =
+            new TestedApp(
+                withoutCookies switch
+                {
+                    "argument" => new AllowedOrigins(["https://www.shop.example"], new NoCookies()),
+                    "smart" =>
+                        new AllowedOrigins("https://www.shop.example")
+                            .WithoutCookies(),
+                    _ => new AllowedOrigins("https://www.shop.example")
+                },
+                new Routes(new Get("/orders", () => "Green tea"))
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var response =
+            await client.SendAsync(
+                new HttpRequestMessage(HttpMethod.Get, "/orders")
+                {
+                    Headers = { { "Origin", "https://www.shop.example" } }
+                }
+            );
+
+        Assert.Equal(
+            (true, allowed),
+            (
+                response.Headers.Contains("Access-Control-Allow-Origin"),
+                response.Headers.Contains("Access-Control-Allow-Credentials")
+            )
+        );
+    }
+
+    [Fact]
+    public async Task RefuseCookieOfPageWithoutCookies() =>
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (
+                await new CookieSendingAnswers(
+                    new TestedApp(
+                        new AllowedOrigins("https://www.shop.example")
+                            .WithoutCookies(),
+                        new Routes(
+                            new Closed(
+                                new RoleGivingCookieLogin(),
+                                new Post("/orders", () => "Ordered")
+                            )
+                        )
+                    )
+                ).Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/orders")
+                    {
+                        Headers = { { "Origin", "https://www.shop.example" }, { "Sec-Fetch-Site", "same-site" } }
+                    }
+                )
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("https://www.shop.example", HttpStatusCode.OK)]
+    [InlineData("https://blog.shop.example", HttpStatusCode.Forbidden)]
+    public async Task LetNamedWebsiteChangeWithoutCookies(string origin, HttpStatusCode status) =>
+        Assert.Equal(
+            status,
+            (
+                await new HostAnswers(
+                    new TestedApp(
+                        new AllowedOrigins("https://www.shop.example")
+                            .WithoutCookies(),
+                        new Routes(
+                            new Post("/wishes", () => "Wished"),
+                            new Closed(new RoleGivingCookieLogin())
+                        )
+                    )
+                ).Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/wishes")
+                    {
+                        Headers = { { "Origin", origin }, { "Sec-Fetch-Site", "same-site" } }
+                    }
+                )
+            ).Status
+        );
+
     [Fact]
     public async Task LeaveLastWordToAllowedRequests() =>
         Assert.Equal(

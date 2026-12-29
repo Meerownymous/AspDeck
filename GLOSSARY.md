@@ -3,7 +3,7 @@
 A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
-**Purpose**, **Target**, **Place**, **Setting**, **Login**, **Key**, **Provider**, **Access**, **Role**,
+**Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**, **Role**,
 **Role source**, **Request rule**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Route group**, **Cycle** and **User** so far.
 
 ## Language
@@ -13,7 +13,7 @@ One piece an app is put together from, such as its routes, its login or a worker
 _Avoid_: part, component, module, plugin, middleware
 
 **Feature**:
-A change to how one **Ingredient** works, such as the level of its log. It may hold in one environment alone, such as
+A change to how one **Ingredient** or **Login** works, such as the level of its log. It may hold in one environment alone, such as
 development.
 _Avoid_: option, setting, flag, extension
 
@@ -39,9 +39,9 @@ _Avoid_: configuration, option, parameter
 Checks who you are. ASP.NET calls this authentication. A `Closed` takes one, and the routes inside ask for it.
 _Avoid_: auth, sign-in
 
-**Key**:
+**Login key**:
 Secret that locks and opens the cookies of a **Login**. ASP.NET makes a new one every 90 days and keeps the old ones.
-_Avoid_: certificate, password, token
+_Avoid_: key, certificate, password, token
 
 **Provider**:
 Service that knows people and vouches for them, such as Microsoft or Keycloak. An `OpenIdLogin` sends a person there.
