@@ -288,6 +288,82 @@ public sealed class LogWithoutPersonalDataTests
     }
 
     [Fact]
+    public void KeepsLaterElementsOutOfScope()
+    {
+        var notes = new ConcurrentQueue<string>();
+        var scopes = new NotingExternalScopeProvider(notes);
+        var customers = new List<Customer>();
+        using var app =
+            new TestedApp(
+                new LogWithoutPersonalData()
+                    .Showing<Customer>(customer => customer.Id),
+                new AsIngredient(builder =>
+                    builder.Services.AddSingleton<IExternalScopeProvider>(scopes)
+                ),
+                new Log(new ConsoleTarget())
+            );
+        new HostLogger(app, "Shop")
+            .BeginScope("Batch {Customers}", customers);
+        customers.Add(new Customer(7, "ada@shop.example"));
+        scopes.ForEachScope((scope, seen) => seen.Enqueue($"later {scope}"), notes);
+
+        Assert.Equal("later Batch ", notes.Last());
+    }
+
+    [Fact]
+    public void KeepsLaterElementsOfShownListOutOfScope()
+    {
+        var notes = new ConcurrentQueue<string>();
+        var scopes = new NotingExternalScopeProvider(notes);
+        var customers = new List<Customer>();
+        using var app =
+            new TestedApp(
+                new LogWithoutPersonalData()
+                    .Showing<Customer>(customer => customer.Id)
+                    .Showing<DateOnly>(_ => customers),
+                new AsIngredient(builder =>
+                    builder.Services.AddSingleton<IExternalScopeProvider>(scopes)
+                ),
+                new Log(new ConsoleTarget())
+            );
+        new HostLogger(app, "Shop")
+            .BeginScope("Batch {Day}", new DateOnly(2026, 12, 29));
+        customers.Add(new Customer(7, "ada@shop.example"));
+        scopes.ForEachScope((scope, seen) => seen.Enqueue($"later {scope}"), notes);
+
+        Assert.Equal("later Batch ", notes.Last());
+    }
+
+    [Theory]
+    [InlineData("ReadAsync[4]\n5A 6F 65 21  Zoe!", 0)]
+    [InlineData("Request body is too large", 1)]
+    public void LeavesOutBytesOfConnection(string pattern, int lines)
+    {
+        var notes = new ConcurrentQueue<string>();
+        using var app = new NotingApp(notes, new LogWithoutPersonalData());
+        new HostLogger(app, "Microsoft.AspNetCore.Server.Kestrel.Core.Internal.LoggingConnectionMiddleware")
+            .LogDebug(pattern);
+
+        Assert.Equal(
+            lines,
+            notes.Count(note => note.Contains("LoggingConnectionMiddleware"))
+        );
+    }
+
+    [Theory]
+    [InlineData("AspDeck.Ingredient.RequestCheck")]
+    [InlineData("Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware")]
+    public void HidesInventedMethod(string category)
+    {
+        var notes = new ConcurrentQueue<string>();
+        using var app = new NotingApp(notes, new LogWithoutPersonalData());
+        new HostLogger(app, category)
+            .LogDebug("{Method} is refused", "ZOE-MILLER");
+
+        Assert.Contains("[hidden] is refused |", notes.Last());
+    }
+
+    [Fact]
     public void ReadsQueryOnce()
     {
         var reads = new ConcurrentQueue<int>();

@@ -4,9 +4,11 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.LogLine;
 
 /// <summary>
-/// Logger that writes others in place of the values that the given functions find.
+/// Logger that writes the results of the given functions in place of the values they find.
 /// </summary>
-// The last function that finds a value counts. It finds an element of a list and the result of another function too.
+// The last function that finds a value counts.
+// A function also finds an element of a list and the result of another function.
+// A scope keeps a list as it was at its begin.
 public sealed class ValueReplacingLogger(
     ILogger inner,
     Func<object[], ILookup<object, object>>[] replacements
@@ -16,7 +18,7 @@ public sealed class ValueReplacingLogger(
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
-        var replacedStates = ReplacedOrHiddenStates([state]);
+        var replacedStates = ReplacedOrHiddenStates([state], true);
         return replacedStates.Length == 0 ? inner.BeginScope(state) : inner.BeginScope(replacedStates[0]);
     }
 
@@ -36,7 +38,8 @@ public sealed class ValueReplacingLogger(
                 ReplacedOrHiddenStates(
                     new[] { state }
                         .OfType<object>()
-                        .ToArray()
+                        .ToArray(),
+                    false
                 );
             if (replacedStates.Length == 0)
                 inner.Log(logLevel, eventId, state, exception, formatter);
@@ -45,7 +48,7 @@ public sealed class ValueReplacingLogger(
         }
     }
 
-    private object[] ReplacedOrHiddenStates(object[] states)
+    private object[] ReplacedOrHiddenStates(object[] states, bool copiesLists)
     {
         var namedValues =
             new LogStateValues(states)
@@ -56,14 +59,14 @@ public sealed class ValueReplacingLogger(
         ];
         try
         {
-            shownStates = ReplacedStates(states, namedValues);
+            shownStates = ReplacedStates(states, namedValues, copiesLists);
         }
         catch
         { }
         return shownStates;
     }
 
-    private object[] ReplacedStates(object[] states, KeyValuePair<string, object>[] namedValues)
+    private object[] ReplacedStates(object[] states, KeyValuePair<string, object>[] namedValues, bool copiesLists)
     {
         var contents =
             namedValues.Length == 0
@@ -72,9 +75,9 @@ public sealed class ValueReplacingLogger(
                     .Where(value => value.Key != PATTERN_NAME)
                     .Select(value => value.Value)
                     .ToArray();
-        var results = Results([.. states, .. contents], contents, replacements);
+        var results = Results([.. states, .. contents], contents, copiesLists, replacements);
         return
-            results.Any(result => result.Shown.Count > 0)
+            (copiesLists && namedValues.Length > 0) || results.Any(result => result.Shown.Count > 0)
                 ? states
                     .Select(state =>
                         ShownContents(state, results)
@@ -107,6 +110,7 @@ public sealed class ValueReplacingLogger(
     private static Result[] Results(
         object[] contents,
         object[] possibleLists,
+        bool copiesLists,
         Func<object[], ILookup<object, object>>[] replacements
     )
     {
@@ -116,6 +120,7 @@ public sealed class ValueReplacingLogger(
                 .Select(replacement =>
                     new Result(
                         replacement(contents),
+                        copiesLists,
                         replacements
                             .Where(other => other != replacement)
                             .ToArray()
@@ -129,8 +134,10 @@ public sealed class ValueReplacingLogger(
                     possibleLists
                         .Where(content => results.All(result => result.Shown.Contains(content) is false))
                         .ToArray(),
+                    copiesLists,
                     replacements
                 ),
+                false,
                 []
             )
         ];
@@ -138,6 +145,7 @@ public sealed class ValueReplacingLogger(
 
     private static ILookup<object, object> ShownLists(
         object[] contents,
+        bool copiesLists,
         Func<object[], ILookup<object, object>>[] replacements
     )
     {
@@ -160,7 +168,7 @@ public sealed class ValueReplacingLogger(
                             list
                                 .Cast<object>()
                                 .ToArray(),
-                            queries.Contains(list, ReferenceEqualityComparer.Instance),
+                            copiesLists || queries.Contains(list, ReferenceEqualityComparer.Instance),
                             replacements
                         ),
                     (list, shown) => new KeyValuePair<object, object>(list, shown)
@@ -169,13 +177,13 @@ public sealed class ValueReplacingLogger(
 
     private static object[][] ShownElements(
         object[] elements,
-        bool isQuery,
+        bool copiesLists,
         Func<object[], ILookup<object, object>>[] replacements
     )
     {
-        var results = Results(elements, [], replacements);
+        var results = Results(elements, [], false, replacements);
         return
-            isQuery || results.Any(result => result.Shown.Count > 0)
+            copiesLists || results.Any(result => result.Shown.Count > 0)
                 ?
                 [
                     elements
@@ -195,13 +203,14 @@ public sealed class ValueReplacingLogger(
                 .Select(shown =>
                     ShownOrSame(
                         shown,
-                        Results([shown], [shown], result.OtherReplacements)
+                        Results([shown], [shown], result.CopiesLists, result.OtherReplacements)
                     )
                 )
         );
 
     private sealed record Result(
         ILookup<object, object> Shown,
+        bool CopiesLists,
         Func<object[], ILookup<object, object>>[] OtherReplacements
     );
 }

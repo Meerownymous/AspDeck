@@ -154,7 +154,7 @@ new LogWithoutPersonalData(
 | --- | --- |
 | ASP.NET or an `HttpClient`, with a path, a query or an address | nothing |
 | ASP.NET or an `HttpClient`, with another value that may come from a request | the line, with `[hidden]` for the value |
-| ASP.NET, with a method, a status or the pattern of a route | the whole line |
+| ASP.NET, with a method of the HTTP standard, a status or the pattern of a route | the whole line |
 | `RequestCheck` | method and pattern of the route: `The app refused POST /orders/{id} of another website.` |
 | `RequestLimit` | the kind of caller: `One user has used up its limit and gets 429 for the next 60 seconds.` |
 | our own, with a value that `Showing` names | the named fields, or `[hidden]` if the function throws |
@@ -169,8 +169,12 @@ new LogWithoutPersonalData(
 | a value inside another one | an `Order` with a `Customer`, a map, a list in a list | `.Showing<Order>(…)` |
 | the text of an exception | `throw new InvalidOperationException($"No tea for {customer}")`, or the value of a request in one of ASP.NET | an exception with an id |
 | an id that a caller sends, on old settings | `TraceId` with the propagator from before .NET 10 | the standard propagator |
+| the fields of an object that a library takes apart | `[LogProperties] Customer customer` | the customer as a value of the pattern |
 | a line of another library | the SQL of a database | its own settings |
 | the reason why a login of our own fails | `AuthenticateResult.Fail($"{name} is unknown")` | a reason without the name |
 | a line written past the log of the app | a logger from `LoggerFactory.Create` or from a service provider we build ourselves, `Console.WriteLine` | the `ILogger` of the app |
+| a scope we push straight to an `IExternalScopeProvider` | `scopes.Push(customer)` | `BeginScope` of the `ILogger` |
+| what ASP.NET writes to files of its own | `AddW3CLogging` | leave it out |
+| the bytes of a connection, under a name of ours | `UseConnectionLogging("wire")` | `UseConnectionLogging()`, which writes no bytes then |
 
 [The decision](adr/0037-a-log-names-what-it-shows.md) has the reasons.

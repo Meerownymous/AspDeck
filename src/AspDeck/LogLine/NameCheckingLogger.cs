@@ -7,16 +7,24 @@ namespace AspDeck.LogLine;
 /// Logger that writes only the values with a known name.
 /// </summary>
 // A line has [hidden] in place of any other value, and a scope leaves it out.
-// A line without a text pattern, or with one of the refused names, is not written.
+// A line is left out without a text pattern, with one of several lines, or with a refused name.
+// An HTTP method that no standard has is [hidden] too.
 public sealed class NameCheckingLogger(ILogger inner, string[] knownNames, string[] refusedNames) : ILogger
 {
     private const string PATTERN_NAME = "{OriginalFormat}";
+
+    private readonly string[] methodNames = ["Method", "HttpMethod"];
+
+    private readonly string[] standardMethods =
+    [
+        "CONNECT", "DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT", "QUERY", "TRACE"
+    ];
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
         var knownValues =
             new LogStateValues(state)
-                .Where(value => knownNames.Contains(value.Key))
+                .Where(IsKnown)
                 .ToArray();
         return
             (knownValues.Length == 0 ? NullLogger.Instance : inner)
@@ -57,11 +65,15 @@ public sealed class NameCheckingLogger(ILogger inner, string[] knownNames, strin
     }
 
     private bool IsWritable(KeyValuePair<string, object>[] values) =>
-        values.Any(value => value.Key == PATTERN_NAME)
+        values.Any(value => value.Key == PATTERN_NAME && $"{value.Value}".Contains('\n') is false)
         && values.Any(value => refusedNames.Contains(value.Key)) is false;
 
     private KeyValuePair<string, object> KnownOrHidden(KeyValuePair<string, object> value) =>
-        value.Key == PATTERN_NAME || knownNames.Contains(value.Key)
+        value.Key == PATTERN_NAME || IsKnown(value)
             ? value
             : new(value.Key, "[hidden]");
+
+    private bool IsKnown(KeyValuePair<string, object> value) =>
+        knownNames.Contains(value.Key)
+        && (methodNames.Contains(value.Key) is false || standardMethods.Contains($"{value.Value}"));
 }

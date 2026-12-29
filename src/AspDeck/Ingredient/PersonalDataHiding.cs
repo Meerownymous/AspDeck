@@ -24,12 +24,12 @@ public sealed class PersonalDataHiding() : IngredientEnvelope(
 {
     private static void HidePersonalData(IServiceCollection services)
     {
-        var visibleLoggers =
+        var registration =
             services.Last(service => service.ServiceType == typeof(ILoggerFactory) && service.IsKeyedService is false);
         services
             .RemoveAll<ILoggerFactory>()
             .Add(
-                Keyed(visibleLoggers)
+                Keyed(registration)
             );
         services
             .AddKeyedSingleton<ILoggerFactory>(
@@ -50,15 +50,15 @@ public sealed class PersonalDataHiding() : IngredientEnvelope(
             );
     }
 
-    private static ServiceDescriptor Keyed(ServiceDescriptor loggers) =>
-        loggers switch
+    private static ServiceDescriptor Keyed(ServiceDescriptor registration) =>
+        registration switch
         {
             { ImplementationInstance: { } instance } =>
                 new(typeof(ILoggerFactory), typeof(LogWithoutPersonalData), instance),
             { ImplementationFactory: { } factory } =>
-                new(typeof(ILoggerFactory), typeof(LogWithoutPersonalData), (services, _) => factory(services), loggers.Lifetime),
+                new(typeof(ILoggerFactory), typeof(LogWithoutPersonalData), (services, _) => factory(services), registration.Lifetime),
             { ImplementationType: { } implementation } =>
-                new(typeof(ILoggerFactory), typeof(LogWithoutPersonalData), implementation, loggers.Lifetime),
+                new(typeof(ILoggerFactory), typeof(LogWithoutPersonalData), implementation, registration.Lifetime),
             _ => throw new InvalidOperationException("The app has a logger factory that nothing makes.")
         };
 
