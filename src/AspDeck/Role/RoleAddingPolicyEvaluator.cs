@@ -1,0 +1,69 @@
+using System.Security.Claims;
+using AspDeck.Route;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
+using Microsoft.AspNetCore.Authorization.Policy;
+using Microsoft.AspNetCore.Http;
+
+namespace AspDeck.Role;
+
+/// <summary>
+/// Policy evaluator that gives a user the roles of a source if the route needs a role.
+/// </summary>
+public sealed class RoleAddingPolicyEvaluator(IRoleSource source, IPolicyEvaluator inner) : IPolicyEvaluator
+{
+    public async Task<AuthenticateResult> AuthenticateAsync(AuthorizationPolicy policy, HttpContext context)
+    {
+        var login = await inner.AuthenticateAsync(policy, context);
+        return
+            NeedsRole(policy, context) && login is { Succeeded: true, Ticket: { } ticket }
+                ? await WithRoles(ticket, context)
+                : login;
+    }
+
+    public Task<PolicyAuthorizationResult> AuthorizeAsync(
+        AuthorizationPolicy policy,
+        AuthenticateResult authenticationResult,
+        HttpContext context,
+        object? resource
+    ) =>
+        inner.AuthorizeAsync(policy, authenticationResult, context, resource);
+
+    private static bool NeedsRole(AuthorizationPolicy policy, HttpContext context) =>
+        context.GetEndpoint() is { Metadata: var metadata }
+        && metadata.GetOrderedMetadata<IAllowAnonymous>().Count == 0
+        && (
+            metadata
+                .GetOrderedMetadata<Opened>()
+                .Any(opened => opened.NeedsRole)
+            || policy.Requirements
+                .OfType<RolesAuthorizationRequirement>()
+                .Any()
+        );
+
+    private async Task<AuthenticateResult> WithRoles(AuthenticationTicket ticket, HttpContext context)
+    {
+        context.User =
+            new ClaimsPrincipal(
+                [
+                    .. context.User.Identities,
+                    .. await Task.WhenAll(
+                        new LoggedInUsers(context)
+                            .Take(1)
+                            .Select(RoleIdentity)
+                    )
+                ]
+            );
+        return
+            AuthenticateResult.Success(
+                new AuthenticationTicket(context.User, ticket.Properties, ticket.AuthenticationScheme)
+            );
+    }
+
+    private async Task<ClaimsIdentity> RoleIdentity(User user) =>
+        new(
+            (await source.Roles(user))
+                .Select(role => new Claim(ClaimTypes.Role, role))
+        );
+}
