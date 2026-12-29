@@ -17,4 +17,9 @@ public interface IAccess
     /// Whether it allows only callers with a login.
     /// </summary>
     bool NeedsLogin();
+
+    /// <summary>
+    /// Whether it asks for a role of the caller.
+    /// </summary>
+    bool NeedsRole();
 }

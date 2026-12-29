@@ -319,6 +319,9 @@ public interface IAccess
 
     // The app asks it as it starts.
     bool NeedsLogin();
+
+    // If so, the caller has the roles of the app too.
+    bool NeedsRole();
 }
 ```
 
@@ -330,8 +333,15 @@ public sealed class ClientAccess(string clientId) : AccessEnvelope(
 );
 ```
 
-An access of our own needs a login, unless we hand `AccessEnvelope` a `() => false` as well. In an app without a login
-such an access answers 500 to a caller it refuses.
+`AccessEnvelope` takes up to three functions:
+
+| Function | Without it |
+| --- | --- |
+| whether the caller is allowed | |
+| whether the access needs a login | it needs one |
+| whether it asks for a role | it asks for none |
+
+In an app without a login, an access of our own answers 500 to a caller it refuses.
 
 `new Open(new ClientAccess("shop-frontend"), …)` answers 403 to every other client, and 401 without a login. Where
 several `Open` stand around a route, [each has to let the caller in](docs/adr/0004-a-route-is-closed-until-it-is-opened.md).
@@ -376,6 +386,44 @@ clients get 403 here.
 | `BasicAuthLogin` | 401 | 403 |
 | a cookie of ASP.NET, on a route whose function takes or returns a record | 401 | 403 |
 | a cookie of ASP.NET, on any other route | a redirect to its login page | a redirect to its page for denied access |
+
+## An app takes a role away at once
+
+> **Ada:** As a user, I do not want a former admin to change my settings.\
+> **Dev:** As a developer, I want the roles of my own app to count at each request.
+
+`Roles` asks our app for the roles of a user. They count beside those of the login:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // team is an object of our own. It answers with a
+    // Task<string[]>, or with a string[] at once.
+    new Roles(user => team.Roles(user.Id)),
+    new Routes(
+        new Closed(
+            login,
+            new Open(
+                new RoleAccess("admin"),
+                new Get("/settings", () => "dark")
+            )
+        )
+    )
+)
+```
+
+The app asks [at each request](docs/adr/0005-an-app-adds-roles-at-each-request.md) to a route that needs a role, and at
+no other. A role that `team` takes away is gone at the next click.
+
+As the app grows, the roles become an object of their own. `Roles` takes it as an `IRoleSource`:
+
+```csharp
+public sealed class TeamRoleSource(ITeam team) : RoleSourceEnvelope(
+    user => team.Roles(user.Id)
+);
+```
+
+If the read is too dear, we put a cache of our own around it. `RoleSourceEnvelope` lives in `AspDeck.Role`.
 
 ## An error shows nothing of the inside
 
@@ -666,6 +714,7 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup`, an `Open` or a `Closed` of them |
+| `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
 | `Log` | a log at the named targets, in place of those of ASP.NET |

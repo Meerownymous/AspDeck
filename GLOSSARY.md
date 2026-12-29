@@ -3,7 +3,8 @@
 A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
-**Purpose**, **Target**, **Place**, **Setting**, **Login**, **Access**, **Role**, **Route group** and **User** so far.
+**Purpose**, **Target**, **Place**, **Setting**, **Login**, **Access**, **Role**, **Role source**, **Route group**
+and **User** so far.
 
 ## Language
 
@@ -44,8 +45,13 @@ Decides which routes you may use. ASP.NET calls this authorization. `EveryoneAcc
 _Avoid_: policy, permission, guard
 
 **Role**:
-A name for what a **User** may do, such as editor or admin. The **Login** brings it along.
+A name for what a **User** may do, such as editor or admin. The **Login** brings it along,
+or a **Role source** knows it.
 _Avoid_: group, right, claim
+
+**Role source**:
+Object of an app that knows the **Roles** of a **User**. AspDeck asks it at each request to a route that needs a role.
+_Avoid_: role provider, role store
 
 **Route group**:
 Routes under one path, such as all below `/settings`. It may hold further groups.
