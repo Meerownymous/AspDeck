@@ -4,7 +4,7 @@ A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Key**, **Provider**, **Access**, **Role**,
-**Role source**, **Request rule**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Route group** and **User** so far.
+**Role source**, **Request rule**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Route group**, **Cycle** and **User** so far.
 
 ## Language
 
@@ -98,7 +98,8 @@ The person or program that is logged in, known by an id that stays the same at e
 _Avoid_: visitor, principal, identity, account
 
 **Cycle**:
-Work an app repeats after a fixed pause, such as removing old invitations every ten minutes.
+Work an app repeats after a fixed pause, such as removing old invitations every ten minutes. The pause begins as the
+work ends.
 _Avoid_: timer, cron, schedule
 
 **Job**:
