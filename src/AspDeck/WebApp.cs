@@ -25,7 +25,8 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
                 new AccessCheck(),
                 new RequestCheck(),
                 new RequiredLog(),
-                new StartWarningsReport()
+                new StartWarningsReport(),
+                new PersonalDataHiding()
             )
         )
 )

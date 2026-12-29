@@ -4,7 +4,8 @@ A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**, **Role**,
-**Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Route group**, **Cycle**, **User** and **Start warning** so far.
+**Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**, **Personal data**,
+**Route group**, **Cycle**, **User** and **Start warning** so far.
 
 ## Language
 
@@ -25,6 +26,11 @@ _Avoid_: role, duty, concern
 **Target**:
 A **Feature** that says where the lines of a log go, such as the console. A log may have several.
 _Avoid_: sink, destination, output, provider
+
+**Personal data**:
+What tells something about a person, such as a name, an IP address or the path of a request. A `LogWithoutPersonalData`
+keeps it out of the log.
+_Avoid_: PII, sensitive data
 
 **Place**:
 Where an **Ingredient** acts on the way of a request through the app, such as authentication or the routes. Every

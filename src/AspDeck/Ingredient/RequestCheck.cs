@@ -3,6 +3,7 @@ using AspDeck.Request;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -114,13 +115,31 @@ public sealed class RequestCheck() : IngredientEnvelope(
     private static void Refuse(HttpContext request)
     {
         request.Response.StatusCode = StatusCodes.Status403Forbidden;
-        request.RequestServices
-            .GetRequiredService<ILogger<RequestCheck>>()
-            .LogInformation(
+        var log = request.RequestServices.GetRequiredService<ILogger<RequestCheck>>();
+        if (HidesPersonalData(request.RequestServices))
+            log.LogInformation(
+                "The app refused {Method} {Route} of another website.",
+                request.Request.Method,
+                RoutePath(request)
+            );
+        else
+            log.LogInformation(
                 "The app refused {Method} {Path} of the origin \"{Origin}\".",
                 request.Request.Method,
                 request.Request.Path,
                 $"{request.Request.Headers.Origin}"
             );
     }
+
+    private static bool HidesPersonalData(IServiceProvider services) =>
+        services
+            .GetRequiredService<IServiceProviderIsKeyedService>()
+            .IsKeyedService(typeof(ILoggerFactory), typeof(LogWithoutPersonalData));
+
+    private static string RoutePath(HttpContext request) =>
+        new[] { request.GetEndpoint() }
+            .OfType<Endpoint>()
+            .SelectMany(endpoint => endpoint.Metadata.GetOrderedMetadata<IRouteDiagnosticsMetadata>())
+            .Select(metadata => metadata.Route)
+            .LastOrDefault("a path without a route");
 }

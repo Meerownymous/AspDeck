@@ -1110,7 +1110,7 @@ with a `JoinedIngredient` inside.
 | [Logins, users and roles](docs/logins.md) | both logins, keys, your own access rules, CSRF |
 | [Frontend](docs/frontend.md) | files, pages, CORS, OpenAPI |
 | [Production](docs/production.md) | HTTPS, proxies, health checks, limits, compression |
-| [Errors and logs](docs/errors-and-logs.md) | your own answers, where the log goes, Azure |
+| [Errors and logs](docs/errors-and-logs.md) | your own answers, where the log goes, Azure, personal data |
 | [Settings](docs/settings.md) | files, environment variables, user secrets |
 | [Cycles](docs/cycles.md) | repeated work |
 | [Tests](docs/tests.md) | requests, headers and users in a test |

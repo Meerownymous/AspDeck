@@ -116,13 +116,30 @@ public sealed class RequestLimit(int requests, TimeSpan span, TimeProvider clock
         request.Response.StatusCode = StatusCodes.Status429TooManyRequests;
         request.Response.Headers.RetryAfter = $"{Math.Ceiling(remaining.TotalSeconds):F0}";
         if (IsFirstOfSpan(lease))
-            request.RequestServices
-                .GetRequiredService<ILogger<RequestLimit>>()
-                .LogInformation(
-                    "The {Caller} has used up its limit and gets 429 for the next {Seconds} seconds.",
-                    callerName,
-                    $"{request.Response.Headers.RetryAfter}"
-                );
+            LogRefusal(
+                request.RequestServices.GetRequiredService<ILogger<RequestLimit>>(),
+                callerName,
+                $"{request.Response.Headers.RetryAfter}",
+                request.RequestServices
+                    .GetRequiredService<IServiceProviderIsKeyedService>()
+                    .IsKeyedService(typeof(ILoggerFactory), typeof(LogWithoutPersonalData))
+            );
+    }
+
+    private static void LogRefusal(ILogger log, string callerName, string seconds, bool hidesPersonalData)
+    {
+        if (hidesPersonalData)
+            log.LogInformation(
+                "One {Caller} has used up its limit and gets 429 for the next {Seconds} seconds.",
+                callerName.Split(' ')[0],
+                seconds
+            );
+        else
+            log.LogInformation(
+                "The {Caller} has used up its limit and gets 429 for the next {Seconds} seconds.",
+                callerName,
+                seconds
+            );
     }
 
     private static bool IsFirstOfSpan(RateLimitLease refusal) =>
