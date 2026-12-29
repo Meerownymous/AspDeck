@@ -24,14 +24,14 @@ public sealed class Cycle(
         RefuseUselessPause(name, pause);
         builder.Services.AddSingleton<IHostedService>(services =>
             new RepeatedWork(
-                stop =>
+                cancel =>
                     RunOrLogFailure(
                         name,
                         work,
                         services.GetRequiredService<ILogger<Cycle>>(),
-                        stop
+                        cancel
                     ),
-                stop => Task.Delay(pause, clock, stop),
+                cancel => Task.Delay(pause, clock, cancel),
                 services.GetRequiredService<IHostApplicationLifetime>()
             )
         );
@@ -85,14 +85,14 @@ public sealed class Cycle(
         string name,
         Func<CancellationToken, Task> work,
         ILogger logger,
-        CancellationToken stop
+        CancellationToken cancel
     )
     {
         try
         {
-            await work(stop);
+            await work(cancel);
         }
-        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         { }
         catch (Exception exception)
         {
@@ -126,17 +126,17 @@ public sealed class Cycle(
             using var stopSource = new CancellationTokenSource();
             using var stopping = lifetime.ApplicationStopping.Register(() => stopSource.CancelAsync());
             using var disposing = stoppingToken.Register(() => stopSource.CancelAsync());
-            var stop = stopSource.Token;
+            var cancel = stopSource.Token;
             try
             {
-                await appStart.Task.WaitAsync(stop);
-                while (stop.IsCancellationRequested is false)
+                await appStart.Task.WaitAsync(cancel);
+                while (cancel.IsCancellationRequested is false)
                 {
-                    await run(stop);
-                    await wait(stop);
+                    await run(cancel);
+                    await wait(cancel);
                 }
             }
-            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             { }
         }
     }

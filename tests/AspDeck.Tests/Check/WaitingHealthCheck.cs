@@ -7,9 +7,9 @@ namespace AspDeck.Tests.Check;
 /// </summary>
 public sealed class WaitingHealthCheck(TaskCompletionSource stopped) : HealthCheckEnvelope(
     () => "database",
-    async stop =>
+    async cancel =>
     {
-        using var note = stop.Register(() => stopped.TrySetResult());
+        using var note = cancel.Register(() => stopped.TrySetResult());
         await stopped.Task;
         return true;
     }

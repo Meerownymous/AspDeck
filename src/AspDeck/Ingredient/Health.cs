@@ -113,20 +113,20 @@ public sealed class Health(params IHealthCheck[] checks) : IngredientEnvelope(
 
     private sealed class ResultGivingHealthCheck(IHealthCheck check) : DotNetHealthCheck
     {
-        public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken stop) =>
-            await check.IsHealthy(stop)
+        public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancel) =>
+            await check.IsHealthy(cancel)
                 ? HealthCheckResult.Healthy()
                 : HealthCheckResult.Unhealthy("The check answers false.");
     }
 
     private sealed class TimeLimitedHealthCheck(Func<DotNetHealthCheck> inner) : DotNetHealthCheck
     {
-        public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken stop) =>
+        public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancel) =>
             Task.Run(
                 () =>
                     inner()
-                        .CheckHealthAsync(context, stop),
-                stop
-            ).WaitAsync(stop);
+                        .CheckHealthAsync(context, cancel),
+                cancel
+            ).WaitAsync(cancel);
     }
 }

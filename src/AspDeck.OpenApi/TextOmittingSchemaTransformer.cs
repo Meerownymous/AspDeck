@@ -12,7 +12,11 @@ namespace AspDeck.OpenApi;
 // A number that the app writes as text keeps both forms.
 public sealed class TextOmittingSchemaTransformer : IOpenApiSchemaTransformer
 {
-    public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken stop)
+    public Task TransformAsync(
+        OpenApiSchema schema,
+        OpenApiSchemaTransformerContext context,
+        CancellationToken cancel
+    )
     {
         if (
             schema.Type is { } kinds

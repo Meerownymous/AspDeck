@@ -260,10 +260,10 @@ public sealed class CycleTests
                 new Cycle(
                     "invitations",
                     TimeSpan.FromMinutes(10),
-                    stop =>
+                    cancel =>
                     {
                         beginning.TrySetResult();
-                        return Task.Delay(Timeout.InfiniteTimeSpan, stop);
+                        return Task.Delay(Timeout.InfiniteTimeSpan, cancel);
                     }
                 )
             );
@@ -285,10 +285,10 @@ public sealed class CycleTests
         using var beginning = new CountdownEvent(2);
         using var stopSignal = new CountdownEvent(2);
         var work =
-            (CancellationToken stop) =>
+            (CancellationToken cancel) =>
             {
                 beginning.Signal();
-                stop.WaitHandle.WaitOne();
+                cancel.WaitHandle.WaitOne();
                 stopSignal.Signal();
                 stopSignal.Wait();
                 return Task.CompletedTask;
@@ -329,9 +329,9 @@ public sealed class CycleTests
                 new Cycle(
                     "invitations",
                     TimeSpan.FromMinutes(10),
-                    async stop =>
+                    async cancel =>
                     {
-                        using var note = stop.Register(() => stopSignal.TrySetResult("signalled"));
+                        using var note = cancel.Register(() => stopSignal.TrySetResult("signalled"));
                         beginning.TrySetResult();
                         await stopSignal.Task;
                     }
@@ -430,13 +430,13 @@ public sealed class CycleTests
                 new Cycle(
                     "invitations",
                     TimeSpan.FromMinutes(10),
-                    async stop =>
+                    async cancel =>
                     {
                         beginning.TrySetResult();
                         await Record.ExceptionAsync(() =>
                             new TaskCompletionSource()
                                 .Task
-                                .WaitAsync(stop)
+                                .WaitAsync(cancel)
                         );
                         gate.Wait();
                     }

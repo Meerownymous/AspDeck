@@ -51,7 +51,7 @@ public sealed class RoleAddingPolicyEvaluator(IRoleSource source, IPolicyEvaluat
                     .. await Task.WhenAll(
                         new LoggedInUsers(context)
                             .Take(1)
-                            .Select(RoleIdentity)
+                            .Select(user => RoleIdentity(user, context.RequestAborted))
                     )
                 ]
             );
@@ -61,9 +61,9 @@ public sealed class RoleAddingPolicyEvaluator(IRoleSource source, IPolicyEvaluat
             );
     }
 
-    private async Task<ClaimsIdentity> RoleIdentity(User user) =>
+    private async Task<ClaimsIdentity> RoleIdentity(User user, CancellationToken cancel) =>
         new(
-            (await source.Roles(user))
+            (await source.Roles(user, cancel))
                 .Select(role => new Claim(ClaimTypes.Role, role))
         );
 }

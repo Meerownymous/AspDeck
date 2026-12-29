@@ -13,5 +13,5 @@ public interface IHealthCheck
     /// <summary>
     /// Whether it works now.
     /// </summary>
-    Task<bool> IsHealthy(CancellationToken stop);
+    Task<bool> IsHealthy(CancellationToken cancel = default);
 }

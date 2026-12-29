@@ -39,7 +39,7 @@ Work that takes long asks for the signal of a stop. It hands the signal on and e
 new Cycle(
     "old invitations",
     TimeSpan.FromMinutes(10),
-    stop => invitations.RemoveOld(stop)
+    cancel => invitations.RemoveOld(cancel)
 )
 ```
 
@@ -58,7 +58,7 @@ public sealed class InvitationCleanup(
     new Cycle(
         "old invitations",
         TimeSpan.FromMinutes(10),
-        stop => invitations.RemoveOld(stop)
+        cancel => invitations.RemoveOld(cancel)
     )
 );
 ```

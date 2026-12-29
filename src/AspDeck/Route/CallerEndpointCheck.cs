@@ -10,8 +10,8 @@ namespace AspDeck.Route;
 // ASP.NET can skip its authorization. The second function then decides, and a caller it refuses gets an exception.
 public sealed class CallerEndpointCheck(
     IEnumerable<string> schemes,
-    Func<ClaimsPrincipal, Task<bool>> allows,
-    Func<ClaimsPrincipal, Task<bool>> allowsUnchecked
+    Func<ClaimsPrincipal, CancellationToken, Task<bool>> allows,
+    Func<ClaimsPrincipal, CancellationToken, Task<bool>> allowsUnchecked
 ) : EndpointCheckEnvelope(endpoint =>
     {
         var passedKey = new object();
@@ -19,8 +19,14 @@ public sealed class CallerEndpointCheck(
             new AuthorizationPolicyBuilder([.. schemes])
                 .RequireAssertion(async context =>
                     {
-                        var isAllowed = await allows(context.User);
 #pragma warning disable SNIP1022_ClassQuestion
+                        var isAllowed =
+                            await allows(
+                                context.User,
+                                context.Resource is HttpContext { RequestAborted: var cancel }
+                                    ? cancel
+                                    : CancellationToken.None
+                            );
                         if (isAllowed && context.Resource is HttpContext request)
 #pragma warning restore SNIP1022_ClassQuestion
                             request.Items[passedKey] = true;
@@ -32,7 +38,10 @@ public sealed class CallerEndpointCheck(
         {
             endpoint.RequestDelegate = async request =>
             {
-                if (request.Items.ContainsKey(passedKey) is false && await allowsUnchecked(request.User) is false)
+                if (
+                    request.Items.ContainsKey(passedKey) is false
+                    && await allowsUnchecked(request.User, request.RequestAborted) is false
+                )
                     throw new InvalidOperationException(
                         $"The route {endpoint.DisplayName} stays closed, for ASP.NET skipped the check of its caller. "
                         + "Remove what skips it, such as a ShortCircuit, an AllowAnonymous or the switch "

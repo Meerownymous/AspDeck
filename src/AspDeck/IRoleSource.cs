@@ -8,5 +8,5 @@ public interface IRoleSource
     /// <summary>
     /// Roles this user has now.
     /// </summary>
-    Task<string[]> Roles(User user);
+    Task<string[]> Roles(User user, CancellationToken cancel = default);
 }

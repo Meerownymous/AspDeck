@@ -147,6 +147,29 @@ public sealed class OnErrorTests
     }
 
     [Fact]
+    public async Task LogsNoErrorIfBrowserLeaves()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var messages = new ConcurrentQueue<string>();
+        await new HostAnswers(
+            new AbortableApp(
+                cancellation.Token,
+                messages,
+                new OnError(_ => Results.Text("Sorry", statusCode: 503)),
+                new Routes(
+                    new Get("/orders", async (CancellationToken cancel) =>
+                    {
+                        await cancellation.CancelAsync();
+                        await Task.Delay(5_000, cancel);
+                    })
+                )
+            )
+        ).Answer("/orders");
+
+        Assert.DoesNotContain(messages, message => message.StartsWith("Error"));
+    }
+
+    [Fact]
     public async Task AnswersOwn404()
     {
         Assert.Equal(

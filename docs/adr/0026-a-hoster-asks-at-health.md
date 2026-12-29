@@ -5,7 +5,7 @@
 `Health` answers a `GET` or `HEAD` of `/health` with 200, or with 503 while a check fails:
 
 ```csharp
-new Health("database", stop => database.Answers(stop))
+new Health("database", cancel => database.Answers(cancel))
 ```
 
 It acts at the place `Health`, ahead of `Https`, files, routes and the login. ASP.NET runs the checks side by side. One

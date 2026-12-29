@@ -153,7 +153,7 @@ public sealed class DatabaseHealthCheck(IDatabase database)
     : HealthCheckEnvelope(
         () => "database",
         // The check stops as soon as nobody waits for it.
-        stop => database.Answers(stop)
+        cancel => database.Answers(cancel)
     );
 ```
 

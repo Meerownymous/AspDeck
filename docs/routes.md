@@ -23,6 +23,20 @@ new Routes(
 
 The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
 
+## Stop work nobody waits for
+
+> **Ada:** As a user, I want to leave a slow page and open the next one.\
+> **Dev:** As a developer, I want the database to stop reading for a page nobody waits for.
+
+A route function names a `CancellationToken` among its parameters. ASP.NET cancels it once the browser goes away:
+
+```csharp
+new Get("/orders", (CancellationToken cancel) => orders.All(cancel))
+```
+
+`orders` hands it to the database. The function may take further values beside it. If the read then throws an
+`OperationCanceledException`, it [leaves no error in the log](adr/0032-a-call-takes-its-cancellation-token.md).
+
 ## Values from the body
 
 > **Ada:** As a user, I want to order something, change it and cancel it.\

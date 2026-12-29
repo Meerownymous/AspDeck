@@ -28,6 +28,8 @@ use plain C# alone, without a call of Eluvion, Apia or Tonga.
 A new feature serves a simple and a complex app with the same objects, by the three rules of
 [ADR 0018](docs/adr/0018-an-app-grows-without-a-rewrite.md).
 
+It gets one short step with a user story in the README at most. Everything else about it goes into `docs/`.
+
 ### Exceptions of this repo
 
 [Snippers](https://github.com/Meerownymous/Snippers) holds the build of every project to the C# rules, and a review holds
