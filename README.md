@@ -403,6 +403,79 @@ Everyone can load the page, whatever login the app has. Files and routes
 The page names its files from the root, `<script src="/app.js">`, for `app.js` alone would mean `/orders/app.js` here. An
 app without `StaticFiles` or `index.html` [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
 
+## A page loads faster over a slow connection
+
+> **Ada:** As a user, I want the shop to open quickly on my phone, also on a train.\
+> **Dev:** As a developer, I want small answers without a change to my routes.
+
+Text repeats itself, so it shrinks well. `ResponseCompression` sends it compressed to each browser that asks for it, and
+every browser does:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // Pages, scripts and JSON travel compressed.
+    new ResponseCompression(),
+    new StaticFiles(),
+    new Routes(
+        new Get("/orders", () => orders.All())
+    )
+)
+```
+
+| Answer | Plain | Compressed | Time the app needs for it |
+| --- | --- | --- | --- |
+| JSON of 8 orders | 1.0 KB | 0.4 KB | ⏱️ 0.01 ms |
+| JSON of 250 orders | 31 KB | 9 KB | ⏱️ 0.1 ms |
+| a script of 83 KB | 83 KB | 27 KB | ⏱️ 0.4 ms |
+
+We measured this with Brotli on an Apple laptop. Over 10 Mbit/s the script then takes ⏱️ 21 ms in place of 66 ms, by
+calculation.
+
+| Answer | How it travels |
+| --- | --- |
+| JSON, HTML, JavaScript, CSS, SVG and other text, also the answer to an exception | compressed with Brotli or gzip, as the browser wishes |
+| pictures, fonts, videos and archives, most of which are compressed already | plain |
+| a part of a file, and events of the server (`text/event-stream`) | plain |
+| any answer to a program that asks for no compression | plain |
+
+**A compressed answer can give a secret away, also over HTTPS**, if it repeats a text of the request beside the secret.
+Developers know this attack as BREACH:
+
+| Step | Example |
+| --- | --- |
+| An answer holds a secret and the word of the request | `/search?word=tea` answers with `tea` and a token |
+| A page of the attacker lets Ada's browser search for one guess after another | `/search?word=token=a`, then `token=b` |
+| The attacker reads the length of each answer on the line | the shortest one had the right guess |
+
+`Uncompressed` leaves such routes plain, also if they fail:
+
+```csharp
+new Routes(
+    new Get("/orders", () => orders.All()),
+    new Uncompressed(
+        // Answers with the word and a secret token.
+        new Get("/search", (string word) => search.Page(word))
+    )
+)
+```
+
+If we want no compression over HTTPS at all, we write a [feature](#a-feature-changes-how-an-ingredient-works) of our own.
+Most apps then send everything plain:
+
+```csharp
+public sealed class PlainOverHttps()
+    : FeatureEnvelope<ResponseCompressionOptions>((options, _) =>
+        options.EnableForHttps = false
+    );
+```
+
+`new ResponseCompression(new PlainOverHttps())` takes it, and `ResponseCompressionOptions` comes from
+`Microsoft.AspNetCore.ResponseCompression`. Behind a proxy it needs a
+[`ReverseProxy`](#an-app-behind-a-proxy-knows-its-visitor), for the app sees HTTP otherwise. If our proxy compresses
+already, as nginx can, this ingredient is
+[needless](docs/adr/0028-an-app-compresses-text-over-https.md).
+
 ## A request over HTTP goes to HTTPS
 
 > **Ada:** As a user, I do not want anyone in my network to read my orders.\
@@ -1258,9 +1331,10 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | Ingredient | What it gives an app |
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup`, an `Open` or a `Closed` of them |
+| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup`, an `Open`, a `Closed` or an `Uncompressed` of them |
 | `StaticFiles` | the files of `wwwroot`, open to everyone |
 | `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
+| `ResponseCompression` | compressed text and JSON for browsers that ask for it |
 | `Https` | a redirect from HTTP to HTTPS, and browsers that stay there |
 | `ReverseProxy` | protocol, host and IP address of the visitor, from the proxies it names |
 | `UncheckedReverseProxy` | protocol and IP address of the visitor, from any sender |
