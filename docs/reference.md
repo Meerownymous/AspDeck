@@ -18,6 +18,8 @@ All classes an app is put together from, in tables.
 | `ForwardedAddress` | protocol, host and IP address of the visitor, by options of ASP.NET, part of the two above |
 | `Health` | 200 or 503 at `/health` or a path of ours, open to everyone. An app may have several |
 | `Cycle` | work that repeats after a fixed pause, and an app may have several |
+| `JobWorker` | the waiting jobs of one kind done, also after a restart. The app keeps them in an `IJobs` |
+| `VerifiedPause` | no start with a pause below a millisecond or above 49 days, part of both |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `AllowedOrigins` | the websites whose pages may call the app |

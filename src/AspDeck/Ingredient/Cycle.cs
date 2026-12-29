@@ -1,4 +1,6 @@
 using AspDeck.Feature;
+using AspDeck.Host;
+using AspDeck.LogLine;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -19,8 +21,6 @@ namespace AspDeck.Ingredient;
 // With turns, it works while it has the turn of its name, and keeps the turn for the pause behind its work.
 public sealed class Cycle : IngredientEnvelope
 {
-    private const int MIN_PAUSE_MILLISECONDS = 1;
-    private const int MAX_PAUSE_DAYS = 49;
     private const int MIN_TURN_MINUTES = 1;
     private const int TAKES_PER_TURN = 3;
     private const int MAX_ANSWER_SECONDS = 10;
@@ -36,28 +36,30 @@ public sealed class Cycle : IngredientEnvelope
         (TimeSpan Pause, TimeProvider Clock) timing,
         (IFeature<FirstRuns>[] FirstRuns, TurnFeature[] Turns) features
     ) : base(
-        new AsIngredient(builder =>
-        {
-            RefuseUselessPause(name, timing.Pause);
-            var startAsFirstRun = FirstRun(features.FirstRuns, builder.Environment);
-            var allTurns = new List<ITurns>();
-            new JoinedFeature<IList<ITurns>>(features.Turns)
-                .Configure(allTurns, builder.Environment);
-            builder.Services.AddSingleton<IHostedService>(services =>
-                new RepeatedWork(
-                    cancel => WaitForFirstRun(startAsFirstRun, timing.Clock, cancel),
-                    RunAsNextPause(
-                        name,
-                        work,
-                        timing,
-                        allTurns,
-                        services.GetRequiredService<ILogger<Cycle>>()
-                    ),
-                    (pause, cancel) => Task.Delay(pause, timing.Clock, cancel),
-                    services.GetRequiredService<IHostApplicationLifetime>()
-                )
-            );
-        })
+        new JoinedIngredient(
+            new VerifiedPause($"cycle {name}", timing.Pause),
+            new AsIngredient(builder =>
+            {
+                var startAsFirstRun = FirstRun(features.FirstRuns, builder.Environment);
+                var allTurns = new List<ITurns>();
+                new JoinedFeature<IList<ITurns>>(features.Turns)
+                    .Configure(allTurns, builder.Environment);
+                builder.Services.AddSingleton<IHostedService>(services =>
+                    new RepeatedWork(
+                        cancel => WaitForFirstRun(startAsFirstRun, timing.Clock, cancel),
+                        RunAsNextPause(
+                            name,
+                            work,
+                            timing,
+                            allTurns,
+                            new FallbackPrintingLogger(services.GetRequiredService<ILogger<Cycle>>())
+                        ),
+                        timing.Clock,
+                        services.GetRequiredService<IHostApplicationLifetime>()
+                    )
+                );
+            })
+        )
     )
     {
         this.name = name;
@@ -257,10 +259,7 @@ public sealed class Cycle : IngredientEnvelope
                 answer = await retakeAsAnswer(cancel);
             }
             cancel.ThrowIfCancellationRequested();
-            LogOrPrint(
-                () => logger.LogWarning("The cycle {Cycle} lost its turn, so its work was told to stop.", name),
-                $"The cycle {name} lost its turn, so its work was told to stop."
-            );
+            logger.LogWarning("The cycle {Cycle} lost its turn, so its work was told to stop.", name);
             await RunOrLogFailure(name, _ => workStop.CancelAsync(), logger, cancel);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
@@ -293,10 +292,7 @@ public sealed class Cycle : IngredientEnvelope
         { }
         catch (Exception exception)
         {
-            LogOrPrint(
-                () => logger.LogError(exception, "The cycle {Cycle} could not ask for its turn.", name),
-                $"The cycle {name} could not ask for its turn. {exception}"
-            );
+            logger.LogError(exception, "The cycle {Cycle} could not ask for its turn.", name);
             await RunOrLogFailure(name, _ => takeStop.CancelAsync(), logger, cancel);
         }
         return answer;
@@ -341,15 +337,6 @@ public sealed class Cycle : IngredientEnvelope
             )
         );
 
-    private static void RefuseUselessPause(string name, TimeSpan pause)
-    {
-        if (pause < TimeSpan.FromMilliseconds(MIN_PAUSE_MILLISECONDS) || pause > TimeSpan.FromDays(MAX_PAUSE_DAYS))
-            throw new InvalidOperationException(
-                $"The cycle {name} has a pause of {pause}. "
-                + $"It needs one between {MIN_PAUSE_MILLISECONDS} millisecond and {MAX_PAUSE_DAYS} days."
-            );
-    }
-
     private static async Task RunOrLogFailure(
         string name,
         Func<CancellationToken, Task> work,
@@ -365,23 +352,7 @@ public sealed class Cycle : IngredientEnvelope
         { }
         catch (Exception exception)
         {
-            LogOrPrint(
-                () => logger.LogError(exception, "A run of the cycle {Cycle} failed.", name),
-                $"A run of the cycle {name} failed. {exception}"
-            );
-        }
-    }
-
-    private static void LogOrPrint(Action log, string line)
-    {
-        try
-        {
-            log();
-        }
-        catch (Exception logFailure)
-        {
-            Console.Error.WriteLine(line);
-            Console.Error.WriteLine($"Its log failed too. {logFailure}");
+            logger.LogError(exception, "A run of the cycle {Cycle} failed.", name);
         }
     }
 
@@ -390,35 +361,5 @@ public sealed class Cycle : IngredientEnvelope
         Taken,
         Refused,
         Unknown
-    }
-
-    private sealed class RepeatedWork(
-        Func<CancellationToken, Task> waitAtFirst,
-        Func<CancellationToken, Task<TimeSpan>> runAsNextPause,
-        Func<TimeSpan, CancellationToken, Task> wait,
-        IHostApplicationLifetime lifetime
-    ) : BackgroundService
-    {
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-        {
-            var appStart = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var started = lifetime.ApplicationStarted.Register(() => appStart.TrySetResult());
-            using var stopSource = new CancellationTokenSource();
-            using var stopping = lifetime.ApplicationStopping.Register(() => stopSource.CancelAsync());
-            using var disposing = stoppingToken.Register(() => stopSource.CancelAsync());
-            var cancel = stopSource.Token;
-            try
-            {
-                await appStart.Task.WaitAsync(cancel);
-                await waitAtFirst(cancel);
-                while (cancel.IsCancellationRequested is false)
-                {
-                    var pause = await runAsNextPause(cancel);
-                    await wait(pause, cancel);
-                }
-            }
-            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-            { }
-        }
     }
 }
