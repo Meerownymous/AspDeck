@@ -98,7 +98,7 @@ work ends.
 _Avoid_: timer, cron, schedule
 
 **Start warning**:
-A line in the log about something that looks wrong as the app starts, such as an unknown HTTPS port. A `StrictStart`
+A line in the log about something that looks wrong as the app starts, such as an unknown HTTPS port. A `StopAtWarnings`
 keeps such an app from starting.
 _Avoid_: error, hint, notice
 

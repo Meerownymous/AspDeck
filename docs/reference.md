@@ -29,9 +29,9 @@ All classes an app is put together from, in tables.
 | `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
 | `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
 | `RequestCheck` | 403 to a change another website sends, with a login by cookie or Basic Auth or an `AllowedRequests`, built in |
-| `StrictStart` | no start if there is a `StartWarning` |
+| `StopAtWarnings` | no start if there is a `StartWarning` |
 | `StartWarning` | a warning in the log as the app starts, if a function finds a reason |
-| `StartWarningsReport` | the log of each `StartWarning`, or no start beside a `StrictStart`, built in |
+| `StartWarningsReport` | the log of each `StartWarning`, or no start beside a `StopAtWarnings`, built in |
 | `RequiredLog` | no start without a target that writes, built in |
 | `Json` | other rules for JSON, on top of the built-in strict ones |
 | `StrictJson` | 400 to JSON with a missing or unreadable value, built in |

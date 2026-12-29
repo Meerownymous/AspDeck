@@ -3,11 +3,11 @@
 ## Decision
 
 An ingredient that sees something odd at the start names it in a `StartWarning`. The app logs each warning once, as soon
-as it listens. A `StrictStart` turns them into an app that does not start:
+as it listens. A `StopAtWarnings` turns them into an app that does not start:
 
 ```csharp
 new WebApp(
-    new StrictStart(),
+    new StopAtWarnings(),
     new Https(),
     new Routes(…)
 )
@@ -25,12 +25,12 @@ the first visitor. Such an app may still be right, for its hoster may have set t
 
 ## Consequences
 
-- The log and `StrictStart` read the same list, so a new warning reaches both.
-- ASP.NET knows all addresses of an app only once it listens. A `StrictStart` therefore stops it a moment later, ahead
+- The log and `StopAtWarnings` read the same list, so a new warning reaches both.
+- ASP.NET knows all addresses of an app only once it listens. A `StopAtWarnings` therefore stops it a moment later, ahead
   of its first `Cycle`.
 - The exception names every warning.
 - An app may have a `StartWarning` of its own.
-- The [log that is turned off](0014-a-log-goes-to-named-targets.md) warns at the error output, and `StrictStart` lets it pass.
+- The [log that is turned off](0014-a-log-goes-to-named-targets.md) warns at the error output, and `StopAtWarnings` lets it pass.
 
 ## Rejected
 

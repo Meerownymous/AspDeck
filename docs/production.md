@@ -125,13 +125,13 @@ and the app logs a warning at the start if it was on.
 
 ## No start with a warning
 
-Some things look wrong at the start, and the app still runs. It logs a warning for each. With a `StrictStart` it
+Some things look wrong at the start, and the app still runs. It logs a warning for each. With a `StopAtWarnings` it
 [does not start](adr/0039-a-start-tells-what-looks-wrong.md), so we notice while we put a new version on the server:
 
 ```csharp
 new WebApp(
     new Url("https://localhost:5002"),
-    new StrictStart(),
+    new StopAtWarnings(),
     new Https(),
     new Routes(new Get("/orders", () => "Two green teas"))
 )
@@ -140,11 +140,11 @@ new WebApp(
 | Warning | What ends it |
 | --- | --- |
 | `Https` knows no port | an HTTPS address, the setting `HTTPS_PORT`, a `ReverseProxy` or an `UncheckedReverseProxy` |
-| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` is on beside one of these two | we remove the variable. Some hosters set it for us, and there we leave `StrictStart` out |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` is on beside one of these two | we remove the variable. Some hosters set it for us, and there we leave `StopAtWarnings` out |
 
 ASP.NET knows the addresses only once the app listens, so the app stops a moment after that.
 
-A warning of our own takes a text and a function, and `StrictStart` reads it too:
+A warning of our own takes a text and a function, and `StopAtWarnings` reads it too:
 
 ```csharp
 new StartWarning(

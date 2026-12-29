@@ -347,7 +347,7 @@ public sealed class HttpsTests
         foreach (
             var ingredients in
             new IIngredient[] { new ReverseProxy("10.0.0.4"), new UncheckedReverseProxy() }
-                .SelectMany(proxy => new AllPermutations<IIngredient>(proxy, new Https(), new StrictStart()))
+                .SelectMany(proxy => new AllPermutations<IIngredient>(proxy, new Https(), new StopAtWarnings()))
         )
         {
             using var app =

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that logs each StartWarning of an app, or throws them as one exception beside a StrictStart.
+/// Ingredient that logs each StartWarning of an app, or throws them as one exception beside a StopAtWarnings.
 /// </summary>
 public sealed class StartWarningsReport() : IngredientEnvelope(
     new AsIngredient(builder =>
@@ -22,9 +22,9 @@ public sealed class StartWarningsReport() : IngredientEnvelope(
                 .GetKeyedServices<Func<IServiceProvider, string[]>>(typeof(StartWarning))
                 .SelectMany(warning => warning(services))
                 .ToArray();
-        if (warnings.Length > 0 && IsStrict(services))
+        if (warnings.Length > 0 && StopsAtWarnings(services))
             throw new InvalidOperationException(
-                $"The app has a {nameof(StrictStart)} and does not start. {string.Join(" ", warnings)}"
+                $"The app has a {nameof(StopAtWarnings)} and does not start. {string.Join(" ", warnings)}"
             );
         foreach (var warning in warnings)
             services
@@ -33,9 +33,9 @@ public sealed class StartWarningsReport() : IngredientEnvelope(
                 .LogWarning("{Warning}", warning);
     }
 
-    private static bool IsStrict(IServiceProvider services) =>
+    private static bool StopsAtWarnings(IServiceProvider services) =>
         services
-            .GetKeyedServices<string>(typeof(StrictStart))
+            .GetKeyedServices<string>(typeof(StopAtWarnings))
             .Any();
 
     private sealed class ActionAfterStart(Action action) : IHostedLifecycleService

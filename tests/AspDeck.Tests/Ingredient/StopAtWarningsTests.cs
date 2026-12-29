@@ -9,7 +9,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
 
-public sealed class StrictStartTests
+public sealed class StopAtWarningsTests
 {
     [Fact]
     public async Task RefusesMissingHttpsPortInEveryOrder()
@@ -19,7 +19,7 @@ public sealed class StrictStartTests
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new StrictStart(),
+                new StopAtWarnings(),
                 new Https(),
                 new Url("http://localhost:5001")
             )
@@ -43,7 +43,7 @@ public sealed class StrictStartTests
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new StrictStart(),
+                new StopAtWarnings(),
                 new ReverseProxy("10.0.0.4"),
                 new AsIngredient(builder => builder.Configuration["FORWARDEDHEADERS_ENABLED"] = "true")
             )
@@ -65,7 +65,7 @@ public sealed class StrictStartTests
         using var app =
             new TestedApp(
                 new StartWarning("No tea.", _ => true),
-                new StrictStart(),
+                new StopAtWarnings(),
                 new StartWarning("No milk.", _ => false),
                 new StartWarning("No sugar.", _ => true)
             );
@@ -83,7 +83,7 @@ public sealed class StrictStartTests
         using (
             var app =
                 new TestedApp(
-                    new StrictStart(),
+                    new StopAtWarnings(),
                     new StartWarning("No tea.", _ => true),
                     new Log(
                         new ProviderTarget(() => new BufferingLoggerProvider(messages))
@@ -102,7 +102,7 @@ public sealed class StrictStartTests
             new Answer(HttpStatusCode.OK, "Green tea"),
             await new HostAnswers(
                 new TestedApp(
-                    new StrictStart(),
+                    new StopAtWarnings(),
                     new ReverseProxy("10.0.0.4"),
                     new Routes(new Get("/orders", () => "Green tea"))
                 )
