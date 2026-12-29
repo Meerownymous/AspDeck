@@ -97,7 +97,7 @@ They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
 | `RespondingResultHttpAnswer` | a result of ASP.NET for each of two outcomes, in `AspDeck.Eluvion` |
 
 An answer of our own is an `IHttpAnswer`, and an `HttpAnswerEnvelope` makes one of functions or of another answer.
-The others live in `AspDeck.Http`. A `Get` takes a list directly too.
+A class without a package here lives in `AspDeck.Http`. A `Get` takes a list directly too.
 
 ## Values of a request
 
@@ -111,7 +111,7 @@ The others live in `AspDeck.Http`. A `Get` takes a list directly too.
 | `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion` |
 
 A `MethodRequestValue` is the outcome of a method that takes such values. A route takes them by `.Taking(…)`, which makes a `TakingRoute` of it, and `.Responding(…)` makes a `RespondingRoute`. A
-value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one of a function. The others live in `AspDeck.Http`.
+value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one of a function. A class without a package here lives in `AspDeck.Http`.
 
 ## Answers to an outcome
 

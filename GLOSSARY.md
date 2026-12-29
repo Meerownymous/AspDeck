@@ -120,7 +120,7 @@ builds one as a chain of steps.
 _Avoid_: service, handler, command
 
 **Wish**:
-What a **Use case** takes, such as the new order somebody sends. A route makes it of a **Request value**.
+What a **Use case** takes, such as the new order somebody sends. A route takes it from a **Request value**.
 _Avoid_: input, command, request
 
 **Route group**:

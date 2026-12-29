@@ -140,7 +140,7 @@ public sealed class RespondingResultHttpAnswerTests
                         new Ordering(new RamOrders())
                             .Taking(new JsonBody<NewOrder>())
                             .Responding(
-                                order => Results.Json(order),
+                                order => TypedResults.Json(order),
                                 TypedResults.UnprocessableEntity
                             )
                     )

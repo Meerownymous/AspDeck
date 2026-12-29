@@ -9,21 +9,21 @@ using OneOf;
 namespace AspDeck.Eluvion;
 
 /// <summary>
-/// Answer with a typed result for each of two outcomes.
+/// Answer with a result of ASP.NET for each of two outcomes.
 /// </summary>
 public sealed class RespondingResultHttpAnswer<TCase0, TCase1, TResult0, TResult1>(
     IRequestValue<OneOf<TCase0, TCase1>> outcome,
-    Func<TCase0, TResult0> firstAsResult,
-    Func<TCase1, TResult1> secondAsResult
+    Func<TCase0, TResult0> firstOutcomeAsResult,
+    Func<TCase1, TResult1> secondOutcomeAsResult
 ) : HttpAnswerEnvelope(
     new OutcomeHttpAnswer<OneOf<TCase0, TCase1>>(
         outcome,
         value =>
             value.Match<IResult>(
-                first => firstAsResult(first),
-                second => secondAsResult(second)
+                first => firstOutcomeAsResult(first),
+                second => secondOutcomeAsResult(second)
             ),
-        endpoint => Describe<Results<TResult0, TResult1>>(firstAsResult.Method, endpoint)
+        endpoint => Describe<Results<TResult0, TResult1>>(firstOutcomeAsResult.Method, endpoint)
     )
 )
     where TResult0 : IResult

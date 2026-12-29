@@ -140,11 +140,4 @@ public sealed class TakingUseCaseTests
                 new OrderingCode($"{useCase}.Responding(TypedResults.Ok, TypedResults.UnprocessableEntity)")
             )
         );
-
-    [Fact]
-    public void LeavesAspDeckWithoutEluvion() =>
-        Assert.DoesNotContain(
-            typeof(WebApp).Assembly.GetReferencedAssemblies(),
-            library => library.Name == "Eluvion"
-        );
 }

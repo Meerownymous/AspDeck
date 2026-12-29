@@ -9,10 +9,16 @@ one thing a user wants of the app, as an object that knows nothing about HTTP. A
 > **Ada:** As a user, I want to order tea, and to hear if my order cannot be right.\
 > **Dev:** As a developer, I want everything about HTTP in the route.
 
-We need the package `AspDeck.Eluvion`, which brings Eluvion along. It comes with version 0.7.0. Until then we
+We need one more package, which brings Eluvion along:
+
+```bash
+dotnet add package AspDeck.Eluvion
+```
+
+The package comes with version 0.7.0. Until then we
 [take the code from GitHub](../README.md#starting-from-scratch).
 
-The use case takes a wish, here a `NewOrder`, and ends in one of two outcomes:
+The use case takes a wish, here a `NewOrder`, and has two outcomes:
 
 ```csharp
 public sealed record NewOrder(string Item, int Count);
@@ -27,8 +33,8 @@ using AspDeck.Eluvion;
 using AspDeck.Http;
 
 new Post("/orders",
-    // The JSON body is the wish.
     new Ordering(orders)
+        // The JSON body is the wish.
         .Taking(new JsonBody<NewOrder>())
         .Responding(
             // 201 with the order and its address.
@@ -49,7 +55,7 @@ the app does not compile.
 | a step throws an exception | what [`OnError`](errors-and-logs.md) says, or the built-in 500 |
 
 The [description of the app](frontend.md#describe-the-routes-with-openapi) lists 201 and 422 with their bodies. It leaves
-out a result of `Results`, such as `Results.Json(order)`, so we use `TypedResults`.
+out `TypedResults.Json(order)` and every result of `Results`, for their classes name no status.
 
 A use case of Eluvion takes no `CancellationToken`. It runs to its end, also if the user leaves.
 

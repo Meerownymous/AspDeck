@@ -13,14 +13,14 @@ public static class RespondingSmarts
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TResult0, TResult1>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1>> useCase,
-        Func<TCase0, TResult0> firstAsResult,
-        Func<TCase1, TResult1> secondAsResult
+        Func<TCase0, TResult0> firstOutcomeAsResult,
+        Func<TCase1, TResult1> secondOutcomeAsResult
     )
         where TResult0 : IResult
         where TResult1 : IResult =>
         new RespondingResultHttpAnswer<TCase0, TCase1, TResult0, TResult1>(
             useCase,
-            firstAsResult,
-            secondAsResult
+            firstOutcomeAsResult,
+            secondOutcomeAsResult
         );
 }

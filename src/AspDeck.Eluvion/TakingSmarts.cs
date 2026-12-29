@@ -8,7 +8,7 @@ namespace AspDeck.Eluvion;
 public static class TakingSmarts
 {
     /// <summary>
-    /// Use case that takes its wish from the value of a request.
+    /// Outcome of the use case for a wish from a request.
     /// </summary>
     public static TakingUseCase<TWish, TOutcome> Taking<TWish, TOutcome>(
         this IUseCase<TWish, TOutcome> useCase,
