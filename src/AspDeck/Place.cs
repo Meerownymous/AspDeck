@@ -16,6 +16,11 @@ public enum Place
     OnError,
 
     /// <summary>
+    /// Real address of a request that a proxy hands on.
+    /// </summary>
+    ReverseProxy,
+
+    /// <summary>
     /// Redirect of each request over HTTP.
     /// </summary>
     Https,

@@ -277,26 +277,6 @@ public sealed class HttpsTests
     }
 
     [Fact]
-    public async Task AnswersBehindProxyThatTakesHttpsOff()
-    {
-        Assert.Equal(
-            new Answer(HttpStatusCode.OK, "Green tea"),
-            await new HostAnswers(
-                new TestedApp(
-                    new Https(),
-                    new Routes(new Get("/orders", () => "Green tea")),
-                    new AsIngredient(builder => builder.Configuration["FORWARDEDHEADERS_ENABLED"] = "true")
-                )
-            ).Answer(
-                new HttpRequestMessage(HttpMethod.Get, "http://shop.example/orders")
-                {
-                    Headers = { { "X-Forwarded-Proto", "https" } }
-                }
-            )
-        );
-    }
-
-    [Fact]
     public async Task RefusesSecondOne()
     {
         using var app = new TestedApp(new Https(), new Https());

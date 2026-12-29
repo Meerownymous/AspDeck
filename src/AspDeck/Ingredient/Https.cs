@@ -76,9 +76,11 @@ public sealed class Https(params IFeature<HstsOptions>[] features) : IngredientE
                 .LogWarning(
                     "The app listens on no HTTPS address and redirects requests over HTTP to port {Port}. "
                     + "The setting HTTPS_PORT names the port and ends this warning. "
-                    + "Behind a proxy that takes HTTPS off, the app has to read the headers of the proxy, "
+                    + "Behind a proxy that takes HTTPS off, the app needs a {ReverseProxy} or an {UncheckedReverseProxy}, "
                     + "or it redirects forever.",
-                    STANDARD_PORT
+                    STANDARD_PORT,
+                    nameof(ReverseProxy),
+                    nameof(UncheckedReverseProxy)
                 );
         return
             ports

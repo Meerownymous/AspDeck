@@ -70,6 +70,7 @@ public sealed class WebAppTests
                 new AsIngredient(Place.Files, _ => actedPlaces.Add(Place.Files)),
                 new AsIngredient(Place.BeforeFiles, _ => actedPlaces.Add(Place.BeforeFiles)),
                 new AsIngredient(Place.Https, _ => actedPlaces.Add(Place.Https)),
+                new AsIngredient(Place.ReverseProxy, _ => actedPlaces.Add(Place.ReverseProxy)),
                 new AsIngredient(Place.OnError, _ => actedPlaces.Add(Place.OnError)),
                 new AsIngredient(Place.Address, _ => actedPlaces.Add(Place.Address))
             );
@@ -77,8 +78,8 @@ public sealed class WebAppTests
 
         Assert.Equal(
             [
-                Place.Address, Place.OnError, Place.Https, Place.BeforeFiles, Place.Files, Place.BeforeLogin,
-                Place.Login, Place.BeforeRoute, Place.Routes
+                Place.Address, Place.OnError, Place.ReverseProxy, Place.Https, Place.BeforeFiles, Place.Files,
+                Place.BeforeLogin, Place.Login, Place.BeforeRoute, Place.Routes
             ],
             actedPlaces
         );

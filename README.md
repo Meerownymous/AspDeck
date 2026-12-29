@@ -315,9 +315,8 @@ new Routes(
 )
 ```
 
-The way back from the provider needs HTTPS, though some browsers accept `http://localhost`. Behind a proxy that takes
-HTTPS off, the app has to know of it: we set `ASPNETCORE_FORWARDEDHEADERS_ENABLED` to `true` there.
-[`Https`](#a-request-over-http-goes-to-https) needs it too.
+The way back from the provider needs HTTPS, though some browsers accept `http://localhost`. An app behind a proxy
+[names it](#an-app-behind-a-proxy-knows-its-visitor), or the way back leads to HTTP.
 
 ## A frontend loads without a login
 
@@ -436,13 +435,8 @@ The redirect goes to the first of these ports that exists:
 | the lowest one among the HTTPS addresses of the app | the app has its own certificate |
 | 443 | a proxy has the certificate. The app logs one warning after each start, unless we set the port |
 
-**Behind a proxy that takes HTTPS off, `Https` alone redirects forever**, for each request reaches the app over HTTP. We
-set two things there:
-
-| Where | What we set |
-| --- | --- |
-| the app | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` to `true`. It then believes every sender, so only the proxy may reach it |
-| the proxy | the header `X-Forwarded-Proto`, with the protocol of the browser |
+**Behind a proxy that takes HTTPS off, `Https` alone redirects forever**, for each request reaches the app over HTTP. A
+[`ReverseProxy`](#an-app-behind-a-proxy-knows-its-visitor) beside it ends that.
 
 A longer time or the subdomains are a feature of our own. **A browser keeps to it until the time is over**, so each
 subdomain needs HTTPS first:
@@ -464,6 +458,76 @@ new Https(new YearWithSubDomains().InProduction())
 `HstsOptions` comes from `Microsoft.AspNetCore.HttpsPolicy`. A test of such an app asks for a whole address, such as
 `https://localhost/orders`, for `/orders` alone goes over HTTP.
 
+## An app behind a proxy knows its visitor
+
+> **Ada:** As a user, I want to come back to the shop after I log in.\
+> **Dev:** As a developer, I want my app to work behind nginx as it does at my desk.
+
+A proxy is a server that takes the requests of visitors and hands them on to our app, such as nginx. The app then sees
+the address of the proxy, and HTTP where Ada uses HTTPS. `ReverseProxy` gives it the real protocol, host and IP address:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // nginx runs on the same machine.
+    new ReverseProxy("127.0.0.1"),
+    new Https(),
+    new Routes(
+        new Closed(
+            // Ada comes back to https://shop.example.
+            new OpenIdLogin(settings.Section("Login")),
+            new Get("/orders", () => "Two green teas")
+        )
+    )
+)
+```
+
+The proxy writes what it knows into headers. It passes on what a visitor writes there, so nginx has to set each one:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:5001;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+A second nginx behind the first one passes on what the first one wrote: `$http_x_forwarded_proto` in place of `$scheme`, and
+`$http_x_forwarded_host` in place of `$host` for `X-Forwarded-Host`.
+
+The app ignores these headers from [every sender it does not name](docs/adr/0025-an-app-names-its-proxy.md). We name what
+fits our proxy:
+
+| Where the proxy is | What we write |
+| --- | --- |
+| on the same machine | `new ReverseProxy("127.0.0.1")` |
+| at a fixed address | `new ReverseProxy("10.0.0.4")` |
+| in a network of its own, as with containers | `new ReverseProxy("10.0.1.0/24")` |
+| behind another proxy | `new ReverseProxy("10.0.0.4", "10.0.1.0/24")`, with both |
+| at another address on each server | `new ReverseProxy(settings.Values<string>("Proxies"))` |
+| at an address nobody tells us, as on Azure App Service | `new UncheckedReverseProxy()` |
+| at a Unix socket, which has no address | `new UncheckedReverseProxy()` |
+
+**An `UncheckedReverseProxy` believes whoever reaches the app**, so we use it only if nobody gets past the proxy:
+
+| What someone can forge | Who can do it |
+| --- | --- |
+| the IP address and the protocol | whoever gets past the proxy, and every visitor if the proxy does not set these headers |
+| the host | whoever gets past the proxy, by the header `Host` |
+
+It ignores `X-Forwarded-Host`, so such a proxy has to keep the `Host`.
+
+The host decides where a login and a link lead, so we name ours in the setting `AllowedHosts`:
+
+```json
+{ "AllowedHosts": "shop.example;localhost" }
+```
+
+The app then ignores any other host in `X-Forwarded-Host`, and answers 400 to any other `Host`. A proxy that changes `Host`
+needs that name in the list too. `ASPNETCORE_FORWARDEDHEADERS_ENABLED` of ASP.NET has no effect beside these ingredients.
+
 ## Another website changes nothing in our app
 
 > **Ada:** As a user, I do not want another website to order in my name.\
@@ -479,7 +543,8 @@ login by cookie has a [rule against it built in](docs/adr/0021-a-rule-says-which
 | a program such as `curl` | it passes, for no browser adds a cookie to it |
 
 A `GET` passes from everywhere, so a `Get` of ours must change nothing. The rule asks the headers `Sec-Fetch-Site` and
-`Origin`, which no page can forge. Without the first one it compares `Origin` with `Host`, so a proxy has to keep the `Host`.
+`Origin`, which no page can forge. Without the first one it compares `Origin` with `Host`, so an app behind a proxy
+[names it](#an-app-behind-a-proxy-knows-its-visitor).
 
 If a partner sends us orders from their website, we bring a rule of our own. It takes the place of the built-in one:
 
@@ -1033,6 +1098,9 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | `StaticFiles` | the files of `wwwroot`, open to everyone |
 | `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
 | `Https` | a redirect from HTTP to HTTPS, and browsers that stay there |
+| `ReverseProxy` | protocol, host and IP address of the visitor, from the proxies it names |
+| `UncheckedReverseProxy` | protocol and IP address of the visitor, from any sender |
+| `ForwardedAddress` | protocol, host and IP address of the visitor, by options of ASP.NET, part of the two above |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `AllowedRequests` | a rule of our own for the requests the app answers, in place of the built-in one |

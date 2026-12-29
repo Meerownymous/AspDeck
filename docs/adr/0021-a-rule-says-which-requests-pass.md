@@ -27,7 +27,8 @@ We do not want a page on a subdomain to order in the name of our user. Their bro
 
 - The rule covers open routes and `/logout` too. A route with the `ShortCircuit` of ASP.NET skips it.
 - It acts behind the login, so the `POST` of a provider arrives. Middleware ahead of the login sees each request.
-- A proxy that changes the `Host` causes a 403 if the browser sends no `Sec-Fetch-Site`, as over plain HTTP.
+- A proxy that changes the `Host` causes a 403 without `Sec-Fetch-Site`, as over plain HTTP, unless the app
+  [names it](0025-an-app-names-its-proxy.md).
 - `Origin` counts without its scheme, for a proxy may take HTTPS off. An old browser then lets a page over HTTP pass.
 - AspDeck sees a cookie login by `AddCookie`. An app with another one adds an `AllowedRequests`.
 - A `GET` that changes something and a WebSocket stay open to other websites.

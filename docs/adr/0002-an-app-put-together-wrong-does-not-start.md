@@ -5,7 +5,7 @@
 An app does not start in nine cases:
 
 - An ingredient needs another one that is missing, such as a login for a route.
-- Two ingredients serve a purpose that only one can serve, such as the error handling or the routes.
+- Two ingredients serve a purpose that only one can serve, such as the error handling.
 - A route has a function that ASP.NET cannot call, such as a `Get` with a record.
 - A route has a path that ASP.NET cannot read, such as `/orders/{id}/{id}`.
 - A login or policy answers later.
@@ -13,7 +13,7 @@ An app does not start in nine cases:
 - A route answers the path of a login, such as `/login`.
 - ASP.NET would open a route in a `Closed`, such as by an `[AllowAnonymous]`.
 - `StaticFiles` [finds no folder](0022-a-file-goes-ahead-of-the-login.md), `FallbackPage`
-  [no page](0023-an-unknown-path-gets-the-page.md).
+  [no page](0023-an-unknown-path-gets-the-page.md), `ReverseProxy` [no address](0025-an-app-names-its-proxy.md).
 
 The exception names the ingredients at fault.
 
