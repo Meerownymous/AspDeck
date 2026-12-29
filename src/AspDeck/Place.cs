@@ -16,7 +16,12 @@ public enum Place
     OnError,
 
     /// <summary>
-    /// Middleware that sees every request.
+    /// Redirect of each request over HTTP.
+    /// </summary>
+    Https,
+
+    /// <summary>
+    /// Middleware that sees every request that is not redirected to HTTPS.
     /// </summary>
     BeforeFiles,
 
