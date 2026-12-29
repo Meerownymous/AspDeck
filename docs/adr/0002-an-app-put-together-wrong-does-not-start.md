@@ -10,7 +10,7 @@ An app does not start in ten cases:
 - A route has a path that ASP.NET cannot read, such as `/orders/{id}/{id}`.
 - A login or policy answers later.
 - A route [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md) and is open for everyone.
-- A route answers the path of a login, [`/health`](0026-a-hoster-asks-at-health.md) or
+- A route answers the path of a login, [a `Health`](0026-a-hoster-asks-at-health.md) or
   [the description](0030-an-app-describes-its-routes.md).
 - A file [answers a route's path](0038-a-file-leaves-a-fixed-path-to-its-route.md).
 - ASP.NET would open a route in a `Closed`, such as by an `[AllowAnonymous]`.

@@ -82,7 +82,7 @@ proxy.
 _Avoid_: gateway, load balancer, forwarder
 
 **Health check**:
-Tells whether something an app needs works now, such as its disk. The hoster learns at `/health` whether all of them hold.
+Tells whether something an app needs works now, such as its disk. The hoster learns at `/health`, or at a path of ours, whether all of them hold.
 _Avoid_: probe, heartbeat, monitor
 
 **Description**:

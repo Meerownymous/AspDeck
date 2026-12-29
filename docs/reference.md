@@ -16,7 +16,7 @@ All classes an app is put together from, in tables.
 | `ReverseProxy` | protocol, host and IP address of the visitor, from the proxies it names |
 | `UncheckedReverseProxy` | protocol and IP address of the visitor, from any sender |
 | `ForwardedAddress` | protocol, host and IP address of the visitor, by options of ASP.NET, part of the two above |
-| `Health` | 200 or 503 at `/health`, open to everyone |
+| `Health` | 200 or 503 at `/health` or a path of ours, open to everyone. An app may have several |
 | `Cycle` | work that repeats after a fixed pause, and an app may have several |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
@@ -58,6 +58,7 @@ All classes an app is put together from, in tables.
 | `RevalidatedFiles` | `StaticFiles` | a browser asks for each file again, built in |
 | `ExceptedPath` | `FallbackPage` | an unknown path below the named one gets 404 or a result of ours, also by `.Except(…)` |
 | `HttpsCompression` | `ResponseCompression` | answers over HTTPS are compressed too, also by `.AlsoOverHttps()` |
+| `HealthCheckTimeout` | `Health` | how long a check may take, also by `.Within(…)` |
 | `HstsMaxAge` | `Https` | how long a browser stays with HTTPS, also by `.For(…)` |
 | `Subdomains` | `Https` | a browser stays with HTTPS on each subdomain too, also by `.WithSubdomains()` |
 | `RolesClaim` | `OpenIdLogin` | the claim that holds the roles, also by `.RolesFrom(…)`, in `AspDeck.OpenId` |
@@ -97,9 +98,10 @@ of two functions. A `LoginDataProtectionProvider` locks the cookies of a login o
 | Health check | What it tells |
 | --- | --- |
 | `AsHealthCheck` | what a function tells |
+| `OverlapRefusingHealthCheck` | what another one tells, and a failure while an earlier run hangs, part of `Health` |
 
-A check of our own is an `IHealthCheck` of `AspDeck`. The checks that an app adds by `AddHealthChecks` of ASP.NET count too, and
-`Degraded` of ASP.NET gets 200.
+A check is an `IHealthCheck` of ASP.NET, and a `HealthCheckEnvelope` makes one of a function. The checks that an app adds by
+`AddHealthChecks` of ASP.NET count at the path of each `Health`, and `Degraded` of ASP.NET gets 200.
 
 ## Settings
 

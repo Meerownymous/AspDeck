@@ -167,42 +167,54 @@ new WebApp(
 )
 ```
 
-An app that hangs gives no answer, so the hoster restarts it. A check of our own answers 503 once something fails:
+An app that hangs gives no answer, so the hoster restarts it. A check of our own answers 503 once something fails. A
+second `Health` has its own path and its own checks:
 
 ```csharp
-new Health(
-    "disk",
-    () => new DriveInfo("/").AvailableFreeSpace > 1_000_000_000
-)
-```
-
-A check that waits, such as for a database, takes a signal that stops it. We give it a name of its own as the app
-grows. `IDatabase` is an interface of our own:
-
-```csharp
-public sealed class DatabaseHealthCheck(IDatabase database)
-    : HealthCheckEnvelope(
-        () => "database",
-        // The check stops as soon as nobody waits for it.
-        cancel => database.Answers(cancel)
-    );
-```
-
-```csharp
-new Health(
-    new DatabaseHealthCheck(database),
-    new AsHealthCheck(
+new Health(),
+new Health("/ready")
+    .Check(
         "disk",
         () => new DriveInfo("/").AvailableFreeSpace > 1_000_000_000
     )
-)
+    // The check stops as soon as its time is over.
+    .Check("database", cancel => database.Answers(cancel))
+    // Each check has five seconds, in place of three.
+    .Within(TimeSpan.FromSeconds(5))
 ```
 
-A check that throws or takes longer than three seconds counts as failed. The answer is `Healthy` or `Unhealthy` alone,
-and the log has the name of the check and the reason. `HealthCheckEnvelope` and
-`AsHealthCheck` live in `AspDeck.Check`.
+| A check is | Example |
+| --- | --- |
+| a function that waits, with or without the signal `cancel` | `.Check("database", database.Answers)` |
+| a function that answers at once | `.Check("disk", () => disk.HasSpace())` |
+| an `IHealthCheck` of ASP.NET, so checks from NuGet fit | `.Check("redis", new RedisHealthCheck("localhost"))` |
 
-Which checks belong there depends on what our hoster does with a 503:
+C# cannot choose between two methods of one name, with and without `cancel`. There we write a lambda. A `ValueTask` becomes
+a `Task` by `.AsTask()`.
+
+As the app grows, a check gets a class of its own. `IDatabase` is an interface of our own:
+
+```csharp
+public sealed class DatabaseHealthCheck(IDatabase database)
+    : HealthCheckEnvelope(cancel => database.Answers(cancel));
+```
+
+```csharp
+new Health("/ready")
+    .Check("database", new DatabaseHealthCheck(database))
+```
+
+A check that throws or takes longer than its time counts as failed. The answer is `Healthy`, `Degraded` or `Unhealthy`
+alone, and the log has the name of the check and the reason. `HealthCheckEnvelope` lives in `AspDeck.Check`, and
+`HealthCheckTimeout`, the feature behind `.Within(…)`, in `AspDeck.Feature`.
+
+**A check added by `AddHealthChecks` of ASP.NET counts at each path**, also at `/health`. One that belongs to a single path
+goes into its `Health`. If it has a time limit of its own, `.Within(…)` leaves it alone.
+
+Two `Health` with one path, or two checks with one name in one of them, keep the app
+[from starting](adr/0002-an-app-put-together-wrong-does-not-start.md).
+
+Which checks belong at a path depends on what our hoster does with a 503 there:
 
 | What the hoster does | Which checks we name |
 | --- | --- |
@@ -210,20 +222,18 @@ Which checks belong there depends on what our hoster does with a 503:
 | sends visitors to another server, as a `readinessProbe` | those that fail on one server alone, such as its disk |
 | tells us by mail | all, the database too |
 
-A restart mends no database that is down, and [takes the app away as well](adr/0026-a-hoster-asks-at-health.md). A
-hoster that wants two answers asks a route of our own for the second one, such as `/ready`. Beside `Https` it has
-to ask that route over HTTPS.
+A restart mends no database that is down, and [takes the app away as well](adr/0026-a-hoster-asks-at-health.md).
 
 What to set at the hoster:
 
 | Setting | Value |
 | --- | --- |
-| address | `/health` over HTTP or HTTPS, and `Https` does not redirect it |
-| time limit | five seconds, so the app answers first and the log has the reason |
+| address | `/health` or a path of ours, over HTTP or HTTPS. `Https` does not redirect it |
+| time limit | two seconds more than our checks have, so the app answers first and the log has the reason |
 | host | one from our setting `AllowedHosts`, or the app answers 400 |
 
-Everyone can ask `/health`, and each request runs each check. A check is therefore quick and cheap. One that ignores
-its signal goes on after the three seconds, and the next request starts another run.
+Everyone can ask such a path. Requests at the same time share one run of the checks, and a caller who leaves does not end it.
+A check that ignores its signal goes on after its time. Until it ends it fails at once, and no second run starts.
 
 ## Limit requests
 
@@ -267,7 +277,7 @@ once requests to open routes or with a wrong password have used it up.
 | --- | --- |
 | a route, an unknown path, the `FallbackPage`, `/login` and `/logout` | yes |
 | a file of `StaticFiles` | no |
-| `/health` | no, so a hoster never gets 429 |
+| the path of a `Health` | no, so a hoster never gets 429 |
 | the question a browser asks ahead of a call from another website | no |
 | a redirect of `Https` | no |
 

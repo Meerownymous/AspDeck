@@ -1,4 +1,7 @@
+using System.Collections.Concurrent;
 using AspDeck.Check;
+using AspDeck.Feature;
+using AspDeck.Request;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -6,36 +9,38 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Template;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using DotNetHealthCheck = Microsoft.Extensions.Diagnostics.HealthChecks.IHealthCheck;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Answer at /health, open to everyone: 200, or 503 while a check fails.
+/// Answer at a path, open to everyone: 200, or 503 while a check fails.
 /// </summary>
 // A check that throws or takes longer than three seconds fails. The log names it and the reason.
-// The checks an app adds by AddHealthChecks of ASP.NET count too, and may set a time limit of their own.
+// Requests at the same time share one run. A check that hangs does not start again until it ends.
+// The checks an app adds by AddHealthChecks of ASP.NET count at each path, and may set a time limit of their own.
 // A Degraded of ASP.NET gets 200.
-// An app does not start with a second one, with two checks of one name, or with a route for GET or HEAD at /health.
-public sealed class Health(params IHealthCheck[] checks) : IngredientEnvelope(
+// An app does not start with two at one path, with two checks of one name in one of them,
+// or with a route for GET or HEAD at the path.
+public sealed class Health(
+    string path,
+    HealthCheckRegistration[] checks,
+    params IFeature<HealthCheckRegistration>[] features
+) : IngredientEnvelope(
     new OnePerPurposeIngredient(
-        "answer at /health",
+        $"answer at {path.ToLowerInvariant().TrimEnd('/')}/",
         nameof(Health),
         new AsIngredient(
-            builder =>
-                AddChecks(
-                    builder.Services.AddHealthChecks(),
-                    checks
-                ),
             Place.Health,
             app =>
             {
-                app.Use(next =>
-                {
-                    RefuseSamePath(app.Services.GetRequiredService<EndpointDataSource>());
-                    return next;
-                });
-                app.MapWhen(IsForHealth, health => health.UseHealthChecks(""));
+                foreach (var askedPath in new NormalizedPaths(path))
+                    AddAnswer(
+                        app,
+                        askedPath,
+                        CheckService(app, checks, features)
+                    );
             }
         )
     )
@@ -44,66 +49,184 @@ public sealed class Health(params IHealthCheck[] checks) : IngredientEnvelope(
     private const string PATH = "/health";
     private const int LIMIT_SECONDS = 3;
 
+    private readonly string path = path;
+    private readonly HealthCheckRegistration[] checks = checks;
+    private readonly IFeature<HealthCheckRegistration>[] features = features;
+
     /// <summary>
-    /// Answer with one check, made of a function.
+    /// Answer at /health.
     /// </summary>
-    public Health(string name, Func<CancellationToken, Task<bool>> isHealthy) : this(new AsHealthCheck(name, isHealthy))
+    public Health() : this(PATH)
     { }
 
     /// <summary>
-    /// Answer with one check, made of a function that answers at once.
+    /// Answer whose checks have three seconds.
     /// </summary>
-    public Health(string name, Func<bool> isHealthy) : this(new AsHealthCheck(name, isHealthy))
+    public Health(string path, params HealthCheckRegistration[] checks) : this(path, checks, features: [])
     { }
 
-    private static void AddChecks(IHealthChecksBuilder health, IHealthCheck[] checks)
+    /// <summary>
+    /// The given answer with further checks.
+    /// </summary>
+    public Health(Health health, params HealthCheckRegistration[] checks) : this(
+        health.path,
+        [.. health.checks, .. checks],
+        health.features
+    )
+    { }
+
+    /// <summary>
+    /// The given answer with further features of each check.
+    /// </summary>
+    public Health(Health health, params IFeature<HealthCheckRegistration>[] features) : this(
+        health.path,
+        health.checks,
+        [.. health.features, .. features]
+    )
+    { }
+
+    private static HealthCheckService CheckService(
+        WebApplication app,
+        HealthCheckRegistration[] checks,
+        IFeature<HealthCheckRegistration>[] features
+    )
     {
-        foreach (var check in checks)
-            health.AddCheck(check.Name(), new ResultGivingHealthCheck(check));
-        health.Services.PostConfigure<HealthCheckServiceOptions>(options =>
+        var health =
+            new ServiceCollection()
+                .AddSingleton(app.Services.GetRequiredService<ILoggerFactory>())
+                .AddLogging()
+                .AddHealthChecks();
+        foreach (
+            var check in
+            checks.Concat(
+                app.Services
+                    .GetRequiredService<IOptions<HealthCheckServiceOptions>>()
+                    .Value
+                    .Registrations
+            )
+        )
+            health.Add(
+                LimitedCheck(check, features, app)
+            );
+        return
+            health.Services
+                .BuildServiceProvider()
+                .GetRequiredService<HealthCheckService>();
+    }
+
+    private static HealthCheckRegistration LimitedCheck(
+        HealthCheckRegistration check,
+        IFeature<HealthCheckRegistration>[] features,
+        WebApplication app
+    )
+    {
+        var limited =
+            new HealthCheckRegistration(
+                check.Name,
+                new OverlapRefusingHealthCheck(
+                    new ScopedHealthCheck(check, app.Services)
+                ),
+                check.FailureStatus,
+                check.Tags,
+                TimeSpan.FromSeconds(LIMIT_SECONDS)
+            );
+        new JoinedFeature<HealthCheckRegistration>(features)
+            .Configure(limited, app.Environment);
+        if (check.Timeout > TimeSpan.Zero)
+            limited.Timeout = check.Timeout;
+        return limited;
+    }
+
+    private static void AddAnswer(WebApplication app, PathString path, HealthCheckService checks)
+    {
+        var runs = new ConcurrentDictionary<PathString, Lazy<Task<HealthStatus>>>();
+        app.Use(next =>
         {
-            foreach (var registration in options.Registrations)
-                LimitTime(registration);
+            RefuseSamePath(app.Services.GetRequiredService<EndpointDataSource>(), path);
+            return next;
         });
+        app.MapWhen(
+            request => IsForHealth(request.Request, path),
+            health =>
+                health.Run(async request =>
+                    {
+                        var status =
+                            await SharedStatus(checks, runs, path)
+                                .WaitAsync(request.RequestAborted);
+                        await Answer(request.Response, status);
+                    }
+                )
+        );
     }
 
-    private static void LimitTime(HealthCheckRegistration registration)
+    private static Task<HealthStatus> SharedStatus(
+        HealthCheckService checks,
+        ConcurrentDictionary<PathString, Lazy<Task<HealthStatus>>> runs,
+        PathString path
+    ) =>
+        runs
+            .GetOrAdd(
+                path,
+                _ => new Lazy<Task<HealthStatus>>(() => StatusOfRun(checks, runs, path))
+            ).Value;
+
+    private static async Task<HealthStatus> StatusOfRun(
+        HealthCheckService checks,
+        ConcurrentDictionary<PathString, Lazy<Task<HealthStatus>>> runs,
+        PathString path
+    )
     {
-        var servicesAsCheck = registration.Factory;
-        registration.Factory = services =>
-            new TimeLimitedHealthCheck(() => servicesAsCheck(services));
-        if (registration.Timeout == Timeout.InfiniteTimeSpan)
-            registration.Timeout = TimeSpan.FromSeconds(LIMIT_SECONDS);
+        try
+        {
+            return (await checks.CheckHealthAsync(CancellationToken.None)).Status;
+        }
+        finally
+        {
+            runs.TryRemove(path, out var _);
+        }
     }
 
-    private static bool IsForHealth(HttpContext request) =>
-        (HttpMethods.IsGet(request.Request.Method) || HttpMethods.IsHead(request.Request.Method))
-        && request.Request.Path.StartsWithSegments(PATH, out var rest)
+    private static Task Answer(HttpResponse response, HealthStatus status)
+    {
+        response.StatusCode =
+            status == HealthStatus.Unhealthy
+                ? StatusCodes.Status503ServiceUnavailable
+                : StatusCodes.Status200OK;
+        response.ContentType = "text/plain";
+        response.Headers.CacheControl = "no-store, no-cache";
+        response.Headers.Pragma = "no-cache";
+        response.Headers.Expires = "Thu, 01 Jan 1970 00:00:00 GMT";
+        return response.WriteAsync($"{status}");
+    }
+
+    private static bool IsForHealth(HttpRequest request, PathString path) =>
+        (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
+        && request.Path.StartsWithSegments(path, out var rest)
         && rest.Value is "" or "/";
 
-    private static void RefuseSamePath(EndpointDataSource routes)
+    private static void RefuseSamePath(EndpointDataSource routes, PathString path)
     {
         foreach (
             var route in
             routes.Endpoints
                 .OfType<RouteEndpoint>()
-                .Where(AnswersSamePath)
+                .Where(route => AnswersPath(route, path))
                 .Take(1)
         )
             throw new InvalidOperationException(
-                $"The route {route.DisplayName} answers {PATH}, and {nameof(Health)} answers it first. "
+                $"The route {route.DisplayName} answers {path}, and {nameof(Health)} answers it first. "
                 + $"Name another path for the route, or remove {nameof(Health)}."
             );
     }
 
-    private static bool AnswersSamePath(RouteEndpoint route) =>
+    private static bool AnswersPath(RouteEndpoint route, PathString path) =>
         $"/{route.RoutePattern.RawText}"
             .Replace("//", "/")
-            .StartsWith(PATH, StringComparison.OrdinalIgnoreCase)
+            .StartsWith($"{path}", StringComparison.OrdinalIgnoreCase)
         && new TemplateMatcher(
             new RouteTemplate(route.RoutePattern),
             new RouteValueDictionary(route.RoutePattern.Defaults)
-        ).TryMatch(PATH, new RouteValueDictionary())
+        ).TryMatch(path, new RouteValueDictionary())
         && route.Metadata
             .OfType<IHttpMethodMetadata>()
             .All(metadata =>
@@ -111,22 +234,15 @@ public sealed class Health(params IHealthCheck[] checks) : IngredientEnvelope(
                 || metadata.HttpMethods.Any(method => HttpMethods.IsGet(method) || HttpMethods.IsHead(method))
             );
 
-    private sealed class ResultGivingHealthCheck(IHealthCheck check) : DotNetHealthCheck
-    {
-        public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancel) =>
-            await check.IsHealthy(cancel)
-                ? HealthCheckResult.Healthy()
-                : HealthCheckResult.Unhealthy("The check answers false.");
-    }
-
-    private sealed class TimeLimitedHealthCheck(Func<DotNetHealthCheck> inner) : DotNetHealthCheck
-    {
-        public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancel) =>
-            Task.Run(
-                () =>
-                    inner()
-                        .CheckHealthAsync(context, cancel),
-                cancel
-            ).WaitAsync(cancel);
-    }
+    private sealed class ScopedHealthCheck(
+        HealthCheckRegistration check,
+        IServiceProvider services
+    ) : HealthCheckEnvelope(async (context, cancel) =>
+        {
+            await using var scope = services.CreateAsyncScope();
+            return await check
+                .Factory(scope.ServiceProvider)
+                .CheckHealthAsync(context, cancel);
+        }
+    );
 }
