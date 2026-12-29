@@ -9,13 +9,16 @@ namespace AspDeck.Tests.OpenId;
 /// <summary>
 /// Answers of a browser that keeps cookies, follows redirects and sends on forms.
 /// </summary>
+// It follows 20 redirects in a row.
 // The app is https://shop.example, and the provider https://provider.example.
 public sealed class BrowserAnswers(IHost app, IHost provider, CookieContainer cookies) : AnswersEnvelope(async request =>
     {
         var url = new Uri(new Uri("https://shop.example"), $"{request.RequestUri}");
         var response = await Response(request, url, app, provider, cookies);
-        while (response.Headers.Location is { } location)
+        var redirects = 0;
+        while (response.Headers.Location is { } location && redirects < MAX_REDIRECTS)
         {
+            redirects++;
             url = new Uri(url, location);
             var form = await response.Content.ReadAsStringAsync();
             response =
@@ -35,6 +38,8 @@ public sealed class BrowserAnswers(IHost app, IHost provider, CookieContainer co
     }
 )
 {
+    private const int MAX_REDIRECTS = 20;
+
     /// <summary>
     /// Answers of a browser without cookies.
     /// </summary>

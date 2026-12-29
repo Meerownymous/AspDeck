@@ -4,7 +4,7 @@ A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Key**, **Provider**, **Access**, **Role**,
-**Role source**, **Request rule**, **Route group** and **User** so far.
+**Role source**, **Request rule**, **Proxy**, **Route group** and **User** so far.
 
 ## Language
 
@@ -65,6 +65,11 @@ _Avoid_: role provider, role store
 Says which requests an app answers, whoever is logged in. The built-in one refuses changes that a browser sends for
 another website. Developers know this as CSRF protection, and ASP.NET calls it antiforgery.
 _Avoid_: filter, policy
+
+**Proxy**:
+Server that takes the requests of visitors and hands them on to the app, such as nginx. Developers call it a reverse
+proxy.
+_Avoid_: gateway, load balancer, forwarder
 
 **Route group**:
 Routes under one path, such as all below `/settings`. It may hold further groups.
