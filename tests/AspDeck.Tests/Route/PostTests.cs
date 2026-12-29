@@ -1,7 +1,9 @@
+using System.Net;
 using System.Net.Http.Json;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
@@ -28,6 +30,30 @@ public sealed class PostTests
         Assert.Equal(
             "Ordered Green tea",
             await response.Content.ReadAsStringAsync()
+        );
+    }
+
+    [Fact]
+    public async Task AnswersWithAddressOfNewOrder()
+    {
+        var added = new Order(Guid.NewGuid());
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Post("/orders", (NewOrder _) => TypedResults.Created($"/orders/{added.Id}", added))
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var response = await client.PostAsJsonAsync("/orders", new NewOrder("Green tea"));
+
+        Assert.Equal(
+            (HttpStatusCode.Created, $"/orders/{added.Id}", added),
+            (
+                response.StatusCode,
+                $"{response.Headers.Location}",
+                await response.Content.ReadFromJsonAsync<Order>()
+            )
         );
     }
 }

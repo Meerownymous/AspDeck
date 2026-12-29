@@ -17,6 +17,7 @@ using AspDeck.Tests.OpenId;
 using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging;
 using Microsoft.OpenApi;
@@ -254,6 +255,33 @@ public sealed class OpenApiRouteTests
                     "paths",
                     "/orders",
                     "get",
+                    "responses"
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Theory]
+    [InlineData("get", """{"200":{"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Order"}}}},"404":{"description":"Not Found"}}""")]
+    [InlineData("post", """{"201":{"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Order"}}}}}""")]
+    [InlineData("delete", """{"204":{"description":"No Content"}}""")]
+    public async Task NamesEachStatusOfTypedResults(string method, string statuses) =>
+        Assert.Equal(
+            statuses,
+            (
+                await new DescriptionAnswers(
+                    new RouteGroup("/orders",
+                        new Get("/{id}",
+                            Results<Ok<Order>, NotFound> (Guid id) =>
+                                id == Guid.Empty
+                                    ? TypedResults.NotFound()
+                                    : TypedResults.Ok(new Order(id))
+                        ),
+                        new Post("/{id}", (Guid id) => TypedResults.Created($"/orders/{id}", new Order(id))),
+                        new Delete("/{id}", (Guid id) => TypedResults.NoContent())
+                    ),
+                    "paths",
+                    "/orders/{id}",
+                    method,
                     "responses"
                 ).Answer("/openapi.json")
             ).Body

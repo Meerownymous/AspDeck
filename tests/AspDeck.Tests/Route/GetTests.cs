@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.TestHost;
 using Xunit;
 
@@ -51,6 +53,57 @@ public sealed class GetTests
                     )
                 )
             ).Answer("/orders/7")
+        );
+    }
+
+    [Theory]
+    [InlineData("/orders/11111111-1111-1111-1111-111111111111", HttpStatusCode.OK, "{\"id\":\"11111111-1111-1111-1111-111111111111\"}")]
+    [InlineData("/orders/77777777-7777-7777-7777-777777777777", HttpStatusCode.NotFound, "")]
+    public async Task AnswersWithNamedStatus(string path, HttpStatusCode status, string body)
+    {
+        var orders = new[] { new Order(new Guid("11111111-1111-1111-1111-111111111111")) };
+
+        Assert.Equal(
+            new Answer(status, body),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Get("/orders/{id}",
+                            Results<Ok<Order>, NotFound> (Guid id) =>
+                                orders.Any(order => order.Id == id)
+                                    ? TypedResults.Ok(
+                                        orders.First(order => order.Id == id)
+                                    )
+                                    : TypedResults.NotFound()
+                        )
+                    )
+                )
+            ).Answer(path)
+        );
+    }
+
+    [Theory]
+    [InlineData("/orders/11111111-1111-1111-1111-111111111111", HttpStatusCode.OK, "{\"id\":\"11111111-1111-1111-1111-111111111111\"}")]
+    [InlineData("/orders/77777777-7777-7777-7777-777777777777", HttpStatusCode.NotFound, "")]
+    public async Task AwaitsNamedStatus(string path, HttpStatusCode status, string body)
+    {
+        Func<Guid, Task<Order[]>> idAsOrders =
+            id => Task.FromResult<Order[]>(id == new Guid("11111111-1111-1111-1111-111111111111") ? [new Order(id)] : []);
+
+        Assert.Equal(
+            new Answer(status, body),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Get("/orders/{id}",
+                            async Task<Results<Ok<Order>, NotFound>> (Guid id) =>
+                                await idAsOrders(id) is [var order]
+                                    ? TypedResults.Ok(order)
+                                    : TypedResults.NotFound()
+                        )
+                    )
+                )
+            ).Answer(path)
         );
     }
 

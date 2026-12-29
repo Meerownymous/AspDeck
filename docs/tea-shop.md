@@ -28,18 +28,25 @@ then our class is a route too. (The `orders` in the first line is the parameter 
 The products get the same, in `ProductRoutes.cs`:
 
 ```csharp
+using Microsoft.AspNetCore.Http.HttpResults;
+
 public sealed class ProductRoutes(params Product[] products)
     : RouteEnvelope(
         new RouteGroup("/products",
             new Get("/", () => products),
-            new Get("/{id}", (int id) =>
+            new Get("/{id}", Results<Ok<Product>, NotFound> (int id) =>
                 products.Any(tea => tea.Id == id)
-                    ? Results.Ok(products.First(tea => tea.Id == id))
-                    : Results.NotFound()
+                    ? TypedResults.Ok(
+                        products.First(tea => tea.Id == id)
+                    )
+                    : TypedResults.NotFound()
             )
         )
     );
 ```
+
+A route names HTTP only if it answers with another status than 200. Here `Results<…>` lists the two answers the second
+route can give, and with `TypedResults` the compiler checks them.
 
 `Program.cs` is short again. We also remove the greeting, because a real page takes its place later:
 
@@ -285,6 +292,34 @@ In a test we write `new TestLogin("ben", "staff")`.
 
 If one route in the `Closed` should be open for everyone, we put it into an `Open` with an `EveryoneAccess`. We can also
 [write a rule of our own](logins.md#open-routes).
+
+## A new order gets its own address
+
+> **Ada:** As a user, I want to open my new order again, and to hear if it does not exist.\
+> **Dev:** As a developer, I want to see at the route which answers it can give.
+
+The usual answer to a new order is a 201, with the address of the order. We change the `Post` in `OrderRoutes`, and we
+add a route for that address. The file needs `using Microsoft.AspNetCore.Http.HttpResults;` for it:
+
+```csharp
+// 201, and the header Location has the address of the order.
+new Post("/", (User user, NewOrder order) =>
+{
+    var added = orders.Add(user.Id, order);
+    return TypedResults.Created($"/orders/{added.Id}", added);
+}),
+// One order of this user, or a 404.
+new Get("/{id}", Results<Ok<Order>, NotFound> (User user, Guid id) =>
+    orders.Of(user.Id).Any(order => order.Id == id)
+        ? TypedResults.Ok(
+            orders.Of(user.Id).First(order => order.Id == id)
+        )
+        : TypedResults.NotFound()
+)
+```
+
+The order of another user gets a 404 too. The class `Orders` stays as it is and knows nothing about HTTP.
+[Routes](routes.md#another-status-than-200) shows more answers.
 
 ## A page loads without a login
 

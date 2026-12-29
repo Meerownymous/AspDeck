@@ -249,7 +249,12 @@ new WebApp(
     new OpenApiDescription()
         .WithClosed(),
     new Routes(
-        new Get("/orders/{id}", (Guid id) => orders.Order(id)),
+        new Get("/orders/{id}",
+            Results<Ok<Order>, NotFound> (Guid id) =>
+                orders.WithId(id) is [var order]
+                    ? TypedResults.Ok(order)
+                    : TypedResults.NotFound()
+        ),
         new Closed(
             new BasicAuthLogin(settings.Section("Login")),
             new Post("/orders", (NewOrder order) => orders.Add(order))
@@ -318,10 +323,12 @@ its routes are missing too.
 | each route with its values and its answer | `id` in the path, `NewOrder` as the body, `Order` as the answer |
 | which values a request [must have](routes.md#missing-and-wrong-values) | `item` and `count`, and `note` may be missing |
 | a name for each route, made of method and path | `getOrdersById` for `GET /orders/{id}` |
+| the [other statuses of a route](routes.md#another-status-than-200) | 200 and 404 for `Results<Ok<Order>, NotFound>`, 201 for `Created<Order>` |
 | the login a route needs, and 401 and 403 among its answers | `BasicAuthLogin`, or the cookie of an `OpenIdLogin` |
 
 It leaves out a `User`, for no caller sends one. `/login`, `/logout`, `/health` and files are left out too, for a browser or a
-hoster asks for them. A function that gives `Results` tells nothing of its answer.
+hoster asks for them. A function that returns a plain `IResult`, as `Results.NotFound()` does, has a 200 there,
+whatever it answers.
 
 An attribute gives a route another name, or keeps it out:
 
