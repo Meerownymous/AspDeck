@@ -1,0 +1,137 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using AspDeck.Host;
+using AspDeck.Ingredient;
+using AspDeck.Route;
+using AspDeck.Testing;
+using Microsoft.AspNetCore.Http;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace AspDeck.Tests.OpenId;
+
+/// <summary>
+/// Provider for OpenID Connect that logs in everyone as one user with the given roles.
+/// </summary>
+// It is https://provider.example, and its client is shop with the secret "green tea".
+public sealed class ProviderApp(string userName, params string[] roles) : HostEnvelope(
+    () =>
+    {
+        var key = new RsaSecurityKey(RsaKey()) { KeyId = "provider" };
+        return
+            new TestedApp(
+                new Routes(
+                    new Get("/.well-known/openid-configuration", () =>
+                        new Dictionary<string, string>
+                        {
+                            ["issuer"] = ISSUER,
+                            ["authorization_endpoint"] = $"{ISSUER}/authorize",
+                            ["token_endpoint"] = $"{ISSUER}/token",
+                            ["jwks_uri"] = $"{ISSUER}/keys"
+                        }
+                    ),
+                    new Get("/keys", () =>
+                        new
+                        {
+                            keys = new[] { PublicKey(key) }
+                        }
+                    ),
+                    new Get("/authorize", (HttpRequest request) => LoginAnswer(request.HttpContext.Response, request.Query)),
+                    new Post("/token", async (HttpRequest request) =>
+                        Token(await request.ReadFormAsync(), key, userName, roles)
+                    )
+                )
+            );
+    }
+)
+{
+    private const string ISSUER = "https://provider.example";
+
+    private sealed record Code(string Nonce, string Challenge, string RedirectUri);
+
+    private static RSA RsaKey() => RSA.Create(2048);
+
+    private static Dictionary<string, string> PublicKey(RsaSecurityKey key)
+    {
+        var numbers = key.Rsa.ExportParameters(includePrivateParameters: false);
+        return
+            new Dictionary<string, string>
+            {
+                ["kty"] = "RSA",
+                ["use"] = "sig",
+                ["kid"] = key.KeyId,
+                ["n"] = Base64UrlEncoder.Encode(numbers.Modulus),
+                ["e"] = Base64UrlEncoder.Encode(numbers.Exponent)
+            };
+    }
+
+    private static IResult LoginAnswer(HttpResponse response, IQueryCollection query)
+    {
+        var form = $"state={Uri.EscapeDataString($"{query["state"]}")}&code={EncodedCode(query)}";
+        var isPosted = query["response_mode"] == "form_post";
+        response.Headers.Location = isPosted ? $"{query["redirect_uri"]}" : $"{query["redirect_uri"]}?{form}";
+        return
+            isPosted
+                ? Results.Text(form, "application/x-www-form-urlencoded")
+                : Results.StatusCode(StatusCodes.Status302Found);
+    }
+
+    private static string EncodedCode(IQueryCollection query) =>
+        Base64UrlEncoder.Encode(
+            JsonSerializer.Serialize(
+                new Code($"{query["nonce"]}", $"{query["code_challenge"]}", $"{query["redirect_uri"]}")
+            )
+        );
+
+    private static IResult Token(IFormCollection form, SecurityKey key, string userName, string[] roles) =>
+        new[]
+            {
+                JsonSerializer.Deserialize<Code>(
+                    Base64UrlEncoder.Decode(form["code"])
+                )
+            }.OfType<Code>()
+            .Where(code => IsFromClient(form, code))
+            .Select(code =>
+                Results.Json(
+                    new Dictionary<string, string>
+                    {
+                        ["token_type"] = "Bearer",
+                        ["access_token"] = "unused",
+                        ["id_token"] = IdToken(code, key, userName, roles)
+                    }
+                )
+            ).FirstOrDefault(
+                Results.Json(new Dictionary<string, string> { ["error"] = "invalid_client" }, statusCode: 400)
+            );
+
+    private static bool IsFromClient(IFormCollection form, Code code) =>
+        form["client_id"] == "shop"
+        && form["client_secret"] == "green tea"
+        && form["redirect_uri"] == code.RedirectUri
+        && code.Challenge == Base64UrlEncoder.Encode(
+            SHA256.HashData(
+                Encoding.ASCII.GetBytes($"{form["code_verifier"]}")
+            )
+        );
+
+    private static string IdToken(Code code, SecurityKey key, string userName, string[] roles) =>
+        new JsonWebTokenHandler()
+            .CreateToken(
+                new SecurityTokenDescriptor
+                {
+                    Issuer = ISSUER,
+                    Audience = "shop",
+                    Claims =
+                        new Dictionary<string, object>
+                        {
+                            ["sub"] = userName,
+                            ["name"] = userName,
+                            ["email"] = $"{userName}@shop.example",
+                            ["roles"] = roles,
+                            ["nonce"] = code.Nonce
+                        },
+                    SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256)
+                }
+            );
+}

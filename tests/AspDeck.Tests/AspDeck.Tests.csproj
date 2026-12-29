@@ -15,6 +15,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\src\AspDeck\AspDeck.csproj" />
         <ProjectReference Include="..\..\src\AspDeck.Azure\AspDeck.Azure.csproj" />
+        <ProjectReference Include="..\..\src\AspDeck.OpenId\AspDeck.OpenId.csproj" />
         <ProjectReference Include="..\..\src\AspDeck.Testing\AspDeck.Testing.csproj" />
         <ProjectReference Include="..\..\src\AspDeck.Rules\AspDeck.Rules.csproj" />
     </ItemGroup>

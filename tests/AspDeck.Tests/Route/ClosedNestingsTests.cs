@@ -1,15 +1,16 @@
 using System.Net;
 using AspDeck.Ingredient;
 using AspDeck.Login;
+using AspDeck.OpenId;
 using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Access;
 using AspDeck.Tests.Login;
+using AspDeck.Tests.OpenId;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Tonga.Text;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -69,7 +70,7 @@ public sealed class ClosedNestingsTests
         using var guest = app.GetTestClient();
         using var signedIn = await guest.GetAsync("/cookie");
         foreach (
-            var (credentials, cookies, isOwnClient) in
+            var caller in
             new (string, IEnumerable<string>, bool)[]
             {
                 ("", [], false),
@@ -83,28 +84,72 @@ public sealed class ClosedNestingsTests
             }
         )
         {
-            using var client = app.GetTestClient();
-            client.DefaultRequestHeaders.Add("Cookie", cookies);
-            if (credentials.Length > 0)
-                client.DefaultRequestHeaders.Add("Authorization", $"Basic {new Base64Encoded(credentials).Str()}");
-            foreach (var (index, blocks) in nestings.Index())
-            {
-                var groups = blocks.Count(block => block == "RouteGroup");
-                using var response =
-                    await client.GetAsync($"/{index}{string.Concat(Enumerable.Repeat("/group", groups))}");
-                if (
-                    response.StatusCode == HttpStatusCode.OK != (
-                        isOwnClient || (
-                            blocks[^1] == "Get"
-                            && blocks.Contains("OpenForAdmin") is false
-                            && blocks
-                                .SkipWhile(block => block != "Closed")
-                                .Contains("OpenForEveryone")
-                        )
+            mistakes.AddRange(
+                await new NestingMistakes(app, nestings, caller)
+                    .ToListAsync()
+            );
+        }
+
+        Assert.Empty(mistakes);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LetInPeopleOfTheirProviderLoginAlone(bool closedIsFirst)
+    {
+        const int DEPTH = 2;
+        var mistakes = new List<string>();
+        var nestings =
+            new ClosedNestings(DEPTH)
+                .ToArray();
+        var login = new OpenIdLogin(new ShopSettings());
+        IRoute[] routes =
+        [
+            new JoinedRoute(
+                nestings
+                    .Select(IRoute (blocks, index) => new RouteGroup($"/{index}", new NestedRoute(blocks, login)))
+                    .ToArray()
+            ),
+            new Closed(new OpenIdLogin("/staff/login", new ShopSettings())),
+            new CookieRoute("Cookies", "admin")
+        ];
+        using var provider = new ProviderApp("ada", "admin");
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    closedIsFirst ? routes : [.. routes.Reverse()]
+                ),
+                new AsIngredient(builder =>
+                    builder.Services.AddAuthorization(options =>
+                        options.AddPolicy("any", policy => policy.RequireAssertion(_ => true))
                     )
                 )
-                    mistakes.Add($"{string.Join(" > ", blocks)} for \"{credentials}\": {response.StatusCode}");
-            }
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        foreach (
+            var (loginPath, isOwnCaller) in
+            new[] { ("/unknown", false), ("/login", true), ("/staff/login", false), ("/cookie", false) }
+        )
+        {
+            var cookies = new CookieContainer();
+            await new BrowserAnswers(app, provider, cookies)
+                .Answer(loginPath);
+            mistakes.AddRange(
+                await new NestingMistakes(
+                    app,
+                    nestings,
+                    (
+                        "",
+                        cookies
+                            .GetAllCookies()
+                            .Select(cookie => $"{cookie}"),
+                        isOwnCaller
+                    )
+                ).ToListAsync()
+            );
         }
 
         Assert.Empty(mistakes);
@@ -124,11 +169,11 @@ public sealed class ClosedNestingsTests
     public void MissNoRouteAndNoLogin() =>
         Assert.Equal(
             [
-                "AsRoute", "BasicAuthLogin", "Closed", "Delete", "Get", "HttpMethodRoute", "JoinedRoute", "LoginRoute", "Open",
-                "Patch", "Post", "Put", "RouteGroup"
+                "AsRoute", "BasicAuthLogin", "Closed", "Delete", "Get", "HttpMethodRoute", "JoinedRoute", "LoginRoute",
+                "MarkReadingLogin", "Open", "OpenIdLogin", "Patch", "Post", "Put", "RouteGroup"
             ],
-            typeof(IRoute).Assembly
-                .GetExportedTypes()
+            new[] { typeof(IRoute).Assembly, typeof(OpenIdLogin).Assembly }
+                .SelectMany(assembly => assembly.GetExportedTypes())
                 .Where(candidate => candidate is { IsClass: true, IsAbstract: false })
                 .Where(candidate =>
                     candidate.IsAssignableTo(typeof(IRoute)) || candidate.IsAssignableTo(typeof(ILogin))

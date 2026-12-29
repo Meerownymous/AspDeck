@@ -3,8 +3,8 @@
 A web app for ASP.NET, composed of objects.
 
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
-**Purpose**, **Target**, **Place**, **Setting**, **Login**, **Access**, **Role**, **Role source**, **Route group**
-and **User** so far.
+**Purpose**, **Target**, **Place**, **Setting**, **Login**, **Provider**, **Access**, **Role**, **Role source**,
+**Route group** and **User** so far.
 
 ## Language
 
@@ -38,6 +38,10 @@ _Avoid_: configuration, option, parameter
 **Login**:
 Checks who you are. ASP.NET calls this authentication. A `Closed` takes one, and the routes inside ask for it.
 _Avoid_: auth, sign-in
+
+**Provider**:
+Service that knows people and vouches for them, such as Microsoft or Keycloak. An `OpenIdLogin` sends a person there.
+_Avoid_: identity provider, authority, issuer
 
 **Access**:
 Decides which routes you may use. ASP.NET calls this authorization. `EveryoneAccess` comes closest to

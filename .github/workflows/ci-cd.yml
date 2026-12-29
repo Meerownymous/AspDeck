@@ -12,6 +12,7 @@ env:
   PROJECTS_TO_BUILD: |
     src/AspDeck/AspDeck.csproj
     src/AspDeck.Azure/AspDeck.Azure.csproj
+    src/AspDeck.OpenId/AspDeck.OpenId.csproj
     src/AspDeck.Testing/AspDeck.Testing.csproj
     tests/AspDeck.Tests/AspDeck.Tests.csproj
     tests/AspDeck.Azure.Tests/AspDeck.Azure.Tests.csproj
