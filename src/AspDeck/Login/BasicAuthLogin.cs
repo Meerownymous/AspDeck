@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using AspDeck.Route;
+using AspDeck.Setting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -23,36 +24,23 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
 )
 {
     private sealed class SchemeLogin(string scheme, ISettings settings) : LoginEnvelope(
-        () =>
+        new MarkReadingLogin(
+            scheme,
             new AsRoute(builder =>
                 builder.Services
                     .AddSingleton(
-                        KnownClient(scheme, settings)
+                        KnownClient(
+                            scheme,
+                            new NonEmptySettings(nameof(BasicAuthLogin), settings)
+                        )
                     ).Configure<AuthenticationOptions>(options =>
                         options.AddScheme(scheme, added => added.HandlerType = typeof(BasicAuthentication))
                     ).AddAuthentication()
-            ),
-        () => [scheme],
-        caller => caller.Identities.Any(identity => IsFrom(scheme, identity))
+            )
+        )
     );
 
-    // A cookie keeps the claims of a login and loses this mark.
-    private sealed record LoginMark(string Scheme);
-
     private sealed record Client(string Scheme, string Id, byte[] CredentialsHash);
-
-    private static bool IsFrom(string scheme, ClaimsIdentity identity) =>
-        new LoginMark(scheme)
-            .Equals(identity.BootstrapContext);
-
-    private static string NonEmptyValue(ISettings settings, string name)
-    {
-        var text = settings.Value(name);
-        return
-            text.Length > 0
-                ? text
-                : throw new InvalidOperationException($"The setting \"{name}\" of the BasicAuthLogin is empty.");
-    }
 
     private static string VerifiedId(string id) =>
         id.Contains(':')
@@ -63,9 +51,9 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
         ClientWithHash(
             scheme,
             VerifiedId(
-                NonEmptyValue(settings, "ClientId")
+                settings.Value("ClientId")
             ),
-            NonEmptyValue(settings, "Secret")
+            settings.Value("Secret")
         );
 
     private static Client ClientWithHash(string scheme, string id, string secret) =>

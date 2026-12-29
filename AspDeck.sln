@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspDeck.Azure.Tests", "test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspDeck.Testing", "src\AspDeck.Testing\AspDeck.Testing.csproj", "{D0550349-E908-4871-84A4-32CB44C82900}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspDeck.OpenId", "src\AspDeck.OpenId\AspDeck.OpenId.csproj", "{6DBC555F-B0C6-4ED4-91C9-0B30D2F1BF78}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -47,6 +49,10 @@ Global
 		{D0550349-E908-4871-84A4-32CB44C82900}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D0550349-E908-4871-84A4-32CB44C82900}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D0550349-E908-4871-84A4-32CB44C82900}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6DBC555F-B0C6-4ED4-91C9-0B30D2F1BF78}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6DBC555F-B0C6-4ED4-91C9-0B30D2F1BF78}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6DBC555F-B0C6-4ED4-91C9-0B30D2F1BF78}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6DBC555F-B0C6-4ED4-91C9-0B30D2F1BF78}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

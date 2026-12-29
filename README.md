@@ -248,6 +248,64 @@ curl -u "shop-frontend:my secret" http://localhost:5001/orders
 Basic authentication sends the secret along with each request, so an app in production needs HTTPS. Without its two
 settings the app does not start.
 
+## People log in at a provider
+
+> **Ada:** As a user, I want to log in with the account I have.\
+> **Dev:** As a developer, I want users without storing a password.
+
+A provider is a service that knows people, such as Microsoft or Keycloak. OpenID Connect is the way to ask it. The
+login lives in a package of its own:
+
+```bash
+dotnet add package AspDeck.OpenId
+```
+
+```csharp
+new Closed(
+    // It reads Login:Authority, Login:ClientId and Login:Secret.
+    new OpenIdLogin(settings.Section("Login")),
+    new Get("/orders", () => "Two green teas")
+)
+```
+
+The app now has a path `/login`, open to everyone. A page links to it and names the way back:
+
+```html
+<a href="/login?returnUrl=/orders">Log in</a>
+```
+
+Ada logs in at the provider and comes back to `/orders`. A cookie keeps her logged in until she closes the browser, or stays
+away for 14 days. Every other route in the `Closed` answers 401 without that cookie. A `returnUrl` outside the app leads to `/`.
+
+| Setting | What it holds |
+| --- | --- |
+| `Authority` | the address of the provider, such as `https://login.microsoftonline.com/{tenant}/v2.0`. It needs HTTPS, except on our own machine |
+| `ClientId` | the name the provider gave our app |
+| `Secret` | the secret the provider gave our app |
+
+At the provider we enter the address of our app with `/login/callback` as the one to come back to. The provider sends
+roles as the claim `roles`. Microsoft names it so, and in Keycloak we add a mapper with that name to the ID token.
+
+An app with customers and staff has two logins, each with [a path and a cookie of its
+own](docs/adr/0019-a-login-at-a-provider-has-its-own-path.md):
+
+```csharp
+new Routes(
+    new Closed(
+        new OpenIdLogin(settings.Section("Login")),
+        new OrderRoutes(orders)
+    ),
+    new Closed(
+        // Staff log in at /staff/login.
+        new OpenIdLogin("/staff/login", settings.Section("Staff")),
+        new StaffRoutes(orders)
+    )
+)
+```
+
+The way back from the provider needs HTTPS, though some browsers accept `http://localhost`. Behind a proxy that takes
+HTTPS off, the app has to know of it: we set `ASPNETCORE_FORWARDEDHEADERS_ENABLED` to `true` there.
+
 ## A route knows who is logged in
 
 > **Ada:** As a user, I want to see my own orders.\
@@ -378,12 +436,13 @@ new Closed(
 )
 ```
 
-`NewArticle` and `Theme` are records of our own. The roles come from the `login`, an `ILogin` of our own. A `BasicAuthLogin` knows none, so its
-clients get 403 here.
+`NewArticle` and `Theme` are records of our own. The roles come from the `login`, such as an `OpenIdLogin`.
+A `BasicAuthLogin` knows none, so its clients get 403 here.
 
 | Login | Caller without a login | User without the role |
 | --- | --- | --- |
 | `BasicAuthLogin` | 401 | 403 |
+| `OpenIdLogin` | 401 | 403 |
 | a cookie of ASP.NET, on a route whose function takes or returns a record | 401 | 403 |
 | a cookie of ASP.NET, on any other route | a redirect to its login page | a redirect to its page for denied access |
 
@@ -413,7 +472,8 @@ new WebApp(
 ```
 
 The app asks [at each request](docs/adr/0005-an-app-adds-roles-at-each-request.md) to a route that needs a role, and at
-no other. A role that `team` takes away is gone at the next click.
+no other. A role that `team` takes away is gone at the next click. If a policy of ASP.NET checks a role in a function of
+its own, the app cannot see that and asks for none.
 
 As the app grows, the roles become an object of their own. `Roles` takes it as an `IRoleSource`:
 
@@ -746,6 +806,8 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | Login | How a caller gets in |
 | --- | --- |
 | `BasicAuthLogin` | with a client id and a secret |
+| `OpenIdLogin` | at a provider with OpenID Connect, in `AspDeck.OpenId` |
+| `MarkReadingLogin` | with an identity that has a `LoginMark`, for a login of our own |
 
 A login of our own is an `ILogin`. `BasicAuthLogin` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
 functions.
@@ -765,6 +827,7 @@ functions.
 | `ConfigurationSettings` | an `IConfiguration` of .NET |
 | `GivenSettings` | names and values in the code |
 | `SectionSettings` | other settings, below one name |
+| `NonEmptySettings` | other settings, without an empty text |
 
 [GLOSSARY.md](GLOSSARY.md) explains the words, and [docs/adr](docs/adr) holds the decisions. Both describe the next
 version, 0.7.0.
