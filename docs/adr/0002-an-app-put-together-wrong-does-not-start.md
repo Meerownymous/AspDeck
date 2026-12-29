@@ -12,7 +12,8 @@ An app does not start in nine cases:
 - A route [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md) and is open for everyone.
 - A route answers the path of a login, such as `/login`.
 - ASP.NET would open a route in a `Closed`, such as by an `[AllowAnonymous]`.
-- `StaticFiles` [finds no folder](0022-a-file-goes-ahead-of-the-login.md).
+- `StaticFiles` [finds no folder](0022-a-file-goes-ahead-of-the-login.md), `FallbackPage`
+  [no page](0023-an-unknown-path-gets-the-page.md).
 
 The exception names the ingredients at fault.
 
@@ -23,7 +24,7 @@ We want to see a mistake at the first start. In 0.6.0 the second of two `Cycle` 
 ## Consequences
 
 - An ingredient says what it needs, and whether an app may have several of its kind.
-- `Routes` checks each path once its groups are complete, for a group may add a value or repeat one.
+- `Routes` checks each path once its groups are complete, for a group may add or repeat a value.
 - An app has one `Routes`, and its parts are routes.
 
 ## Rejected

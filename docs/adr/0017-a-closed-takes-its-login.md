@@ -27,7 +27,7 @@ An app has one `Routes`, and it shows which routes are closed.
 
 ## Why
 
-An app may have a login for customers, one for staff and one for programs, each with routes of its own.
+An app may have a login for customers, one for staff and one for programs, each with its own routes.
 
 ## Consequences
 
@@ -37,11 +37,11 @@ An app may have a login for customers, one for staff and one for programs, each 
 - An app does not start with a `Closed` inside another one, or with a route inside that ASP.NET would open.
 - If ASP.NET skips the check of a caller, a closed route answers 500.
 - The routes of a login stand at the root, outside each group and `Open`.
-- An unknown path gets 404.
+- An unknown path gets 404 or [a page](0023-an-unknown-path-gets-the-page.md).
 - A test asks each nesting of the routes AspDeck has, and fails for a new route or login it lacks.
 
 ## Rejected
 
-- A `Closed` for the whole app beside the routes: the list of routes no longer shows what is closed.
+- A `Closed` for the whole app beside the routes: the routes no longer show what is closed.
 - An `AuthorizationPolicy` from each login: ASP.NET joins two so that both have to agree. A route with two logins needs
   one of them.

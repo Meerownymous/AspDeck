@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 
 namespace AspDeck.Ingredient;
@@ -14,6 +15,7 @@ namespace AspDeck.Ingredient;
 // It throws as it is configured if there is no such folder.
 public sealed class StaticFiles() : IngredientEnvelope(
     new AsIngredient(
+        builder => builder.Services.AddKeyedSingleton<string>(typeof(StaticFiles), FOLDER),
         Place.Files,
         app =>
         {
