@@ -20,6 +20,12 @@ public abstract class HealthCheckEnvelope(
     { }
 
     /// <summary>
+    /// Health check that gets no signal of a stop.
+    /// </summary>
+    public HealthCheckEnvelope(Func<Task<bool>> isHealthy) : this(_ => isHealthy())
+    { }
+
+    /// <summary>
     /// Health check that answers at once.
     /// </summary>
     public HealthCheckEnvelope(Func<bool> isHealthy) : this(_ => Task.FromResult(isHealthy()))

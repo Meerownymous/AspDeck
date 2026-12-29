@@ -165,7 +165,7 @@ public sealed class ClosedNestingsTests
     [Fact]
     public void CoverEveryPlaceOfClosed() =>
         Assert.Equal(
-            (1 + 8 + 48) * 5,
+            (1 + 10 + 75) * 5,
             new ClosedNestings(2)
                 .Select(blocks => string.Join(" > ", blocks))
                 .Distinct()
@@ -177,7 +177,7 @@ public sealed class ClosedNestingsTests
         Assert.Equal(
             [
                 "AsRoute", "BasicAuthLogin", "Closed", "Delete", "Get",
-                "HttpMethodRoute", "JoinedRoute", "LoginRoute", "MarkReadingLogin", "Open", "OpenApiRoute", "OpenIdLogin",
+                "HttpMethodRoute", "JoinedRoute", "Limited", "LoginRoute", "MarkReadingLogin", "Open", "OpenApiRoute", "OpenIdLogin",
                 "Patch", "Post", "Put", "RouteGroup", "Uncompressed"
             ],
             new[] { typeof(IRoute).Assembly, typeof(OpenApiRoute).Assembly, typeof(OpenIdLogin).Assembly }

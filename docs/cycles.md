@@ -31,7 +31,7 @@ several cycles, and each runs by itself.
 | the app stops during a pause, or ahead of the first run | the wait ends at once |
 | the app stops during the work | the app waits for it, as long as the `ShutdownTimeout` of ASP.NET says: 30 seconds for the whole app |
 | the app runs on two servers | each of them does the work |
-| the pause is below a millisecond or above 49 days | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
+| the pause is below a millisecond or above 49 days, or `.FirstRunAfter(…)` has a time below zero or above 49 days | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
 
 Work that takes long asks for the signal of a stop. It hands the signal on and ends early:
 

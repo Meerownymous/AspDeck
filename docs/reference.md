@@ -7,7 +7,7 @@ All classes an app is put together from, in tables.
 | Ingredient | What it gives an app |
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed` or an `Uncompressed` of them |
+| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed`, a `Limited` or an `Uncompressed` of them |
 | `OpenApiDescription` | a description of the routes at `/openapi.json` in development, in `AspDeck.OpenApi` |
 | `StaticFiles` | the files of `wwwroot`, open to everyone. A browser asks for each one again |
 | `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
@@ -29,6 +29,8 @@ All classes an app is put together from, in tables.
 | `LogRedaction` | the work of a `RedactedLog` ahead of every target, built in |
 | `FallbackOnError` | the built-in 500, also if an `OnError` fails |
 | `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
+| `LimitCheck` | 429 to a caller beyond a `RequestLimit` or a `Limited`, built in |
+| `VerifiedLimit` | no start with a limit without a number, part of both |
 | `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
 | `RequestCheck` | 403 to a change another website sends, with a login by cookie or Basic Auth or an `AllowedRequests`, built in |
 | `StopAtWarnings` | no start if there is a `StartWarning` |
@@ -61,6 +63,7 @@ All classes an app is put together from, in tables.
 | `HealthCheckTimeout` | `Health` | how long a check may take, also by `.Within(…)` |
 | `FirstRunTime` | `Cycle` | the first run waits for a time of day, also by `.FirstRunAt(…)` |
 | `FirstRunDelay` | `Cycle` | the first run waits for a span of time, also by `.FirstRunAfter(…)` |
+| `UsersAtFullAddress` | `RequestLimit` | users with a login pass even if their IP address has used up its limit, also by `.UsersPassFullAddress()` |
 | `HstsMaxAge` | `Https` | how long a browser stays with HTTPS, also by `.For(…)` |
 | `Subdomains` | `Https` | a browser stays with HTTPS on each subdomain too, also by `.WithSubdomains()` |
 | `RolesClaim` | `OpenIdLogin` | the claim that holds the roles, also by `.RolesFrom(…)`, in `AspDeck.OpenId` |

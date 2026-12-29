@@ -25,10 +25,10 @@ public sealed class Cycle(
     new AsIngredient(builder =>
     {
         RefuseUselessPause(name, pause);
-        var firstRun = FirstRun(features, builder.Environment);
+        var startAsFirstRun = FirstRun(features, builder.Environment);
         builder.Services.AddSingleton<IHostedService>(services =>
             new RepeatedWork(
-                cancel => WaitForFirstRun(firstRun, clock, cancel),
+                cancel => WaitForFirstRun(startAsFirstRun, clock, cancel),
                 cancel =>
                     RunOrLogFailure(
                         name,
@@ -48,7 +48,7 @@ public sealed class Cycle(
 
     private readonly string name = name;
     private readonly Func<CancellationToken, Task> work = work;
-    private readonly (TimeSpan Span, TimeProvider Clock) pause = (pause, clock);
+    private readonly (TimeSpan Pause, TimeProvider Clock) timing = (pause, clock);
     private readonly IFeature<FirstRuns>[] features = features;
 
     /// <summary>
@@ -99,9 +99,9 @@ public sealed class Cycle(
     /// </summary>
     public Cycle(Cycle cycle, params IFeature<FirstRuns>[] features) : this(
         cycle.name,
-        cycle.pause.Span,
+        cycle.timing.Pause,
         cycle.work,
-        cycle.pause.Clock,
+        cycle.timing.Clock,
         [.. cycle.features, .. features]
     )
     { }
@@ -124,17 +124,13 @@ public sealed class Cycle(
     )
     {
         var moment = startAsFirstRun(clock.GetUtcNow());
-        await Task.Delay(
-            TimeUntil(moment, clock),
-            clock,
-            cancel
-        );
-        while (IsJustAhead(moment, clock))
+        do
             await Task.Delay(
                 TimeUntil(moment, clock),
                 clock,
                 cancel
             );
+        while (IsJustAhead(moment, clock));
     }
 
     private static bool IsJustAhead(DateTimeOffset moment, TimeProvider clock) =>

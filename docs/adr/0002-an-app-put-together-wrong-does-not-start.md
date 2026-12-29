@@ -17,7 +17,7 @@ An app does not start in ten cases:
 - `StaticFiles` [finds no folder](0022-a-file-goes-ahead-of-the-login.md), `FallbackPage`
   [no page](0023-an-unknown-path-gets-the-page.md), `.Except(…)` or `.Cached(…)` no slash,
   `ReverseProxy` [no address](0025-an-app-names-its-proxy.md),
-  `AllowedOrigins` [no origin](0027-an-app-names-the-websites-that-may-call-it.md), `RequestLimit`
+  `AllowedOrigins` [no origin](0027-an-app-names-the-websites-that-may-call-it.md), a limit
   [no number](0029-a-caller-has-a-limit-of-requests.md), `Cycle` [no pause](0031-a-cycle-runs-as-the-app-starts.md).
 
 The exception names the ingredients at fault.
