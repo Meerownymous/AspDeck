@@ -21,6 +21,11 @@ public enum Place
     BeforeFiles,
 
     /// <summary>
+    /// Files that answer a request.
+    /// </summary>
+    Files,
+
+    /// <summary>
     /// Middleware that sees each request no file answers.
     /// </summary>
     BeforeLogin,
