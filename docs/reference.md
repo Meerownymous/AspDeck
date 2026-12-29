@@ -86,6 +86,15 @@ All classes an app is put together from, in tables.
 
 They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
 
+## Answers of a route
+
+| Answer | What a route sends |
+| --- | --- |
+| `AsHttpAnswer` | the result of a function |
+
+An answer of our own is an `IHttpAnswer`, and an `HttpAnswerEnvelope` makes one of functions or of another answer.
+`AsHttpAnswer` and `HttpAnswerEnvelope` live in `AspDeck.Http`. A `Get` takes a list directly too.
+
 ## Logins
 
 | Login | How a caller gets in |

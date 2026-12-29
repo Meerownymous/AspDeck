@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
@@ -131,6 +132,90 @@ public sealed class GetTests
         Assert.Contains(
             "GET /orders",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task TakesAnswer() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Order 7"),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Get("/orders/{number}",
+                            new AsHttpAnswer((int number) => $"Order {number}")
+                        )
+                    )
+                )
+            ).Answer("/orders/7")
+        );
+
+    [Fact]
+    public async Task ReadsListAtEachRequest()
+    {
+        var teas = new List<string> { "Green tea" };
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Get("/teas",
+                        teas.ToAsyncEnumerable()
+                    )
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        var before = await client.GetStringAsync("/teas");
+        teas.Add("Earl Grey");
+
+        Assert.Equal(
+            ("[\"Green tea\"]", "[\"Green tea\",\"Earl Grey\"]"),
+            (before, await client.GetStringAsync("/teas"))
+        );
+    }
+
+    [Fact]
+    public async Task WritesFieldsOfDerivedDrink() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "[{\"$type\":\"coffee\",\"shots\":2,\"name\":\"Espresso\"}]"),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Get("/drinks",
+                            new Drink[] { new Coffee("Espresso", 2) }
+                                .ToAsyncEnumerable()
+                        )
+                    )
+                )
+            ).Answer("/drinks")
+        );
+
+    [Fact]
+    public async Task StopsListOfLeavingCaller()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var leaving = new CancellationTokenSource();
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Get("/orders", new SlowOrders(started, cancelled))
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        var request = client.GetStringAsync("/orders", leaving.Token);
+        await started.Task.WaitAsync(
+            TimeSpan.FromSeconds(10)
+        );
+        await leaving.CancelAsync();
+        await Record.ExceptionAsync(() => request);
+
+        Assert.Null(
+            await Record.ExceptionAsync(() =>
+                cancelled.Task.WaitAsync(
+                    TimeSpan.FromSeconds(10)
+                )
+            )
         );
     }
 }
