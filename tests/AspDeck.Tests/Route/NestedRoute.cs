@@ -7,14 +7,20 @@ namespace AspDeck.Tests.Route;
 /// <summary>
 /// Route in the named blocks, the first one on the outside.
 /// </summary>
-public sealed class NestedRoute(string[] blocks, ILogin login) : RouteEnvelope(
+public sealed class NestedRoute(string[] blocks, int requests, ILogin login) : RouteEnvelope(
     blocks[0] switch
     {
-        "Closed" => new Closed(login, new NestedRoute(blocks[1..], login)),
-        "RouteGroup" => new RouteGroup("/group", new NestedRoute(blocks[1..], login)),
-        "OpenForEveryone" => new Open(new EveryoneAccess(), new NestedRoute(blocks[1..], login)),
-        "OpenForAdmin" => new Open(new RoleAccess("admin"), new NestedRoute(blocks[1..], login)),
-        "Uncompressed" => new Uncompressed(new NestedRoute(blocks[1..], login)),
+        "Closed" => new Closed(login, new NestedRoute(blocks[1..], requests, login)),
+        "RouteGroup" => new RouteGroup("/group", new NestedRoute(blocks[1..], requests, login)),
+        "OpenForEveryone" => new Open(new EveryoneAccess(), new NestedRoute(blocks[1..], requests, login)),
+        "OpenForAdmin" => new Open(new RoleAccess("admin"), new NestedRoute(blocks[1..], requests, login)),
+        "Uncompressed" => new Uncompressed(new NestedRoute(blocks[1..], requests, login)),
+        "Limited" =>
+            new Limited(
+                requests,
+                TimeSpan.FromMinutes(1),
+                new NestedRoute(blocks[1..], requests, login)
+            ),
         "Get" => new Get("", () => "Green tea"),
         "Get [Authorize]" => new Get("", [Authorize] () => "Green tea"),
         "Get [Role]" => new Get("", [Authorize(Roles = "admin")] () => "Green tea"),
@@ -22,4 +28,11 @@ public sealed class NestedRoute(string[] blocks, ILogin login) : RouteEnvelope(
         "Get [Cookies]" => new Get("", [Authorize(AuthenticationSchemes = "Cookies")] () => "Green tea"),
         _ => throw new ArgumentException($"{blocks[0]} is no block of this route.", nameof(blocks))
     }
-);
+)
+{
+    /// <summary>
+    /// Route whose limits nobody reaches.
+    /// </summary>
+    public NestedRoute(string[] blocks, ILogin login) : this(blocks, int.MaxValue, login)
+    { }
+}

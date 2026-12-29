@@ -1,29 +1,34 @@
+using AspDeck.Feature;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using FirstRuns = System.Collections.Generic.IList<System.Func<System.DateTimeOffset, System.DateTimeOffset>>;
 
 namespace AspDeck.Ingredient;
 
 /// <summary>
 /// Work an app repeats after a fixed pause.
 /// </summary>
-// The first run comes as soon as the app has started.
+// The first run comes as soon as the app has started, or when a feature says. Of two such features the last one counts.
 // The pause begins as the work ends.
 // A run that throws is an error in the log, and the next one comes.
-// As the app stops, the work gets a signal and a pause ends.
+// As the app stops, the work gets a signal and a wait ends.
 // The app waits for the work by its ShutdownTimeout.
 // It throws as it is configured with a pause below a millisecond or above 49 days.
 public sealed class Cycle(
     string name,
     TimeSpan pause,
     Func<CancellationToken, Task> work,
-    TimeProvider clock
+    TimeProvider clock,
+    params IFeature<FirstRuns>[] features
 ) : IngredientEnvelope(
     new AsIngredient(builder =>
     {
         RefuseUselessPause(name, pause);
+        var startAsFirstRun = FirstRun(features, builder.Environment);
         builder.Services.AddSingleton<IHostedService>(services =>
             new RepeatedWork(
+                cancel => WaitForFirstRun(startAsFirstRun, clock, cancel),
                 cancel =>
                     RunOrLogFailure(
                         name,
@@ -41,36 +46,104 @@ public sealed class Cycle(
     private const int MIN_PAUSE_MILLISECONDS = 1;
     private const int MAX_PAUSE_DAYS = 49;
 
+    private readonly string name = name;
+    private readonly Func<CancellationToken, Task> work = work;
+    private readonly (TimeSpan Pause, TimeProvider Clock) timing = (pause, clock);
+    private readonly IFeature<FirstRuns>[] features = features;
+
     /// <summary>
     /// Cycle by the clock of the machine.
     /// </summary>
-    public Cycle(string name, TimeSpan pause, Func<CancellationToken, Task> work) : this(
+    public Cycle(
+        string name,
+        TimeSpan pause,
+        Func<CancellationToken, Task> work,
+        params IFeature<FirstRuns>[] features
+    ) : this(
         name,
         pause,
         work,
-        TimeProvider.System
+        TimeProvider.System,
+        features
     )
     { }
 
     /// <summary>
     /// Cycle whose work gets no signal of a stop.
     /// </summary>
-    public Cycle(string name, TimeSpan pause, Func<Task> work) : this(name, pause, _ => work())
+    public Cycle(string name, TimeSpan pause, Func<Task> work, params IFeature<FirstRuns>[] features) : this(
+        name,
+        pause,
+        _ => work(),
+        features
+    )
     { }
 
     /// <summary>
     /// Cycle whose work is done as the function returns.
     /// </summary>
-    public Cycle(string name, TimeSpan pause, Action work) : this(
+    public Cycle(string name, TimeSpan pause, Action work, params IFeature<FirstRuns>[] features) : this(
         name,
         pause,
         _ =>
         {
             work();
             return Task.CompletedTask;
-        }
+        },
+        features
     )
     { }
+
+    /// <summary>
+    /// The given cycle with further features.
+    /// </summary>
+    public Cycle(Cycle cycle, params IFeature<FirstRuns>[] features) : this(
+        cycle.name,
+        cycle.timing.Pause,
+        cycle.work,
+        cycle.timing.Clock,
+        [.. cycle.features, .. features]
+    )
+    { }
+
+    private static Func<DateTimeOffset, DateTimeOffset> FirstRun(
+        IFeature<FirstRuns>[] features,
+        IHostEnvironment environment
+    )
+    {
+        var firstRuns = new List<Func<DateTimeOffset, DateTimeOffset>> { start => start };
+        new JoinedFeature<FirstRuns>(features)
+            .Configure(firstRuns, environment);
+        return firstRuns[^1];
+    }
+
+    private static async Task WaitForFirstRun(
+        Func<DateTimeOffset, DateTimeOffset> startAsFirstRun,
+        TimeProvider clock,
+        CancellationToken cancel
+    )
+    {
+        var moment = startAsFirstRun(clock.GetUtcNow());
+        do
+            await Task.Delay(
+                TimeUntil(moment, clock),
+                clock,
+                cancel
+            );
+        while (IsJustAhead(moment, clock));
+    }
+
+    private static bool IsJustAhead(DateTimeOffset moment, TimeProvider clock) =>
+        TimeUntil(moment, clock) > TimeSpan.Zero
+        && TimeUntil(moment, clock) <= TimeSpan.FromSeconds(1);
+
+    private static TimeSpan TimeUntil(DateTimeOffset moment, TimeProvider clock) =>
+        TimeSpan.FromMilliseconds(
+            Math.Max(
+                0,
+                Math.Ceiling((moment - clock.GetUtcNow()).TotalMilliseconds)
+            )
+        );
 
     private static void RefuseUselessPause(string name, TimeSpan pause)
     {
@@ -114,6 +187,7 @@ public sealed class Cycle(
     }
 
     private sealed class RepeatedWork(
+        Func<CancellationToken, Task> waitAtFirst,
         Func<CancellationToken, Task> run,
         Func<CancellationToken, Task> wait,
         IHostApplicationLifetime lifetime
@@ -130,6 +204,7 @@ public sealed class Cycle(
             try
             {
                 await appStart.Task.WaitAsync(cancel);
+                await waitAtFirst(cancel);
                 while (cancel.IsCancellationRequested is false)
                 {
                     await run(cancel);

@@ -8,7 +8,7 @@ namespace AspDeck.Tests.Route;
 public sealed class ClosedNestings(int depth) : EnumerableEnvelope<string[]>(
     () =>
         from count in Enumerable.Range(0, depth + 1)
-        from others in new AllSequences<string>(count, "RouteGroup", "OpenForEveryone", "OpenForAdmin", "Uncompressed")
+        from others in new AllSequences<string>(count, "RouteGroup", "OpenForEveryone", "OpenForAdmin", "Uncompressed", "Limited")
         from place in Enumerable.Range(0, count + 1)
         from route in new[] { "Get", "Get [Authorize]", "Get [Role]", "Get [Policy]", "Get [Cookies]" }
         select (string[])[.. others[..place], "Closed", .. others[place..], route]

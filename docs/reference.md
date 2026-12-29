@@ -7,7 +7,7 @@ All classes an app is put together from, in tables.
 | Ingredient | What it gives an app |
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed` or an `Uncompressed` of them |
+| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed`, a `Limited` or an `Uncompressed` of them |
 | `OpenApiDescription` | a description of the routes at `/openapi.json` in development, in `AspDeck.OpenApi` |
 | `StaticFiles` | the files of `wwwroot`, open to everyone. A browser asks for each one again |
 | `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
@@ -16,7 +16,7 @@ All classes an app is put together from, in tables.
 | `ReverseProxy` | protocol, host and IP address of the visitor, from the proxies it names |
 | `UncheckedReverseProxy` | protocol and IP address of the visitor, from any sender |
 | `ForwardedAddress` | protocol, host and IP address of the visitor, by options of ASP.NET, part of the two above |
-| `Health` | 200 or 503 at `/health`, open to everyone |
+| `Health` | 200 or 503 at `/health` or a path of ours, open to everyone. An app may have several |
 | `Cycle` | work that repeats after a fixed pause, and an app may have several |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
@@ -29,6 +29,8 @@ All classes an app is put together from, in tables.
 | `LogRedaction` | the work of a `RedactedLog` ahead of every target, built in |
 | `FallbackOnError` | the built-in 500, also if an `OnError` fails |
 | `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
+| `LimitCheck` | 429 to a caller beyond a `RequestLimit` or a `Limited`, built in |
+| `VerifiedLimit` | no start with a limit without a number, part of both |
 | `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
 | `RequestCheck` | 403 to a change another website sends, with a login by cookie or Basic Auth or an `AllowedRequests`, built in |
 | `StopAtWarnings` | no start if there is a `StartWarning` |
@@ -58,6 +60,10 @@ All classes an app is put together from, in tables.
 | `RevalidatedFiles` | `StaticFiles` | a browser asks for each file again, built in |
 | `ExceptedPath` | `FallbackPage` | an unknown path below the named one gets 404 or a result of ours, also by `.Except(…)` |
 | `HttpsCompression` | `ResponseCompression` | answers over HTTPS are compressed too, also by `.AlsoOverHttps()` |
+| `HealthCheckTimeout` | `Health` | how long a check may take, also by `.Within(…)` |
+| `FirstRunTime` | `Cycle` | the first run waits for a time of day, also by `.FirstRunAt(…)` |
+| `FirstRunDelay` | `Cycle` | the first run waits for a span of time, also by `.FirstRunAfter(…)` |
+| `AddressLimitBypass` | `RequestLimit` | users with a login pass even if their IP address has used up its limit, also by `.UsersBypassAddressLimit()` |
 | `HstsMaxAge` | `Https` | how long a browser stays with HTTPS, also by `.For(…)` |
 | `Subdomains` | `Https` | a browser stays with HTTPS on each subdomain too, also by `.WithSubdomains()` |
 | `RolesClaim` | `OpenIdLogin` | the claim that holds the roles, also by `.RolesFrom(…)`, in `AspDeck.OpenId` |
@@ -97,9 +103,10 @@ of two functions. A `LoginDataProtectionProvider` locks the cookies of a login o
 | Health check | What it tells |
 | --- | --- |
 | `AsHealthCheck` | what a function tells |
+| `OverlapRefusingHealthCheck` | what another one tells, and a failure while an earlier run hangs, part of `Health` |
 
-A check of our own is an `IHealthCheck` of `AspDeck`. The checks that an app adds by `AddHealthChecks` of ASP.NET count too, and
-`Degraded` of ASP.NET gets 200.
+A check is an `IHealthCheck` of ASP.NET, and a `HealthCheckEnvelope` makes one of a function. The checks that an app adds by
+`AddHealthChecks` of ASP.NET count at the path of each `Health`, and `Degraded` of ASP.NET gets 200.
 
 ## Settings
 

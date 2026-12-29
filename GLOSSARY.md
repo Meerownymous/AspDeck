@@ -69,7 +69,7 @@ _Avoid_: filter, policy
 
 **Request limit**:
 Number of requests that a caller may send in a span of time. The caller is a **User**, or an IP address without a
-**Login**. ASP.NET calls it rate limiting.
+**Login**. It holds for the whole app or for the routes in a `Limited`. ASP.NET calls it rate limiting.
 _Avoid_: quota, throttle
 
 **Origin**:
@@ -82,7 +82,7 @@ proxy.
 _Avoid_: gateway, load balancer, forwarder
 
 **Health check**:
-Tells whether something an app needs works now, such as its disk. The hoster learns at `/health` whether all of them hold.
+Tells whether something an app needs works now, such as its disk. The hoster learns at `/health`, or at a path of ours, whether all of them hold.
 _Avoid_: probe, heartbeat, monitor
 
 **Description**:

@@ -1,8 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace AspDeck.Login;
 
@@ -14,7 +12,9 @@ public sealed class RequestIdentities(HttpContext request) : IAsyncEnumerable<Cl
 {
     public async IAsyncEnumerator<ClaimsIdentity> GetAsyncEnumerator(CancellationToken cancellationToken = default)
     {
-        var askedSchemes = await RouteSchemes(request);
+        var askedSchemes =
+            await new RouteSchemes(request)
+                .ToArrayAsync();
         var logins = new List<AuthenticateResult>();
         foreach (
             var scheme in
@@ -36,25 +36,5 @@ public sealed class RequestIdentities(HttpContext request) : IAsyncEnumerable<Cl
                 .SelectMany(login => login.Identities)
         )
             yield return identity;
-    }
-
-    private static async Task<string[]> RouteSchemes(HttpContext request)
-    {
-        var metadata =
-            new[] { request.GetEndpoint() }
-                .OfType<Endpoint>()
-                .Select(route => route.Metadata)
-                .FirstOrDefault(EndpointMetadataCollection.Empty);
-        return
-            new[]
-            {
-                await AuthorizationPolicy.CombineAsync(
-                    request.RequestServices.GetRequiredService<IAuthorizationPolicyProvider>(),
-                    metadata.GetOrderedMetadata<IAuthorizeData>(),
-                    metadata.GetOrderedMetadata<AuthorizationPolicy>()
-                )
-            }.OfType<AuthorizationPolicy>()
-                .SelectMany(rule => rule.AuthenticationSchemes)
-                .ToArray();
     }
 }

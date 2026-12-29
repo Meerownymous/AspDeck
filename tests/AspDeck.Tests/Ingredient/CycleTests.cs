@@ -586,4 +586,211 @@ public sealed class CycleTests
             )
         );
     }
+
+    [Theory]
+    [InlineData("03:00", "2026-01-10T01:00:00Z", "2026-01-10T02:00:00Z")]
+    [InlineData("03:00", "2026-01-10T02:00:00Z", "2026-01-10T02:00:00Z")]
+    [InlineData("03:00", "2026-01-10T02:00:00.001Z", "2026-01-11T02:00:00Z")]
+    [InlineData("03:00", "2026-01-10T23:30:00Z", "2026-01-11T02:00:00Z")]
+    [InlineData("03:00", "2026-03-29T00:00:00Z", "2026-03-29T01:00:00Z")]
+    [InlineData("02:30", "2026-03-28T22:00:00Z", "2026-03-29T01:30:00Z")]
+    [InlineData("02:30", "2026-10-24T22:00:00Z", "2026-10-25T00:30:00Z")]
+    [InlineData("02:30", "2026-10-25T00:45:00Z", "2026-10-25T01:30:00Z")]
+    public async Task RunsFirstAtTimeOfDay(string time, string start, string firstRun)
+    {
+        var moment = new TaskCompletionSource<DateTimeOffset>();
+        var clock =
+            new JumpingClock(
+                DateTimeOffset.Parse(start)
+            );
+        using var app =
+            new TestedApp(
+                new Cycle(
+                    "reminders",
+                    TimeSpan.FromDays(1),
+                    _ =>
+                    {
+                        moment.TrySetResult(clock.GetUtcNow());
+                        return new TaskCompletionSource().Task;
+                    },
+                    clock
+                ).FirstRunAt(
+                    TimeOnly.Parse(time),
+                    TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")
+                )
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            DateTimeOffset.Parse(firstRun),
+            await moment.Task.WaitAsync(
+                TimeSpan.FromSeconds(10)
+            )
+        );
+    }
+
+    [Fact]
+    public async Task RunsNeverAheadOfTimeOfDay()
+    {
+        var start = new DateTimeOffset(2026, 1, 10, 23, 0, 0, TimeSpan.Zero);
+        var moment = new TaskCompletionSource<DateTimeOffset>();
+        var clock =
+            new JumpingClock(
+                start,
+                TimeSpan.FromMilliseconds(15)
+            );
+        using var app =
+            new TestedApp(
+                new Cycle(
+                    "reminders",
+                    TimeSpan.FromDays(1),
+                    _ =>
+                    {
+                        moment.TrySetResult(clock.GetUtcNow());
+                        return new TaskCompletionSource().Task;
+                    },
+                    clock
+                ).FirstRunAt(TimeOnly.MinValue, TimeZoneInfo.Utc)
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            start.AddHours(1),
+            await moment.Task.WaitAsync(
+                TimeSpan.FromSeconds(10)
+            )
+        );
+    }
+
+    [Fact]
+    public async Task KeepsPauseBehindFirstRun()
+    {
+        var start = new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero);
+        var moments = new ConcurrentQueue<TimeSpan>();
+        var thirdRun = new TaskCompletionSource();
+        var clock = new JumpingClock(start);
+        var delay = TimeSpan.FromMinutes(5);
+        using var app =
+            new TestedApp(
+                new Cycle(
+                    "reminders",
+                    TimeSpan.FromHours(1),
+                    _ =>
+                    {
+                        moments.Enqueue(clock.GetUtcNow() - start);
+                        if (moments.Count == 3)
+                            thirdRun.TrySetResult();
+                        return Task.CompletedTask;
+                    },
+                    clock
+                ).FirstRunAfter(delay)
+            );
+        await app.StartAsync();
+        await thirdRun.Task.WaitAsync(
+            TimeSpan.FromSeconds(10)
+        );
+
+        Assert.Equal(
+            ["00:05:00", "01:05:00", "02:05:00"],
+            moments
+                .Take(3)
+                .Select(moment => $"{moment}")
+        );
+    }
+
+    [Theory]
+    [InlineData("time last", "03:00:00")]
+    [InlineData("delay last", "00:05:00")]
+    [InlineData("constructor", "00:05:00")]
+    [InlineData("other environment", "00:00:00")]
+    public async Task TakesLastFirstRun(string form, string wait)
+    {
+        var start = new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero);
+        var moment = new TaskCompletionSource<string>();
+        var clock = new JumpingClock(start);
+        var delay = TimeSpan.FromMinutes(5);
+        var pause = TimeSpan.FromDays(1);
+        var work =
+            (CancellationToken _) =>
+            {
+                moment.TrySetResult($"{clock.GetUtcNow() - start}");
+                return new TaskCompletionSource().Task;
+            };
+        var cycle = new Cycle("reminders", pause, work, clock);
+        using var app =
+            new TestedApp(
+                form switch
+                {
+                    "time last" =>
+                        cycle
+                            .FirstRunAfter(delay)
+                            .FirstRunAt(new TimeOnly(3, 0), TimeZoneInfo.Utc),
+                    "delay last" =>
+                        cycle
+                            .FirstRunAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                            .FirstRunAfter(delay),
+                    "constructor" => new Cycle("reminders", pause, work, clock, new FirstRunDelay(delay)),
+                    _ =>
+                        new Cycle(
+                            cycle,
+                            new FirstRunDelay(delay)
+                                .In("Moon")
+                        )
+                }
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            wait,
+            await moment.Task.WaitAsync(
+                TimeSpan.FromSeconds(10)
+            )
+        );
+    }
+
+    [Fact]
+    public async Task EndsWaitForFirstRunAtStop()
+    {
+        var runs = new ConcurrentQueue<string>();
+        var delay = TimeSpan.FromMinutes(5);
+        using var app =
+            new TestedApp(
+                new Cycle(
+                    "reminders",
+                    TimeSpan.FromDays(1),
+                    () => runs.Enqueue("run")
+                ).FirstRunAfter(delay)
+            );
+        await app.StartAsync();
+        await app.StopAsync()
+            .WaitAsync(
+                TimeSpan.FromSeconds(10)
+            );
+
+        Assert.Empty(runs);
+    }
+
+    [Theory]
+    [InlineData("-00:00:01")]
+    [InlineData("49.00:00:01")]
+    public async Task StopsStartWithUselessFirstWait(string wait)
+    {
+        using var app =
+            new TestedApp(
+                new Cycle(
+                    "reminders",
+                    TimeSpan.FromDays(1),
+                    () => { }
+                ).FirstRunAfter(
+                    TimeSpan.Parse(wait)
+                )
+            );
+
+        Assert.StartsWith(
+            $"The first run of a cycle cannot wait for {wait}. ",
+            (
+                await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())
+            ).Message
+        );
+    }
 }

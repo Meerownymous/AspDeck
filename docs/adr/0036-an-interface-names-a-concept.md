@@ -30,8 +30,7 @@ functions, and the contracts of ASP.NET have ready classes and documentation.
 - C# cannot choose between two methods of one name, with and without `cancel`. The app writes a lambda, or one method with
   an optional `cancel`.
 - `XmlRepositoryEnvelope` makes an `IXmlRepository` of two functions. It has the name of the contract, as each envelope does.
-- `IHealthCheck` stays an interface of AspDeck, for [that of ASP.NET](0026-a-hoster-asks-at-health.md) asks for more than
-  a check needs.
+- A [health check](0026-a-hoster-asks-at-health.md) is a function or an `IHealthCheck` of ASP.NET.
 
 ## Rejected
 

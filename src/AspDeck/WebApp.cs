@@ -22,6 +22,7 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
                 new StrictJson(),
                 new JoinedIngredient(ingredients),
                 new RouteChoice(),
+                new LimitCheck(),
                 new AccessCheck(),
                 new RequestCheck(),
                 new RequiredLog(),

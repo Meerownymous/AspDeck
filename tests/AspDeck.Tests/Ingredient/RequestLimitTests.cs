@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Security.Claims;
 using AspDeck.Access;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
@@ -187,6 +188,100 @@ public sealed class RequestLimitTests
             $"TooManyRequests, TooManyRequests after {wrongPassword}, {wrongPassword}",
             $"{answers[2].Status}, {answers[3].Status} after {new Joined(", ", checkedPasswords).Str()}"
         );
+    }
+
+    [Fact]
+    public async Task KeepsLoginChecksOfAppIfNobodyBringsLogin()
+    {
+        using var app =
+            new VisitedApp(
+                new RequestLimit(
+                    2,
+                    TimeSpan.FromMinutes(1)
+                ).UsersBypassAddressLimit(),
+                new Routes(
+                    new CookieRoute(
+                        new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "ada")], "Cookies")
+                    ),
+                    new Get("/products", () => "Teas")
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var signedIn = await client.GetAsync("/cookie");
+        await new RepeatingAnswers(20, new RunningAnswers(app))
+            .Answer("/products");
+        client.DefaultRequestHeaders.Add(
+            "Cookie",
+            signedIn.Headers.GetValues("Set-Cookie")
+        );
+        using var answer = await client.GetAsync("/products");
+
+        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+    }
+
+    [Fact]
+    public async Task LetsUserPassFullAddressIfAsked()
+    {
+        var statuses = new List<int>();
+        using var app =
+            new VisitedApp(
+                new RequestLimit(
+                    2,
+                    TimeSpan.FromMinutes(1)
+                ).UsersBypassAddressLimit(),
+                new Routes(
+                    new Closed(
+                        new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "tea"))),
+                        new Get("/orders", () => "Green tea")
+                    ),
+                    new Get("/products", () => "Teas")
+                )
+            );
+        await app.StartAsync();
+        var visitor = new VisitorAnswers("203.0.113.7", app);
+        await new RepeatingAnswers(20, visitor)
+            .Answer("/products");
+        foreach (var path in new[] { "/orders", "/products", "/orders", "/orders" })
+            statuses.Add(
+                (int)(
+                    await new CredentialsSendingAnswers("ada", "tea", visitor)
+                        .Answer(path)
+                ).Status
+            );
+
+        Assert.Equal([200, 429, 200, 429], statuses);
+    }
+
+    [Theory]
+    [InlineData("milk", 4)]
+    [InlineData("crash", 4)]
+    [InlineData("tea", 6)]
+    public async Task ChecksNoEndlessPasswordsAtFullAddress(string password, int checkCount)
+    {
+        const int REQUESTS = 20;
+        var checkedPasswords = new ConcurrentQueue<string>();
+        using var app =
+            new VisitedApp(
+                new RequestLimit(
+                    2,
+                    TimeSpan.FromMinutes(1)
+                ).UsersBypassAddressLimit(),
+                new Routes(
+                    new Closed(
+                        new AttemptNotingLogin(checkedPasswords),
+                        new Get("/orders", () => "Green tea")
+                    )
+                )
+            );
+        await app.StartAsync();
+        var visitor = new VisitorAnswers("203.0.113.7", app);
+        await new RepeatingAnswers(2, visitor)
+            .Answer(new HttpRequestMessage(HttpMethod.Get, "/orders") { Headers = { { "Password", "milk" } } });
+        await new RepeatingAnswers(REQUESTS, visitor)
+            .Answer(new HttpRequestMessage(HttpMethod.Get, "/orders") { Headers = { { "Password", password } } });
+
+        Assert.Equal(checkCount, checkedPasswords.Count);
     }
 
     [Fact]

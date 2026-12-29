@@ -167,42 +167,54 @@ new WebApp(
 )
 ```
 
-An app that hangs gives no answer, so the hoster restarts it. A check of our own answers 503 once something fails:
+An app that hangs gives no answer, so the hoster restarts it. A check of our own answers 503 once something fails. A
+second `Health` has its own path and its own checks:
 
 ```csharp
-new Health(
-    "disk",
-    () => new DriveInfo("/").AvailableFreeSpace > 1_000_000_000
-)
-```
-
-A check that waits, such as for a database, takes a signal that stops it. We give it a name of its own as the app
-grows. `IDatabase` is an interface of our own:
-
-```csharp
-public sealed class DatabaseHealthCheck(IDatabase database)
-    : HealthCheckEnvelope(
-        () => "database",
-        // The check stops as soon as nobody waits for it.
-        cancel => database.Answers(cancel)
-    );
-```
-
-```csharp
-new Health(
-    new DatabaseHealthCheck(database),
-    new AsHealthCheck(
+new Health(),
+new Health("/ready")
+    .Check(
         "disk",
         () => new DriveInfo("/").AvailableFreeSpace > 1_000_000_000
     )
-)
+    // The check stops as soon as its time is over.
+    .Check("database", cancel => database.Answers(cancel))
+    // Each check has five seconds, in place of three.
+    .Within(TimeSpan.FromSeconds(5))
 ```
 
-A check that throws or takes longer than three seconds counts as failed. The answer is `Healthy` or `Unhealthy` alone,
-and the log has the name of the check and the reason. `HealthCheckEnvelope` and
-`AsHealthCheck` live in `AspDeck.Check`.
+| A check is | Example |
+| --- | --- |
+| a function that waits, with or without the signal `cancel` | `.Check("database", database.Answers)` |
+| a function that answers at once | `.Check("disk", () => disk.HasSpace())` |
+| an `IHealthCheck` of ASP.NET, so checks from NuGet fit | `.Check("redis", new RedisHealthCheck("localhost"))` |
 
-Which checks belong there depends on what our hoster does with a 503:
+C# cannot choose between two methods of one name, with and without `cancel`. There we write a lambda. A `ValueTask` becomes
+a `Task` by `.AsTask()`.
+
+As the app grows, a check gets a class of its own. `IDatabase` is an interface of our own:
+
+```csharp
+public sealed class DatabaseHealthCheck(IDatabase database)
+    : HealthCheckEnvelope(cancel => database.Answers(cancel));
+```
+
+```csharp
+new Health("/ready")
+    .Check("database", new DatabaseHealthCheck(database))
+```
+
+A check that throws or takes longer than its time counts as failed. The answer is `Healthy`, `Degraded` or `Unhealthy`
+alone, and the log has the name of the check and the reason. `HealthCheckEnvelope` lives in `AspDeck.Check`, and
+`HealthCheckTimeout`, the feature behind `.Within(…)`, in `AspDeck.Feature`.
+
+**A check added by `AddHealthChecks` of ASP.NET counts at each path**, also at `/health`. One that belongs to a single path
+goes into its `Health`. If it has a time limit of its own, `.Within(…)` leaves it alone.
+
+Two `Health` with one path, two checks with one name in one of them, or a time of zero or above 49 days keep the app
+[from starting](adr/0002-an-app-put-together-wrong-does-not-start.md).
+
+Which checks belong at a path depends on what our hoster does with a 503 there:
 
 | What the hoster does | Which checks we name |
 | --- | --- |
@@ -210,20 +222,18 @@ Which checks belong there depends on what our hoster does with a 503:
 | sends visitors to another server, as a `readinessProbe` | those that fail on one server alone, such as its disk |
 | tells us by mail | all, the database too |
 
-A restart mends no database that is down, and [takes the app away as well](adr/0026-a-hoster-asks-at-health.md). A
-hoster that wants two answers asks a route of our own for the second one, such as `/ready`. Beside `Https` it has
-to ask that route over HTTPS.
+A restart mends no database that is down, and [takes the app away as well](adr/0026-a-hoster-asks-at-health.md).
 
 What to set at the hoster:
 
 | Setting | Value |
 | --- | --- |
-| address | `/health` over HTTP or HTTPS, and `Https` does not redirect it |
-| time limit | five seconds, so the app answers first and the log has the reason |
+| address | `/health` or a path of ours, over HTTP or HTTPS. `Https` does not redirect it |
+| time limit | two seconds more than our checks have, so the app answers first and the log has the reason |
 | host | one from our setting `AllowedHosts`, or the app answers 400 |
 
-Everyone can ask `/health`, and each request runs each check. A check is therefore quick and cheap. One that ignores
-its signal goes on after the three seconds, and the next request starts another run.
+Everyone can ask such a path. Requests at the same time share one run of the checks, and a caller who leaves does not end it.
+A check that ignores its signal goes on after its time. Until it ends it fails at once, and no second run starts at that path.
 
 ## Limit requests
 
@@ -258,7 +268,7 @@ first request, so a caller may send twice the number around its end. Without a n
 
 **An address that has used up its limit gets 429 ahead of the login**, so nobody guesses passwords there without end.
 People in one office often share an address: [they wait too](adr/0029-a-caller-has-a-limit-of-requests.md)
-once requests to open routes or with a wrong password have used it up.
+once requests to open routes or with a wrong password have used it up. We [choose](#users-at-a-used-up-address) if we want that.
 
 **Behind a proxy we name it, or all visitors share one limit**, for the app then sees the address of the proxy alone. A
 [`ReverseProxy`](#behind-a-proxy) gives each visitor their own address.
@@ -267,13 +277,66 @@ once requests to open routes or with a wrong password have used it up.
 | --- | --- |
 | a route, an unknown path, the `FallbackPage`, `/login` and `/logout` | yes |
 | a file of `StaticFiles` | no |
-| `/health` | no, so a hoster never gets 429 |
+| the path of a `Health` | no, so a hoster never gets 429 |
 | the question a browser asks ahead of a call from another website | no |
 | a redirect of `Https` | no |
 
 A page of a website in [`AllowedOrigins`](frontend.md#call-the-app-from-another-website) can read the 429 and its
 `Retry-After`. Each server counts by itself, so two servers allow twice the number. The log names a caller once in each
 span.
+
+### Users at a used-up address
+
+`.UsersBypassAddressLimit()` lets a user with a valid login pass even if the address has used up its limit:
+
+```csharp
+new RequestLimit(100, TimeSpan.FromMinutes(1))
+    .UsersBypassAddressLimit()
+```
+
+Both ways have a risk, so we choose:
+
+| | The risk |
+| --- | --- |
+| without it | one person or script in an office makes all colleagues wait, also those with a login |
+| with it | someone at the address may try twice as many passwords in a span, and sees which one is right |
+
+**A used-up address gets no endless login checks.** It has as many more as the limit has requests, here 100. Each check that lets
+nobody pass uses one: a wrong password, a request without a login to a closed route, or a user beyond their own limit. After
+the last one the address gets 429 ahead of the login again, and its users wait until the next span. A login for the whole
+app has to answer `Fail` to a wrong password, for its `NoResult` counts as a request without one. Many requests at the very
+same moment are all checked, as ahead of any limit.
+
+`new AddressLimitBypass()` is the feature behind it, in `AspDeck.Feature`.
+
+### Limit single routes
+
+A costly route, or one that takes passwords, gets a limit of its own:
+
+```csharp
+new Routes(
+    new Get("/report", () => reports.Yearly())
+        .Limited(10, TimeSpan.FromMinutes(1)),
+    // These two share one count.
+    new Limited(
+        20,
+        TimeSpan.FromMinutes(1),
+        new Post("/login", (Password password) => …),
+        new Post("/orders", (NewOrder order) => …)
+    )
+)
+```
+
+It works with and without a `RequestLimit`, in groups, and inside or around a `Closed`. The caller is the same as in the table
+above.
+
+| What to know | Why |
+| --- | --- |
+| a request counts for each limit around its route and for the `RequestLimit` | one that a limit refuses still counts for the others |
+| `Retry-After` names the longest wait | the next request then passes all of them |
+| an address that has used up the limit of a route gets 429 there ahead of the login | nobody guesses passwords there without end. `.UsersBypassAddressLimit()` leaves this as it is |
+| the paths of an `OpenIdLogin`, such as `/login`, count for the `RequestLimit` alone | they stand outside [every block around a `Closed`](adr/0017-a-closed-takes-its-login.md) |
+| a route with a `ShortCircuit()` has no limit | ASP.NET answers it ahead of everything else |
 
 ## Compression
 
