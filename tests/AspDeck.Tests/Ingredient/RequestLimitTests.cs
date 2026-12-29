@@ -284,6 +284,82 @@ public sealed class RequestLimitTests
         Assert.Equal(checkCount, checkedPasswords.Count);
     }
 
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 4)]
+    public async Task ChecksNoBurstOfPasswordsBeyondLimit(bool bypasses, int checkCount)
+    {
+        const int BURST = 40;
+        var checkedPasswords = new ConcurrentQueue<string>();
+        var limit =
+            new RequestLimit(
+                2,
+                TimeSpan.FromMinutes(1)
+            );
+        using var app =
+            new VisitedApp(
+                bypasses ? limit.UsersBypassAddressLimit() : limit,
+                new Routes(
+                    new Closed(
+                        new AttemptNotingLogin(checkedPasswords),
+                        new Get("/orders", () => "Green tea")
+                    )
+                )
+            );
+        await app.StartAsync();
+        var visitor = new VisitorAnswers("203.0.113.7", app);
+        await Task.WhenAll(
+            Enumerable.Range(0, BURST)
+                .Select(_ =>
+                    visitor.Answer(
+                        new HttpRequestMessage(HttpMethod.Get, "/orders") { Headers = { { "Password", "slow milk" } } }
+                    )
+                )
+        );
+
+        Assert.Equal(checkCount, checkedPasswords.Count);
+    }
+
+    [Fact]
+    public async Task LetsBurstOfUsersPassAtOneAddress()
+    {
+        const int USERS = 10;
+        using var app =
+            new VisitedApp(
+                new RequestLimit(
+                    2,
+                    TimeSpan.FromMinutes(1)
+                ),
+                new Routes(
+                    new Closed(
+                        new AttemptNotingLogin(new ConcurrentQueue<string>()),
+                        new Limited(
+                            1,
+                            TimeSpan.FromMinutes(1),
+                            new Get("/orders", () => "Green tea")
+                        )
+                    )
+                )
+            );
+        await app.StartAsync();
+        var visitor = new VisitorAnswers("203.0.113.7", app);
+
+        Assert.All(
+            await Task.WhenAll(
+                Enumerable.Range(0, USERS)
+                    .Select(number =>
+                        visitor.Answer(
+                            new HttpRequestMessage(HttpMethod.Get, "/orders")
+                            {
+                                Headers = { { "Password", $"slow tea {number}" } }
+                            }
+                        )
+                    )
+            ),
+            answer => Assert.Equal(HttpStatusCode.OK, (HttpStatusCode)answer.Status)
+        );
+    }
+
     [Fact]
     public async Task CountsUserInEveryNestingOfRoutes()
     {

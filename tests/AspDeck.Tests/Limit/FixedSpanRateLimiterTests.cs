@@ -114,6 +114,147 @@ public sealed class FixedSpanRateLimiterTests
     }
 
     [Fact]
+    public async Task WaitsWhileOthersHoldLastPermit()
+    {
+        using var limiter =
+            new FixedSpanRateLimiter(
+                1,
+                TimeSpan.FromMinutes(1),
+                new GivenClock()
+            );
+        var held = await limiter.AcquireAsync("ada");
+        var waiting =
+            limiter
+                .AcquireAsync("ada")
+                .AsTask();
+        var isWaiting = waiting.IsCompleted is false;
+        held.Dispose();
+
+        Assert.Equal(
+            (true, true),
+            (isWaiting, (await waiting).IsAcquired)
+        );
+    }
+
+    [Fact]
+    public async Task RefusesEachWaitingOneOnceAllIsUsedUp()
+    {
+        using var limiter =
+            new FixedSpanRateLimiter(
+                1,
+                TimeSpan.FromMinutes(1),
+                new GivenClock()
+            );
+        var held = await limiter.AcquireAsync("ada");
+        var waiting =
+            new[] { "ada", "ada", "ada" }
+                .Select(name =>
+                    limiter
+                        .AcquireAsync(name)
+                        .AsTask()
+                ).ToArray();
+        limiter.AttemptAcquire("ada");
+        held.Dispose();
+
+        Assert.All(
+            await Task.WhenAll(waiting),
+            lease => Assert.False(lease.IsAcquired)
+        );
+    }
+
+    [Fact]
+    public async Task PassesPermitOnIfWaitingOneCancels()
+    {
+        using var cancelling = new CancellationTokenSource();
+        using var limiter =
+            new FixedSpanRateLimiter(
+                1,
+                TimeSpan.FromMinutes(1),
+                new GivenClock()
+            );
+        var held = await limiter.AcquireAsync("ada");
+        _ =
+            limiter
+                .AcquireAsync("ada", 1, cancelling.Token)
+                .AsTask();
+        var waiting =
+            limiter
+                .AcquireAsync("ada")
+                .AsTask();
+        await cancelling.CancelAsync();
+        held.Dispose();
+
+        Assert.True(
+            (await waiting).IsAcquired
+        );
+    }
+
+    [Fact]
+    public async Task GivesPermitBackOnceIfLeaseIsDisposedTwice()
+    {
+        using var limiter =
+            new FixedSpanRateLimiter(
+                1,
+                TimeSpan.FromMinutes(1),
+                new GivenClock()
+            );
+        var held = await limiter.AcquireAsync("ada");
+        held.Dispose();
+        held.Dispose();
+        await limiter.AcquireAsync("ada");
+
+        Assert.False(
+            limiter
+                .AcquireAsync("ada")
+                .IsCompleted
+        );
+    }
+
+    [Fact]
+    public async Task EndsWaitForPermitOfEarlierSpan()
+    {
+        var time = TimeSpan.Zero;
+        using var limiter =
+            new FixedSpanRateLimiter(
+                1,
+                TimeSpan.FromMinutes(1),
+                new GivenClock(() => time)
+            );
+        var held = await limiter.AcquireAsync("ada");
+        var waiting =
+            limiter
+                .AcquireAsync("ada")
+                .AsTask();
+        time = TimeSpan.FromMinutes(1);
+        limiter.AttemptAcquire("ada");
+        held.Dispose();
+
+        Assert.True(
+            (await waiting).IsAcquired
+        );
+    }
+
+    [Fact]
+    public void KeepsUsedPermitOfDisposedLease()
+    {
+        using var limiter =
+            new FixedSpanRateLimiter(
+                1,
+                TimeSpan.FromMinutes(1),
+                new GivenClock()
+            );
+        limiter
+            .AttemptAcquire("ada")
+            .Dispose();
+
+        Assert.False(
+            limiter
+                .AttemptAcquire("ada")
+                .IsAcquired
+        );
+    }
+
+    [Fact]
     public void ForgetsNameAfterItsSpan()
     {
         var time = TimeSpan.Zero;

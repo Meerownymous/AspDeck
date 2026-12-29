@@ -267,6 +267,8 @@ first request, so a caller may send twice the number around its end. Without a n
 | whoever gets past the proxy of an `UncheckedReverseProxy` | any address they write, so the limit does not hold them |
 
 **An address that has used up its limit gets 429 ahead of the login**, so nobody guesses passwords there without end.
+Many guesses at the very same moment get no further: as many logins as the limit has requests are checked at a time, and
+the others at the address wait for them. A right login makes room for the next, a wrong one uses up a request.
 People in one office often share an address: [they wait too](adr/0029-a-caller-has-a-limit-of-requests.md)
 once requests to open routes or with a wrong password have used it up. We [choose](#users-at-a-used-up-address) if we want that.
 
@@ -304,8 +306,7 @@ Both ways have a risk, so we choose:
 **A used-up address gets no endless login checks.** It has as many more as the limit has requests, here 100. Each check that lets
 nobody pass uses one: a wrong password, a request without a login to a closed route, or a user beyond their own limit. After
 the last one the address gets 429 ahead of the login again, and its users wait until the next span. A login for the whole
-app has to answer `Fail` to a wrong password, for its `NoResult` counts as a request without one. Many requests at the very
-same moment are all checked, as ahead of any limit.
+app has to answer `Fail` to a wrong password, for its `NoResult` counts as a request without one.
 
 `new AddressLimitBypass()` is the feature behind it, in `AspDeck.Feature`.
 

@@ -13,7 +13,8 @@ namespace AspDeck.Tests.Login;
 /// <summary>
 /// Login by the header Password that notes each password it checks in the given queue.
 /// </summary>
-// It lets in the user ada with "tea", and fails at "crash".
+// It lets in the user ada with "tea", and fails at "crash". A password that begins with "slow" takes a while.
+// One that begins with "slow tea" lets in a user of that name.
 public sealed class AttemptNotingLogin(ConcurrentQueue<string> passwords) : LoginEnvelope(
     new MarkReadingLogin(
         nameof(AttemptNotingLogin),
@@ -37,25 +38,34 @@ public sealed class AttemptNotingLogin(ConcurrentQueue<string> passwords) : Logi
         ConcurrentQueue<string> passwords
     ) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        private const int SLOW_MILLISECONDS = 300;
+
+        protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             var password = $"{Request.Headers["Password"]}";
             passwords.Enqueue(password);
+            if (password.StartsWith("slow"))
+                await Task.Delay(SLOW_MILLISECONDS);
             return
-                Task.FromResult(
-                    password switch
-                    {
-                        "tea" => AuthenticateResult.Success(Ticket()),
-                        "crash" => throw new TimeoutException(),
-                        _ => AuthenticateResult.Fail("The password is wrong.")
-                    }
-                );
+                password switch
+                {
+                    "tea" =>
+                        AuthenticateResult.Success(
+                            Ticket("ada")
+                        ),
+                    _ when password.StartsWith("slow tea") =>
+                        AuthenticateResult.Success(
+                            Ticket(password)
+                        ),
+                    "crash" => throw new TimeoutException(),
+                    _ => AuthenticateResult.Fail("The password is wrong.")
+                };
         }
 
-        private AuthenticationTicket Ticket() =>
+        private AuthenticationTicket Ticket(string userId) =>
             new(
                 new ClaimsPrincipal(
-                    new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "ada")], Scheme.Name)
+                    new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)], Scheme.Name)
                     {
                         BootstrapContext = new LoginMark(Scheme.Name)
                     }
