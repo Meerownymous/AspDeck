@@ -198,7 +198,7 @@ public sealed class RequestLimitTests
                 new RequestLimit(
                     2,
                     TimeSpan.FromMinutes(1)
-                ).UsersPassFullAddress(),
+                ).UsersBypassAddressLimit(),
                 new Routes(
                     new CookieRoute(
                         new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "ada")], "Cookies")
@@ -229,7 +229,7 @@ public sealed class RequestLimitTests
                 new RequestLimit(
                     2,
                     TimeSpan.FromMinutes(1)
-                ).UsersPassFullAddress(),
+                ).UsersBypassAddressLimit(),
                 new Routes(
                     new Closed(
                         new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "tea"))),
@@ -266,7 +266,7 @@ public sealed class RequestLimitTests
                 new RequestLimit(
                     2,
                     TimeSpan.FromMinutes(1)
-                ).UsersPassFullAddress(),
+                ).UsersBypassAddressLimit(),
                 new Routes(
                     new Closed(
                         new AttemptNotingLogin(checkedPasswords),

@@ -11,6 +11,6 @@ public static class RequestLimitSmarts
     /// Limit whose users with a valid login pass even if their IP address has used it up.
     /// </summary>
     // Someone at that address may try twice as many passwords in a span.
-    public static RequestLimit UsersPassFullAddress(this RequestLimit limit) =>
-        new RequestLimit(limit, new UsersAtFullAddress());
+    public static RequestLimit UsersBypassAddressLimit(this RequestLimit limit) =>
+        new RequestLimit(limit, new AddressLimitBypass());
 }

@@ -268,7 +268,7 @@ first request, so a caller may send twice the number around its end. Without a n
 
 **An address that has used up its limit gets 429 ahead of the login**, so nobody guesses passwords there without end.
 People in one office often share an address: [they wait too](adr/0029-a-caller-has-a-limit-of-requests.md)
-once requests to open routes or with a wrong password have used it up. We [choose](#users-at-a-full-address) if we want that.
+once requests to open routes or with a wrong password have used it up. We [choose](#users-at-a-used-up-address) if we want that.
 
 **Behind a proxy we name it, or all visitors share one limit**, for the app then sees the address of the proxy alone. A
 [`ReverseProxy`](#behind-a-proxy) gives each visitor their own address.
@@ -285,13 +285,13 @@ A page of a website in [`AllowedOrigins`](frontend.md#call-the-app-from-another-
 `Retry-After`. Each server counts by itself, so two servers allow twice the number. The log names a caller once in each
 span.
 
-### Users at a full address
+### Users at a used-up address
 
-`.UsersPassFullAddress()` lets a user with a valid login pass even if the address has used up its limit:
+`.UsersBypassAddressLimit()` lets a user with a valid login pass even if the address has used up its limit:
 
 ```csharp
 new RequestLimit(100, TimeSpan.FromMinutes(1))
-    .UsersPassFullAddress()
+    .UsersBypassAddressLimit()
 ```
 
 Both ways have a risk, so we choose:
@@ -301,13 +301,13 @@ Both ways have a risk, so we choose:
 | without it | one person or script in an office makes all colleagues wait, also those with a login |
 | with it | someone at the address may try twice as many passwords in a span, and sees which one is right |
 
-**A full address gets no endless login checks.** It has as many more as the limit has requests, here 100. Each check that lets
+**A used-up address gets no endless login checks.** It has as many more as the limit has requests, here 100. Each check that lets
 nobody pass uses one: a wrong password, a request without a login to a closed route, or a user beyond their own limit. After
 the last one the address gets 429 ahead of the login again, and its users wait until the next span. A login for the whole
 app has to answer `Fail` to a wrong password, for its `NoResult` counts as a request without one. Many requests at the very
 same moment are all checked, as ahead of any limit.
 
-`new UsersAtFullAddress()` is the feature behind it, in `AspDeck.Feature`.
+`new AddressLimitBypass()` is the feature behind it, in `AspDeck.Feature`.
 
 ### Limit single routes
 
@@ -334,7 +334,7 @@ above.
 | --- | --- |
 | a request counts for each limit around its route and for the `RequestLimit` | one that a limit refuses still counts for the others |
 | `Retry-After` names the longest wait | the next request then passes all of them |
-| an address that has used up the limit of a route gets 429 there ahead of the login | nobody guesses passwords there without end. `.UsersPassFullAddress()` leaves this as it is |
+| an address that has used up the limit of a route gets 429 there ahead of the login | nobody guesses passwords there without end. `.UsersBypassAddressLimit()` leaves this as it is |
 | the paths of an `OpenIdLogin`, such as `/login`, count for the `RequestLimit` alone | they stand outside [every block around a `Closed`](adr/0017-a-closed-takes-its-login.md) |
 | a route with a `ShortCircuit()` has no limit | ASP.NET answers it ahead of everything else |
 

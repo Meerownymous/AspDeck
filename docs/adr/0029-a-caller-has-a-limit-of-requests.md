@@ -23,7 +23,7 @@ We do not want one caller to slow the app down for everyone, or to guess passwor
 ## Consequences
 
 - An address that used up a limit gets 429 ahead of the login. Its users wait too.
-- `.UsersPassFullAddress()` lets them pass a `RequestLimit`. The address then has as many failing login checks as requests.
+- `.UsersBypassAddressLimit()` lets them pass a `RequestLimit`. The address then has as many failing login checks as requests.
 - A request counts for every limit, also if one refuses it.
 - Around the end of a span, a caller may send twice the number.
 - Files, a `Health`, redirects and preflights are free. Unknown paths count, and a `ShortCircuit()` does not.

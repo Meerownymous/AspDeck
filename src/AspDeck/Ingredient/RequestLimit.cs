@@ -16,7 +16,7 @@ namespace AspDeck.Ingredient;
 // A caller is the user the login of the route knows, else the IP address. An IPv6 network of 64 bits is one address.
 // A request beyond the limit gets 429, and its header Retry-After has the seconds until the next span.
 // Once an address has used up its limit, nobody there gets to the login before the next span,
-// unless UsersAtFullAddress let its users pass.
+// unless an AddressLimitBypass lets its users pass.
 // Files, the path of a Health and what AllowedOrigins or Https answer count for nobody.
 // It throws as it is configured without a number and a span above zero, or if the app has another one.
 public sealed class RequestLimit(
