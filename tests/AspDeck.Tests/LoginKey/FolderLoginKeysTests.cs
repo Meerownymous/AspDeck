@@ -1,20 +1,20 @@
-using AspDeck.Key;
+using AspDeck.LoginKey;
 using Xunit;
 
-namespace AspDeck.Tests.Key;
+namespace AspDeck.Tests.LoginKey;
 
-public sealed class FolderKeysTests
+public sealed class FolderLoginKeysTests
 {
     [Fact]
     public async Task KeepsKeysForNextObject()
     {
         var folder = Directory.CreateTempSubdirectory();
-        await new FolderKeys(folder.FullName)
+        await new FolderLoginKeys(folder.FullName)
             .Add("first", "<key id=\"1\" />");
-        await new FolderKeys(folder.FullName)
+        await new FolderLoginKeys(folder.FullName)
             .Add("second", "<key id=\"2\" />");
         var keys =
-            await new FolderKeys(folder.FullName)
+            await new FolderLoginKeys(folder.FullName)
                 .All();
         folder.Delete(recursive: true);
 
@@ -29,7 +29,7 @@ public sealed class FolderKeysTests
     {
         var folder = Directory.CreateTempSubdirectory();
         var path = Path.Combine(folder.FullName, "login", "keys");
-        await new FolderKeys(path)
+        await new FolderLoginKeys(path)
             .Add("first", "<key id=\"1\" />");
         var files = Directory.GetFiles(path);
         folder.Delete(recursive: true);
@@ -42,7 +42,7 @@ public sealed class FolderKeysTests
     {
         var folder = Directory.CreateTempSubdirectory();
         var keys =
-            await new FolderKeys(folder.FullName)
+            await new FolderLoginKeys(folder.FullName)
                 .All();
         folder.Delete(recursive: true);
 
@@ -54,7 +54,7 @@ public sealed class FolderKeysTests
     {
         const UnixFileMode OWNER_ALONE = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         var folder = Directory.CreateTempSubdirectory();
-        await new FolderKeys(folder.FullName)
+        await new FolderLoginKeys(folder.FullName)
             .Add("first", "<key id=\"1\" />");
         var file =
             folder

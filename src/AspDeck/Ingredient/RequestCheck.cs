@@ -1,3 +1,4 @@
+using AspDeck.Login;
 using AspDeck.Request;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -11,8 +12,9 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that answers 403 to a request the rule of the app refuses.
 /// </summary>
-// Without a rule, an app with a login by cookie has a SameOriginRule, and any other app checks nothing.
-// The websites in AllowedOrigins pass that SameOriginRule.
+// Without a rule, an app has a SameOriginRule if browsers send its login along by themselves: a cookie or Basic Auth.
+// Any other app checks nothing.
+// The websites in AllowedOrigins pass that SameOriginRule. Without cookies, only their requests with no login of a browser do.
 public sealed class RequestCheck() : IngredientEnvelope(
     new AsIngredient(
         Place.Login,
@@ -32,14 +34,17 @@ public sealed class RequestCheck() : IngredientEnvelope(
             ).Take(1);
 
     private static IRequestRule[] BuiltInRules(IServiceProvider services) =>
-        HasCookieLogin(services)
+        HasCookieLogin(services) || HasBasicAuth(services)
             ?
             [
                 new OriginAllowingRule(
-                    new SameOriginRule(),
-                    services
-                        .GetKeyedServices<string>(typeof(AllowedOrigins))
-                        .ToArray()
+                    new LoginlessRequestAllowingRule(
+                        new SameOriginRule(),
+                        services
+                            .GetKeyedServices<string>(typeof(AllowedOrigins))
+                            .ToArray()
+                    ),
+                    [.. new CookieSendingOrigins(services)]
                 )
             ]
             : [];
@@ -48,6 +53,11 @@ public sealed class RequestCheck() : IngredientEnvelope(
         services
             .GetRequiredService<IServiceProviderIsService>()
             .IsService(typeof(IPostConfigureOptions<CookieAuthenticationOptions>));
+
+    private static bool HasBasicAuth(IServiceProvider services) =>
+        services
+            .GetServices<HttpAuthenticationScheme>()
+            .Any(login => login.Scheme.Equals("basic", StringComparison.OrdinalIgnoreCase));
 
     private static void AddCheck(WebApplication app, IRequestRule rule) =>
         app.Use(async (HttpContext request, RequestDelegate next) =>

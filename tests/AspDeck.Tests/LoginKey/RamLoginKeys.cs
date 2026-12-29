@@ -1,12 +1,12 @@
 using System.Collections.Concurrent;
-using AspDeck.Key;
+using AspDeck.LoginKey;
 
-namespace AspDeck.Tests.Key;
+namespace AspDeck.Tests.LoginKey;
 
 /// <summary>
 /// Keys in memory.
 /// </summary>
-public sealed class RamKeys(ConcurrentDictionary<string, string> keys) : KeysEnvelope(
+public sealed class RamLoginKeys(ConcurrentDictionary<string, string> keys) : LoginKeysEnvelope(
     async () =>
     {
         await Task.Yield();
@@ -22,6 +22,6 @@ public sealed class RamKeys(ConcurrentDictionary<string, string> keys) : KeysEnv
     /// <summary>
     /// No keys at first.
     /// </summary>
-    public RamKeys() : this(new ConcurrentDictionary<string, string>())
+    public RamLoginKeys() : this(new ConcurrentDictionary<string, string>())
     { }
 }

@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using AspDeck.Access;
-using AspDeck.Key;
+using AspDeck.Feature;
 using AspDeck.Login;
+using AspDeck.LoginKey;
+using AspDeck.Request;
 using AspDeck.Route;
 using AspDeck.Setting;
 using Microsoft.AspNetCore.Authentication;
@@ -12,7 +14,9 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace AspDeck.OpenId;
@@ -21,64 +25,113 @@ namespace AspDeck.OpenId;
 /// Login of people at a provider with OpenID Connect, kept by a cookie.
 /// </summary>
 // It reads the settings Authority, ClientId and Secret.
-// The login path leads to the provider and back to the page in returnUrl, if that page is one of the app.
+// The login path leads to the provider and back to the page in returnUrl.
+// That page is one of the app, or of a website in AllowedOrigins that may send cookies. Any other leads to /.
 // A POST to the logout path ends the login here and at the provider.
 // /login has /logout, and any other path has /logout below it.
 // The provider has to know the path /callback below both paths.
 // The app does not start if a setting is missing or empty, or if the authority of another machine lacks HTTPS.
 public sealed class OpenIdLogin : LoginEnvelope
 {
+    private readonly string loginPath;
+    private readonly ISettings settings;
+    private readonly IRoute keysRoute;
+    private readonly IFeature<OpenIdConnectOptions>[] features;
+
     /// <summary>
     /// Login at the path /login.
     /// </summary>
-    public OpenIdLogin(ISettings settings) : this("/login", settings)
+    public OpenIdLogin(ISettings settings, params IFeature<OpenIdConnectOptions>[] features) : this(
+        "/login",
+        settings,
+        features
+    )
     { }
 
     /// <summary>
     /// Login at the given path.
     /// </summary>
-    public OpenIdLogin(string loginPath, ISettings settings) : this(loginPath, settings, new JoinedRoute())
+    public OpenIdLogin(string loginPath, ISettings settings, params IFeature<OpenIdConnectOptions>[] features) : this(
+        loginPath,
+        settings,
+        new JoinedRoute(),
+        features
+    )
     { }
 
     /// <summary>
     /// Login at the path /login, with keys for its cookies.
     /// </summary>
-    public OpenIdLogin(ISettings settings, IKeys keys) : this("/login", settings, keys)
+    public OpenIdLogin(
+        ISettings settings,
+        ILoginKeys keys,
+        params IFeature<OpenIdConnectOptions>[] features
+    ) : this("/login", settings, keys, features)
     { }
 
     /// <summary>
     /// Login at the given path, with keys for its cookies.
     /// </summary>
     // An app with the same keys, path, authority and client id reads the cookies too.
-    public OpenIdLogin(string loginPath, ISettings settings, IKeys keys) : this(
+    public OpenIdLogin(
+        string loginPath,
+        ISettings settings,
+        ILoginKeys keys,
+        params IFeature<OpenIdConnectOptions>[] features
+    ) : this(
         loginPath,
         settings,
-        new KeysRoute(loginPath, settings, keys)
+        new LoginKeysRoute(loginPath, settings, keys),
+        features
     )
     { }
 
-    private OpenIdLogin(string loginPath, ISettings settings, IRoute keysRoute) : base(
+    /// <summary>
+    /// The given login with further features.
+    /// </summary>
+    public OpenIdLogin(OpenIdLogin login, params IFeature<OpenIdConnectOptions>[] features) : this(
+        login.loginPath,
+        login.settings,
+        login.keysRoute,
+        [.. login.features, .. features]
+    )
+    { }
+
+    private OpenIdLogin(
+        string loginPath,
+        ISettings settings,
+        IRoute keysRoute,
+        IFeature<OpenIdConnectOptions>[] features
+    ) : base(
         new SchemesLogin(
             CookieScheme(loginPath),
             ProviderScheme(loginPath),
             loginPath,
             new NonEmptySettings(nameof(OpenIdLogin), settings),
-            keysRoute
+            keysRoute,
+            features
         )
     )
-    { }
+    {
+        this.loginPath = loginPath;
+        this.settings = settings;
+        this.keysRoute = keysRoute;
+        this.features = features;
+    }
 
     private sealed class SchemesLogin(
         string cookieScheme,
         string providerScheme,
         string loginPath,
         ISettings settings,
-        IRoute keysRoute
+        IRoute keysRoute,
+        IFeature<OpenIdConnectOptions>[] features
     ) : LoginEnvelope(
         new MarkReadingLogin(
             cookieScheme,
             new JoinedRoute(
-                new AsRoute(builder =>
+                new AsRoute(
+                    builder =>
                     {
                         var client = ProviderClient(settings);
                         ThrowIfUnusable(loginPath);
@@ -89,14 +142,27 @@ public sealed class OpenIdLogin : LoginEnvelope
                                 providerScheme,
                                 options => SetProviderOptions(options, cookieScheme, loginPath, client)
                             );
-                    }
+                        builder.Services
+                            .AddOptions<OpenIdConnectOptions>(providerScheme)
+                            .Configure<IHostEnvironment>(
+                                new JoinedFeature<OpenIdConnectOptions>(features).Configure
+                            );
+                    },
+                    endpoints => ThrowIfFeatureFails(endpoints.ServiceProvider, providerScheme)
                 ),
                 keysRoute,
                 new Open(
                     new EveryoneAccess(),
-                    new Get(loginPath, (string returnUrl = "/") =>
+                    new Get(loginPath, (HttpContext request, string returnUrl = "/") =>
                         Results.Challenge(
-                            new AuthenticationProperties { RedirectUri = LocalUrl(returnUrl) },
+                            new AuthenticationProperties
+                            {
+                                RedirectUri =
+                                    PageUrl(
+                                        new CookieSendingOrigins(request.RequestServices),
+                                        returnUrl
+                                    )
+                            },
                             [providerScheme]
                         )
                     ),
@@ -105,7 +171,10 @@ public sealed class OpenIdLogin : LoginEnvelope
                             request,
                             cookieScheme,
                             providerScheme,
-                            LocalUrl(returnUrl)
+                            PageUrl(
+                                new CookieSendingOrigins(request.RequestServices),
+                                returnUrl
+                            )
                         )
                     )
                 )
@@ -113,7 +182,7 @@ public sealed class OpenIdLogin : LoginEnvelope
         )
     );
 
-    private sealed class KeysRoute(string loginPath, ISettings settings, IKeys keys) : RouteEnvelope(
+    private sealed class LoginKeysRoute(string loginPath, ISettings settings, ILoginKeys keys) : RouteEnvelope(
         new AsRoute(
             builder =>
             {
@@ -122,7 +191,7 @@ public sealed class OpenIdLogin : LoginEnvelope
                     .AddKeyedSingleton<IDataProtectionProvider>(
                         CookieScheme(loginPath),
                         (services, _) =>
-                            new KeysDataProtectionProvider(
+                            new LoginDataProtectionProvider(
                                 keys,
                                 $"{client.Authority} {client.Id}",
                                 services.GetRequiredService<ILoggerFactory>()
@@ -180,6 +249,11 @@ public sealed class OpenIdLogin : LoginEnvelope
             );
     }
 
+    private static void ThrowIfFeatureFails(IServiceProvider services, string providerScheme) =>
+        services
+            .GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
+            .Get(providerScheme);
+
     private static string LogoutPath(string loginPath) =>
         new Regex("(/login)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
             .Replace(
@@ -235,6 +309,26 @@ public sealed class OpenIdLogin : LoginEnvelope
             );
 
     private static bool IsLocalHttp(Uri url) => url.IsLoopback && url.Scheme == Uri.UriSchemeHttp;
+
+    private static string PageUrl(IEnumerable<string> origins, string url) =>
+        origins
+            .Where(origin => IsPageOf(origin, url))
+            .Select(origin => $"{origin}{PathWithQuery(url)}")
+            .FirstOrDefault(
+                LocalUrl(url)
+            );
+
+    private static bool IsPageOf(string origin, string url) =>
+        url.Any(letter => char.IsControl(letter) || letter == '\\') is false
+        && Uri.TryCreate(url, UriKind.Absolute, out var page)
+        && page.UserInfo.Length == 0
+        && OriginParts(page) == OriginParts(new Uri(origin));
+
+    private static (string, string, int) OriginParts(Uri url) => (url.Scheme, url.IdnHost, url.Port);
+
+    private static string PathWithQuery(string url) =>
+        new Uri(url)
+            .GetComponents(UriComponents.PathAndQuery | UriComponents.Fragment, UriFormat.UriEscaped);
 
     private static string LocalUrl(string url) =>
         url.StartsWith('/') && RedirectHttpResult.IsLocalUrl(url)

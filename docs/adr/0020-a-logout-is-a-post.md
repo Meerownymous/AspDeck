@@ -25,6 +25,7 @@ We do not want the next person at a shared computer to come in through the sessi
 ## Consequences
 
 - The cookie keeps the ID token, for a provider asks the person without it. The cookie grows by its size.
+- `returnUrl` follows the rule of the [login](0019-a-login-at-a-provider-has-its-own-path.md).
 - The provider has to know `/logout/callback`.
 - If the provider offers no logout or is unreachable, the login of the app still ends.
 - A logout at the provider leaves the login of the app.

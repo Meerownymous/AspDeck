@@ -2,13 +2,13 @@ using System.Xml.Linq;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace AspDeck.Key;
+namespace AspDeck.LoginKey;
 
 /// <summary>
 /// Keys in the files of a folder, without encryption.
 /// </summary>
 // It makes the folder if it is missing.
-public sealed class FolderKeys(string path) : KeysEnvelope(
+public sealed class FolderLoginKeys(string path) : LoginKeysEnvelope(
     () =>
         Task.FromResult(
             Files(path)

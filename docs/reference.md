@@ -28,7 +28,7 @@ All classes an app is put together from, in tables.
 | `FallbackOnError` | the built-in 500, also if an `OnError` fails |
 | `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
 | `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
-| `RequestCheck` | 403 to a change another website sends, with a login by cookie, built in |
+| `RequestCheck` | 403 to a change another website sends, with a login by cookie or Basic Auth, built in |
 | `RequiredLog` | no start without a target that writes, built in |
 | `Json` | other rules for JSON, on top of the built-in strict ones |
 | `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
@@ -47,6 +47,8 @@ All classes an app is put together from, in tables.
 | `ConsoleTarget` | `Log` | the console has the log |
 | `AzureTarget` | `Log` | Azure App Service has the log |
 | `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
+| `NoCookies` | `AllowedOrigins` | pages of the named websites call without the cookie of a login, also by `.WithoutCookies()` |
+| `RolesClaim` | `OpenIdLogin` | the claim that holds the roles, also by `.RolesFrom(…)`, in `AspDeck.OpenId` |
 | `JoinedFeature` | every ingredient with features | several features as one |
 
 ## Logins
@@ -60,13 +62,13 @@ All classes an app is put together from, in tables.
 A login of our own is an `ILogin`. `BasicAuthLogin` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
 functions.
 
-## Keys
+## Login keys
 
-| Keys | Where they are |
+| Login keys | Where they are |
 | --- | --- |
-| `FolderKeys` | in the files of a folder, without encryption |
+| `FolderLoginKeys` | in the files of a folder, without encryption |
 
-Keys of our own are an `IKeys`. A `KeysDataProtectionProvider` locks the cookies of a login of our own with them.
+Login keys of our own are an `ILoginKeys`. A `LoginDataProtectionProvider` locks the cookies of a login of our own with them.
 
 ## Accesses
 
@@ -90,6 +92,7 @@ A check of our own is an `IHealthCheck` of `AspDeck`. The checks that an app add
 | --- | --- |
 | `SameOriginRule` | all but a change that a browser sends for another website |
 | `OriginAllowingRule` | those of the websites it names, and those another rule allows |
+| `LoginlessRequestAllowingRule` | those of the websites it names to which a browser added no login, and those another rule allows |
 | `AsRequestRule` | those a function allows |
 
 ## Settings

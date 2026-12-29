@@ -12,11 +12,11 @@ using Microsoft.IdentityModel.Tokens;
 namespace AspDeck.Tests.OpenId;
 
 /// <summary>
-/// Provider for OpenID Connect that logs in everyone as one user with the given roles.
+/// Provider for OpenID Connect that logs in everyone as one user with roles in the named claim.
 /// </summary>
 // A cookie "session" stands for its own session, which ends at a request with an ID token.
 // It is https://provider.example, and its client is shop with the secret "green tea".
-public sealed class ProviderApp(string userName, params string[] roles) : HostEnvelope(
+public sealed class ProviderApp(string userName, string rolesClaim, string[] roles) : HostEnvelope(
     () =>
     {
         var key = new RsaSecurityKey(RsaKey()) { KeyId = "provider" };
@@ -44,7 +44,7 @@ public sealed class ProviderApp(string userName, params string[] roles) : HostEn
                         LogoutAnswer(request.HttpContext.Response, request.Query, key)
                     ),
                     new Post("/token", async (HttpRequest request) =>
-                        Token(await request.ReadFormAsync(), key, userName, roles)
+                        Token(await request.ReadFormAsync(), key, userName, rolesClaim, roles)
                     )
                 )
             );
@@ -52,6 +52,12 @@ public sealed class ProviderApp(string userName, params string[] roles) : HostEn
 )
 {
     private const string ISSUER = "https://provider.example";
+
+    /// <summary>
+    /// Provider that sends the given roles in the claim roles.
+    /// </summary>
+    public ProviderApp(string userName, params string[] roles) : this(userName, "roles", roles)
+    { }
 
     private sealed record Code(string Nonce, string Challenge, string RedirectUri);
 
@@ -111,7 +117,13 @@ public sealed class ProviderApp(string userName, params string[] roles) : HostEn
             )
         );
 
-    private static IResult Token(IFormCollection form, SecurityKey key, string userName, string[] roles) =>
+    private static IResult Token(
+        IFormCollection form,
+        SecurityKey key,
+        string userName,
+        string rolesClaim,
+        string[] roles
+    ) =>
         new[]
             {
                 JsonSerializer.Deserialize<Code>(
@@ -125,7 +137,7 @@ public sealed class ProviderApp(string userName, params string[] roles) : HostEn
                     {
                         ["token_type"] = "Bearer",
                         ["access_token"] = "unused",
-                        ["id_token"] = IdToken(code, key, userName, roles)
+                        ["id_token"] = IdToken(code, key, userName, rolesClaim, roles)
                     }
                 )
             ).FirstOrDefault(
@@ -142,7 +154,7 @@ public sealed class ProviderApp(string userName, params string[] roles) : HostEn
             )
         );
 
-    private static string IdToken(Code code, SecurityKey key, string userName, string[] roles) =>
+    private static string IdToken(Code code, SecurityKey key, string userName, string rolesClaim, string[] roles) =>
         new JsonWebTokenHandler()
             .CreateToken(
                 new SecurityTokenDescriptor
@@ -155,7 +167,7 @@ public sealed class ProviderApp(string userName, params string[] roles) : HostEn
                             ["sub"] = userName,
                             ["name"] = userName,
                             ["email"] = $"{userName}@shop.example",
-                            ["roles"] = roles,
+                            [rolesClaim] = roles,
                             ["nonce"] = code.Nonce
                         },
                     SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256)

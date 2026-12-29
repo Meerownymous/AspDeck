@@ -1,14 +1,14 @@
-namespace AspDeck.Key;
+namespace AspDeck.LoginKey;
 
 /// <summary>
 /// Keys that are made of the given functions.
 /// </summary>
-public abstract class KeysEnvelope(Func<Task<string[]>> all, Func<string, string, Task> add) : IKeys
+public abstract class LoginKeysEnvelope(Func<Task<string[]>> all, Func<string, string, Task> add) : ILoginKeys
 {
     /// <summary>
     /// Keys that behave as the given object.
     /// </summary>
-    public KeysEnvelope(IKeys inner) : this(inner.All, inner.Add)
+    public LoginKeysEnvelope(ILoginKeys inner) : this(inner.All, inner.Add)
     { }
 
     public Task<string[]> All() => all();

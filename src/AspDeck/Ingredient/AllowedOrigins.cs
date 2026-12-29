@@ -13,6 +13,7 @@ namespace AspDeck.Ingredient;
 /// </summary>
 // A name is an origin, such as https://shop.example. A subdomain or another port needs a name of its own.
 // Such a page may use every method and header, and acts for the user who is logged in.
+// With NoCookies it calls without the cookie of a login.
 // It throws as it is configured without a name, if a name is no origin, or if the app has a second AllowedOrigins.
 public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
@@ -21,7 +22,9 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
         new AsIngredient(
             builder =>
             {
-                builder.Services.AddCors();
+                builder.Services
+                    .AddCors()
+                    .AddKeyedSingleton<CorsPolicy>(typeof(AllowedOrigins), (services, _) => Policy(services, features));
                 foreach (var origin in OriginsOrThrow(origins))
                     builder.Services.AddKeyedSingleton<string>(typeof(AllowedOrigins), origin);
             },
@@ -30,26 +33,29 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
             {
                 AddVary(app);
                 app.UseMiddleware<CorsMiddleware>(
-                    Policy(
-                        app.Services
-                            .GetKeyedServices<string>(typeof(AllowedOrigins))
-                            .ToArray(),
-                        app.Services
-                            .GetKeyedServices<string>(typeof(RequestLimit))
-                            .ToArray(),
-                        features,
-                        app.Environment
-                    )
+                    app.Services.GetRequiredKeyedService<CorsPolicy>(typeof(AllowedOrigins))
                 );
             }
         )
     )
 )
 {
+    private readonly string[] origins = origins;
+    private readonly IFeature<CorsPolicy>[] features = features;
+
     /// <summary>
     /// Websites that may call with every method and header.
     /// </summary>
     public AllowedOrigins(params string[] origins) : this(origins, features: [])
+    { }
+
+    /// <summary>
+    /// The given allowed origins with further features.
+    /// </summary>
+    public AllowedOrigins(AllowedOrigins allowedOrigins, params IFeature<CorsPolicy>[] features) : this(
+        allowedOrigins.origins,
+        [.. allowedOrigins.features, .. features]
+    )
     { }
 
     private static string[] OriginsOrThrow(string[] names) =>
@@ -59,22 +65,26 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
                 $"The {nameof(AllowedOrigins)} name no website. They need one, such as https://shop.example."
             );
 
-    private static CorsPolicy Policy(
-        string[] origins,
-        string[] readableHeaders,
-        IFeature<CorsPolicy>[] features,
-        IHostEnvironment environment
-    )
+    private static CorsPolicy Policy(IServiceProvider services, IFeature<CorsPolicy>[] features)
     {
         var policy =
-            new CorsPolicyBuilder(origins)
-                .AllowAnyMethod()
+            new CorsPolicyBuilder(
+                services
+                    .GetKeyedServices<string>(typeof(AllowedOrigins))
+                    .ToArray()
+            ).AllowAnyMethod()
                 .AllowAnyHeader()
                 .AllowCredentials()
-                .WithExposedHeaders(readableHeaders)
-                .Build();
+                .WithExposedHeaders(
+                    services
+                        .GetKeyedServices<string>(typeof(RequestLimit))
+                        .ToArray()
+                ).Build();
         new JoinedFeature<CorsPolicy>(features)
-            .Configure(policy, environment);
+            .Configure(
+                policy,
+                services.GetRequiredService<IHostEnvironment>()
+            );
         return policy;
     }
 

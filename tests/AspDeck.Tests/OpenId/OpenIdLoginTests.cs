@@ -3,19 +3,23 @@ using System.Net;
 using AspDeck.Access;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
+using AspDeck.Login;
 using AspDeck.OpenId;
 using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
-using AspDeck.Tests.Key;
 using AspDeck.Tests.Logger;
+using AspDeck.Tests.LoginKey;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace AspDeck.Tests.OpenId;
@@ -544,6 +548,280 @@ public sealed class OpenIdLoginTests
         );
     }
 
+    [Theory]
+    [InlineData("https://www.shop.example", "https://www.shop.example/")]
+    [InlineData("https://www.shop.example/cart?tea=green#top", "https://www.shop.example/cart?tea=green#top")]
+    [InlineData("HTTPS://WWW.Shop.Example/Cart", "https://www.shop.example/Cart")]
+    [InlineData("https://www.shop.example:443/cart", "https://www.shop.example/cart")]
+    [InlineData("https://www.shop.example///thief.example", "https://www.shop.example///thief.example")]
+    [InlineData("https://www.shop.example/gr\u00FCn tea", "https://www.shop.example/gr%C3%BCn%20tea")]
+    [InlineData("https://\uFF57ww.shop.example/cart", "https://www.shop.example/cart")]
+    [InlineData("http://localhost:3000/cart", "http://localhost:3000/cart")]
+    [InlineData("http://[::1]:3000/cart", "http://[::1]:3000/cart")]
+    [InlineData("https://b\u00FCcher.example/cart", "https://xn--bcher-kva.example/cart")]
+    [InlineData("http://www.shop.example/cart", "/")]
+    [InlineData("https://www.shop.example:8443/cart", "/")]
+    [InlineData("http://localhost:3001/cart", "/")]
+    [InlineData("https://blog.shop.example/cart", "/")]
+    [InlineData("https://www.shop.example.thief.example/cart", "/")]
+    [InlineData("https://www.shop.example./cart", "/")]
+    [InlineData("https://thief.example/https://www.shop.example", "/")]
+    [InlineData("https://www.shop.example@thief.example/cart", "/")]
+    [InlineData("https://www.shop.example:443@thief.example/cart", "/")]
+    [InlineData("https://ada:tea@www.shop.example/cart", "/")]
+    [InlineData("https://thief.example#@www.shop.example/cart", "/")]
+    [InlineData("https://thief.example\\@www.shop.example/cart", "/")]
+    [InlineData("https://www.shop.example\\.thief.example/cart", "/")]
+    [InlineData("https:\\\\www.shop.example\\cart", "/")]
+    [InlineData("https://www.shop.example%2F@thief.example", "/")]
+    [InlineData("https://*.shop.example/cart", "/")]
+    [InlineData("//www.shop.example/cart", "/")]
+    [InlineData("/\\www.shop.example/cart", "/")]
+    [InlineData("www.shop.example/cart", "/")]
+    [InlineData("https://www.shop.example/cart\r\nSet-Cookie: tea=green", "/")]
+    [InlineData("ht\ttps://www.shop.example/cart", "/")]
+    [InlineData("\u0000https://www.shop.example/cart", "/")]
+    [InlineData("javascript://www.shop.example/%0Aalert(1)", "/")]
+    [InlineData("file://www.shop.example/cart", "/")]
+    [InlineData("https://", "/")]
+    public async Task LeavesAppForNamedWebsiteAlone(string returnUrl, string page)
+    {
+        using var app =
+            new TestedApp(
+                new AllowedOrigins(
+                    "https://www.shop.example",
+                    "http://localhost:3000",
+                    "http://[::1]:3000",
+                    "https://b\u00FCcher.example"
+                ),
+                new Routes(
+                    new Closed(new OpenIdLogin(new ShopSettings()))
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var response =
+            await client.PostAsync(
+                $"/logout?returnUrl={Uri.EscapeDataString(returnUrl)}",
+                new StringContent("")
+            );
+
+        Assert.Equal(
+            [page],
+            response.Headers.GetValues("Location")
+        );
+    }
+
+    [Theory]
+    [InlineData("argument", "https://shop.example/")]
+    [InlineData("smart", "https://shop.example/")]
+    [InlineData("none", "https://www.shop.example/cart")]
+    public async Task LeavesAppForWebsiteWithCookiesAlone(string withoutCookies, string page)
+    {
+        using var provider = new ProviderApp("ada");
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                withoutCookies switch
+                {
+                    "argument" => new AllowedOrigins(["https://www.shop.example"], new NoCookies()),
+                    "smart" =>
+                        new AllowedOrigins("https://www.shop.example")
+                            .WithoutCookies(),
+                    _ => new AllowedOrigins("https://www.shop.example")
+                },
+                new Routes(
+                    new Get("/{*path}", (HttpRequest request) => request.GetDisplayUrl()),
+                    new Closed(new OpenIdLogin(new ShopSettings()))
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        var browser = new BrowserAnswers(app, provider);
+        var login = await browser.Answer("/login?returnUrl=https://www.shop.example/cart");
+
+        Assert.Equal(
+            (page, page),
+            (
+                login.Body,
+                (
+                    await browser.Answer(
+                        new HttpRequestMessage(HttpMethod.Post, "/logout?returnUrl=https://www.shop.example/cart")
+                    )
+                ).Body
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("argument", "groups", HttpStatusCode.OK)]
+    [InlineData("argument with keys", "groups", HttpStatusCode.OK)]
+    [InlineData("smart", "groups", HttpStatusCode.OK)]
+    [InlineData("smart twice", "groups", HttpStatusCode.OK)]
+    [InlineData("smart twice, other order", "teams", HttpStatusCode.OK)]
+    [InlineData("smart behind argument", "groups", HttpStatusCode.OK)]
+    [InlineData("smart", "roles", HttpStatusCode.Forbidden)]
+    [InlineData("none", "groups", HttpStatusCode.Forbidden)]
+    public async Task BringsRolesFromNamedClaim(string rolesFrom, string sentClaim, HttpStatusCode status)
+    {
+        using var provider = new ProviderApp("ada", sentClaim, ["editor"]);
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(
+                        rolesFrom switch
+                        {
+                            "argument" => new OpenIdLogin(new ShopSettings(), new RolesClaim("groups")),
+                            "argument with keys" =>
+                                new OpenIdLogin(new ShopSettings(), new RamLoginKeys(), new RolesClaim("groups")),
+                            "smart" =>
+                                new OpenIdLogin(new ShopSettings())
+                                    .RolesFrom("groups"),
+                            "smart twice" =>
+                                new OpenIdLogin(new ShopSettings())
+                                    .RolesFrom("teams")
+                                    .RolesFrom("groups"),
+                            "smart twice, other order" =>
+                                new OpenIdLogin(new ShopSettings())
+                                    .RolesFrom("groups")
+                                    .RolesFrom("teams"),
+                            "smart behind argument" =>
+                                new OpenIdLogin(new ShopSettings(), new RolesClaim("teams"))
+                                    .RolesFrom("groups"),
+                            _ => new OpenIdLogin(new ShopSettings())
+                        },
+                        new Open(new RoleAccess("editor"), new Get("/drafts", () => "Green tea"))
+                    )
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+
+        Assert.Equal(
+            status,
+            (
+                await new BrowserAnswers(app, provider)
+                    .Answer("/login?returnUrl=/drafts")
+            ).Status
+        );
+    }
+
+    [Fact]
+    public async Task NamesClaimOfEachLoginAlone()
+    {
+        using var provider = new ProviderApp("ada", "groups", ["editor"]);
+        using var app =
+            new ProviderAskingApp(
+                provider,
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin(new ShopSettings())
+                            .RolesFrom("groups"),
+                        new Open(new RoleAccess("editor"), new Get("/drafts", () => "Green tea"))
+                    ),
+                    new Closed(
+                        new OpenIdLogin("/staff/login", new ShopSettings())
+                            .RolesFrom("teams"),
+                        new Open(new RoleAccess("editor"), new Get("/staff", () => "All orders"))
+                    )
+                )
+            );
+        await provider.StartAsync();
+        await app.StartAsync();
+        var browser = new BrowserAnswers(app, provider);
+        var drafts = await browser.Answer("/login?returnUrl=/drafts");
+
+        Assert.Equal(
+            (HttpStatusCode.OK, HttpStatusCode.Forbidden),
+            (
+                drafts.Status,
+                (await browser.Answer("/staff/login?returnUrl=/staff")).Status
+            )
+        );
+    }
+
+    [Fact]
+    public async Task RefusesEmptyClaimBeforeStart()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin(new ShopSettings())
+                            .RolesFrom("")
+                    )
+                )
+            );
+
+        Assert.Equal(
+            "The claim with the roles of an OpenIdLogin has an empty name.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task StaysAsItIsBesideItsSmart()
+    {
+        var login = new OpenIdLogin(new ShopSettings());
+        var loginWithGroups = login.RolesFrom("groups");
+        var statuses = new List<HttpStatusCode>();
+        foreach (var each in new[] { login, loginWithGroups })
+        {
+            using var provider = new ProviderApp("ada", "groups", ["editor"]);
+            using var app =
+                new ProviderAskingApp(
+                    provider,
+                    new Routes(
+                        new Closed(
+                            each,
+                            new Open(new RoleAccess("editor"), new Get("/drafts", () => "Green tea"))
+                        )
+                    )
+                );
+            await provider.StartAsync();
+            await app.StartAsync();
+            statuses.Add(
+                (
+                    await new BrowserAnswers(app, provider)
+                        .Answer("/login?returnUrl=/drafts")
+                ).Status
+            );
+        }
+
+        Assert.Equal([HttpStatusCode.Forbidden, HttpStatusCode.OK], statuses);
+    }
+
+    [Fact]
+    public async Task KeepsPathKeysAndFeaturesBehindSmart()
+    {
+        var keys = new RamLoginKeys();
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Closed(
+                        new OpenIdLogin("/staff/login", new ShopSettings(), keys, new PhoneAskingFeature())
+                            .RolesFrom("groups")
+                    )
+                )
+            );
+        await app.StartAsync();
+        var options =
+            app.Services
+                .GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
+                .Get("OpenIdLogin /staff/login provider");
+
+        Assert.Equal(
+            ("/staff/login/callback", 1, true, "groups"),
+            (
+                $"{options.CallbackPath}",
+                (await keys.All()).Length,
+                options.Scope.Contains("phone"),
+                options.TokenValidationParameters.RoleClaimType
+            )
+        );
+    }
+
     [Fact]
     public async Task KeepsRolesOfProviderBesideThoseOfApp()
     {
@@ -609,7 +887,7 @@ public sealed class OpenIdLoginTests
     [InlineData("office", HttpStatusCode.Unauthorized)]
     public async Task AnswersCookieOfAppWithSameKeys(string secondClient, HttpStatusCode status)
     {
-        var keys = new RamKeys();
+        var keys = new RamLoginKeys();
         var cookies = new CookieContainer();
         using var provider = new ProviderApp("ada");
         using var firstApp =
@@ -665,7 +943,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings(), new RamKeys()))
+                    new Closed(new OpenIdLogin(new ShopSettings(), new RamLoginKeys()))
                 )
             );
         using var secondApp =
@@ -673,7 +951,7 @@ public sealed class OpenIdLoginTests
                 provider,
                 new Routes(
                     new Closed(
-                        new OpenIdLogin(new ShopSettings(), new RamKeys()),
+                        new OpenIdLogin(new ShopSettings(), new RamLoginKeys()),
                         new Get("/orders", () => "Green tea")
                     )
                 )
@@ -696,7 +974,7 @@ public sealed class OpenIdLoginTests
     [Fact]
     public async Task FinishesLoginThatFirstAppBegan()
     {
-        var keys = new RamKeys();
+        var keys = new RamLoginKeys();
         var cookies = new CookieContainer();
         using var provider = new ProviderApp("ada");
         using var firstApp =
@@ -740,8 +1018,8 @@ public sealed class OpenIdLoginTests
     [Fact]
     public async Task MakesKeyOfEachLoginAtStart()
     {
-        var customerKeys = new RamKeys();
-        var staffKeys = new RamKeys();
+        var customerKeys = new RamLoginKeys();
+        var staffKeys = new RamLoginKeys();
         using var app =
             new TestedApp(
                 new Routes(
@@ -772,7 +1050,7 @@ public sealed class OpenIdLoginTests
                     )
                 ),
                 new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings(), new UnreachableKeys()))
+                    new Closed(new OpenIdLogin(new ShopSettings(), new UnreachableLoginKeys()))
                 )
             );
         await app.StartAsync();
@@ -803,7 +1081,7 @@ public sealed class OpenIdLoginTests
                         new Routes(
                             new Get("/products", () => "Green tea"),
                             new Closed(
-                                new OpenIdLogin(new ShopSettings(), new UnreachableKeys()),
+                                new OpenIdLogin(new ShopSettings(), new UnreachableLoginKeys()),
                                 new Get("/orders", () => "Two green teas")
                             )
                         )
@@ -990,8 +1268,10 @@ public sealed class OpenIdLoginTests
         );
     }
 
-    [Fact]
-    public async Task LeavesItsRoutesToTestLogin() =>
+    [Theory]
+    [InlineData("argument")]
+    [InlineData("smart")]
+    public async Task LeavesItsRoutesToTestLogin(string rolesFrom) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "ada"),
             await new HostAnswers(
@@ -999,7 +1279,10 @@ public sealed class OpenIdLoginTests
                     new TestLogin("ada"),
                     new Routes(
                         new Closed(
-                            new OpenIdLogin(new ShopSettings()),
+                            rolesFrom == "argument"
+                                ? new OpenIdLogin(new ShopSettings(), new RolesClaim("groups"))
+                                : new OpenIdLogin(new ShopSettings())
+                                    .RolesFrom("groups"),
                             new Get("/me", (User user) => user.Name)
                         )
                     )

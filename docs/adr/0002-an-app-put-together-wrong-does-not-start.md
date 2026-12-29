@@ -4,8 +4,8 @@
 
 An app does not start in nine cases:
 
-- An ingredient needs another one that is missing, such as a login for a route.
-- Two ingredients serve a purpose that only one can, such as the error handling.
+- An ingredient lacks another one it needs, such as a login.
+- Two ingredients serve a purpose only one can, such as the error handling.
 - A route has a function that ASP.NET cannot call, such as a `Get` with a record.
 - A route has a path that ASP.NET cannot read, such as `/orders/{id}/{id}`.
 - A login or policy answers later.
@@ -26,12 +26,12 @@ We want to see a mistake at once. In 0.6.0 a second `Cycle` never runs.
 
 ## Consequences
 
-- An ingredient says what it needs, and whether an app may have several of its kind.
+- An ingredient says what it needs, and whether an app may have several.
 - `Routes` checks each path once its groups are complete, for a group may add or repeat a value.
 - An app has one `Routes`, and its parts are routes.
 
 ## Rejected
 
-- A standard ingredient in place of a missing one: AspDeck would guess how people log in.
+- A standard ingredient for a missing one: AspDeck would guess how people log in.
 - A start with 401 for such routes: the mistake shows only in use.
 - The last of two ingredients wins: the order would count.

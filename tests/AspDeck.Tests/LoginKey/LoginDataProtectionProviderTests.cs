@@ -1,23 +1,23 @@
 using System.Security.Cryptography;
-using AspDeck.Key;
+using AspDeck.LoginKey;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
-namespace AspDeck.Tests.Key;
+namespace AspDeck.Tests.LoginKey;
 
-public sealed class KeysDataProtectionProviderTests
+public sealed class LoginDataProtectionProviderTests
 {
     [Fact]
     public void ReadsTextOfProviderWithSameFolder()
     {
         var folder = Directory.CreateTempSubdirectory();
         var secret =
-            new KeysDataProtectionProvider(new FolderKeys(folder.FullName), "shop", NullLoggerFactory.Instance)
+            new LoginDataProtectionProvider(new FolderLoginKeys(folder.FullName), "shop", NullLoggerFactory.Instance)
                 .CreateProtector("cookie")
                 .Protect("Green tea");
         var text =
-            new KeysDataProtectionProvider(new FolderKeys(folder.FullName), "shop", NullLoggerFactory.Instance)
+            new LoginDataProtectionProvider(new FolderLoginKeys(folder.FullName), "shop", NullLoggerFactory.Instance)
                 .CreateProtector("cookie")
                 .Unprotect(secret);
         folder.Delete(recursive: true);
@@ -28,14 +28,14 @@ public sealed class KeysDataProtectionProviderTests
     [Fact]
     public void RefusesTextOfOtherApplicationName()
     {
-        var keys = new RamKeys();
+        var keys = new RamLoginKeys();
         var secret =
-            new KeysDataProtectionProvider(keys, "shop", NullLoggerFactory.Instance)
+            new LoginDataProtectionProvider(keys, "shop", NullLoggerFactory.Instance)
                 .CreateProtector("cookie")
                 .Protect("Green tea");
 
         Assert.Throws<CryptographicException>(() =>
-            new KeysDataProtectionProvider(keys, "office", NullLoggerFactory.Instance)
+            new LoginDataProtectionProvider(keys, "office", NullLoggerFactory.Instance)
                 .CreateProtector("cookie")
                 .Unprotect(secret)
         );
@@ -44,13 +44,13 @@ public sealed class KeysDataProtectionProviderTests
     [Fact]
     public async Task ReadsTextWithKeyThatCameLater()
     {
-        var firstKeys = new RamKeys();
-        var secondKeys = new RamKeys();
+        var firstKeys = new RamLoginKeys();
+        var secondKeys = new RamLoginKeys();
         var firstProtector =
-            new KeysDataProtectionProvider(firstKeys, "shop", NullLoggerFactory.Instance)
+            new LoginDataProtectionProvider(firstKeys, "shop", NullLoggerFactory.Instance)
                 .CreateProtector("cookie");
         var secondProtector =
-            new KeysDataProtectionProvider(secondKeys, "shop", NullLoggerFactory.Instance)
+            new LoginDataProtectionProvider(secondKeys, "shop", NullLoggerFactory.Instance)
                 .CreateProtector("cookie");
         var secret = firstProtector.Protect("Green tea");
         secondProtector.Protect("Black tea");

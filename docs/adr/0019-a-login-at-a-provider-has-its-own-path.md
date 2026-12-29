@@ -8,8 +8,8 @@ An `OpenIdLogin` adds a path to the app that leads to its provider. It is `/logi
 new OpenIdLogin("/staff/login", settings.Section("Staff"))
 ```
 
-The path is open to everyone. `?returnUrl=/orders` names the page to come back to, and only a page of the app counts.
-The provider answers at `/callback` below the path. A cookie then keeps the person logged in.
+The path is open to everyone. `?returnUrl=/orders` names the page to come back to, of the app or
+of a [named website](0034-a-login-leads-back-to-a-named-website.md). The provider answers at `/callback` below the path. A cookie then keeps the person logged in.
 
 Every other route in the `Closed` answers 401 without a login and 403 without access.
 
@@ -26,7 +26,7 @@ We do not want customers in the routes of the staff if both log in at one provid
 - Two logins with one path keep the app from starting, by [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md).
 - A login the provider refuses answers 401, and the log has the reason.
 - The provider posts its answer, so the code in it stays out of the log of requests. Browsers need HTTPS for that.
-- Roles come from the claim `roles` of the ID token.
+- Roles come from the claim `roles` of the ID token, or the one `RolesFrom` names.
 
 ## Rejected
 

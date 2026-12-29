@@ -24,7 +24,7 @@ We want an app to work if its proxy alone has an HTTPS address.
 - Middleware at `BeforeFiles` sees no request over HTTP.
 - A `POST` keeps its method and body, yet its first try was unencrypted.
 - A browser counts a page over HTTP as another website. Its `POST` gets 403 from the
-  [rule for a login by cookie](0021-a-rule-says-which-requests-pass.md).
+  [rule for a login by cookie or Basic Auth](0021-a-rule-says-which-requests-pass.md).
 - Behind a proxy that takes HTTPS off, the app redirects forever until it [names the proxy](0025-an-app-names-its-proxy.md).
 - A feature sets a longer time, subdomains or the preload list.
 

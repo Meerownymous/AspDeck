@@ -26,6 +26,7 @@ feature, such as a level, stays with that feature.
   [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md).
 - `NoLogging` holds for an answered exception. ASP.NET still logs one whose answer fails or has begun already.
 - A feature for the log also turns off the other diagnostics of ASP.NET for an answered exception.
+- A [smart](0033-a-smart-fits-what-it-extends.md) makes a new ingredient of one that stands, with a further feature.
 - An app writes an `IFeature` of its own for a change AspDeck lacks.
 
 ## Rejected
