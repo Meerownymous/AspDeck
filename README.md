@@ -344,7 +344,8 @@ new WebApp(
 source maps such as `app.js.map` are no exception. A file also
 [goes ahead of a route](docs/adr/0022-a-file-goes-ahead-of-the-login.md) with the same path.
 
-`StaticFiles` leaves a few paths to the routes, so without a route they get 404:
+`StaticFiles` leaves a few paths to the routes. Without a route and a [`FallbackPage`](#a-link-opens-a-page-of-the-frontend)
+they get 404:
 
 | Path | Example |
 | --- | --- |
@@ -363,6 +364,44 @@ The first of these folders that exists counts:
 A project with `Sdk="Microsoft.NET.Sdk"` copies the folder itself, by
 `<Content Include="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />`. Without a folder the app
 [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
+
+## A link opens a page of the frontend
+
+> **Ada:** As a user, I want to reload my order and send its link to a friend.\
+> **Dev:** As a developer, I want the frontend to draw its own pages.
+
+Many frontends have one file, `index.html`, and draw a page such as `/orders/7` in the browser. The app has no route for
+it, so a reload gets 404. `FallbackPage` answers with `index.html`, and the frontend draws the page:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new StaticFiles(),
+    // GET /orders/7 answers with wwwroot/index.html.
+    new FallbackPage(),
+    new Routes(
+        // GET /api/orders answers with the orders.
+        new Get("/api/orders", () => "Two green teas"),
+        // Any other GET below /api gets 404.
+        new Get("/api/{*path}", () => Results.NotFound())
+    )
+)
+```
+
+Everyone can load the page, whatever login the app has. Files and routes
+[go ahead of it](docs/adr/0023-an-unknown-path-gets-the-page.md):
+
+| Request | Answer |
+| --- | --- |
+| `GET` of a closed route | 401 or 403, as without the page |
+| `GET` of a path that has only a `Post` | 405 |
+| `POST` to an unknown path | 404 |
+| `GET /app.js` or `/users/a.b` without such a file: a dot follows the last slash | 404 |
+| `GET /.git/config`: a part begins with a dot | 404 |
+| `GET` of a wrong path such as `/api/ordres`, without the last route above | the page, with 200 |
+
+The page names its files from the root, `<script src="/app.js">`, for `app.js` alone would mean `/orders/app.js` here. An
+app without `StaticFiles` or `index.html` [does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
 
 ## Another website changes nothing in our app
 
@@ -931,6 +970,7 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup`, an `Open` or a `Closed` of them |
 | `StaticFiles` | the files of `wwwroot`, open to everyone |
+| `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `AllowedRequests` | a rule of our own for the requests the app answers, in place of the built-in one |
