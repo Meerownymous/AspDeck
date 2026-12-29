@@ -197,7 +197,7 @@ Middleware picks one of three places, and a request passes them in this order:
 
 | Place | What the middleware sees |
 | --- | --- |
-| `BeforeFiles` | every request |
+| `BeforeFiles` | every request, before the app chooses its route |
 | `BeforeLogin` | each request no file answers |
 | `BeforeRoute` | each request the login lets through |
 
@@ -317,6 +317,52 @@ new Routes(
 
 The way back from the provider needs HTTPS, though some browsers accept `http://localhost`. Behind a proxy that takes
 HTTPS off, the app has to know of it: we set `ASPNETCORE_FORWARDEDHEADERS_ENABLED` to `true` there.
+
+## A frontend loads without a login
+
+> **Ada:** As a user, I want to see the page with the login button before I am logged in.\
+> **Dev:** As a developer, I want my frontend and my routes in one app.
+
+A frontend is what runs in the browser: pages, scripts and pictures. We put its files into the folder `wwwroot` of our
+project, and one line serves them:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    // GET / answers with wwwroot/index.html.
+    new StaticFiles(),
+    new Routes(
+        new Closed(
+            new OpenIdLogin(settings.Section("Login")),
+            new Get("/orders", () => "Two green teas")
+        )
+    )
+)
+```
+
+**We put nothing secret into this folder, for everyone can read it**, whatever login the app has. `appsettings.json` and
+source maps such as `app.js.map` are no exception. A file also
+[goes ahead of a route](docs/adr/0022-a-file-goes-ahead-of-the-login.md) with the same path.
+
+`StaticFiles` leaves a few paths to the routes, so without a route they get 404:
+
+| Path | Example |
+| --- | --- |
+| a file or folder whose name begins with a dot, except `.well-known` | `/.env`, `/.git/config.txt` |
+| a file whose ending ASP.NET does not know | `/orders.db` |
+| a folder without an `index.html` | `/pictures/` |
+
+The first of these folders that exists counts:
+
+| Folder | When it is there |
+| --- | --- |
+| `wwwroot` where we start the app | at our own desk with `dotnet run` |
+| `wwwroot` beside the program | after `dotnet publish` of a project with `Sdk="Microsoft.NET.Sdk.Web"` |
+| `wwwroot` of the project, wherever we start the app | after a build of such a project |
+
+A project with `Sdk="Microsoft.NET.Sdk"` copies the folder itself, by
+`<Content Include="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />`. Without a folder the app
+[does not start](docs/adr/0002-an-app-put-together-wrong-does-not-start.md).
 
 ## Another website changes nothing in our app
 
@@ -816,6 +862,18 @@ new HttpRequestMessage(HttpMethod.Delete, "/orders/7")
 
 A `TestedApp` opens no port. It may keep the `Url` of the app, and several with the same one run side by side.
 
+A test runs in the folder of the test project, which has no `wwwroot`. An app with `StaticFiles` finds the one of its own
+project if we name that project, `Shop` say:
+
+```csharp
+new TestedApp(
+    () => WebApplication.CreateBuilder(
+        new WebApplicationOptions { ApplicationName = "Shop" }
+    ),
+    new StaticFiles()
+)
+```
+
 If a test asks an app several times or looks at a header, it takes an `HttpClient`:
 
 ```csharp
@@ -872,6 +930,7 @@ The user also gets into each `Closed`, whatever login it takes, so a test needs 
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
 | `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, or a `RouteGroup`, an `Open` or a `Closed` of them |
+| `StaticFiles` | the files of `wwwroot`, open to everyone |
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `AllowedRequests` | a rule of our own for the requests the app answers, in place of the built-in one |

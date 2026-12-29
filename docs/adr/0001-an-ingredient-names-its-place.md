@@ -18,7 +18,7 @@ comes behind `Routes`. `ConsoleErrorLog` behind `Routes` logs no error. Neither 
 - Middleware of an app picks one of three places: `BeforeFiles` sees every request, `BeforeLogin` those no file answers.
   `BeforeRoute` knows the user, for access is checked at `Login`.
 - The error handling stands around all of them, at the place `OnError`.
-- Files such as the login page are open to everyone, for they come ahead of the login.
+- Files are open to everyone, ahead of [the route and the login](0022-a-file-goes-ahead-of-the-login.md).
 - AspDeck promises no order for two ingredients at one place.
 - The order counts for ASP.NET targets added by hand: [ADR 0014](0014-a-log-goes-to-named-targets.md).
 

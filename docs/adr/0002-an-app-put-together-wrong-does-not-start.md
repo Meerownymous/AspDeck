@@ -2,7 +2,7 @@
 
 ## Decision
 
-An app does not start in eight cases:
+An app does not start in nine cases:
 
 - An ingredient needs another one that is missing, such as a login for a route.
 - Two ingredients serve a purpose that only one can serve, such as the error handling or the routes.
@@ -12,13 +12,13 @@ An app does not start in eight cases:
 - A route [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md) and is open for everyone.
 - A route answers the path of a login, such as `/login`.
 - ASP.NET would open a route in a `Closed`, such as by an `[AllowAnonymous]`.
+- `StaticFiles` [finds no folder](0022-a-file-goes-ahead-of-the-login.md).
 
 The exception names the ingredients at fault.
 
 ## Why
 
-We want to see a mistake at the first start on our own machine. In 0.6.0 the second of two `Cycle` never runs, and
-nothing tells us.
+We want to see a mistake at the first start. In 0.6.0 the second of two `Cycle` never runs, unnoticed.
 
 ## Consequences
 

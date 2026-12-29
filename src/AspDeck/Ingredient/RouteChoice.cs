@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that chooses the route of a request inside the error handling.
+/// Ingredient that chooses the route of each request no file answers.
 /// </summary>
 public sealed class RouteChoice() : IngredientEnvelope(
-    new AsIngredient(Place.OnError, app => app.UseRouting())
+    new AsIngredient(Place.Files, app => app.UseRouting())
 );
