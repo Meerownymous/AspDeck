@@ -1,6 +1,6 @@
 # Frontend
 
-This page has the details of an app with pages in the browser. The [README](../README.md#a-page-loads-without-a-login) adds the first page.
+This page has the details of an app with pages in the browser. The [tea shop guide](tea-shop.md#a-page-loads-without-a-login) adds the first page.
 
 ## Serve files
 
@@ -239,7 +239,7 @@ its own:
 dotnet add package AspDeck.OpenApi
 ```
 
-The package comes with version 0.7.0. Until then we [take the code from GitHub](../README.md#install).
+The package comes with version 0.7.0. Until then we [take the code from GitHub](../README.md#starting-from-scratch).
 
 ```csharp
 new WebApp(

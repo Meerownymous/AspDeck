@@ -1,6 +1,6 @@
 # Production
 
-This page has the details of an app on a server. The [README](../README.md#the-shop-moves-to-a-server) shows them together.
+This page has the details of an app on a server. The [tea shop guide](tea-shop.md#the-shop-moves-to-a-server) shows them together.
 
 ## HTTPS
 
