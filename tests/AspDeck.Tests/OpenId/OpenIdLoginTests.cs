@@ -9,6 +9,7 @@ using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Logger;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -420,6 +421,64 @@ public sealed class OpenIdLoginTests
         Assert.Contains(
             namedPath,
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("", "/login")]
+    [InlineData("", "/Login/")]
+    [InlineData("", "login")]
+    [InlineData("/staff", "/login")]
+    public async Task RefusesRouteWithPathOfLoginBeforeStart(string group, string path)
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new RouteGroup(group, new Get(path, () => "Our own page")),
+                    new Closed(new OpenIdLogin($"{group}/login", new ShopSettings()))
+                )
+            );
+
+        Assert.Contains(
+            $"GET {group}/login",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("a Post")]
+    [InlineData("a value in the path")]
+    [InlineData("another host")]
+    public async Task StartsWithRouteThatLeavesLoginItsRequests(string other)
+    {
+        using var provider = new ProviderApp("ada");
+        await provider.StartAsync();
+
+        Assert.Equal(
+            HttpStatusCode.Redirect,
+            (
+                await new HostAnswers(
+                    new ProviderAskingApp(
+                        provider,
+                        new Routes(
+                            other switch
+                            {
+                                "a Post" => new Post("/login", () => "Posted"),
+                                "a value in the path" => new Get("/{page}", (string page) => page),
+                                _ =>
+                                    new AsRoute(
+                                        _ => { },
+                                        endpoints =>
+                                            endpoints
+                                                .MapGet("/login", () => "Our own page")
+                                                .RequireHost("admin.example")
+                                    )
+                            },
+                            new Closed(new OpenIdLogin(new ShopSettings()))
+                        )
+                    )
+                ).Answer("/login")
+            ).Status
         );
     }
 
