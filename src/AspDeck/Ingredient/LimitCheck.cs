@@ -18,6 +18,7 @@ namespace AspDeck.Ingredient;
 // A caller is the user the login of the route knows, else the IP address. An IPv6 network of 64 bits is one address.
 // A request counts for each of its limits, also if one of them refuses it. Retry-After names the longest wait.
 // An address that has used up its requests and login checks reaches no login until the next span.
+// A request waits while the login checks that run at its address may use up the rest of the limit.
 public sealed class LimitCheck() : IngredientEnvelope(
     new AsIngredient(
         Place.RequestLimit,
@@ -46,32 +47,60 @@ public sealed class LimitCheck() : IngredientEnvelope(
 
     private static async Task PassOrRefuse(HttpContext request, RequestDelegate next, CallerLimit[] limits)
     {
-        var address = AddressName(request.Connection);
-        var usedUpLimits =
-            limits
-                .Where(limit => HasPermits(limit.Requests, address) is false)
-                .ToArray();
-        var mayCheckLogin = usedUpLimits.All(limit => HasPermits(limit.LoginChecks, address));
-        var callerName = mayCheckLogin ? await UserOrAddress(request, address, limits, usedUpLimits) : address;
-        var refusals =
-            limits
-                .Select(limit => limit.Requests.AttemptAcquire(callerName))
-                .Where(lease => lease.IsAcquired is false)
-                .ToArray();
+        var (callerName, refusals) = await CountRequest(request, limits);
         if (refusals.Length == 0)
             await next(request);
         else
-        {
-            if (mayCheckLogin && usedUpLimits.Length > 0 && await ChecksLogin(request))
-                CountLoginCheck(usedUpLimits, address);
             Refuse(request, callerName, refusals);
+    }
+
+    private static async Task<(string CallerName, RateLimitLease[] Refusals)> CountRequest(
+        HttpContext request,
+        CallerLimit[] limits
+    )
+    {
+        var address = AddressName(request.Connection);
+        var places = new List<(PartitionedRateLimiter<string> Limiter, RateLimitLease Lease)>();
+        try
+        {
+            foreach (var limit in limits.TakeWhile(_ => places.All(place => place.Lease.IsAcquired)))
+                places.Add(
+                    await CheckPlace(limit, address, request.RequestAborted)
+                );
+            var mayCheckLogin = places.All(place => place.Lease.IsAcquired);
+            var usedUpLimits =
+                limits
+                    .Where(limit => places.Any(place => place.Limiter == limit.LoginChecks))
+                    .ToArray();
+            var callerName = mayCheckLogin ? await UserOrAddress(request, address, limits, usedUpLimits) : address;
+            var refusals =
+                limits
+                    .Select(limit => limit.Requests.AttemptAcquire(callerName))
+                    .Where(lease => lease.IsAcquired is false)
+                    .ToArray();
+            if (mayCheckLogin && refusals.Length > 0 && usedUpLimits.Length > 0 && await ChecksLogin(request))
+                CountLoginCheck(usedUpLimits, address);
+            return (callerName, refusals);
+        }
+        finally
+        {
+            foreach (var place in places)
+                place.Lease.Dispose();
         }
     }
 
-    private static bool HasPermits(PartitionedRateLimiter<string> limiter, string name) =>
-        limiter
-            .AttemptAcquire(name, 0)
-            .IsAcquired;
+    private static async Task<(PartitionedRateLimiter<string> Limiter, RateLimitLease Lease)> CheckPlace(
+        CallerLimit limit,
+        string address,
+        CancellationToken cancel
+    )
+    {
+        var lease = await limit.Requests.AcquireAsync(address, 1, cancel);
+        return
+            lease.IsAcquired
+                ? (limit.Requests, lease)
+                : (limit.LoginChecks, await limit.LoginChecks.AcquireAsync(address, 1, cancel));
+    }
 
     private static async Task<string> UserOrAddress(
         HttpContext request,

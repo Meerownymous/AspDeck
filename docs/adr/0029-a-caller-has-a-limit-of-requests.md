@@ -23,16 +23,17 @@ We do not want one caller to slow the app down for everyone, or to guess passwor
 ## Consequences
 
 - An address that used up a limit gets 429 ahead of the login. Its users wait too.
-- `.UsersBypassAddressLimit()` lets them pass a `RequestLimit`. The address then has as many failing login checks as requests.
+- `.UsersBypassAddressLimit()` lets them pass a `RequestLimit`. The address then has as many failing logins again.
+- A burst at one address waits for its running logins.
 - A request counts for every limit, also if one refuses it.
-- Around the end of a span, a caller may send twice the number.
-- Files, a `Health`, redirects and preflights are free. Unknown paths count, and a `ShortCircuit()` does not.
+- Around a span's end, a caller may send twice the number.
+- Files, a `Health`, redirects, preflights and a `ShortCircuit()` are free. Unknown paths count.
 - Each server [counts by itself](0008-an-app-brings-what-its-servers-share.md).
-- With 100,000 callers in one span, a limit begins anew. It takes 40 MB at most.
+- At 100,000 callers, 60 MB at most, a limit begins anew.
 - Without its [proxy](0025-an-app-names-its-proxy.md), an app takes all visitors for one.
 
 ## Rejected
 
 - The rate limiter of ASP.NET: its `Retry-After` names the whole span.
-- A count behind the login: wrong passwords would be free.
+- A count behind the login: a burst of guesses would be free.
 - Users who always get past a used-up address: a right password would show among wrong ones.
