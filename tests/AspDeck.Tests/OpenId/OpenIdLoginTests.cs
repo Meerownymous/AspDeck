@@ -10,6 +10,7 @@ using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Logger;
 using AspDeck.Tests.LoginKey;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -18,6 +19,7 @@ using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace AspDeck.Tests.OpenId;
@@ -656,7 +658,8 @@ public sealed class OpenIdLoginTests
     [InlineData("argument with keys", "groups", HttpStatusCode.OK)]
     [InlineData("smart", "groups", HttpStatusCode.OK)]
     [InlineData("smart twice", "groups", HttpStatusCode.OK)]
-    [InlineData("smart around own login", "groups", HttpStatusCode.OK)]
+    [InlineData("smart twice, other order", "teams", HttpStatusCode.OK)]
+    [InlineData("smart behind argument", "groups", HttpStatusCode.OK)]
     [InlineData("smart", "roles", HttpStatusCode.Forbidden)]
     [InlineData("none", "groups", HttpStatusCode.Forbidden)]
     public async Task BringsRolesFromNamedClaim(string rolesFrom, string sentClaim, HttpStatusCode status)
@@ -679,8 +682,12 @@ public sealed class OpenIdLoginTests
                                 new OpenIdLogin(new ShopSettings())
                                     .RolesFrom("teams")
                                     .RolesFrom("groups"),
-                            "smart around own login" =>
-                                new ShopLogin()
+                            "smart twice, other order" =>
+                                new OpenIdLogin(new ShopSettings())
+                                    .RolesFrom("groups")
+                                    .RolesFrom("teams"),
+                            "smart behind argument" =>
+                                new OpenIdLogin(new ShopSettings(), new RolesClaim("teams"))
                                     .RolesFrom("groups"),
                             _ => new OpenIdLogin(new ShopSettings())
                         },
@@ -754,22 +761,64 @@ public sealed class OpenIdLoginTests
     }
 
     [Fact]
-    public async Task RefusesClaimForOtherLoginBeforeStart()
+    public async Task StaysAsItIsBesideItsSmart()
     {
+        var login = new OpenIdLogin(new ShopSettings());
+        var loginWithGroups = login.RolesFrom("groups");
+        var statuses = new List<HttpStatusCode>();
+        foreach (var each in new[] { login, loginWithGroups })
+        {
+            using var provider = new ProviderApp("ada", "groups", ["editor"]);
+            using var app =
+                new ProviderAskingApp(
+                    provider,
+                    new Routes(
+                        new Closed(
+                            each,
+                            new Open(new RoleAccess("editor"), new Get("/drafts", () => "Green tea"))
+                        )
+                    )
+                );
+            await provider.StartAsync();
+            await app.StartAsync();
+            statuses.Add(
+                (
+                    await new BrowserAnswers(app, provider)
+                        .Answer("/login?returnUrl=/drafts")
+                ).Status
+            );
+        }
+
+        Assert.Equal([HttpStatusCode.Forbidden, HttpStatusCode.OK], statuses);
+    }
+
+    [Fact]
+    public async Task KeepsPathKeysAndFeaturesBehindSmart()
+    {
+        var keys = new RamLoginKeys();
         using var app =
             new TestedApp(
                 new Routes(
                     new Closed(
-                        new BasicAuthLogin(
-                            new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                        ).RolesFrom("groups")
+                        new OpenIdLogin("/staff/login", new ShopSettings(), keys, new PhoneAskingFeature())
+                            .RolesFrom("groups")
                     )
                 )
             );
+        await app.StartAsync();
+        var options =
+            app.Services
+                .GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
+                .Get("OpenIdLogin /staff/login provider");
 
-        Assert.StartsWith(
-            "RolesFrom changes nothing here",
-            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        Assert.Equal(
+            ("/staff/login/callback", 1, true, "groups"),
+            (
+                $"{options.CallbackPath}",
+                (await keys.All()).Length,
+                options.Scope.Contains("phone"),
+                options.TokenValidationParameters.RoleClaimType
+            )
         );
     }
 

@@ -19,36 +19,43 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
     new OnePerPurposeIngredient(
         "calls from other websites",
         nameof(AllowedOrigins),
-        new FeaturedIngredient<CorsPolicy>(
-            nameof(AllowedOrigins),
-            new AsIngredient(
-                builder =>
-                {
-                    builder.Services
-                        .AddCors()
-                        .AddSingleton(new FeatureOwner<CorsPolicy>(nameof(AllowedOrigins)))
-                        .AddKeyedSingleton<CorsPolicy>(typeof(AllowedOrigins), (services, _) => Policy(services));
-                    foreach (var origin in OriginsOrThrow(origins))
-                        builder.Services.AddKeyedSingleton<string>(typeof(AllowedOrigins), origin);
-                },
-                Place.AllowedOrigins,
-                app =>
-                {
-                    AddVary(app);
-                    app.UseMiddleware<CorsMiddleware>(
-                        app.Services.GetRequiredKeyedService<CorsPolicy>(typeof(AllowedOrigins))
-                    );
-                }
-            ),
-            features
+        new AsIngredient(
+            builder =>
+            {
+                builder.Services
+                    .AddCors()
+                    .AddKeyedSingleton<CorsPolicy>(typeof(AllowedOrigins), (services, _) => Policy(services, features));
+                foreach (var origin in OriginsOrThrow(origins))
+                    builder.Services.AddKeyedSingleton<string>(typeof(AllowedOrigins), origin);
+            },
+            Place.AllowedOrigins,
+            app =>
+            {
+                AddVary(app);
+                app.UseMiddleware<CorsMiddleware>(
+                    app.Services.GetRequiredKeyedService<CorsPolicy>(typeof(AllowedOrigins))
+                );
+            }
         )
     )
 )
 {
+    private readonly string[] origins = origins;
+    private readonly IFeature<CorsPolicy>[] features = features;
+
     /// <summary>
     /// Websites that may call with every method and header.
     /// </summary>
     public AllowedOrigins(params string[] origins) : this(origins, features: [])
+    { }
+
+    /// <summary>
+    /// The given allowed origins with further features.
+    /// </summary>
+    public AllowedOrigins(AllowedOrigins allowedOrigins, params IFeature<CorsPolicy>[] features) : this(
+        allowedOrigins.origins,
+        [.. allowedOrigins.features, .. features]
+    )
     { }
 
     private static string[] OriginsOrThrow(string[] names) =>
@@ -58,7 +65,7 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
                 $"The {nameof(AllowedOrigins)} name no website. They need one, such as https://shop.example."
             );
 
-    private static CorsPolicy Policy(IServiceProvider services)
+    private static CorsPolicy Policy(IServiceProvider services, IFeature<CorsPolicy>[] features)
     {
         var policy =
             new CorsPolicyBuilder(
@@ -73,13 +80,11 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
                         .GetKeyedServices<string>(typeof(RequestLimit))
                         .ToArray()
                 ).Build();
-        new OwnedFeature<CorsPolicy>(
-            new FeatureOwner<CorsPolicy>(nameof(AllowedOrigins)),
-            services
-        ).Configure(
-            policy,
-            services.GetRequiredService<IHostEnvironment>()
-        );
+        new JoinedFeature<CorsPolicy>(features)
+            .Configure(
+                policy,
+                services.GetRequiredService<IHostEnvironment>()
+            );
         return policy;
     }
 

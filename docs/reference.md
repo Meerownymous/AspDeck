@@ -21,7 +21,6 @@ All classes an app is put together from, in tables.
 | `Roles` | roles of our own beside those of the login, asked at each request |
 | `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
 | `AllowedOrigins` | the websites whose pages may call the app |
-| `WithoutCookies` | `AllowedOrigins` whose pages call without the cookie of a login |
 | `RequestLimit` | 429 to a caller who sends more requests than the app allows |
 | `AllowedRequests` | a rule of our own for the requests the app answers, in place of the built-in one |
 | `OnError` | an answer to an exception, in place of the built-in 500 |
@@ -36,7 +35,6 @@ All classes an app is put together from, in tables.
 | `RefusedValuesReport` | the names of those values in that 400, part of `StrictJson` |
 | `OnePerPurposeIngredient` | an ingredient for a purpose only one can serve, such as the error handling |
 | `JoinedIngredient` | several ingredients as one |
-| `FeaturedIngredient` | an ingredient with further features, if it has a `FeatureOwner` |
 | `AsIngredient` | an ingredient made of functions |
 
 ## Features
@@ -49,8 +47,8 @@ All classes an app is put together from, in tables.
 | `ConsoleTarget` | `Log` | the console has the log |
 | `AzureTarget` | `Log` | Azure App Service has the log |
 | `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
-| `NoCookies` | `AllowedOrigins` | pages of the named websites call without the cookie of a login |
-| `RolesClaim` | `OpenIdLogin` | the claim that holds the roles, in `AspDeck.OpenId` |
+| `NoCookies` | `AllowedOrigins` | pages of the named websites call without the cookie of a login, also by `.WithoutCookies()` |
+| `RolesClaim` | `OpenIdLogin` | the claim that holds the roles, also by `.RolesFrom(…)`, in `AspDeck.OpenId` |
 | `JoinedFeature` | every ingredient with features | several features as one |
 
 ## Logins
@@ -59,7 +57,6 @@ All classes an app is put together from, in tables.
 | --- | --- |
 | `BasicAuthLogin` | with a client id and a secret |
 | `OpenIdLogin` | at a provider with OpenID Connect, in `AspDeck.OpenId` |
-| `RolesFromClaimLogin` | as with the `OpenIdLogin` inside, with roles from another claim |
 | `MarkReadingLogin` | with an identity that has a `LoginMark`, for a login of our own |
 
 A login of our own is an `ILogin`. `BasicAuthLogin` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of

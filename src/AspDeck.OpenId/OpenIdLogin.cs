@@ -33,6 +33,11 @@ namespace AspDeck.OpenId;
 // The app does not start if a setting is missing or empty, or if the authority of another machine lacks HTTPS.
 public sealed class OpenIdLogin : LoginEnvelope
 {
+    private readonly string loginPath;
+    private readonly ISettings settings;
+    private readonly IRoute keysRoute;
+    private readonly IFeature<OpenIdConnectOptions>[] features;
+
     /// <summary>
     /// Login at the path /login.
     /// </summary>
@@ -81,32 +86,46 @@ public sealed class OpenIdLogin : LoginEnvelope
     )
     { }
 
+    /// <summary>
+    /// The given login with further features.
+    /// </summary>
+    public OpenIdLogin(OpenIdLogin login, params IFeature<OpenIdConnectOptions>[] features) : this(
+        login.loginPath,
+        login.settings,
+        login.keysRoute,
+        [.. login.features, .. features]
+    )
+    { }
+
     private OpenIdLogin(
         string loginPath,
         ISettings settings,
         IRoute keysRoute,
         IFeature<OpenIdConnectOptions>[] features
     ) : base(
-        new FeaturedLogin<OpenIdConnectOptions>(
-            nameof(OpenIdLogin),
-            new SchemesLogin(
-                CookieScheme(loginPath),
-                ProviderScheme(loginPath),
-                loginPath,
-                new NonEmptySettings(nameof(OpenIdLogin), settings),
-                keysRoute
-            ),
+        new SchemesLogin(
+            CookieScheme(loginPath),
+            ProviderScheme(loginPath),
+            loginPath,
+            new NonEmptySettings(nameof(OpenIdLogin), settings),
+            keysRoute,
             features
         )
     )
-    { }
+    {
+        this.loginPath = loginPath;
+        this.settings = settings;
+        this.keysRoute = keysRoute;
+        this.features = features;
+    }
 
     private sealed class SchemesLogin(
         string cookieScheme,
         string providerScheme,
         string loginPath,
         ISettings settings,
-        IRoute keysRoute
+        IRoute keysRoute,
+        IFeature<OpenIdConnectOptions>[] features
     ) : LoginEnvelope(
         new MarkReadingLogin(
             cookieScheme,
@@ -117,7 +136,6 @@ public sealed class OpenIdLogin : LoginEnvelope
                         var client = ProviderClient(settings);
                         ThrowIfUnusable(loginPath);
                         builder.Services
-                            .AddSingleton(new FeatureOwner<OpenIdConnectOptions>(providerScheme))
                             .AddAuthentication()
                             .AddCookie(cookieScheme, options => SetCookieOptions(options, cookieScheme))
                             .AddOpenIdConnect(
@@ -126,11 +144,8 @@ public sealed class OpenIdLogin : LoginEnvelope
                             );
                         builder.Services
                             .AddOptions<OpenIdConnectOptions>(providerScheme)
-                            .Configure<IServiceProvider, IHostEnvironment>((options, services, environment) =>
-                                new OwnedFeature<OpenIdConnectOptions>(
-                                    new FeatureOwner<OpenIdConnectOptions>(providerScheme),
-                                    services
-                                ).Configure(options, environment)
+                            .Configure<IHostEnvironment>(
+                                new JoinedFeature<OpenIdConnectOptions>(features).Configure
                             );
                     },
                     endpoints => ThrowIfFeatureFails(endpoints.ServiceProvider, providerScheme)

@@ -13,6 +13,7 @@ using AspDeck.Tests.Feature;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Login;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -276,6 +277,66 @@ public sealed class AllowedOriginsTests
             (
                 response.Headers.Contains("Access-Control-Allow-Origin"),
                 response.Headers.Contains("Access-Control-Allow-Credentials")
+            )
+        );
+    }
+
+    [Fact]
+    public void StayAsTheyAreBesideTheirSmart()
+    {
+        var origins = new AllowedOrigins("https://www.shop.example");
+        var cookielessOrigins = origins.WithoutCookies();
+        using var app = new TestedApp(origins);
+        using var cookielessApp = new TestedApp(cookielessOrigins);
+
+        Assert.Equal(
+            (true, false),
+            (
+                app.Services
+                    .GetRequiredKeyedService<CorsPolicy>(typeof(AllowedOrigins))
+                    .SupportsCredentials,
+                cookielessApp.Services
+                    .GetRequiredKeyedService<CorsPolicy>(typeof(AllowedOrigins))
+                    .SupportsCredentials
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("argument and smart")]
+    [InlineData("smart and further feature")]
+    [InlineData("further feature and smart twice")]
+    public void AddFeaturesInEveryOrder(string order)
+    {
+        using var app =
+            new TestedApp(
+                order switch
+                {
+                    "argument and smart" =>
+                        new AllowedOrigins(["https://www.shop.example"], new LocationExposingFeature())
+                            .WithoutCookies(),
+                    "smart and further feature" =>
+                        new AllowedOrigins(
+                            new AllowedOrigins("https://www.shop.example")
+                                .WithoutCookies(),
+                            new LocationExposingFeature()
+                        ),
+                    _ =>
+                        new AllowedOrigins(
+                            new AllowedOrigins("https://www.shop.example"),
+                            new LocationExposingFeature()
+                        ).WithoutCookies()
+                            .WithoutCookies()
+                }
+            );
+        var policy = app.Services.GetRequiredKeyedService<CorsPolicy>(typeof(AllowedOrigins));
+
+        Assert.Equal(
+            ("https://www.shop.example", false, "Location"),
+            (
+                string.Join(", ", policy.Origins),
+                policy.SupportsCredentials,
+                string.Join(", ", policy.ExposedHeaders)
             )
         );
     }

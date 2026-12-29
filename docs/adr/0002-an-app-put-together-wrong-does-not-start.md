@@ -2,10 +2,9 @@
 
 ## Decision
 
-An app does not start in ten cases:
+An app does not start in nine cases:
 
 - An ingredient lacks another one it needs, such as a login.
-- A [smart](0033-a-smart-adds-a-feature.md) changes nothing.
 - Two ingredients serve a purpose only one can, such as the error handling.
 - A route has a function that ASP.NET cannot call, such as a `Get` with a record.
 - A route has a path that ASP.NET cannot read, such as `/orders/{id}/{id}`.
