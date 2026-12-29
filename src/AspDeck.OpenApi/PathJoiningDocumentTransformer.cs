@@ -16,7 +16,11 @@ public sealed class PathJoiningDocumentTransformer : IOpenApiDocumentTransformer
 {
     private const string VALUE_PATTERN = "{([^}]*)}";
 
-    public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken stop)
+    public Task TransformAsync(
+        OpenApiDocument document,
+        OpenApiDocumentTransformerContext context,
+        CancellationToken cancel
+    )
     {
         LogEqualRoutes(
             context.DescriptionGroups.SelectMany(group => group.Items),

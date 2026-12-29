@@ -203,7 +203,7 @@ public sealed class OpenApiRouteTests
                 await new DescriptionAnswers(
                     new Closed(
                         new ShopTokenLogin(),
-                        new Post("/orders", (User user, HttpContext request, CancellationToken stop) => user.Name)
+                        new Post("/orders", (User user, HttpContext request, CancellationToken cancel) => user.Name)
                     ),
                     "paths",
                     "/orders",

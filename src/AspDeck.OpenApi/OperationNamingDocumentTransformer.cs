@@ -10,7 +10,11 @@ namespace AspDeck.OpenApi;
 // A route with an [EndpointName] keeps that name. A name that comes twice gets a number: getOrdersById2.
 public sealed class OperationNamingDocumentTransformer : IOpenApiDocumentTransformer
 {
-    public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken stop)
+    public Task TransformAsync(
+        OpenApiDocument document,
+        OpenApiDocumentTransformerContext context,
+        CancellationToken cancel
+    )
     {
         var described =
             new DescribedOperations(document)

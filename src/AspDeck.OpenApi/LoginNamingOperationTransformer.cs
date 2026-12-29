@@ -16,7 +16,7 @@ public sealed class LoginNamingOperationTransformer : IOpenApiOperationTransform
     public async Task TransformAsync(
         OpenApiOperation operation,
         OpenApiOperationTransformerContext context,
-        CancellationToken stop
+        CancellationToken cancel
     )
     {
         var metadata = context.Description.ActionDescriptor.EndpointMetadata;

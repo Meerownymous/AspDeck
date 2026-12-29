@@ -9,7 +9,11 @@ namespace AspDeck.OpenApi;
 /// </summary>
 public sealed class ValueCompletingDocumentTransformer : IOpenApiDocumentTransformer
 {
-    public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken stop)
+    public Task TransformAsync(
+        OpenApiDocument document,
+        OpenApiDocumentTransformerContext context,
+        CancellationToken cancel
+    )
     {
         foreach (var (path, _, operation) in new DescribedOperations(document))
         {

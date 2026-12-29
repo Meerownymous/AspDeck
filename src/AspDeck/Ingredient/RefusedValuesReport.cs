@@ -71,7 +71,7 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
     private static async Task<Dictionary<string, string[]>> ErrorsByPath(
         Stream body,
         JsonTypeInfo shape,
-        CancellationToken cancellation
+        CancellationToken cancel
     )
     {
         var errors = new Dictionary<string, string[]>();
@@ -87,7 +87,7 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
                         CommentHandling = shape.Options.ReadCommentHandling,
                         MaxDepth = shape.Options.MaxDepth
                     },
-                    cancellation
+                    cancel
                 );
             errors =
                 new RefusedValues(json.RootElement, shape)

@@ -8,7 +8,7 @@ A `Cycle` does its work as soon as the app has started, and again after each pau
 new Cycle(
     "old invitations",
     TimeSpan.FromMinutes(10),
-    stop => invitations.RemoveOld(stop)
+    cancel => invitations.RemoveOld(cancel)
 )
 ```
 

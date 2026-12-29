@@ -19,7 +19,7 @@ public sealed class LoginDescribingDocumentTransformer : IOpenApiDocumentTransfo
     public async Task TransformAsync(
         OpenApiDocument document,
         OpenApiDocumentTransformerContext context,
-        CancellationToken stop
+        CancellationToken cancel
     )
     {
         var operations = ClosedOperations(document);
