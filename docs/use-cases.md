@@ -45,9 +45,8 @@ new Post("/orders",
 )
 ```
 
-The functions have the order of the outcomes in the `OneOf` of the use case. A method such as
-`TypedResults.UnprocessableEntity` sends the outcome as JSON, and a lambda sends what we choose. If we forget a function,
-the app does not compile.
+The order of the functions counts: the first one gets the first outcome of the `OneOf`. A method such as
+`TypedResults.UnprocessableEntity` sends the outcome as body in JSON, and a lambda sends what we choose.
 
 | What happens | What the app answers |
 | --- | --- |
@@ -58,6 +57,39 @@ The [description of the app](frontend.md#describe-the-routes-with-openapi) lists
 out `TypedResults.Json(order)` and every result of `Results`, for their classes name no status.
 
 A use case of Eluvion takes no `CancellationToken`. It runs to its end, also if the user leaves.
+
+## Each outcome has its function
+
+> **Ada:** As a user, I want to hear if an item is sold out.\
+> **Dev:** As a developer, I want the build to show me each route that lacks a new outcome.
+
+If our use case gets a third outcome, it gives a `OneOf<Order, RefusedCount, SoldOut>`:
+
+```csharp
+public sealed record SoldOut(string Item);
+```
+
+The app then does not compile until the route has a third function:
+
+```csharp
+.Responding(
+    order => TypedResults.Created($"/orders/{order.Id}", order),
+    TypedResults.UnprocessableEntity,
+    // 409 without a body.
+    _ => TypedResults.Conflict()
+)
+```
+
+| What the use case gives | What `.Responding(…)` takes |
+| --- | --- |
+| a plain value, such as an `Order` | one function: `.Responding(TypedResults.Ok)` |
+| a `OneOf` of two to six outcomes | one function for each, in their order |
+| a class of ours that derives from `OneOfBase` | nothing, so the use case gives the `OneOf` itself |
+
+One function for a whole `OneOf` does not compile, and neither does one too many. The compiler cannot see two methods
+in the wrong order: `.Responding(TypedResults.NotFound, TypedResults.Ok)` compiles, and an order gets a 404.
+
+`TypedResults.Created` needs a lambda, for it also takes the address. As a method it reads a text as the address.
 
 ## A use case is a chain of steps
 
