@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using AspDeck.CaseAnswer;
 using AspDeck.Http;
@@ -315,15 +316,15 @@ public sealed class RespondingRouteTests
     [InlineData("new RouteGroup(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created(), new Conflict())", "CS1929")]
     [InlineData("new Get(\"/todos\").Taking().Responding(todoRepo.All, new Ok()).Responding(todoRepo.All, new Ok())", "CS1929")]
     [InlineData("new Closed(todoLogin).Taking().Responding(todoRepo.All, new Ok())", "CS1929")]
-    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, todo => TypedResults.Created($\"/todos/{todo.Id}\", todo))", "CS1660")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, todo => TypedResults.Created($\"/todos/{todo.Id}\", todo))", "CS1929")]
     [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, todo => TypedResults.Created($\"/todos/{todo.Id}\", todo), new Conflict(), new Ok())", "CS0411")]
     [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created(), todo => TypedResults.Created($\"/todos/{todo.Id}\", todo))", "CS1660")]
     [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, todo => TypedResults.Created($\"/todos/{todo.Id}\", todo), _ => TypedResults.Conflict())", "CS1660")]
     [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, duplicate => TypedResults.Ok(duplicate.Reason), new Conflict())", "CS1061")]
     [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, todo => todo, new Conflict())", "CS0311")]
-    [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Search, todo => TypedResults.Ok(todo.Id))", "CS1660")]
+    [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Search, todo => TypedResults.Ok(todo.Id))", "CS1929")]
     [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Search, todo => TypedResults.Ok(todo.Id), new NotFound(), new Ok())", "CS0411")]
-    [InlineData("new Put(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\"), new JsonBody<NewTodo>()).Responding(todoRepo.Edit, todo => TypedResults.Ok(todo.Id))", "CS1660")]
+    [InlineData("new Put(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\"), new JsonBody<NewTodo>()).Responding(todoRepo.Edit, todo => TypedResults.Ok(todo.Id))", "CS1929")]
     [InlineData("new Put(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\"), new JsonBody<NewTodo>()).Responding(todoRepo.Edit, todo => TypedResults.Ok(todo.Id), new NotFound(), new Ok())", "CS0411")]
     public void RefusesMistakeAtCompileTime(string route, string error) =>
         Assert.Equal(
@@ -411,22 +412,177 @@ public sealed class RespondingRouteTests
         );
     }
 
-    [Fact]
-    public async Task RefusesTaskWithoutValueBeforeStart()
+    [Theory]
+    [ClassData(typeof(ValueTaskRoutes))]
+    public async Task RefusesValueTaskBeforeStart(IRoute route)
     {
         using var app =
             new TestedApp(
-                new Routes(
-                    new Delete("/todos/{id}")
-                        .Taking(new RouteValue<Guid>("id"))
-                        .Responding(_ => Task.CompletedTask, new NoContent())
-                )
+                new Routes(route)
             );
 
-        Assert.Equal(
-            "The route DELETE /todos/{id} cannot be built. "
-            + "Its method gives a ValueTask or a Task without a value. Let it give a Task<…>.",
+        Assert.EndsWith(
+            " cannot be built. Its outcome is still to be awaited, such as a ValueTask. Let its method give a Task.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
+
+    [Theory]
+    [ClassData(typeof(NamedMethodRoutes))]
+    public async Task SendsValueOfNamedMethod(string path, IRoute route) =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, $"\"{path.Trim('/').Replace('/', ' ')}\""),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(route)
+                )
+            ).Answer(path)
+        );
+
+    [Theory]
+    [ClassData(typeof(OutcomelessShelfRoutes))]
+    public async Task AnswersOnceMethodIsDone(string path, Func<ConcurrentQueue<string>, IRoute> notesAsRoute)
+    {
+        var notes = new ConcurrentQueue<string>();
+
+        Assert.Equal(
+            $"204 {path.Trim('/').Replace('/', ' ')}",
+            $"{
+                (int)(
+                    await new HostAnswers(
+                        new TestedApp(
+                            new Routes(
+                                notesAsRoute(notes)
+                            )
+                        )
+                    ).Answer(
+                        new HttpRequestMessage(HttpMethod.Delete, path)
+                    )
+                ).Status
+            } {string.Join(", ", notes)}"
+        );
+    }
+
+    [Fact]
+    public async Task SendsNoAnswerIfMethodFailsLater() =>
+        Assert.Equal(
+            HttpStatusCode.InternalServerError,
+            (
+                await new HostAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new Delete("/todos")
+                                .Taking()
+                                .Responding(
+                                    async () =>
+                                    {
+                                        await Task.Yield();
+                                        throw new InvalidOperationException("The disk is full.");
+                                    },
+                                    new NoContent()
+                                )
+                        )
+                    )
+                ).Answer(
+                    new HttpRequestMessage(HttpMethod.Delete, "/todos")
+                )
+            ).Status
+        );
+
+    [Fact]
+    public async Task RunsNoOutcomelessMethodForRefusedRequest()
+    {
+        var notes = new ConcurrentQueue<int>();
+
+        Assert.Equal(
+            (HttpStatusCode.BadRequest, 0),
+            (
+                (
+                    await new HostAnswers(
+                        new TestedApp(
+                            new Routes(
+                                new Delete("/shelf/{number}")
+                                    .Taking(new RouteValue<int>("number"))
+                                    .Responding(notes.Enqueue, new NoContent())
+                            )
+                        )
+                    ).Answer(
+                        new HttpRequestMessage(HttpMethod.Delete, "/shelf/oops")
+                    )
+                ).Status,
+                notes.Count
+            )
+        );
+    }
+
+    [Fact]
+    public async Task DescribesAnswerWithoutBody() =>
+        Assert.Equal(
+            """{"204":{"description":"No Content"}}""",
+            (
+                await new DescriptionAnswers(
+                    new Delete("/todos")
+                        .Taking()
+                        .Responding(new ConcurrentQueue<Todo>().Clear, new NoContent()),
+                    "paths",
+                    "/todos",
+                    "delete",
+                    "responses"
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Theory]
+    [InlineData("", "void Work()")]
+    [InlineData("", "Task Work()")]
+    [InlineData("", "Task Work(CancellationToken cancel)")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "void Work(Guid a)")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "Task Work(Guid a)")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "Task Work(Guid a, CancellationToken cancel)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, CancellationToken cancel)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b, Guid c)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, CancellationToken cancel)")]
+    public void TakesMethodThatReturnsNothing(string values, string method) =>
+        Assert.Empty(
+            new CompilerErrors(
+                new MethodRouteCode(values, method, "new NoContent()")
+            )
+        );
+
+    [Theory]
+    [InlineData("", "void Work()", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("", "Task Work()", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("", "Task Work(CancellationToken cancel)", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("", "OneOf<int, bool> Work()", "new NoContent()", "CS0619")]
+    [InlineData("", "Task<OneOf<int, bool>> Work()", "new NoContent()", "CS0619")]
+    [InlineData("", "Task<OneOf<int, bool>> Work(CancellationToken cancel)", "new NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "void Work(Guid a)", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "Task Work(Guid a)", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "Task Work(Guid a, CancellationToken cancel)", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "OneOf<int, bool> Work(Guid a)", "new NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a)", "new NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, CancellationToken cancel)", "new NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b)", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b)", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, CancellationToken cancel)", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<int, bool> Work(Guid a, Guid b)", "new NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, Guid b)", "new NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, Guid b, CancellationToken cancel)", "new NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b, Guid c)", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c)", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, CancellationToken cancel)", "new NoContent(), new NotFound()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<int, bool> Work(Guid a, Guid b, Guid c)", "new NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, Guid b, Guid c)", "new NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, Guid b, Guid c, CancellationToken cancel)", "new NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "ValueTask Work(Guid a, CancellationToken cancel)", "new NoContent()", "CS1929")]
+    public void RefusesNamedMethodAtCompileTime(string values, string method, string answers, string error) =>
+        Assert.Equal(
+            [error],
+            new CompilerErrors(
+                new MethodRouteCode(values, method, answers)
+            )
+        );
 }

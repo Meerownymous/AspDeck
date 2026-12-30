@@ -1,0 +1,147 @@
+using System.Collections.Concurrent;
+using AspDeck.CaseAnswer;
+using AspDeck.Http;
+using AspDeck.Route;
+using Xunit;
+
+namespace AspDeck.Tests.Route;
+
+/// <summary>
+/// Paths below /shelf with none to three numbers, each with a route for a form of a method that returns nothing.
+/// </summary>
+// Each method notes its path as it runs.
+public sealed class OutcomelessShelfRoutes : TheoryData<string, Func<ConcurrentQueue<string>, IRoute>>
+{
+    public OutcomelessShelfRoutes()
+    {
+        Add(
+            "/shelf",
+            notes =>
+                new Delete("/shelf")
+                    .Taking()
+                    .Responding(
+                        () => notes.Enqueue("shelf"),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf",
+            notes =>
+                new Delete("/shelf")
+                    .Taking()
+                    .Responding(
+                        () => Task.Run(() => notes.Enqueue("shelf")),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf",
+            notes =>
+                new Delete("/shelf")
+                    .Taking()
+                    .Responding(
+                        cancel => Task.Run(() => notes.Enqueue(cancel.CanBeCanceled ? "shelf" : "no token")),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf/1",
+            notes =>
+                new Delete("/shelf/{first}")
+                    .Taking(new RouteValue<int>("first"))
+                    .Responding(
+                        first => notes.Enqueue($"shelf {first}"),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf/1",
+            notes =>
+                new Delete("/shelf/{first}")
+                    .Taking(new RouteValue<int>("first"))
+                    .Responding(
+                        first => Task.Run(() => notes.Enqueue($"shelf {first}")),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf/1",
+            notes =>
+                new Delete("/shelf/{first}")
+                    .Taking(new RouteValue<int>("first"))
+                    .Responding(
+                        (first, cancel) => Task.Run(() => notes.Enqueue(cancel.CanBeCanceled ? $"shelf {first}" : "no token")),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf/1/2",
+            notes =>
+                new Delete("/shelf/{first}/{second}")
+                    .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
+                    .Responding(
+                        (first, second) => notes.Enqueue($"shelf {first} {second}"),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf/1/2",
+            notes =>
+                new Delete("/shelf/{first}/{second}")
+                    .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
+                    .Responding(
+                        (first, second) => Task.Run(() => notes.Enqueue($"shelf {first} {second}")),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf/1/2",
+            notes =>
+                new Delete("/shelf/{first}/{second}")
+                    .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
+                    .Responding(
+                        (first, second, cancel) => Task.Run(() => notes.Enqueue(cancel.CanBeCanceled ? $"shelf {first} {second}" : "no token")),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf/1/2/3",
+            notes =>
+                new Delete("/shelf/{first}/{second}/{third}")
+                    .Taking(
+                        new RouteValue<int>("first"),
+                        new RouteValue<int>("second"),
+                        new RouteValue<int>("third")
+                    ).Responding(
+                        (first, second, third) => notes.Enqueue($"shelf {first} {second} {third}"),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf/1/2/3",
+            notes =>
+                new Delete("/shelf/{first}/{second}/{third}")
+                    .Taking(
+                        new RouteValue<int>("first"),
+                        new RouteValue<int>("second"),
+                        new RouteValue<int>("third")
+                    ).Responding(
+                        (first, second, third) => Task.Run(() => notes.Enqueue($"shelf {first} {second} {third}")),
+                        new NoContent()
+                    )
+        );
+        Add(
+            "/shelf/1/2/3",
+            notes =>
+                new Delete("/shelf/{first}/{second}/{third}")
+                    .Taking(
+                        new RouteValue<int>("first"),
+                        new RouteValue<int>("second"),
+                        new RouteValue<int>("third")
+                    ).Responding(
+                        (first, second, third, cancel) => Task.Run(() => notes.Enqueue(cancel.CanBeCanceled ? $"shelf {first} {second} {third}" : "no token")),
+                        new NoContent()
+                    )
+        );
+    }
+}
