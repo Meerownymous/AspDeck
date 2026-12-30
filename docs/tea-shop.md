@@ -356,7 +356,8 @@ public sealed class PackingRoutes(Orders orders) : RouteEnvelope(
 );
 ```
 
-In `ShopRoutes` it goes next to the `OrderRoutes`, inside the `Closed`. Without the `NotFound` the app does not compile.
+In `ShopRoutes` it goes next to the `OrderRoutes`, inside the `Closed`. The order counts: `Ok` answers the `Order`, and
+`NotFound` the `NoSuchOrder`. Without the `NotFound` the app does not compile.
 [Routes](routes.md#an-answer-for-each-outcome) shows this with a JSON body.
 
 ## A page loads without a login

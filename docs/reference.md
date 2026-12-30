@@ -94,7 +94,8 @@ They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
 | `RespondingHttpAnswer` | an answer for each of one to six outcomes |
 | `OutcomeHttpAnswer` | a result that a function makes of an outcome |
 | `MissingHttpAnswer` | nothing, for it stops the start with a text |
-| `RespondingResultHttpAnswer` | a result of ASP.NET for each of two outcomes, in `AspDeck.Eluvion` |
+| `RespondingResultHttpAnswer` | a result of ASP.NET for each of one to six outcomes, in `AspDeck.Eluvion` |
+| `StatusListingHttpAnswer` | a result that a function makes of an outcome, each fixed status listed, in `AspDeck.Eluvion` |
 
 An answer of our own is an `IHttpAnswer`, and an `HttpAnswerEnvelope` makes one of functions or of another answer.
 A class without a package here lives in `AspDeck.Http`. A `Get` takes a list directly too.

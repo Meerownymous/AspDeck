@@ -16,7 +16,8 @@ new Post("/orders",
 ```
 
 `.Taking(…)` takes an `IRequestValue` of the wish, by [ADR 0049](0049-a-route-names-an-answer-for-each-outcome.md).
-`.Responding(…)` takes one function for each of two outcomes, a method of `TypedResults` or a lambda.
+`.Responding(…)` takes one function for each of one to six outcomes, a method of `TypedResults` or a lambda. A single
+function for a `OneOf` does not compile.
 
 This replaces the part of [ADR 0003](0003-an-app-joins-aspdeck-apia-and-eluvion.md) that put the package off.
 `AspDeck` still references no Eluvion.
