@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -103,6 +104,97 @@ public sealed class RoutesTests
         ).Answer("/shop/orders");
 
         Assert.Equal(1, builds);
+    }
+
+    [Theory]
+    [InlineData("alone")]
+    [InlineData("in a group")]
+    public async Task RefusesLateAuthorizationOfRoute(string place)
+    {
+        var keptRoutes = new List<RouteHandlerBuilder>();
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new AsRoute(
+                        _ => { },
+                        endpoints =>
+                            keptRoutes.Add(
+                                place == "alone"
+                                    ? endpoints.MapGet("/orders", () => "Green tea")
+                                    : endpoints
+                                        .MapGroup("/shop")
+                                        .MapGet("/orders", () => "Green tea")
+                            )
+                    )
+                ),
+                new AsIngredient(
+                    Place.Routes,
+                    _ => keptRoutes.Single().RequireAuthorization()
+                )
+            );
+
+        Assert.Contains(
+            "Conventions cannot be added",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task IgnoresLateAuthorizationOfGroup()
+    {
+        var groups = new List<RouteGroupBuilder>();
+
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Green tea"),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new AsRoute(
+                            _ => { },
+                            endpoints =>
+                            {
+                                groups.Add(endpoints.MapGroup("/shop"));
+                                groups[0].MapGet("/orders", () => "Green tea");
+                            }
+                        )
+                    ),
+                    new AsIngredient(
+                        Place.Routes,
+                        _ => groups[0].RequireAuthorization()
+                    )
+                )
+            ).Answer("/shop/orders")
+        );
+    }
+
+    [Fact]
+    public async Task IgnoresLateRouteOfGroup()
+    {
+        var groups = new List<RouteGroupBuilder>();
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (
+                await new HostAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new AsRoute(
+                                _ => { },
+                                endpoints =>
+                                {
+                                    groups.Add(endpoints.MapGroup("/shop"));
+                                    groups[0].MapGet("/orders", () => "Green tea");
+                                }
+                            )
+                        ),
+                        new AsIngredient(
+                            Place.Routes,
+                            _ => groups[0].MapGet("/teas", () => "Green tea")
+                        )
+                    )
+                ).Answer("/shop/teas")
+            ).Status
+        );
     }
 
     [Theory]

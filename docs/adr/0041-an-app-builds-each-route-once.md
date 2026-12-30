@@ -18,8 +18,9 @@ route, nor an app in production to be away that long.
 - An app [refuses](0002-an-app-put-together-wrong-does-not-start.md) the same routes as before.
 - `InferMetadata` misses a value that JSON cannot read or write. The one build finds it. If that build fails, `Routes`
   checks each function in full, to name the route at fault.
-- A convention of a route runs once.
-- A route or a convention, such as `RequireAuthorization()`, that joins a group once `Routes` is done has no effect.
+- Each convention runs once.
+- Once `Routes` is done, a group of ASP.NET inside it ignores a further route or convention, such as
+  `RequireAuthorization()`, without a message. So does `MapControllers()`. A single route throws. A `Closed` protects.
 - An `HttpMethodRoute` mapped without `Routes` shows such a value only as ASP.NET builds it.
 
 ## Measured
@@ -43,6 +44,7 @@ route, nor an app in production to be away that long.
 
 ## Rejected
 
+- A message at a late change to a group: only a second build finds it.
 - `InferMetadata` alone: the message for such a value would name no route.
 - One finished `RequestDelegate` for each function: the filters of a group would never run.
 - The endpoints of other ingredients kept too: `MapControllers` looks for its own source and would add a second one.

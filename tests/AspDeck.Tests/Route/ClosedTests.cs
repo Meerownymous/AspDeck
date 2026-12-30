@@ -101,6 +101,17 @@ public sealed class ClosedTests
                     HttpMethod.Get,
                     new AsRoute(
                         _ => { },
+                        endpoints =>
+                        {
+                            var orders = endpoints.MapGroup("/orders");
+                            orders.MapGet("/", () => "Green tea");
+                        }
+                    )
+                ),
+                (
+                    HttpMethod.Get,
+                    new AsRoute(
+                        _ => { },
                         endpoints => endpoints.MapFallback("/orders", () => "Green tea")
                     )
                 )
