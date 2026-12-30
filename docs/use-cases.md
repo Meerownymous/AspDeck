@@ -26,39 +26,41 @@ public sealed record Order(Guid Id, string Item, int Count);
 public sealed record RefusedCount(int Count);
 ```
 
-The route says where the wish comes from, and how each outcome is sent:
+The route says where the wish comes from, and which answer each outcome gets:
 
 ```csharp
+using AspDeck.CaseAnswer;
 using AspDeck.Eluvion;
 using AspDeck.Http;
+using AspDeck.Route;
 
 new Post("/orders",
     new Ordering(orders)
         // The JSON body is the wish.
         .Taking(new JsonBody<NewOrder>())
-        .Responding(
-            // 201 with the order and its address.
-            order => TypedResults.Created($"/orders/{order.Id}", order),
-            // 422 with the RefusedCount.
-            TypedResults.UnprocessableEntity
-        )
+        // 201 with the Order, or 422 with the RefusedCount.
+        .Responding(new Created(), new Unprocessable())
 )
 ```
 
-The order of the functions counts: the first one gets the first outcome of the `OneOf`. A method such as
-`TypedResults.UnprocessableEntity` sends the outcome as body in JSON, and a lambda sends what we choose.
+The order of the answers counts: the first one is for the first outcome of the `OneOf`.
+
+| Answer | What it sends |
+| --- | --- |
+| `Ok`, `Created`, `Unprocessable` | 200, 201 or 422 with the outcome as JSON |
+| `NoContent`, `NotFound`, `Conflict` | 204, 404 or 409 without a body |
+| [one of our own](routes.md#a-value-or-an-answer-of-our-own), such as `Gone` | what we choose |
 
 | What happens | What the app answers |
 | --- | --- |
 | the body lacks a value | the [same 400](routes.md#missing-and-wrong-values) as at every other route, and the use case does not run |
 | a step throws an exception | what [`OnError`](errors-and-logs.md) says, or the built-in 500 |
 
-The [description of the app](frontend.md#describe-the-routes-with-openapi) lists 201 and 422 with their bodies. It leaves
-out `TypedResults.Json(order)` and every result of `Results`, for their classes name no status.
+The [description of the app](frontend.md#describe-the-routes-with-openapi) lists the status and the body of each answer.
 
 A use case of Eluvion takes no `CancellationToken`. It runs to its end, also if the user leaves.
 
-## Each outcome has its function
+## Each outcome has its answer
 
 > **Ada:** As a user, I want to hear if an item is sold out.\
 > **Dev:** As a developer, I want the build to show me each route that lacks a new outcome.
@@ -69,27 +71,62 @@ If our use case gets a third outcome, it gives a `OneOf<Order, RefusedCount, Sol
 public sealed record SoldOut(string Item);
 ```
 
-The app then does not compile until the route has a third function:
+The app then does not compile until the route has a third answer:
 
 ```csharp
-.Responding(
-    order => TypedResults.Created($"/orders/{order.Id}", order),
-    TypedResults.UnprocessableEntity,
-    // 409 without a body.
-    _ => TypedResults.Conflict()
-)
+// 409 without a body, so the SoldOut stays in the app.
+.Responding(new Created(), new Unprocessable(), new Conflict())
 ```
 
 | What the use case gives | What `.Responding(…)` takes |
 | --- | --- |
-| a plain value, such as an `Order` | one function: `.Responding(TypedResults.Ok)` |
-| a `OneOf` of two to six outcomes | one function for each, in their order |
+| a plain value, such as an `Order` | one answer: `.Responding(new Ok())` |
+| a `OneOf` of two to six outcomes | one answer for each, in their order |
 | a class of ours that derives from `OneOfBase` | nothing, so the use case gives the `OneOf` itself |
 
-One function for a whole `OneOf` does not compile, and neither does one too many. The compiler cannot see two methods
-in the wrong order: `.Responding(TypedResults.NotFound, TypedResults.Ok)` compiles, and an order gets a 404.
+One answer for a whole `OneOf` does not compile, and neither does one too many. The compiler cannot see two answers in
+the wrong order: `.Responding(new NotFound(), new Ok())` compiles, and an order gets a 404.
 
-`TypedResults.Created` needs a lambda, for it also takes the address. As a method it reads a text as the address.
+## A function sends the address of a new order
+
+> **Ada:** As a user, I want to open my new order right after I sent it.\
+> **Dev:** As a developer, I want its address in the header `Location`.
+
+`Created` sends no `Location`, for it does not know our paths. Here `.Responding(…)` takes a function for each outcome,
+a lambda or a method of `TypedResults`:
+
+```csharp
+using AspDeck.Eluvion;
+using AspDeck.Http;
+using AspDeck.Route;
+using Microsoft.AspNetCore.Http;
+
+new Post("/orders",
+    new Ordering(orders)
+        .Taking(new JsonBody<NewOrder>())
+        .Responding(
+            // 201 with the order and its address.
+            order => TypedResults.Created($"/orders/{order.Id}", order),
+            // 422 with the RefusedCount.
+            TypedResults.UnprocessableEntity
+        )
+)
+```
+
+One `.Responding(…)` takes ready answers or functions, and a mix does not compile. Each ready answer has its function:
+
+| Ready answer | Function |
+| --- | --- |
+| `new Ok()` | `TypedResults.Ok` |
+| `new Created()` | `order => TypedResults.Created($"/orders/{order.Id}", order)` |
+| `new Unprocessable()` | `TypedResults.UnprocessableEntity` |
+| `new NoContent()` | `_ => TypedResults.NoContent()` |
+| `new NotFound()` | `_ => TypedResults.NotFound()` |
+| `new Conflict()` | `_ => TypedResults.Conflict()` |
+
+`TypedResults.Conflict` without the lambda sends the outcome as body, and so does `TypedResults.NotFound`.
+
+The description leaves out `TypedResults.Json(order)` and every result of `Results`, for their classes name no status.
 
 ## A use case is a chain of steps
 
@@ -165,8 +202,8 @@ The route names the placeholder that holds the wish:
 new Get("/orders/{id}",
     new OrderSearch(orders)
         .Taking(new RouteValue<Guid>("id"))
-        // 200 with the Order, or 404 with the NoSuchOrder.
-        .Responding(TypedResults.Ok, TypedResults.NotFound)
+        // 200 with the Order, or 404 without a body.
+        .Responding(new Ok(), new NotFound())
 )
 ```
 
@@ -203,7 +240,8 @@ new Put("/orders/{id}")
     )
 ```
 
-`OrderEditing` is a use case like `OrderSearch`, whose one step changes the order. `Ok` and `NotFound` come from `AspDeck.CaseAnswer`.
+`OrderEditing` is a use case like `OrderSearch`, whose one step changes the order. `Yield` runs it and comes from
+`Eluvion.UseCase`. The method stands ahead of the answers here.
 
 ## A test runs a use case without a server
 
@@ -220,6 +258,6 @@ public async Task RefusesCountWithoutServer() =>
     );
 ```
 
-`RamOrders` keeps the orders in memory. `Yield` comes from `Eluvion.UseCase` and runs the chain.
+`RamOrders` keeps the orders in memory, and `Yield` of `Eluvion.UseCase` runs the chain.
 
 [ADR 0050](adr/0050-a-package-answers-with-a-use-case.md) has the reasons.
