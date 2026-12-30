@@ -19,8 +19,8 @@ We do not want a customer to get the same mail twice if the shop runs on two ser
 
 ## Consequences
 
-- The jobs of one kind keep their [order](0045-a-job-ends-once-its-work-is-done.md) across all servers.
-- A second server takes over work, and makes the jobs of one kind no faster.
+- The jobs of one kind keep their [order](0045-a-job-ends-once-its-work-is-done.md) across all servers, unless [several run at once](0053-jobs-may-run-several-at-once.md).
+- A second server makes the jobs of one kind no faster.
 - After a crash the jobs wait a minute at most, and then for the next question. A stop gives the turn back.
 - A server that lost its turn begins no further job. Work gets the signal of a stop, and no try counts.
 - The server still stores the end of a done job without its turn.

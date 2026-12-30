@@ -2,7 +2,7 @@
 
 ## Decision
 
-`Jobs` do the due jobs of one kind, one after another. The app keeps these in an `IBacklog`:
+`Jobs` do the due jobs of one kind, one after another or [several at once](0053-jobs-may-run-several-at-once.md). The app keeps these in an `IBacklog`:
 
 ```csharp
 new Jobs<Mail>("mails", mails, (mail, cancel) => smtp.Send(mail, cancel))
@@ -37,4 +37,4 @@ We want [no order without its mail](0007-an-app-keeps-its-jobs.md) if the app st
 - `End` ahead of the work: a crash would lose the mail.
 - [Functions](0036-an-interface-names-a-concept.md) in place of `IBacklog`: four of them share one storage.
 - One job for each question: a list says "none" without null, and saves questions.
-- Several jobs of one kind at once: a mail could overtake an older one.
+- Several jobs of one kind at once by default: a mail could overtake an older one.

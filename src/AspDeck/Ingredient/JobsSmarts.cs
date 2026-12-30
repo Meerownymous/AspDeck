@@ -27,4 +27,10 @@ public static class JobsSmarts
     /// </summary>
     public static Jobs<TJob> WithTurns<TJob>(this Jobs<TJob> jobs, ITurns turns) =>
         new Jobs<TJob>(jobs, new TurnTaking(turns));
+
+    /// <summary>
+    /// Jobs done up to the given number at once, in no fixed order.
+    /// </summary>
+    public static Jobs<TJob> AtOnce<TJob>(this Jobs<TJob> jobs, int maxJobsAtOnce) =>
+        new Jobs<TJob>(jobs, new Parallelism(maxJobsAtOnce));
 }

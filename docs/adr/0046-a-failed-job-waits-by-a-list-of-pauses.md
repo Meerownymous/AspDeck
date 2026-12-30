@@ -36,4 +36,4 @@ We want a mail to be tried again if the mail server is down over a weekend. We d
 - Ten tries by default: they end after eight and a half hours.
 - An interface for the rule: a list of .NET says it, and its end means "no more" without null.
 - `Fail` ahead of a single try: each stop of the app during a payment would need a person.
-- A random part in each pause: jobs of one kind run one after another, so they never rush the mail server.
+- A random part in each pause: jobs run one after another or by [a fixed number at once](0053-jobs-may-run-several-at-once.md), so they never rush the mail server.

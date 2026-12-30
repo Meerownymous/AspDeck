@@ -23,7 +23,7 @@ new WebApp(
 )
 ```
 
-AspDeck asks for due jobs as soon as the app has started. It does those of one kind one after another. If there are none, it asks
+AspDeck asks for due jobs as soon as the app has started. It does those of one kind one after another, or [several at once](#do-several-jobs-at-once). If there are none, it asks
 again after five seconds. A function with `cancel` may have another pause behind it:
 
 ```csharp
@@ -43,8 +43,8 @@ new Jobs<Mail>(
 | the app crashes during the work, or before the end is stored | the job runs again after the start |
 | the work throws | the log has a warning, the others go on, and the job runs again after [a growing pause](#choose-the-tries-of-a-failed-job) |
 | the work throws at the last try, by default the 14th | the log has an error, and the job stays stored as failed |
-| the storage is down as AspDeck asks | the log has an error, and AspDeck asks again after the pause |
-| the storage is down as AspDeck ends or postpones a job | the log has an error, and AspDeck tells the storage again after the pause. No other job of this kind runs until then |
+| the storage is down as AspDeck asks | the log has an error, and AspDeck asks again after the pause, or once a running job ends |
+| the storage is down as AspDeck ends or postpones a job | the log has an error, and AspDeck tells the storage again after the pause. No other job of this kind begins until then |
 | the app stops while the storage is down | AspDeck tells it once more. If that fails, the job runs again after the start |
 | the app runs on two servers | both may do the same job, unless they [take turns](#share-the-jobs-among-several-servers) |
 | the pause between two questions is below a millisecond or above 49 days | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
@@ -83,6 +83,38 @@ Await it in an async function.
 ```
 
 Work that nobody should wait for says so: `_ = smtp.Send(mail);`.
+
+## Do several jobs at once
+
+> **Ada:** As a user, I want my mail soon, also if a thousand others order at the same time.\
+> **Dev:** As a developer, I want to send four mails at once, and a mail that hangs holds up no other.
+
+```csharp
+new Jobs<Mail>("mails", mails, mail => smtp.Send(mail)).AtOnce(4)
+```
+
+**The order is not kept.** A mail may overtake an older one. Without `.AtOnce(…)` the jobs run one after another, in
+their order.
+
+| What happens | What AspDeck does |
+| --- | --- |
+| a job is slow | the others go on, also those that came later |
+| no new job is due while some run | AspDeck asks again as soon as one ends, or after the pause |
+| a job throws | the others go on, and it [waits for its next try](#choose-the-tries-of-a-failed-job) |
+| the storage is down as AspDeck ends or postpones a job | the running jobs go on, and their ends are stored later. No other one begins until then |
+| the app stops, or the server loses [its turn](#share-the-jobs-among-several-servers) | each running job gets the signal, and AspDeck waits for all of them |
+| the number is zero or below | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
+| the jobs have two `.AtOnce(…)` | the last one counts |
+
+AspDeck asks the backlog while jobs run, and leaves out those that equal a running one. A record of an id and
+texts equals its copy, and one with a list or an array in it does not. AspDeck notices that, runs no job twice at once, and
+begins new jobs only once the whole list is done. A hanging job then holds up the others.
+
+AspDeck makes one call to the backlog at a time. The work itself runs on several threads, so `smtp` has to allow that.
+Work without a `Task` blocks a thread for each job, so its number stays small.
+
+The feature behind the smart is `new Parallelism(4)`, in `AspDeck.Feature`.
+[ADR 0053](adr/0053-jobs-may-run-several-at-once.md) has the reasons.
 
 ## Choose the tries of a failed job
 
@@ -175,7 +207,7 @@ turns apart, so no two `Jobs` share one.
 | the storage of the jobs is down as a server ends a job | it keeps the turn and tells the storage again, and the others wait |
 | the turn is lost after the work of a job | the server still tells the storage that the job is done |
 
-**One server at a time does the mails**, so they keep their order. A second server takes over, and does not make them
+**One server at a time does the mails**, so they keep their order, unless they run [several at once](#do-several-jobs-at-once). A second server takes over, and does not make them
 faster. Mails and invoices have a turn each, so two servers may do them side by side.
 
 **A job can still run twice**: after a crash, if its work ignores the signal, or if a server loses its turn in an outage of
@@ -195,7 +227,7 @@ CREATE TABLE mails (
     failed_at timestamptz
 );
 
-CREATE INDEX due_mails ON mails (due_at) WHERE failed_at IS NULL;
+CREATE INDEX due_mails ON mails (due_at, id) WHERE failed_at IS NULL;
 ```
 
 The order and its mail go into one transaction, so the database keeps both or none:
@@ -247,7 +279,7 @@ public sealed class PostgresMailBacklog(NpgsqlDataSource database) : IBacklog<Ma
                 SELECT id, address, content, failed_tries
                 FROM mails
                 WHERE failed_at IS NULL AND due_at <= now()
-                ORDER BY due_at
+                ORDER BY due_at, id
                 LIMIT 20
                 """
             );
@@ -314,6 +346,8 @@ An `IBacklog` over another storage keeps these promises:
 | --- | --- |
 | `DueJobs` gives no job that ended, failed or waits for its next try | AspDeck does it again at once, without end |
 | it gives a few jobs at a time, the longest waiting first | the memory holds all of them, and an old job waits for new ones |
+| with `.AtOnce(…)`, it still gives the running jobs, and more jobs than run at once | a hanging job holds up the others, or fewer jobs run than could |
+| it gives each job once | with `.AtOnce(…)`, a job may run twice at once, if its copies are not equal |
 | `End`, `Postpone` and `Fail` return once the change is stored | a restart does a finished job again |
 | each of them may come twice for one job, and the second call succeeds | after a lost answer of the storage, AspDeck does no other job of this kind |
 | each of them throws if the storage is down, also after a time without an answer | AspDeck waits for it, and the log says nothing |
