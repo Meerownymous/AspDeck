@@ -4,7 +4,6 @@ using AspDeck.Login;
 using AspDeck.OpenApi;
 using AspDeck.OpenId;
 using AspDeck.Route;
-using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Access;
 using AspDeck.Tests.Login;
@@ -19,21 +18,26 @@ namespace AspDeck.Tests.Route;
 public sealed class ClosedNestingsTests
 {
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(false, false)]
-    public async Task LetInCallersOfTheirLoginAlone(bool cookiesAreForApp, bool closedIsFirst)
+    [InlineData(true, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, true)]
+    public async Task LetInCallersOfTheirLoginAlone(bool cookiesAreForApp, bool closedIsFirst, bool loginIsJoined)
     {
         const int DEPTH = 2;
         var mistakes = new List<string>();
         var nestings =
             new ClosedNestings(DEPTH)
                 .ToArray();
-        var login =
-            new BasicAuthLogin(
-                new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-            );
+        ILogin login =
+            loginIsJoined
+                ? new JoinedLogin(
+                    new GivenClientLogin("eve", "white tea"),
+                    new GivenClientLogin("ada", "green tea")
+                )
+                : new GivenClientLogin("ada", "green tea");
         IRoute[] routes =
         [
             new JoinedRoute(
@@ -42,9 +46,7 @@ public sealed class ClosedNestingsTests
                     .ToArray()
             ),
             new Closed(
-                new BasicAuthLogin(
-                    new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
-                ),
+                new GivenClientLogin("bob", "black tea"),
                 new Get("/bob", () => "Green tea")
             ),
             cookiesAreForApp
@@ -77,6 +79,8 @@ public sealed class ClosedNestingsTests
                 ("", [], false),
                 ("ada:green tea", [], true),
                 ("ada:black tea", [], false),
+                ("eve:white tea", [], loginIsJoined),
+                ("eve:green tea", [], false),
                 ("bob:black tea", [], false),
                 ("", signedIn.Headers.GetValues("Set-Cookie"), false),
                 ("ada:green tea", signedIn.Headers.GetValues("Set-Cookie"), true),
@@ -177,8 +181,8 @@ public sealed class ClosedNestingsTests
         Assert.Equal(
             [
                 "AsRoute", "BasicAuthLogin", "Closed", "Delete", "Described", "DistinctLogin",
-                "DynamicEndpointRefusingRoute", "Get", "HttpMethodRoute", "Intercepted", "JoinedRoute", "Limited",
-                "LoginRoute", "MarkedRoute", "MarkReadingLogin", "Open", "OpenApiRoute", "OpenIdLogin", "Patch",
+                "DynamicEndpointRefusingRoute", "Get", "HttpMethodRoute", "Intercepted", "JoinedLogin", "JoinedRoute",
+                "Limited", "LoginRoute", "MarkedRoute", "MarkReadingLogin", "Open", "OpenApiRoute", "OpenIdLogin", "Patch",
                 "Post", "Put", "RespondingRoute`1", "RouteGroup", "TakingRoute`1", "Uncompressed"
             ],
             new[] { typeof(IRoute).Assembly, typeof(OpenApiRoute).Assembly, typeof(OpenIdLogin).Assembly }

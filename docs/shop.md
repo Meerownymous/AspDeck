@@ -42,7 +42,7 @@ in production without its own.
 | a route that hands on a list | `/products` in the same class |
 | routes for the logged-in user, with an answer for each outcome and the address of a new order | [OrderRoutes.cs](../examples/Shop/OrderRoutes.cs) |
 | routes for a role | [ShelfSizeRoutes.cs](../examples/Shop/ShelfSizeRoutes.cs), in the `Open` of `TeaShop` |
-| two passwords for the same routes, a login of our own | [JoinedLogin.cs](../examples/Shop/JoinedLogin.cs) |
+| [two logins for the same routes](logins.md#several-logins-for-the-same-routes) | the `JoinedLogin` in `TeaShop` |
 | middleware around some routes | [UnstoredRoutes.cs](../examples/Shop/UnstoredRoutes.cs) |
 | a [cycle](cycles.md) | [ShelfRefill.cs](../examples/Shop/ShelfRefill.cs) |
 | [jobs](jobs.md) with retries | [MailDelivery.cs](../examples/Shop/MailDelivery.cs) |

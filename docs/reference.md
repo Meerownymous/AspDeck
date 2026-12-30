@@ -135,10 +135,11 @@ An answer of our own is an `ICaseAnswer`, and a `CaseAnswerEnvelope` makes one o
 | --- | --- |
 | `BasicAuthLogin` | with a client id and a secret |
 | `OpenIdLogin` | at a provider with OpenID Connect, in `AspDeck.OpenId` |
+| `JoinedLogin` | by any of [several logins](logins.md#several-logins-for-the-same-routes) |
 | `MarkReadingLogin` | with an identity that has a `LoginMark`, for a login of our own |
 
-A login of our own is an `ILogin`. `BasicAuthLogin` lives in `AspDeck.Login`, beside a `LoginEnvelope` that makes a login of
-functions.
+A login of our own is an `ILogin`. `BasicAuthLogin` and `JoinedLogin` live in `AspDeck.Login`, beside a
+`LoginEnvelope` that makes a login of functions.
 
 ## Login keys
 

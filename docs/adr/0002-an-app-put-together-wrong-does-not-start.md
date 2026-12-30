@@ -2,14 +2,15 @@
 
 ## Decision
 
-An app does not start in ten cases:
+An app does not start in eleven cases:
 
-- An ingredient lacks another one it needs, such as a login.
-- Two ingredients serve a purpose only one can, such as the error handling.
+- An ingredient lacks one it needs, such as a login.
+- Two ingredients serve a purpose only one can, such as error handling.
 - A route has a function that ASP.NET cannot call, such as `Get` with a record, or
   [an answer](0048-a-route-takes-its-answer-as-an-object.md) that fails.
-- ASP.NET cannot read a path, such as `/orders/{id}/{id}`.
+- ASP.NET cannot read a path, like `/orders/{id}/{id}`.
 - A login or policy answers later.
+- A `JoinedLogin` is empty.
 - A route [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md) and is open for everyone.
 - A route answers the path of a login, [a `Health`](0026-a-hoster-asks-at-health.md) or
   [the description](0030-an-app-describes-its-routes.md).
@@ -32,7 +33,7 @@ We want to see mistakes at once. In 0.6.0 a second `Cycle` never runs.
 
 - An ingredient says what it needs, and whether an app may have several.
 - `Routes` checks each path once its groups are complete, and [builds each route once](0041-an-app-builds-each-route-once.md).
-- An app has one `Routes`, and its parts are routes.
+- An app has one `Routes`, made of routes.
 
 ## Rejected
 

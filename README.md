@@ -483,7 +483,7 @@ If you are looking for something specific, one of these pages has it:
 | [Use cases](docs/use-cases.md) | an answer with a use case of the library Eluvion |
 | [The example shop](docs/shop.md) | an app with many ingredients at work, with its [code](examples/Shop/Program.cs) |
 | [A todo app](src/AspDeck.Eluvion/README.md) | an app with use cases, built route by route, with its [code](examples/Todos/Program.cs) |
-| [Logins, users and roles](docs/logins.md) | both logins, keys, your own access rules, CSRF |
+| [Logins, users and roles](docs/logins.md) | the logins, several for the same routes, keys, your own access rules, CSRF |
 | [Frontend](docs/frontend.md) | files, pages, CORS, OpenAPI |
 | [Production](docs/production.md) | HTTPS, proxies, health checks, limits, compression |
 | [Errors and logs](docs/errors-and-logs.md) | your own answers, where the log goes, Azure, personal data |
