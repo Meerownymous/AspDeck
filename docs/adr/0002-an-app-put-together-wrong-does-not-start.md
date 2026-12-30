@@ -29,7 +29,7 @@ We want to see mistakes at once. In 0.6.0 a second `Cycle` never runs.
 ## Consequences
 
 - An ingredient says what it needs, and whether an app may have several.
-- `Routes` checks each path once its groups are complete, for a group may add or repeat a value.
+- `Routes` checks each path once its groups are complete, and [builds each route once](0041-an-app-builds-each-route-once.md).
 - An app has one `Routes`, and its parts are routes.
 
 ## Rejected
