@@ -94,9 +94,10 @@ They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
 | `RespondingHttpAnswer` | an answer for each of one to six outcomes |
 | `OutcomeHttpAnswer` | a result that a function makes of an outcome |
 | `MissingHttpAnswer` | nothing, for it stops the start with a text |
+| `RespondingResultHttpAnswer` | a result of ASP.NET for each of two outcomes, in `AspDeck.Eluvion` |
 
 An answer of our own is an `IHttpAnswer`, and an `HttpAnswerEnvelope` makes one of functions or of another answer.
-These classes live in `AspDeck.Http`. A `Get` takes a list directly too.
+A class without a package here lives in `AspDeck.Http`. A `Get` takes a list directly too.
 
 ## Values of a request
 
@@ -107,9 +108,10 @@ These classes live in `AspDeck.Http`. A `Get` takes a list directly too.
 | `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a `User` |
 | `JoinedRequestValue` | two or three values as one |
 | `EmptyRequestValue` | nothing |
+| `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion` |
 
 A `MethodRequestValue` is the outcome of a method that takes such values. A route takes them by `.Taking(…)`, which makes a `TakingRoute` of it, and `.Responding(…)` makes a `RespondingRoute`. A
-value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one of a function. They live in `AspDeck.Http`.
+value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one of a function. A class without a package here lives in `AspDeck.Http`.
 
 ## Answers to an outcome
 

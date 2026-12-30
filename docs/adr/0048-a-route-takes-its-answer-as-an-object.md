@@ -22,7 +22,7 @@ new Get("/orders", orders.All())
 ## Why
 
 We want a package to bring answers that AspDeck does not know, such as one for the use cases of
-[Eluvion](0003-an-app-joins-aspdeck-apia-and-eluvion.md).
+[Eluvion](0050-a-package-answers-with-a-use-case.md).
 
 ## Consequences
 

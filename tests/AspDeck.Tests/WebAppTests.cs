@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 using System.Net;
 using AspDeck.Feature;
 using AspDeck.Ingredient;
@@ -213,6 +214,29 @@ public sealed class WebAppTests
                     )
                 )
             ).Answer("/orders")
+        );
+    }
+
+    [Fact]
+    public void BringsNoEluvionAlong()
+    {
+        using var libraries =
+            JsonDocument.Parse(
+                File.ReadAllText(
+                    Path.Combine(AppContext.BaseDirectory, "AspDeck.Tests.deps.json")
+                )
+            );
+
+        Assert.Equal(
+            ["OneOf"],
+            libraries.RootElement
+                .GetProperty("targets")
+                .GetProperty(".NETCoreApp,Version=v10.0")
+                .GetProperty("AspDeck/1.0.0")
+                .GetProperty("dependencies")
+                .EnumerateObject()
+                .Select(library => library.Name)
+                .Except(["Snippers.Harsh"])
         );
     }
 }
