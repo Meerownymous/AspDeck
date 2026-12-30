@@ -14,7 +14,15 @@ SENTENCE_WORDS = 25
 FORMS = {
     "adr": (["Decision", "Why", "Consequences"], 250, ["Format", "Measured"]),
     "issue": (["Goal", "Why", "Today", "Done when"], 150, []),
-    "pr": (["Goal", "What", "Why", "Verified"], 120, []),
+    "pr": (["Goal", "What", "Why", "Verified"], 150, []),
+}
+UNSAID = {
+    r"\bsave (?=\w+ tests?\b)": "except",
+    r"\b(?:unchecked|unmeasured):": "'Not tested: …' or 'We didn't measure …'",
+    r", for (?=(?:no|only|nothing)\b)": "because",
+    r"\balso if\b": "even if",
+    r"\bin place of\b": "instead of",
+    r"\b(?:orders?|routes?|logins?|names?|users?|items?) alone\b": "only",
 }
 README_SENTENCES = 4
 TITLE_WORDS = 15
@@ -61,6 +69,15 @@ def long_sentences(body):
     return [s for s in sentences(body) if words(s) > SENTENCE_WORDS]
 
 
+def unsaid_phrases(body):
+    """Phrases that nobody says to a colleague, with what to write there."""
+    return [
+        f"nobody says '{found.group().strip(' ,')}', write {better}"
+        for phrase, better in UNSAID.items()
+        for found in re.finditer(phrase, body, flags=re.I)
+    ]
+
+
 def form_faults(kind, text):
     blocks, limit, free = FORMS[kind]
     found = sections(prose(text))
@@ -71,6 +88,8 @@ def form_faults(kind, text):
     for name, body in found.items():
         if name not in free:
             faults += [f"a sentence of {words(s)} words: {s[:60]}…" for s in long_sentences(body)]
+        if kind != "adr":
+            faults += unsaid_phrases(body)
     return faults
 
 

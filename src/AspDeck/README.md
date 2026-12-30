@@ -1,7 +1,7 @@
 # AspDeck
 
-AspDeck composes an ASP.NET Core web app from objects: a `WebApp` takes ingredients, and `Routes` is one of them.
-It needs .NET 10.
+With AspDeck you build an ASP.NET Core web app from objects. You give a `WebApp` its ingredients, and `Routes` is one of
+them. AspDeck needs .NET 10.
 
 ```bash
 dotnet new web -n TodoApp
@@ -32,13 +32,13 @@ var todos = new RamTodos();
 await new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
-        // The function returns the value: 200 with JSON.
+        // The app sends what the function returns: 200 with JSON.
         new Get("/todos", () => todos.All()),
-        // One answer for each outcome, in the order of the OneOf.
+        // One answer per outcome, in the same order as in the OneOf.
         new Get("/todos/{id}")
             .Taking(new RouteValue<Guid>("id"))
             .Responding(todos.Search, new Ok200(), new NotFound404()),
-        // Only a caller with the login reaches the routes inside.
+        // You have to log in to use the routes in here.
         new Closed(
             new BasicAuthLogin(settings.Section("Login")),
             new Post("/todos")
@@ -80,56 +80,59 @@ curl -u ada:green-tea http://localhost:5001/todos \
 
 ## Parts
 
-Lower-case names such as `todos`, `team` or `smtp` are objects of your own.
+Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 
-| Ingredient of a `WebApp` | Code |
+| What you want in a `WebApp` | Code |
 | --- | --- |
-| address, one or several | `new Url("http://localhost:5001")` |
-| routes | `new Routes(new Get("/hello", () => "Hello!"))` |
-| files of `wwwroot`, open to everyone | `new StaticFiles()` |
-| `index.html` for paths without a route | `new FallbackPage().Except("/api")` |
-| redirect to HTTPS, and HSTS | `new Https()` |
-| proxy whose forwarded headers count | `new ReverseProxy("10.0.0.4")` |
-| health check, `/health` without a path | `new Health("/ready").Check("database", cancel => database.Answers(cancel))` |
-| answer to an exception, in place of a 500 | `new OnError(exception => Results.Text("Try again.", statusCode: 503))` |
-| work at the start, and again after each pause | `new Cycle("cleanup", TimeSpan.FromMinutes(10), cancel => todos.CleanUp(cancel))` |
-| stored jobs, asked for every 5 s, 14 tries each | `new Jobs<Mail>("mails", mails, (mail, cancel) => smtp.Send(mail, cancel))` |
-| websites that may call the app (CORS) | `new AllowedOrigins("https://www.shop.example")` |
-| limit per user or IP address | `new RequestLimit(100, TimeSpan.FromMinutes(1))` |
-| roles of your own data, beside those of the login | `new Roles((user, cancel) => team.Roles(user.Id, cancel))` |
-| service of ASP.NET | `new AsIngredient(builder => builder.Services.AddHttpClient())` |
-| middleware | `new AsIngredient(Place.BeforeRoute, app => app.UseRequestTimeouts())` |
+| choose one or several addresses for the app | `new Url("http://localhost:5001")` |
+| add routes | `new Routes(new Get("/hello", () => "Hello!"))` |
+| let everyone read the files in `wwwroot` | `new StaticFiles()` |
+| send `index.html` if no route has the path | `new FallbackPage().Except("/api")` |
+| redirect to HTTPS, and turn on HSTS | `new Https()` |
+| trust the forwarded headers of this proxy | `new ReverseProxy("10.0.0.4")` |
+| add a health check. If you leave out the path, it is at `/health` | `new Health("/ready").Check("database", cancel => database.Answers(cancel))` |
+| choose what the app sends after an exception, instead of a 500 | `new OnError(exception => Results.Text("Try again.", statusCode: 503))` |
+| do some work when the app starts, and again after each pause | `new Cycle("cleanup", TimeSpan.FromMinutes(10), cancel => todos.CleanUp(cancel))` |
+| do stored jobs. The app looks for new ones every 5 s and tries each job up to 14 times | `new Jobs<Mail>("mails", mails, (mail, cancel) => smtp.Send(mail, cancel))` |
+| allow other websites to call the app (CORS) | `new AllowedOrigins("https://www.shop.example")` |
+| limit the requests of each user or IP address | `new RequestLimit(100, TimeSpan.FromMinutes(1))` |
+| add roles from your own data to those of the login | `new Roles((user, cancel) => team.Roles(user.Id, cancel))` |
+| add a service of ASP.NET | `new AsIngredient(builder => builder.Services.AddHttpClient())` |
+| add middleware | `new AsIngredient(Place.BeforeRoute, app => app.UseRequestTimeouts())` |
 
-| Route | Code |
+| What you want in the `Routes` | Code |
 | --- | --- |
-| function with values of path and query | `new Get("/todos/{id}/tags", (Guid id, int page = 1) => todos.Tags(id, page))` |
-| function with a JSON body | `new Put("/todos/{id}", (Guid id, NewTodo wish) => todos.Edit(id, wish))` |
-| logged-in user, inside a `Closed` | `new Get("/me", (User user) => user.Name)` |
-| method that returns nothing | `new Delete("/todos").Taking().Responding(todos.Clear, new NoContent204())` |
-| 201 with the header `Location` | `new Post("/todos").Taking(new JsonBody<NewTodo>()).Responding(todos.Create, todo => TypedResults.Created($"/todos/{todo.Id}", todo))` |
-| shared path | `new RouteGroup("/admin", new Get("/users", () => team.Users()))` |
-| role, inside a `Closed` | `new Open(new RoleAccess("admin"), new Delete("/todos/{id}", (Guid id) => todos.Remove(id)))` |
-| open route inside a `Closed` | `new Open(new EveryoneAccess(), new Get("/help", () => "Ask us"))` |
-| limit of its own | `new Get("/report", () => todos.Report()).Limited(10, TimeSpan.FromMinutes(1))` |
-| several clients, each with a secret | `new Closed(new JoinedLogin(new BasicAuthLogin(settings.Section("Shop")), new BasicAuthLogin(settings.Section("Admin"))), new Get("/me", (User user) => user.Name))` |
-| class of your own for some routes | `public sealed class TodoRoutes(RamTodos todos) : RouteEnvelope(new Get("/todos", () => todos.All()));` |
+| pass values from the path and the query to a function | `new Get("/todos/{id}/tags", (Guid id, int page = 1) => todos.Tags(id, page))` |
+| pass a JSON body to a function | `new Put("/todos/{id}", (Guid id, NewTodo wish) => todos.Edit(id, wish))` |
+| get the logged-in user, inside a `Closed` | `new Get("/me", (User user) => user.Name)` |
+| call a method that returns nothing | `new Delete("/todos").Taking().Responding(todos.Clear, new NoContent204())` |
+| send 201 with the header `Location` | `new Post("/todos").Taking(new JsonBody<NewTodo>()).Responding(todos.Create, todo => TypedResults.Created($"/todos/{todo.Id}", todo))` |
+| put several routes under the same path | `new RouteGroup("/admin", new Get("/users", () => team.Users()))` |
+| only allow users with a role, inside a `Closed` | `new Open(new RoleAccess("admin"), new Delete("/todos/{id}", (Guid id) => todos.Remove(id)))` |
+| open a route to everyone, inside a `Closed` | `new Open(new EveryoneAccess(), new Get("/help", () => "Ask us"))` |
+| limit the requests to one route | `new Get("/report", () => todos.Report()).Limited(10, TimeSpan.FromMinutes(1))` |
+| let several clients log in, each with its own secret | `new Closed(new JoinedLogin(new BasicAuthLogin(settings.Section("Shop")), new BasicAuthLogin(settings.Section("Admin"))), new Get("/me", (User user) => user.Name))` |
+| put some routes into your own class | `public sealed class TodoRoutes(RamTodos todos) : RouteEnvelope(new Get("/todos", () => todos.All()));` |
 
-`Closed`, `Open`, `RouteGroup` and `Limited` take one route or several.
+You can give one or several routes to `Closed`, `Open`, `RouteGroup` and `Limited`.
 
 | For `.Taking(…)` and `.Responding(…)` | Classes |
 | --- | --- |
-| up to five values, in the order of the method's parameters | `RouteValue<T>`, `RouteEnum<T>`, `JsonBody<T>`, `LoggedInUser` |
-| answers with the outcome as JSON | `Ok200`, `Created201`, `Unprocessable422` |
-| answers without a body | `NoContent204`, `NotFound404`, `Conflict409` |
+| take up to five values, in the order of the method's parameters | `RouteValue<T>`, `RouteEnum<T>`, `JsonBody<T>`, `LoggedInUser` |
+| send the outcome as JSON | `Ok200`, `Created201`, `Unprocessable422` |
+| send no body | `NoContent204`, `NotFound404`, `Conflict409` |
 
-The method in `.Responding(…)` may return a `Task`, and take a `CancellationToken` as its last parameter.
+The method in `.Responding(…)` can return a `Task`. It can also take a `CancellationToken` as its last parameter.
 
-`Jobs` need an `IBacklog<TJob>` of yours. Its methods, each with a last parameter `CancellationToken cancel = default`:
+For `Jobs`, you write your own `IBacklog<TJob>`. It has these methods, and the last parameter of each one is
+`CancellationToken cancel = default`:
 
-- `Task<IReadOnlyList<DueJob<TJob>>> DueJobs()`: jobs to do now, each a `new DueJob<TJob>(job, failedTries)`
-- `Task End(TJob job)`: done, never due again
-- `Task Postpone(TJob job, int failedTries, TimeSpan pause)`: due again after the pause, with this number of tries
-- `Task Fail(TJob job)`: failed for good, never due again
+- `Task<IReadOnlyList<DueJob<TJob>>> DueJobs()`: returns the jobs to do now, each as a
+  `new DueJob<TJob>(job, failedTries)`
+- `Task End(TJob job)`: the job is done and is never due again
+- `Task Postpone(TJob job, int failedTries, TimeSpan pause)`: the job is due again after the pause. Store the number of
+  failed tries
+- `Task Fail(TJob job)`: the job has failed for good and is never due again
 
 ## Rules
 
@@ -139,45 +142,51 @@ Namespaces:
 - `AspDeck.Ingredient`: every ingredient of this package except `Routes`
 - `AspDeck.Route`: `Routes`, `Get` and the other verbs, `Closed`, `Open`, `RouteGroup`, `RouteEnvelope`
 - `AspDeck.Http`: the classes for `.Taking(…)` and `.Responding(…)`
-- `AspDeck.Login`: `BasicAuthLogin`, `JoinedLogin`. `AspDeck.Access`: `RoleAccess`, `EveryoneAccess`. `AspDeck.Setting`: `AppSettings`
+- `AspDeck.Login`: `BasicAuthLogin`, `JoinedLogin`. `AspDeck.Access`: `RoleAccess`, `EveryoneAccess`. `AspDeck.Setting`:
+  `AppSettings`
 - `Microsoft.Extensions.Hosting`: `RunAsync`. `OneOf`: `OneOf<…>`, whose package comes with AspDeck
 
-What stops the start, with an exception that says why:
+The app doesn't start in these cases, and the exception tells you why:
 
-- A setting without a fallback is missing.
+- A setting is missing and has no fallback.
 - A `Get` or `Delete` takes a record or a `JsonBody`.
 - A `Closed` is inside another `Closed`.
 - A route takes a `User` and is open to everyone.
-- The path lacks the placeholder that a `RouteValue` names.
+- A `RouteValue` asks for a placeholder that the path doesn't have.
 
-What the analyzer in the package reports:
+The package also has an analyzer. It reports:
 
-- `DECK1001_UnfillableRecord`, warning: a `Get` or `Delete` takes a record that only a body could fill.
-- `DECK1002_DroppedTask`, error: a lambda of a `Cycle` or `Jobs` drops a `Task`. Return it or await it.
+- `DECK1001_UnfillableRecord`, warning: a `Get` or `Delete` takes a record, and only a body could fill that record.
+- `DECK1002_DroppedTask`, error: a lambda of a `Cycle` or `Jobs` ignores a `Task`. Return it or await it.
 
-What else to know:
+What else you should know:
 
-- Ingredients stand in any order. Calls of `builder` and `app` go into an `AsIngredient`.
-- A missing or unreadable JSON value, a number too, gets 400 before your code runs. A default makes it optional: `string? Note = null`.
-- A value that breaks a rule of its record gets 400 before your code runs: `record NewTodo([MaxLength(80)] string Title)`.
-  It needs `using System.ComponentModel.DataAnnotations;` and nothing else.
-- `settings.Value("Shop:Url")` reads a text that must be there, and `settings.Value("Orders:Limit", 5)` a number with a
-  fallback.
-- Secrets go into user secrets (`Login:Secret`) or environment variables (`Login__Secret`), never into code or `wwwroot`.
-- `User` is a record of `Guid Id`, `string Name` and `string Email`. A class of your own with that name hides it.
-- `BasicAuthLogin` knows one client, whose id is the `Name`, and no roles. `Roles` adds them.
-- `BasicAuthLogin` sends the secret with each request, so production needs HTTPS.
-- Behind a proxy that ends HTTPS, `Https` without a `ReverseProxy` redirects forever.
-- Each server runs each `Cycle` and all `Jobs`, unless they have `.WithTurns(…)` with an `ITurns` of yours.
-- A job may run twice after a crash. Give it an id by which the receiver knows it again.
+- You can list the ingredients in any order. If you need to call `builder` or `app`, do it in an `AsIngredient`.
+- If a JSON value is missing or can't be read, the client gets 400 before your code runs. The same goes for a number.
+  Give a value a default to make it optional: `string? Note = null`.
+- You can write rules into a record: `record NewTodo([MaxLength(80)] string Title)`. If a value breaks a rule, the
+  client gets 400 before your code runs. All you need is `using System.ComponentModel.DataAnnotations;`.
+- `settings.Value("Shop:Url")` reads a text, and the setting has to exist. `settings.Value("Orders:Limit", 5)` reads a
+  number and returns 5 if the setting is missing.
+- Put secrets into user secrets (`Login:Secret`) or environment variables (`Login__Secret`). Never put them into your
+  code or into `wwwroot`.
+- `User` is a record with `Guid Id`, `string Name` and `string Email`. If you have your own class called `User`, it
+  hides this one.
+- `BasicAuthLogin` only knows one client. The id of the client is the `Name` of the `User`. The login has no roles, but
+  you can add them with `Roles`.
+- With `BasicAuthLogin`, the client sends the secret with each request. So you need HTTPS in production.
+- If your proxy handles HTTPS and talks to the app over HTTP, add a `ReverseProxy`. Otherwise `Https` redirects forever.
+- If you have several servers, each one runs every `Cycle` and all `Jobs`. To let the servers take turns, add
+  `.WithTurns(…)` with your own `ITurns`.
+- After a crash, a job may run twice. Give each job an id, so the receiver can see that it already got this one.
 
 ## More
 
-- Packages: [AspDeck.OpenId](https://www.nuget.org/packages/AspDeck.OpenId) for a login at a provider,
-  [AspDeck.OpenApi](https://www.nuget.org/packages/AspDeck.OpenApi) for a description of the routes,
+- Packages: [AspDeck.OpenId](https://www.nuget.org/packages/AspDeck.OpenId) to log in at a provider,
+  [AspDeck.OpenApi](https://www.nuget.org/packages/AspDeck.OpenApi) to describe the routes,
   [AspDeck.Eluvion](https://www.nuget.org/packages/AspDeck.Eluvion) for use cases,
-  [AspDeck.Azure](https://www.nuget.org/packages/AspDeck.Azure) for its log,
-  [AspDeck.Testing](https://www.nuget.org/packages/AspDeck.Testing) for tests in memory
+  [AspDeck.Azure](https://www.nuget.org/packages/AspDeck.Azure) to write the log to Azure App Service,
+  [AspDeck.Testing](https://www.nuget.org/packages/AspDeck.Testing) to test an app in memory
 - [Reference of all classes](https://github.com/Meerownymous/AspDeck/blob/main/docs/reference.md) and a [guide for a first app](https://github.com/Meerownymous/AspDeck/blob/main/README.md)
 - [Routes](https://github.com/Meerownymous/AspDeck/blob/main/docs/routes.md), [logins and roles](https://github.com/Meerownymous/AspDeck/blob/main/docs/logins.md), [settings](https://github.com/Meerownymous/AspDeck/blob/main/docs/settings.md),
   [errors and logs](https://github.com/Meerownymous/AspDeck/blob/main/docs/errors-and-logs.md), [frontend](https://github.com/Meerownymous/AspDeck/blob/main/docs/frontend.md)

@@ -1,13 +1,14 @@
 # Settings
 
-This page shows how an app reads its settings. The [README](../README.md#closing-a-route) reads the first ones.
+This page shows how an app reads its settings. In the [README](../README.md#closing-a-route), we already read the first
+ones.
 
 ## Read a value
 
-> **Ada:** As a user, I want my data behind a secret nobody finds in the code.\
-> **Dev:** As a developer, I want to change a value without a new build.
+> **Ada:** As a user, I want my data to be protected by a secret that nobody can find in the code.\
+> **Dev:** As a developer, I want to change a value without building the app again.
 
-`appsettings.json` holds the values of an app:
+You write the settings of your app into `appsettings.json`:
 
 ```json
 {
@@ -16,11 +17,11 @@ This page shows how an app reads its settings. The [README](../README.md#closing
 }
 ```
 
-`AppSettings` reads each by its name. A colon leads into a nested object:
+`AppSettings` reads each setting by its name. Use a colon to get to a value inside a nested object:
 
 ```csharp
 var settings = new AppSettings();
-// Without this setting the limit is 5.
+// If this setting is missing, the limit is 5.
 var limit = settings.Value("Orders:Limit", 5);
 
 new WebApp(
@@ -31,35 +32,37 @@ new WebApp(
 )
 ```
 
-`settings.Value<int>("Orders:Limit")` reads a number without a fallback. An exception names a missing value.
+`settings.Value<int>("Orders:Limit")` reads a number without a fallback. If the value is missing, you get an exception
+that tells you its name.
 
-A name may hold several values:
+A setting can also have several values:
 
-| In the file | How we read it |
+| In the file | How you read it |
 | --- | --- |
 | `"Countries": ["DE", "AT"]` | `settings.Values<string>("Orders:Countries")` |
 | `"Limits": { "Ada": 3, "Bob": 10 }` | `settings.ValueMap<int>("Orders:Limits")["Bob"]` |
 
-Several places can hold a setting:
+You can put a setting in several places. AspDeck uses the first place in this table that has the value:
 
-| What holds, the first one that has the value | How it spells `Orders:Limit` |
+| Place | How you write `Orders:Limit` there |
 | --- | --- |
 | an environment variable | `Orders__Limit` |
-| a user secret, in development alone | `Orders:Limit` |
-| `appsettings.Production.json`, for the environment the app runs in | a nested object |
+| a user secret, only in development | `Orders:Limit` |
+| `appsettings.Production.json`, or the file for the environment that your app runs in | a nested object |
 | `appsettings.json` | a nested object |
 
-Lists and maps of several places join entry by entry.
+If several places have the same list or map, .NET merges them entry by entry.
 
-An app on a builder of its own hands it over: `new AppSettings(builder)`.
+If your app has its own builder, pass it in: `new AppSettings(builder)`.
 
-An ingredient of our own [takes an `ISettings`](adr/0013-an-ingredient-reads-its-settings-by-name.md).
-`settings.Section("Orders")` hands it the values below one name, and a test hands it a `GivenSettings`:
+If you write your own ingredient, let it [take an `ISettings`](adr/0013-an-ingredient-reads-its-settings-by-name.md).
+With `settings.Section("Orders")`, you give it only the settings that begin with `Orders:`. In a test, you give it a
+`GivenSettings`:
 
 ```csharp
 new GivenSettings(("Orders:Limit", "3"))
 ```
 
-A use case takes the value itself, such as `limit` above. Its constructor then shows what it needs.
+A use case takes the value itself, such as `limit` above. That way, you can see in its constructor what it needs.
 
-`AppSettings`, `GivenSettings` and `Section` live in `AspDeck.Setting`.
+`AppSettings`, `GivenSettings` and `Section` are in the namespace `AspDeck.Setting`.

@@ -1,105 +1,105 @@
 # Reference
 
-All classes an app is put together from, in tables.
+These tables list all the classes that you can build an app from.
 
 ## Ingredients
 
-| Ingredient | What it gives an app |
+| Ingredient | What it does |
 | --- | --- |
-| `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed`, a `Limited`, an `Uncompressed`, a `Described` or an `Intercepted` of them |
-| `OpenApiDescription` | a description of the routes at `/openapi.json` in development, with closed ones by `.WithClosed()`, in `AspDeck.OpenApi` |
-| `StaticFiles` | the files of `wwwroot`, open to everyone. A browser asks for each one again |
-| `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
-| `ResponseCompression` | compressed text and JSON over HTTP for browsers that ask for it, and over HTTPS by `.AlsoOverHttps()` |
-| `Https` | a redirect from HTTP to HTTPS, and browsers that stay there |
-| `ReverseProxy` | protocol, host and IP address of the visitor, from the proxies it names |
-| `UncheckedReverseProxy` | protocol and IP address of the visitor, from any sender |
-| `ForwardedAddress` | protocol, host and IP address of the visitor, by options of ASP.NET, part of the two above |
-| `Health` | 200 or 503 at `/health` or a path of ours, open to everyone. An app may have several |
-| `Cycle` | work that repeats after a fixed pause, and an app may have several |
-| `Jobs` | each waiting job of one kind done, also after a restart. The app keeps them in an `IBacklog` |
-| `TurnTakingWork` | work that repeats, on one server at a time if it has turns, part of both |
-| `VerifiedPause` | no start with a pause below a millisecond or above 49 days, part of both |
-| `Roles` | roles of our own beside those of the login, asked at each request |
-| `TestLogin` | one user with roles behind every request of a test, in `AspDeck.Testing` |
-| `AllowedOrigins` | the websites whose pages may call the app |
-| `RequestLimit` | 429 to a caller who sends more requests than the app allows |
-| `AllowedRequests` | requests of other websites that pass the `RequestCheck` too, named by a function |
-| `OnError` | an answer to an exception, in place of the built-in 500 |
-| `Log` | a log at the named targets, in place of those of ASP.NET |
-| `RedactedLog` | a log without the path, query, user and IP address of a request, and with the named fields of a value |
-| `LogRedaction` | the work of a `RedactedLog` ahead of every target, built in |
-| `FallbackOnError` | the built-in 500, also if an `OnError` fails |
-| `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
-| `RouteMap` | the routes of `Routes`, handed to ASP.NET ahead of every other ingredient at `Place.Routes`, built in |
-| `RouteCheck` | no start with a route that ASP.NET cannot build, or with a second one at the path of a login, built in |
-| `LimitCheck` | 429 to a caller beyond a `RequestLimit` or a `Limited`, built in |
-| `VerifiedLimit` | no start with a limit without a number, part of both |
-| `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |
-| `RequestCheck` | 403 to a change another website sends, with a login by cookie or Basic Auth or an `AllowedRequests`, built in |
-| `StopAtWarnings` | no start if there is a `StartWarning` |
-| `StartWarning` | a warning in the log as the app starts, if a function finds a reason |
-| `StartWarningsReport` | the log of each `StartWarning`, or no start beside a `StopAtWarnings`, built in |
-| `RequiredLog` | no start without a target that writes, built in |
-| `Json` | other rules for JSON, on top of the built-in strict ones |
-| `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
-| `ParameterValidation` | 400 to a value that breaks a [rule](routes.md#rules-for-a-value) such as `[Range]`, built in |
-| `RefusedValuesReport` | the names of those values in that 400, part of `StrictJson` |
-| `OnePerPurposeIngredient` | an ingredient for a purpose only one can serve, such as the error handling |
-| `JoinedIngredient` | several ingredients as one |
-| `AsIngredient` | an ingredient made of functions |
+| `Url` | Sets an address that the app listens on. An app can have several. |
+| `Routes` | Adds routes: `Get`, `Post`, `Put`, `Patch`, `Delete` or `OpenApiRoute`. You can put them into a `RouteGroup`, an `Open`, a `Closed`, a `Limited`, an `Uncompressed`, a `Described` or an `Intercepted`. |
+| `OpenApiDescription` | Describes the routes at `/openapi.json` in development. `.WithClosed()` adds the closed ones. It is in `AspDeck.OpenApi`. |
+| `StaticFiles` | Serves the files of `wwwroot` to everyone. A browser asks for each file again. |
+| `FallbackPage` | Returns `index.html` for each path without a route. It needs `StaticFiles`. |
+| `ResponseCompression` | Compresses text and JSON over HTTP if the browser asks for it. `.AlsoOverHttps()` does the same over HTTPS. |
+| `Https` | Redirects from HTTP to HTTPS, and tells browsers to stay there. |
+| `ReverseProxy` | Reads protocol, host and IP address of the visitor from the headers of the proxies you list. |
+| `UncheckedReverseProxy` | Reads protocol and IP address of the visitor from the headers of any sender. |
+| `ForwardedAddress` | Reads protocol, host and IP address of the visitor. You set it up with options of ASP.NET. The two above use it. |
+| `Health` | Returns 200 or 503 at `/health` or at a path you choose, open to everyone. An app can have several. |
+| `Cycle` | Repeats some work after a fixed pause. An app can have several. |
+| `Jobs` | Does each waiting job of one kind, even after a restart. The app keeps the jobs in an `IBacklog`. |
+| `TurnTakingWork` | Repeats some work. If it has turns, only one server works at a time. `Cycle` and `Jobs` use it. |
+| `VerifiedPause` | Stops the app from starting if a pause is below a millisecond or above 49 days. `Cycle` and `Jobs` use it. |
+| `Roles` | Gives users your own roles in addition to those from the login. The app asks for them at each request. |
+| `TestLogin` | Runs every request of a test as one user with the roles you choose. It is in `AspDeck.Testing`. |
+| `AllowedOrigins` | Lists the websites whose pages may call the app. |
+| `RequestLimit` | Returns 429 to a caller who sends more requests than the app allows. |
+| `AllowedRequests` | Lets more requests from other websites pass the `RequestCheck`. A function decides which ones. |
+| `OnError` | Returns your own answer to an exception. It replaces the built-in 500. |
+| `Log` | Writes the log to the targets you choose. They replace those of ASP.NET. |
+| `RedactedLog` | Keeps the path, query, user and IP address of a request out of the log. If you list a type, the log only shows the fields you choose. |
+| `LogRedaction` | Does the work of a `RedactedLog` before a line reaches any target. Built in. |
+| `FallbackOnError` | Returns the built-in 500, even if an `OnError` fails. |
+| `RouteChoice` | Chooses the route of a request. If that fails, `OnError` answers. Built in. |
+| `RouteMap` | Gives the routes of `Routes` to ASP.NET, before any other ingredient at `Place.Routes` runs. Built in. |
+| `RouteCheck` | Stops the app from starting if ASP.NET can't build a route, or if a second route has the path of a login. Built in. |
+| `LimitCheck` | Returns 429 to a caller who goes over a `RequestLimit` or a `Limited`. Built in. |
+| `VerifiedLimit` | Stops the app from starting if a limit has no number or no time span above zero. `RequestLimit` and `Limited` use it. |
+| `AccessCheck` | Returns 401 without a login and 403 without access. The error handling covers it too. Built in. |
+| `RequestCheck` | Returns 403 if another website sends a change. It is active if the app has a login with a cookie or Basic Auth, or an `AllowedRequests`. Built in. |
+| `StopAtWarnings` | Stops the app from starting if there is a `StartWarning`. |
+| `StartWarning` | Logs a warning when the app starts, if a function finds a reason for it. |
+| `StartWarningsReport` | Logs each `StartWarning`. If the app has a `StopAtWarnings`, it stops the app from starting. Built in. |
+| `RequiredLog` | Stops the app from starting if no target writes the log. Built in. |
+| `Json` | Sets other rules for JSON, in addition to the built-in strict ones. |
+| `StrictJson` | Returns 400 if a value in the JSON is missing or unreadable. Built in. |
+| `ParameterValidation` | Returns 400 if a value breaks a [rule](routes.md#rules-for-a-value) such as `[Range]`. Built in. |
+| `RefusedValuesReport` | Lists the missing and unreadable values in the 400 of `StrictJson`, which uses it. |
+| `OnePerPurposeIngredient` | Makes sure that only one ingredient does a certain task, such as the error handling. |
+| `JoinedIngredient` | Combines several ingredients into one. |
+| `AsIngredient` | Makes an ingredient from functions. |
 
 ## Features
 
 | Feature | Goes with | What it changes |
 | --- | --- | --- |
-| `Logging` | `OnError` | the level an exception is logged at |
-| `NoLogging` | `OnError` | an answered exception stays out of the log |
-| `GivenLogging` | `OnError` | a function of our own logs the exception |
-| `ConsoleTarget` | `Log` | the console has the log |
-| `AzureTarget` | `Log` | Azure App Service has the log |
-| `ProviderTarget` | `Log` | an `ILoggerProvider` of .NET has the log |
-| `ShownFields` | `RedactedLog` | the fields that the log has of a value, also by `.Showing<T>(…)` |
-| `NoCookies` | `AllowedOrigins` | pages of the named websites call without the cookie of a login, also by `.WithoutCookies()` |
-| `CachedFiles` | `StaticFiles` | a browser keeps the files below a path, also by `.Cached(…)` |
-| `RevalidatedFiles` | `StaticFiles` | a browser asks for each file again, built in |
-| `ExceptedPath` | `FallbackPage` | an unknown path below the named one gets 404 or a result of ours, also by `.Except(…)` |
-| `HttpsCompression` | `ResponseCompression` | answers over HTTPS are compressed too, also by `.AlsoOverHttps()` |
-| `HealthCheckTimeout` | `Health` | how long a check may take, also by `.Within(…)` |
-| `FirstRunTime` | `Cycle` | the first run waits for a time of day, also by `.FirstRunAt(…)` |
-| `FirstRunDelay` | `Cycle` | the first run waits for a span of time, also by `.FirstRunAfter(…)` |
-| `TurnTaking` | `Cycle`, `Jobs` | the work runs on one server at a time, by turns the app keeps, also behind the work in the constructor or by `.WithTurns(…)` |
-| `Parallelism` | `Jobs` | how many jobs run at once, in no fixed order, also by `.AtOnce(…)` |
-| `Retries` | `Jobs` | how often a failed job is tried and after which pauses, also by `.WithRetries(…)` |
-| `AddressLimitBypass` | `RequestLimit` | users with a login pass even if their IP address has used up its limit, also by `.UsersBypassAddressLimit()` |
-| `HstsMaxAge` | `Https` | how long a browser stays with HTTPS, also by `.For(…)` |
-| `Subdomains` | `Https` | a browser stays with HTTPS on each subdomain too, also by `.WithSubdomains()` |
-| `RolesClaim` | `OpenIdLogin` | the claim that holds the roles, also by `.RolesFrom(…)`, in `AspDeck.OpenId` |
-| `JoinedFeature` | every ingredient with features | several features as one |
+| `Logging` | `OnError` | The app logs an exception at the level you choose. |
+| `NoLogging` | `OnError` | An exception that gets an answer stays out of the log. |
+| `GivenLogging` | `OnError` | Your own function logs the exception. |
+| `ConsoleTarget` | `Log` | The log goes to the console. |
+| `AzureTarget` | `Log` | The log goes to Azure App Service. |
+| `ProviderTarget` | `Log` | The log goes to an `ILoggerProvider` of .NET. |
+| `ShownFields` | `RedactedLog` | The log only shows the fields of a value that you choose. Short form: `.Showing<T>(…)` |
+| `NoCookies` | `AllowedOrigins` | Pages of the websites you list call without the cookie of a login. Short form: `.WithoutCookies()` |
+| `CachedFiles` | `StaticFiles` | A browser keeps the files below a path. Short form: `.Cached(…)` |
+| `RevalidatedFiles` | `StaticFiles` | A browser asks for each file again. Built in. |
+| `ExceptedPath` | `FallbackPage` | An unknown path below the one you give gets 404 or your own result. Short form: `.Except(…)` |
+| `HttpsCompression` | `ResponseCompression` | The app also compresses answers over HTTPS. Short form: `.AlsoOverHttps()` |
+| `HealthCheckTimeout` | `Health` | Sets how long a check may take. Short form: `.Within(…)` |
+| `FirstRunTime` | `Cycle` | The first run waits for a time of day. Short form: `.FirstRunAt(…)` |
+| `FirstRunDelay` | `Cycle` | The first run waits for a span of time. Short form: `.FirstRunAfter(…)` |
+| `TurnTaking` | `Cycle`, `Jobs` | The work runs on one server at a time, and the app keeps the turns. You can also pass the turns after the work in the constructor, or use `.WithTurns(…)`. |
+| `Parallelism` | `Jobs` | Sets how many jobs run at once, in no fixed order. Short form: `.AtOnce(…)` |
+| `Retries` | `Jobs` | Sets how often a failed job is tried, and how long the pauses are. Short form: `.WithRetries(…)` |
+| `AddressLimitBypass` | `RequestLimit` | Users with a login pass even if their IP address has used up its limit. Short form: `.UsersBypassAddressLimit()` |
+| `HstsMaxAge` | `Https` | Sets how long a browser stays with HTTPS. Short form: `.For(…)` |
+| `Subdomains` | `Https` | A browser stays with HTTPS on each subdomain too. Short form: `.WithSubdomains()` |
+| `RolesClaim` | `OpenIdLogin` | Sets the claim that has the roles. It is in `AspDeck.OpenId`. Short form: `.RolesFrom(…)` |
+| `JoinedFeature` | every ingredient with features | Combines several features into one. |
 
-`ProblemCopyingResult`, `FileHiddenRoutes` and `NormalizedPaths` are parts of `StaticFiles` and `FallbackPage`.
+`StaticFiles` and `FallbackPage` use `ProblemCopyingResult`, `FileHiddenRoutes` and `NormalizedPaths`. `Health` uses `NormalizedPaths` too.
 
 ## Storages for tests
 
 | Storage | What it keeps in memory |
 | --- | --- |
 | `RamTurns` | the turns of a `Cycle` or of `Jobs`, as an `ITurns` |
-| `RamBacklog` | the jobs we name, or those of a queue of ours, as an `IBacklog` |
+| `RamBacklog` | the jobs that you pass in or that are in your own queue, as an `IBacklog` |
 
-They live in `AspDeck.Testing`, beside `JumpingClock`, a `TimeProvider` that jumps to the end of each wait. The page about
-tests shows [a job](tests.md#test-a-job), [a turn](tests.md#test-work-that-several-servers-share) and
-[the clock](tests.md#test-a-failed-job).
+You find them in `AspDeck.Testing`, together with `JumpingClock`. That is a `TimeProvider` that jumps to the end of each
+wait. The page about tests shows how to test [a job](tests.md#test-a-job),
+[a turn](tests.md#test-work-that-several-servers-share) and [a failed job with the clock](tests.md#test-a-failed-job).
 
 ## Pauses between tries
 
 | Pauses | How often a failed job is tried |
 | --- | --- |
-| `GrowingPauses` | 14 times or as we say, each pause twice as long as the one before |
-| `EndlessTries` | without end, by the pauses of another list and then by its last one |
-| `SingleTry` | once |
+| `GrowingPauses` | 14 times, or as often as you say. Each pause is twice as long as the one before. |
+| `EndlessTries` | Again and again. It uses the pauses of another list, and then repeats the last one forever. |
+| `SingleTry` | Once. |
 
-They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
+Each of them is an `IEnumerable<TimeSpan>` of .NET, so you can also pass your own list.
 
 ## Answers of a route
 
@@ -108,14 +108,14 @@ They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
 | `AsHttpAnswer` | the result of a function |
 | `RespondingHttpAnswer` | an answer for each of one to six outcomes |
 | `RespondingResultHttpAnswer` | a result of ASP.NET for each of one to six outcomes |
-| `RespondingMixedHttpAnswer` | a result of ASP.NET for the first of two to six outcomes, and an answer for each other one |
-| `OutcomelessHttpAnswer` | an answer without a body, once a method that returns nothing is done |
-| `OutcomeHttpAnswer` | a result that a function makes of an outcome |
-| `StatusListingHttpAnswer` | a result that a function makes of an outcome, each fixed status listed |
-| `MissingHttpAnswer` | nothing, for it stops the start with a text |
+| `RespondingMixedHttpAnswer` | a result of ASP.NET for the first of two to six outcomes, and an answer for each of the others |
+| `OutcomelessHttpAnswer` | an answer without a body, after a method that returns nothing is done |
+| `OutcomeHttpAnswer` | the result that a function makes from an outcome |
+| `StatusListingHttpAnswer` | the result that a function makes from an outcome. It also lists each fixed status. |
+| `MissingHttpAnswer` | nothing. The app doesn't start, and the exception shows the text you pass in. |
 
-An answer of our own is an `IHttpAnswer`, and an `HttpAnswerEnvelope` makes one of functions or of another answer.
-A class without a package here lives in `AspDeck.Http`. A `Get` takes a list directly too.
+To write your own answer, implement `IHttpAnswer`. You can also inherit from `HttpAnswerEnvelope`, which takes functions or
+another answer. Classes without a package here are in `AspDeck.Http`. You can also pass a list directly to a `Get`.
 
 ## Values of a request
 
@@ -123,16 +123,19 @@ A class without a package here lives in `AspDeck.Http`. A `Get` takes a list dir
 | --- | --- |
 | `JsonBody` | the JSON body as a record, checked by the [rules of the record](routes.md#rules-for-a-value) |
 | `RouteValue` | the value at a placeholder of the path |
-| `RouteEnum` | the value of an [enum](routes.md#an-enum-in-the-path), named at a placeholder of the path |
-| `TextMappingRouteValue` | the value at a placeholder of the path, read from what a function makes of its text |
+| `RouteEnum` | the value of an [enum](routes.md#an-enum-in-the-path), by its name at a placeholder of the path |
+| `TextMappingRouteValue` | the value at a placeholder of the path. A function changes the text before it is read. |
 | `LoggedInUser` | the `User` who sent the request |
 | `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a value of the query |
 | `JoinedRequestValue` | two to five values as one |
 | `EmptyRequestValue` | nothing |
-| `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion`. Its wish is a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) of one to five |
+| `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion`. Its wish is a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
 
-A `MethodRequestValue` is the outcome of a method that takes such values. A route takes them by `.Taking(…)`, which makes a `TakingRoute` of it, and `.Responding(…)` makes a `RespondingRoute`. A
-value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one of a function. A class without a package here lives in `AspDeck.Http`.
+A `MethodRequestValue` is the outcome of a method that takes such values. You give a route its values with `.Taking(…)`,
+which returns a `TakingRoute`. Then `.Responding(…)` returns a `RespondingRoute`.
+
+To write your own value, implement `IRequestValue`. You can also inherit from `RequestValueEnvelope`, which takes a function.
+Classes without a package here are in `AspDeck.Http`.
 
 ## Answers to an outcome
 
@@ -140,23 +143,24 @@ value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one o
 | --- | --- |
 | `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the value as JSON |
 | `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
-| `JsonCaseAnswer` | a status of ours with the value as JSON |
-| `EmptyCaseAnswer` | a status of ours without a body |
-| `BodyRefusingCaseAnswer` | what the given answer sends, and stops the start if it has a body |
+| `JsonCaseAnswer` | a status you choose, with the value as JSON |
+| `EmptyCaseAnswer` | a status you choose, without a body |
+| `BodyRefusingCaseAnswer` | the same as the answer you give it. If that answer has a body, the app doesn't start. |
 
-An answer of our own is an `ICaseAnswer`, and a `CaseAnswerEnvelope` makes one of another. They live in `AspDeck.Http`.
+To write your own answer, implement `ICaseAnswer`. You can also inherit from `CaseAnswerEnvelope`, which takes another
+answer. All of them are in `AspDeck.Http`.
 
 ## Logins
 
-| Login | How a caller gets in |
+| Login | How a caller logs in |
 | --- | --- |
 | `BasicAuthLogin` | with a client id and a secret |
-| `OpenIdLogin` | at a provider with OpenID Connect, in `AspDeck.OpenId` |
-| `JoinedLogin` | by any of [several logins](logins.md#several-logins-for-the-same-routes) |
-| `MarkReadingLogin` | with an identity that has a `LoginMark`, for a login of our own |
+| `OpenIdLogin` | at a provider with OpenID Connect. It is in `AspDeck.OpenId`. |
+| `JoinedLogin` | with any of [several logins](logins.md#several-logins-for-the-same-routes) |
+| `MarkReadingLogin` | with an identity that has a `LoginMark`. You use it to build your own login. |
 
-A login of our own is an `ILogin`. `BasicAuthLogin` and `JoinedLogin` live in `AspDeck.Login`, beside a
-`LoginEnvelope` that makes a login of functions.
+To write your own login, implement `ILogin`. You can also inherit from `LoginEnvelope`, which takes functions. It is in
+`AspDeck.Login`, like `BasicAuthLogin` and `JoinedLogin`.
 
 ## Login keys
 
@@ -164,25 +168,27 @@ A login of our own is an `ILogin`. `BasicAuthLogin` and `JoinedLogin` live in `A
 | --- | --- |
 | `FolderLoginKeys` | in the files of a folder, without encryption |
 
-Login keys are an `IXmlRepository` of ASP.NET, so its ready classes fit too. An `XmlRepositoryEnvelope` is made
-of two functions. A `LoginDataProtectionProvider` locks the cookies of a login of our own with them.
+Login keys are an `IXmlRepository` of ASP.NET, so you can also use the classes that already exist for it. To write your
+own, inherit from `XmlRepositoryEnvelope`, which takes two functions. If you write your own login, a
+`LoginDataProtectionProvider` encrypts its cookies with these keys.
 
 ## Accesses
 
-| Access | Whom it lets in |
+| Access | Who gets in |
 | --- | --- |
 | `EveryoneAccess` | everyone, with or without a login |
-| `RoleAccess` | each user with at least one of the roles it names |
+| `RoleAccess` | each user who has at least one of the roles you list |
 
 ## Health checks
 
-| Health check | What it tells |
+| Health check | What it reports |
 | --- | --- |
-| `AsHealthCheck` | what a function tells |
-| `OverlapRefusingHealthCheck` | what another one tells, and a failure while an earlier run hangs, part of `Health` |
+| `AsHealthCheck` | the result of a function |
+| `OverlapRefusingHealthCheck` | the result of another check, or a failure while an earlier run still hangs. `Health` uses it. |
 
-A check is an `IHealthCheck` of ASP.NET, and a `HealthCheckEnvelope` makes one of a function. The checks that an app adds by
-`AddHealthChecks` of ASP.NET count at the path of each `Health`, and `Degraded` of ASP.NET gets 200.
+A check is an `IHealthCheck` of ASP.NET. To write your own, you can inherit from `HealthCheckEnvelope`, which takes a
+function. If your app adds checks with `AddHealthChecks` of ASP.NET, each `Health` runs them too. A check that reports
+`Degraded` of ASP.NET gets 200.
 
 ## Settings
 
@@ -191,5 +197,5 @@ A check is an `IHealthCheck` of ASP.NET, and a `HealthCheckEnvelope` makes one o
 | `AppSettings` | environment variables, user secrets and the `appsettings` files |
 | `ConfigurationSettings` | an `IConfiguration` of .NET |
 | `GivenSettings` | names and values in the code |
-| `SectionSettings` | other settings, below one name |
-| `NonEmptySettings` | other settings, without an empty text |
+| `SectionSettings` | the part of other settings below one name |
+| `NonEmptySettings` | other settings. It throws if a value is an empty text. |

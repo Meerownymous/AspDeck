@@ -1,24 +1,25 @@
 # Middleware
 
-This page shows how to add middleware of ASP.NET. The [tea shop guide](tea-shop.md#our-own-ingredient-adds-what-is-missing) has a first example.
+This page shows how to add ASP.NET middleware.
+The [tea shop guide](tea-shop.md#our-own-ingredient-adds-what-is-missing) has a first example.
 
 ## Places
 
-> **Ada:** As a user, I do not want another website to show my orders in a frame.\
-> **Dev:** As a developer, I want one piece of code to act on many requests.
+> **Ada:** As a user, I don't want another website to show my orders in a frame.\
+> **Dev:** As a developer, I want to write code once that runs for many requests.
 
-Middleware is such a piece: a step on the way of a request to its route.
+That is what middleware does: it's a step that a request goes through on the way to its route.
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
     new Routes(new Get("/orders", () => "Green tea")),
     new AsIngredient(
-        // It runs ahead of the routes, wherever it stands in the list.
+        // It runs before the routes, wherever you put it in the list.
         Place.BeforeFiles,
         app => app.Use((context, next) =>
         {
-            // The browser keeps this answer out of every frame.
+            // The browser won't show this answer in a frame.
             context.Response.Headers.XFrameOptions = "DENY";
             return next(context);
         })
@@ -26,27 +27,28 @@ new WebApp(
 )
 ```
 
-Middleware for the whole app picks one of three places, and a request passes them in this order:
+Middleware for the whole app runs at one of three places. A request goes through them in this order:
 
 | Place | What the middleware sees |
 | --- | --- |
-| `BeforeFiles` | every request that no earlier ingredient answers, before the app chooses its route |
-| `BeforeLogin` | each request no file answers |
-| `BeforeRoute` | each request that the [limit](production.md#limit-requests) and the login let through |
+| `BeforeFiles` | every request that no earlier ingredient has answered, before the app chooses the route |
+| `BeforeLogin` | every request that isn't answered with a file |
+| `BeforeRoute` | every request that gets past the [limit](production.md#limit-requests) and the login |
 
 The ingredients that answer earlier are `Health`, [`Https`](production.md#https) and
 [`AllowedOrigins`](frontend.md#call-the-app-from-another-website). `app.Use` comes from `Microsoft.AspNetCore.Builder`.
 
-Two ingredients at one place run in
-[no promised order](adr/0001-an-ingredient-names-its-place.md). `JoinedIngredient` keeps the order of those it is
-given.
+If two ingredients act at the same place, AspDeck
+[doesn't promise which one runs first](adr/0001-an-ingredient-names-its-place.md). If the order matters, put them into a
+`JoinedIngredient`. It keeps their order.
 
-## Around some routes
+## Middleware around some routes
 
-> **Ada:** As a user, I want to hear that the shop takes no orders at night.\
-> **Dev:** As a developer, I want a check for the orders that no other route runs.
+> **Ada:** As a user, I want to be told that the shop takes no orders at night.\
+> **Dev:** As a developer, I want a check that only runs for the order routes.
 
-An `Intercepted` runs a function, or [a ready filter](#a-ready-filter), for the routes inside. The function gets the request and `next`, as in `app.Use`:
+An `Intercepted` runs a function, or [a ready filter](#a-ready-filter), for the routes inside it. The function gets the
+request and `next`, as in `app.Use`:
 
 ```csharp
 new Routes(
@@ -56,7 +58,7 @@ new Routes(
             shop.IsOpen()
                 // The request goes on to its route.
                 ? next(context)
-                // The function answers, and the route never runs.
+                // The function answers, and the route doesn't run.
                 : Results.Text("We are closed.", statusCode: 503)
                     .ExecuteAsync(context),
         new OrderRoutes(orders)
@@ -64,9 +66,11 @@ new Routes(
 )
 ```
 
-It takes one route, several, a `RouteGroup` or a class of our own, and works inside each of them too.
+You can put one route into it, several routes, a `RouteGroup` or your own class of routes. You can also use an `Intercepted`
+inside a group or such a class.
 
-The answer is there once `next` is done, so a log entry can name its status. We give this part a name:
+When `next` is done, the answer is there. So you can write its status to the log, for example. Let's put this into a class
+with a name:
 
 ```csharp
 public sealed class StatusLoggingRoutes(params IRoute[] routes) : RouteEnvelope(
@@ -86,32 +90,32 @@ public sealed class StatusLoggingRoutes(params IRoute[] routes) : RouteEnvelope(
 );
 ```
 
-A login and a limit run first, also if they stand inside:
+The login and the limit always run first, even if you put them inside the `Intercepted`:
 
 | Order | What the function sees |
 | --- | --- |
-| the [check for other websites](logins.md#requests-from-other-websites), each limit and each login | nothing of a request that gets 403, 429 or 401 there |
-| the outer `Intercepted` | every other request to its routes |
-| the inner one | what the outer one lets through |
+| the [check for other websites](logins.md#requests-from-other-websites), each limit and each login | It doesn't see requests that are refused here with 403, 429 or 401. |
+| the outer `Intercepted` | It sees every other request to its routes. |
+| the inner one | It sees what the outer one lets through. |
 | the route | |
 
 | What to know | Why |
 | --- | --- |
-| the function runs even if the route refuses a value with 400 | the route reads its values after it |
-| an unknown path, a 405 for another method and a 415 for a body without JSON do not reach it | ASP.NET finds no route inside for them |
-| it runs around a route with a `ShortCircuit()` too, without a login, a limit or the check for other websites ahead of it | ASP.NET skips them there. In a `Closed` the route itself still answers 500 |
-| an app does not start if a route inside hands its requests to another endpoint, as `MapFallbackToController` does | the function would not run there |
-| the paths of an `OpenIdLogin`, such as `/login`, do not reach it | they stand outside [every block around a `Closed`](adr/0017-a-closed-takes-its-login.md) |
-| if the route throws, so does `next` | [`OnError`](errors-and-logs.md) answers further out |
-| the token of the request is `context.RequestAborted` | the function has no parameter `cancel` |
+| The function runs even if the route refuses a value with 400. | The route only reads its values after the function has run. |
+| The function doesn't run for an unknown path, a 405 for another method or a 415 for a body without JSON. | ASP.NET finds no route inside the `Intercepted` for these requests. |
+| The function also runs around a route with a `ShortCircuit()`. There, no login, limit or check for other websites runs before it. | ASP.NET skips them for such a route. In a `Closed`, the route itself still answers 500. |
+| If a route inside passes its requests on to another endpoint, as `MapFallbackToController` does, the app doesn't start. | The function would not run for that endpoint. |
+| The function doesn't run for the paths of an `OpenIdLogin`, such as `/login`. | These paths are outside [every block around a `Closed`](adr/0017-a-closed-takes-its-login.md). |
+| If the route throws, `next` throws too. | [`OnError`](errors-and-logs.md) only answers after the exception has left your function. |
+| You find the cancellation token of the request in `context.RequestAborted`. | The function has no `cancel` parameter. |
 
 ### A ready filter
 
-> **Ada:** As a user, I want to hear if my program sends an order without its key.\
-> **Dev:** As a developer, I want to use the filter of a package as it is.
+> **Ada:** As a user, I want to be told if my program sends an order without its key.\
+> **Dev:** As a developer, I want to use a filter from a package as it is.
 
-Packages for ASP.NET often bring an `IEndpointFilter`. An `Intercepted` takes one in place of the function. This small
-one shows the form:
+Packages for ASP.NET often come with an `IEndpointFilter`. You can give it to an `Intercepted` in place of the function.
+Here is a small one, so you can see what a filter looks like:
 
 ```csharp
 public sealed class IdempotencyKeyRequiringFilter : IEndpointFilter
@@ -124,7 +128,7 @@ public sealed class IdempotencyKeyRequiringFilter : IEndpointFilter
             .ContainsKey("Idempotency-Key")
                 // The call goes on to the route.
                 ? await next(call)
-                // The filter answers, and the route never runs.
+                // The filter answers, and the route doesn't run.
                 : TypedResults.BadRequest("The key is missing.");
 }
 ```
@@ -136,32 +140,33 @@ new Intercepted(
 )
 ```
 
-We make the filter with `new` and hand it what it needs. One object serves all requests, and the app does not dispose it.
-`call.HttpContext.RequestServices` has the services of a request.
+You create the filter with `new` and pass it what it needs. The app uses this one object for all requests and doesn't
+dispose it. If the filter needs the services of a request, it finds them in `call.HttpContext.RequestServices`.
 
-For code of our own a function is the better choice. It sees more requests, so a guard is a function or a
-[`Closed`](logins.md). A filter fits if a package brings it, or if the code needs what the route returns.
+If you write the code yourself, a function is the better choice. It sees more requests, so always use a function or a
+[`Closed`](logins.md) to protect your routes. Use a filter if it comes from a package, or if your code needs what the route
+returns.
 
 | | Function | Filter |
 | --- | --- | --- |
-| the status of the answer | there once `next` is done | not there yet, unless the route writes its answer by itself |
-| the result of the route | not visible | `next` gives it, and the filter may return another one. It is the value of a function, an `IResult` with `.Taking(…)`, and an `EmptyHttpResult` if the route writes by itself |
-| what the route takes | not visible | `call.Arguments`, the parameters of the function in their order |
-| a body that is no JSON, lacks a value or breaks a [rule](routes.md#rules-for-a-value) | the function runs | a route with a function answers 400 without the filter. With `.Taking(…)` the filter runs |
-| no body at all, or a bad value in the path | the function runs | the filter runs. With a function in the route the status is 400 already |
-| a route function that returns `null` as a `string` | 500 | 200 with `null` |
-| `MapStaticAssets`, `MapRazorComponents` and `MapControllers` | the function runs | the app does not start, for the filter could be skipped |
+| the status of the answer | You can read it when `next` is done. | It isn't there yet, unless the route writes its answer itself. |
+| the result of the route | You can't see it. | `next` returns it, and the filter can return another one. It is the value your function returns, or an `IResult` with `.Taking(…)`. If the route writes its answer itself, it is an `EmptyHttpResult`. |
+| what the route takes | You can't see it. | `call.Arguments` has the parameters of the route function, in their order. |
+| a body that isn't JSON, lacks a value or breaks a [rule](routes.md#rules-for-a-value) | The function runs. | If the route has a function, it answers 400 and the filter doesn't run. With `.Taking(…)`, the filter runs. |
+| no body at all, or a bad value in the path | The function runs. | The filter runs. If the route has a function, the status is already 400. |
+| a route function that returns `null` as a `string` | The client gets a 500. | The client gets a 200 with `null`. |
+| `MapStaticAssets`, `MapRazorComponents` and `MapControllers` | The function runs. | The app doesn't start, because requests could skip the filter. |
 
-ASP.NET keeps one filter for each action of a controller. If two blocks map the same controllers, one filter would take the
-place of the other. The app also does not start if a route replaces its `RequestDelegate` with `Add`. It cannot see one that
-does so with `Finally`: there the filter does not run.
+ASP.NET keeps one filter for each action of a controller. If two blocks map the same controllers, one filter would replace
+the other. The app also doesn't start if a route replaces its `RequestDelegate` with `Add`. If a route does this with
+`Finally`, the app can't detect it: it starts, and the filter doesn't run.
 
-> **Warning:** A filter that reads the order from `call.Arguments` does not find it at a route with `.Taking(…)`. There
-> the only argument is the `HttpContext`, and the body is read after the filter. `call.GetArgument<NewOrder>(0)` ends in a
-> 500, and a filter that looks for the order and finds none may let the request pass.
+> **Warning:** If a filter reads the order from `call.Arguments`, it won't find it in a route with `.Taking(…)`. There, the
+> only argument is the `HttpContext`, and the app reads the body after the filter. `call.GetArgument<NewOrder>(0)` leads to
+> a 500. A filter that looks for the order and doesn't find one might let the request through.
 
-Of two filters the outer one runs first, as with two functions. Every function runs ahead of every filter, also if it
-stands inside:
+If you use two filters, the outer one runs first, and it's the same with two functions. But every function runs before every
+filter, even if the function is inside:
 
 ```csharp
 // The function runs first, then the filter.
@@ -174,4 +179,4 @@ new Intercepted(
 )
 ```
 
-[ADR 0043](adr/0043-middleware-may-stand-around-routes.md) has the reasons.
+[ADR 0043](adr/0043-middleware-may-stand-around-routes.md) explains the reasons.

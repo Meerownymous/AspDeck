@@ -1,7 +1,7 @@
 # AspDeck.Azure
 
-AspDeck.Azure adds `AzureTarget` to [AspDeck](https://www.nuget.org/packages/AspDeck). It writes the log of an app to the
-files and blobs of Azure App Service. It needs .NET 10.
+AspDeck.Azure adds `AzureTarget` to [AspDeck](https://www.nuget.org/packages/AspDeck). It writes the log of your app to the
+files and blobs of Azure App Service. The package needs .NET 10.
 
 ```bash
 dotnet add package AspDeck.Azure
@@ -20,9 +20,9 @@ using Microsoft.Extensions.Hosting;
 await new WebApp(
     new Url("http://localhost:5001"),
     new Log(
-        // The console has the log everywhere.
+        // The log goes to the console everywhere.
         new ConsoleTarget(),
-        // Azure App Service has it too.
+        // On Azure App Service, it goes to Azure too.
         new AzureTarget()
     ),
     new Routes(
@@ -33,23 +33,24 @@ await new WebApp(
 
 ## Parts
 
-| Want | Code |
+| You want | Code |
 | --- | --- |
-| Azure in production alone | `new Log(new ConsoleTarget(), new AzureTarget().InProduction())` |
-| Azure in an environment of your own | `new Log(new ConsoleTarget(), new AzureTarget().In("Staging"))` |
-| a log without personal data of a request | `new RedactedLog()`, beside the `Log` |
+| to write to Azure only in production | `new Log(new ConsoleTarget(), new AzureTarget().InProduction())` |
+| to write to Azure only in your own environment | `new Log(new ConsoleTarget(), new AzureTarget().In("Staging"))` |
+| to keep the personal data of a request out of the log | `new RedactedLog()`, in addition to the `Log` |
 
-`ConsoleTarget` is in `AspDeck.Feature`, `Log` and `RedactedLog` in `AspDeck.Ingredient`.
+`ConsoleTarget` is in `AspDeck.Feature`. `Log` and `RedactedLog` are in `AspDeck.Ingredient`.
 
 ## Rules
 
-- `AzureTarget` writes on Azure App Service alone, once "Application logging" is on there.
-- Name a `ConsoleTarget` beside it. Without a target that writes in its environment, an app does not start.
-- A `Log` replaces the targets of ASP.NET, so name each one you want.
-- An app on Azure takes two seconds longer to stop, so its last lines arrive.
-- The log stream may show a line twice, from the console and from the file.
-- The address of the proxy of App Service is unknown, so an app with `Https` adds `new UncheckedReverseProxy()`.
-- Levels come from the settings of ASP.NET: `Logging:LogLevel:Default`.
+- `AzureTarget` only writes on Azure App Service, and only if you turn on "Application logging" there.
+- Always add a `ConsoleTarget` too. If no target writes in the current environment, the app doesn't start.
+- A `Log` replaces the targets of ASP.NET, so list every target you want.
+- On Azure, the app takes two seconds longer to stop. This gives the last lines of the log time to arrive.
+- The log stream may show a line twice, because it reads both the console and the file.
+- App Service puts a proxy in front of your app, and you can't know its address. If your app has `Https`, add
+  `new UncheckedReverseProxy()` too.
+- You set the log level in the settings of ASP.NET: `Logging:LogLevel:Default`.
 
 ## Links
 

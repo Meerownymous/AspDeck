@@ -1,20 +1,20 @@
 # Jobs
 
-This page has the details of work that survives a restart. A [cycle](cycles.md) repeats work, and a job is done once.
+This page is about work that survives a restart. A [cycle](cycles.md) repeats its work, and a job is done once.
 
-## Send a mail for each order
+## Send an email for each order
 
-> **Ada:** As a user, I want a mail for my order, also if the shop restarts right after it.\
-> **Dev:** As a developer, I want to store the order and its mail together, so none is without the other.
+> **Ada:** As a user, I want an email for my order, even if the shop restarts right after it.\
+> **Dev:** As a developer, I want to store the order and its email together, so we never have one without the other.
 
-A route that sends the mail itself loses it if the app stops in between. We store a job beside the order, and
-`Jobs` do it:
+If a route sends the email itself, the email is lost when the app stops in between. So we store a job together with the
+order, and `Jobs` does the work:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
     new Routes(new Post("/orders", (Order order) => orders.Add(order))),
-    // mails is an IBacklog<Mail> and smtp an object of our own.
+    // mails is an IBacklog<Mail>, and smtp is an object you write.
     new Jobs<Mail>(
         "mails",
         mails,
@@ -23,8 +23,9 @@ new WebApp(
 )
 ```
 
-AspDeck asks for due jobs as soon as the app has started. It does those of one kind one after another, or [several at once](#do-several-jobs-at-once). If there are none, it asks
-again after five seconds. A function with `cancel` may have another pause behind it:
+AspDeck asks for due jobs as soon as the app has started. It does the jobs of one kind one after another, or [several at
+once](#do-several-jobs-at-once). If there are none, it asks again after five seconds. If your function takes `cancel`,
+you can set another pause after it:
 
 ```csharp
 new Jobs<Mail>(
@@ -38,24 +39,25 @@ new Jobs<Mail>(
 | What happens | What AspDeck does |
 | --- | --- |
 | the work is done | the job ends, and it never runs again |
-| the app stops during the work | the work gets a signal, and the app waits for it by its `ShutdownTimeout`. If it throws, the job runs again after the start, and no try counts |
-| the work returns although it got the signal | the job counts as done |
-| the app crashes during the work, or before the end is stored | the job runs again after the start |
-| the work throws | the log has a warning, the others go on, and the job runs again after [a growing pause](#choose-the-tries-of-a-failed-job) |
-| the work throws at the last try, by default the 14th | the log has an error, and the job stays stored as failed |
-| the storage is down as AspDeck asks | the log has an error, and AspDeck asks again after the pause, or once a running job ends |
-| the storage is down as AspDeck ends or postpones a job | the log has an error, and AspDeck tells the storage again after the pause. No other job of this kind begins until then |
-| the app stops while the storage is down | AspDeck tells it once more. If that fails, the job runs again after the start |
+| the app stops during the work | the work gets a signal, and the app waits for it until the `ShutdownTimeout` is over. If the work throws, the job runs again after the next start, and this doesn't count as a try |
+| the work returns even though it got the signal | the job counts as done |
+| the app crashes during the work, or before the end is stored | the job runs again after the next start |
+| the work throws | AspDeck logs a warning and goes on with the other jobs. The failed job runs again after [a growing pause](#choose-how-often-a-failed-job-is-retried) |
+| the work throws on the last try, by default the 14th | AspDeck logs an error, and the job stays stored as failed |
+| the storage is down when AspDeck asks for jobs | AspDeck logs an error and asks again after the pause, or when a running job ends |
+| the storage is down when AspDeck ends or postpones a job | AspDeck logs an error and tells the storage again after the pause. Until that works, it starts no other job of this kind |
+| the app stops while the storage is down | AspDeck tells the storage once more. If that fails, the job runs again after the next start |
 | the app runs on two servers | both may do the same job, unless they [take turns](#share-the-jobs-among-several-servers) |
-| the pause between two questions is below a millisecond or above 49 days | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
+| the pause between two questions is below a millisecond or above 49 days | the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
 
-**A job may run twice.** A mail can arrive twice if the app crashes, or stops without its storage, right after
-the work. Work that must happen once hands an id of the job on, so the other side knows it again. Payment services call it an idempotency key.
+**A job may run twice.** An email can arrive twice if the app crashes right after the work, or if it stops then and
+can't reach its storage. If something must happen only once, send an id of the job along, so the other side recognizes
+it. Payment services call this an idempotency key.
 
-The log has the name of the `Jobs` and the exception. It leaves out what is in a job, for a mail has an address in it. An
-exception of ours should leave it out too.
+The log shows the name of the `Jobs` and the exception. It doesn't show what is in a job, because an email contains an
+address, for example. Keep such data out of your own exceptions too.
 
-An app may have several `Jobs`, each for one kind, and slow invoices hold up no mail:
+An app can have several `Jobs`, one for each kind of job. That way, slow invoices don't delay any emails:
 
 ```csharp
 new Jobs<Mail>("mails", mails, mail => smtp.Send(mail)),
@@ -64,14 +66,16 @@ new Jobs<Invoice>("invoices", invoices, invoice => printer.Print(invoice))
 
 ### Give the work as a function
 
-The function gives a `Task` or a `ValueTask`, or does its work before it returns, as `printer.Print` may above.
+The function returns a `Task` or a `ValueTask`. It can also do its work before it returns, as `printer.Print` may do
+above.
 
-| The function | What we write |
+| Your function | What you write |
 | --- | --- |
-| gives a `ValueTask` with a result | `async mail => await smtp.Send(mail)` |
-| takes `cancel` and gives a `ValueTask` | `(mail, cancel) => smtp.Send(mail, cancel).AsTask()` |
+| returns a `ValueTask` with a result | `async mail => await smtp.Send(mail)` |
+| takes `cancel` and returns a `ValueTask` | `(mail, cancel) => smtp.Send(mail, cancel).AsTask()` |
 
-A lambda that drops a `Task` stops the build, for a mail that fails after its job has ended would be lost:
+If a lambda drops a `Task`, your code doesn't compile. Otherwise the job would end too early, and an email that fails
+after that would be lost:
 
 ```csharp
 new Jobs<Mail>("mails", mails, mail => { smtp.Send(mail); })
@@ -82,48 +86,49 @@ DECK1002_DroppedTask: Nobody waits for this 'Task', so the work counts as done t
 Await it in an async function.
 ```
 
-Work that nobody should wait for says so: `_ = smtp.Send(mail);`.
+If nobody needs to wait for the work, say so in the code: `_ = smtp.Send(mail);`.
 
 ## Do several jobs at once
 
-> **Ada:** As a user, I want my mail soon, also if a thousand others order at the same time.\
-> **Dev:** As a developer, I want to send four mails at once, and a mail that hangs holds up no other.
+> **Ada:** As a user, I want my email soon, even if a thousand others order at the same time.\
+> **Dev:** As a developer, I want to send four emails at once, and if one hangs, the others still go out.
 
 ```csharp
 new Jobs<Mail>("mails", mails, mail => smtp.Send(mail)).AtOnce(4)
 ```
 
-**The order is not kept.** A mail may overtake an older one. Without `.AtOnce(…)` the jobs run one after another, in
-their order.
+**The jobs may finish in a different order.** A newer email may go out before an older one. Without `.AtOnce(…)`, the
+jobs run one after another, in their order.
 
 | What happens | What AspDeck does |
 | --- | --- |
-| a job is slow | the others go on, also those that came later |
-| no new job is due while some run | AspDeck asks again as soon as one ends, or after the pause |
-| a job throws | the others go on, and it [waits for its next try](#choose-the-tries-of-a-failed-job) |
-| the storage is down as AspDeck ends or postpones a job | the running jobs go on, and their ends are stored later. No other one begins until then |
+| a job is slow | it goes on with the others, even with those that came later |
+| no new job is due while some are running | it asks again as soon as one ends, or after the pause |
+| a job throws | it goes on with the others, and the failed job [waits for its next try](#choose-how-often-a-failed-job-is-retried) |
+| the storage is down when AspDeck ends or postpones a job | the running jobs go on, and AspDeck stores later how they ended. Until then, it starts no other job |
 | the app stops, or the server loses [its turn](#share-the-jobs-among-several-servers) | each running job gets the signal, and AspDeck waits for all of them |
-| the number is zero or below | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
+| the number is zero or below | the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
 | the jobs have two `.AtOnce(…)` | the last one counts |
 
-AspDeck asks the backlog while jobs run, and leaves out those that equal a running one. A record of an id and
-texts equals its copy, and one with a list or an array in it does not. AspDeck notices that, runs no job twice at once, and
-begins new jobs only once the whole list is done. A hanging job then holds up the others.
+AspDeck asks the backlog for more while jobs are running, and skips every job that equals a running one. This works for
+a record with an id and texts, because it equals its copy. A record with a list or an array in it doesn't equal its
+copy. AspDeck notices that and still never runs a job twice at once. But then it only starts new jobs when the whole
+list is done, so a hanging job delays the others.
 
-AspDeck makes one call to the backlog at a time. The work itself runs on several threads, so `smtp` has to allow that.
-Work without a `Task` blocks a thread for each job, so its number stays small.
+AspDeck makes one call to the backlog at a time. The work itself runs on several threads, so `smtp` has to be safe for
+that. If your work doesn't return a `Task`, each job blocks a thread, so choose a small number.
 
-The feature behind the smart is `new Parallelism(4)`, in `AspDeck.Feature`.
-[ADR 0053](adr/0053-jobs-may-run-several-at-once.md) has the reasons.
+The feature behind this smart is `new Parallelism(4)`, in `AspDeck.Feature`. You can read the reasons in [ADR
+0053](adr/0053-jobs-may-run-several-at-once.md).
 
-## Choose the tries of a failed job
+## Choose how often a failed job is retried
 
-> **Ada:** As a user, I want my mail an hour later if the mail server is down, but I never want to pay twice.\
-> **Dev:** As a developer, I want to say for each kind of job how often it is tried.
+> **Ada:** As a user, I want my email an hour later if the mail server is down, but I never want to pay twice.\
+> **Dev:** As a developer, I want to choose for each kind of job how often it is tried.
 
-A failed job gets 14 tries. The first pause is a minute, and each one is twice as long as the one before, up to a day. The
-last try comes about 3.4 days after the first, so a mail server may be down over a weekend. `.WithRetries(…)` takes other
-pauses, from `AspDeck.Retry`:
+A failed job gets 14 tries. The first pause is a minute long. Each further pause is twice as long as the one before, up
+to a day. The last try comes about 3.4 days after the first, so a mail server can be down for a whole weekend. With
+`.WithRetries(…)` you choose other pauses, from `AspDeck.Retry`:
 
 ```csharp
 new Jobs<Payment>("payments", payments, payment => bank.Pay(payment))
@@ -134,13 +139,13 @@ new Jobs<Payment>("payments", payments, payment => bank.Pay(payment))
 | --- | --- |
 | `new GrowingPauses()` | 14 times, the default |
 | `new GrowingPauses(TimeSpan.FromMinutes(1), 10)` | ten times, the last one about eight and a half hours after the first |
-| `new GrowingPauses(TimeSpan.FromSeconds(5), 4)` | four times, after at least 5, 10 and 20 seconds. No pause grows beyond a day |
+| `new GrowingPauses(TimeSpan.FromSeconds(5), 4)` | four times, with pauses of at least 5, 10 and 20 seconds. No pause gets longer than a day |
 | `new EndlessTries()` | until it succeeds. The pauses grow to about four hours and stay there |
-| `new EndlessTries([TimeSpan.FromMinutes(5)])` | until it succeeds, every five minutes. The last pause of a list repeats |
+| `new EndlessTries([TimeSpan.FromMinutes(5)])` | until it succeeds, every five minutes. If you give a list, its last pause repeats |
 | `new SingleTry()` | once |
-| `[TimeSpan.FromMinutes(1), TimeSpan.FromHours(1)]` | three times. Any `IEnumerable<TimeSpan>` fits |
+| `[TimeSpan.FromMinutes(1), TimeSpan.FromHours(1)]` | three times. You can use any `IEnumerable<TimeSpan>` |
 
-The exception can decide too. A bank that is down may answer later, and a declined card stays declined:
+You can also decide by the exception. If the bank is down, it may work again later, but a declined card stays declined:
 
 ```csharp
 new Jobs<Payment>("payments", payments, payment => bank.Pay(payment))
@@ -153,17 +158,19 @@ new Jobs<Payment>("payments", payments, payment => bank.Pay(payment))
 
 | What happens | What AspDeck does |
 | --- | --- |
-| a job fails for the third time | it waits for the third pause, whatever the exceptions before were |
-| a new version of the app allows fewer tries | a job beyond them gets one more try, and fails for good if that throws |
-| the function throws, or the next pause is below a millisecond or above 49 days | the log has an error for it and one for the job, which stays stored as failed |
-| a job has endless tries | each failure is a warning in the log, and none is an error |
+| a job fails for the third time | it waits for the third pause, whatever the earlier exceptions were |
+| a new version of the app allows fewer tries | a job that already had more gets one more try. If that throws, the job fails for good |
+| your function throws, or the next pause is below a millisecond or above 49 days | AspDeck logs one error for this and one for the job, which stays stored as failed |
+| a job has endless tries | AspDeck logs each failure as a warning and never as an error |
 | the jobs have two `.WithRetries(…)` | the last one counts |
 
-**A single try ends at a failure that the app sees.** If the app crashes during the payment, or the stop cuts it off,
-nobody knows whether the bank has the money. The job then runs again, also with a `SingleTry`. A timeout leaves the same
-doubt, and there the job fails. So a payment always hands on [an id of the job](#send-a-mail-for-each-order), and the bank takes it once.
+**A `SingleTry` only counts failures that the app sees.** If the app crashes or stops in the middle of a payment, nobody
+knows whether the bank has the money. The job then runs again, even with a `SingleTry`. After a timeout you don't know
+it either, but in that case the job fails. So always send [an id of the job](#send-an-email-for-each-order) with a
+payment, and the bank takes the money only once.
 
-`new Retries(…)` is the feature behind the smart, in `AspDeck.Feature`. It can hold at our own desk alone:
+The feature behind this smart is `new Retries(…)`, in `AspDeck.Feature`. With it, you can use other pauses only on your
+own machine:
 
 ```csharp
 new Jobs<Mail>(
@@ -177,8 +184,8 @@ new Jobs<Mail>(
 
 ## Share the jobs among several servers
 
-> **Ada:** As a user, I want one mail for my order, however many servers the shop has.\
-> **Dev:** As a developer, I want to switch off a server, and another one goes on with the mails.
+> **Ada:** As a user, I want one email for my order, no matter how many servers the shop has.\
+> **Dev:** As a developer, I want to switch off a server, and another one goes on with the emails.
 
 ```csharp
 new Jobs<Mail>(
@@ -189,33 +196,34 @@ new Jobs<Mail>(
 )
 ```
 
-The turns also stand behind a pause. `.WithTurns(new PostgresTurns(database))` behind the jobs does the same, also for
-those with [a clock](#grow). If jobs get turns twice, the last ones count.
+If you set a pause, the turns come after it. You can also write `.WithTurns(new PostgresTurns(database))` after the
+jobs. It does the same and also works for jobs with [a clock](#grow). If you give jobs turns twice, the last ones count.
 
-The servers take turns, by [the same `ITurns` as a cycle](cycles.md#keep-the-turns-in-a-database). The server that has the
-turn asks for due jobs, does them and gives the turn back. The others ask again after five seconds. The name tells the
-turns apart, so no two `Jobs` share one.
+The servers take turns with [the same `ITurns` as a cycle](cycles.md#keep-the-turns-in-a-database). The server that has
+the turn asks for due jobs, does them and gives the turn back. The others ask again after five seconds. AspDeck tells
+the turns apart by name, so give each of your `Jobs` a different one.
 
 | What happens | What AspDeck does |
 | --- | --- |
 | two servers ask at once | one of them does the jobs, and the other one waits |
-| a server stops | it gives the turn back, and another one goes on when it asks next. If it cannot, the turn ends within a minute |
-| a server crashes | another one does its jobs a minute later at most, when it asks next |
-| a job takes longer than a minute | the server takes its turn again each 20 seconds, and the others wait |
-| the storage of the turns is down as a server asks | the log has an error, no job runs, and the server asks again |
-| two questions in a row fail during a job, or another server has the turn | the job gets the signal of a stop, no try counts, and the other jobs wait for the next turn |
-| the storage of the jobs is down as a server ends a job | it keeps the turn and tells the storage again, and the others wait |
-| the turn is lost after the work of a job | the server still tells the storage that the job is done |
+| a server stops | it gives the turn back, and another server goes on when it asks next. If the server can't give it back, the turn ends within a minute |
+| a server crashes | its turn ends after a minute at most. Then the next server that asks does its jobs |
+| a job takes longer than a minute | the server renews its turn every 20 seconds, and the others wait |
+| the storage of the turns is down when a server asks | AspDeck logs an error, no job runs, and the server asks again |
+| a server fails to renew its turn twice in a row during a job, or another server has the turn | the job gets the signal to stop, and this doesn't count as a try. The other jobs wait for the next turn |
+| the storage of the jobs is down when a server ends a job | the server keeps the turn and tells the storage again, and the others wait |
+| the server loses the turn after the work of a job is done | it still tells the storage that the job is done |
 
-**One server at a time does the mails**, so they keep their order, unless they run [several at once](#do-several-jobs-at-once). A second server takes over, and does not make them
-faster. Mails and invoices have a turn each, so two servers may do them side by side.
+**Only one server at a time sends the emails.** So they go out in order, unless you run [several at
+once](#do-several-jobs-at-once). A second server can take over, but it doesn't make them faster. Emails and invoices
+each have their own turn, so two servers can do them at the same time.
 
-**A job can still run twice**: after a crash, if its work ignores the signal, or if a server loses its turn in an outage of
-the storage. So it hands on [an id](#send-a-mail-for-each-order).
+**A job can still run twice.** This happens after a crash, if the work ignores the signal, or if a server loses its turn
+because the storage is down. So send [an id](#send-an-email-for-each-order) along.
 
 ## Keep the jobs in a database
 
-AspDeck has the interface `IBacklog`, and the app has the storage. In Postgres it is one table:
+AspDeck has the interface `IBacklog`, and your app provides the storage. In Postgres, you need one table:
 
 ```sql
 CREATE TABLE mails (
@@ -230,7 +238,7 @@ CREATE TABLE mails (
 CREATE INDEX due_mails ON mails (due_at, id) WHERE failed_at IS NULL;
 ```
 
-The order and its mail go into one transaction, so the database keeps both or none:
+We save the order and its email in one transaction, so the database stores both or neither:
 
 ```csharp
 public sealed record Order(Guid Id, string Address, string Product);
@@ -340,21 +348,22 @@ public sealed class PostgresMailBacklog(NpgsqlDataSource database) : IBacklog<Ma
 }
 ```
 
-An `IBacklog` over another storage keeps these promises:
+If you write an `IBacklog` for another storage, it has to keep these promises:
 
-| Promise | Without it |
+| Promise | What happens without it |
 | --- | --- |
-| `DueJobs` gives no job that ended, failed or waits for its next try | AspDeck does it again at once, without end |
-| it gives a few jobs at a time, the longest waiting first | the memory holds all of them, and an old job waits for new ones |
-| with `.AtOnce(…)`, it still gives the running jobs, and more jobs than run at once | a hanging job holds up the others, or fewer jobs run than could |
-| it gives each job once | with `.AtOnce(…)`, a job may run twice at once, if its copies are not equal |
-| `End`, `Postpone` and `Fail` return once the change is stored | a restart does a finished job again |
-| each of them may come twice for one job, and the second call succeeds | after a lost answer of the storage, AspDeck does no other job of this kind |
-| each of them throws if the storage is down, also after a time without an answer | AspDeck waits for it, and the log says nothing |
+| `DueJobs` leaves out every job that has ended, has failed or is waiting for its next try | AspDeck does the job again right away, over and over |
+| it returns a few jobs at a time and starts with the one that has waited longest | all jobs are in memory at once, and an old job has to wait for new ones |
+| with `.AtOnce(…)`, it still returns the running jobs, and it returns more jobs than can run at once | a hanging job delays the others, or fewer jobs run than possible |
+| it returns each job once | with `.AtOnce(…)`, a job may run twice at once if its copies are not equal |
+| `End`, `Postpone` and `Fail` return after the change is stored | after a restart, a finished job runs again |
+| AspDeck can call each of them twice for the same job, and the second call succeeds too | if an answer of the storage gets lost, AspDeck does no other job of this kind |
+| each of them throws if the storage is down, or if it doesn't answer for some time | AspDeck keeps waiting, and you see nothing in the log |
 
-For a test, the package `AspDeck.Testing` has [a backlog in memory](tests.md#test-a-job).
+For your tests, the package `AspDeck.Testing` has [a backlog in memory](tests.md#test-a-job).
 
-`SELECT * FROM mails WHERE failed_at IS NOT NULL` shows the failed ones. This gives them all their tries again:
+`SELECT * FROM mails WHERE failed_at IS NOT NULL` shows you the failed emails. With this statement, they get all their
+tries again:
 
 ```sql
 UPDATE mails
@@ -362,16 +371,16 @@ SET failed_at = NULL, failed_tries = 0, due_at = now()
 WHERE failed_at IS NOT NULL;
 ```
 
-## Send a daily mail to many customers
+## Send a daily email to many customers
 
-> **Ada:** As a user, I want the tea of the day each morning, once, also if the shop crashed at night.\
-> **Dev:** As a developer, I want a thousand mails to survive a crash in the middle.
+> **Ada:** As a user, I want one email with the tea of the day each morning, even if the shop crashed at night.\
+> **Dev:** As a developer, I want to send a thousand emails, and a crash in the middle loses none of them.
 
-If a crash cuts off a cycle that sends the mails itself, nobody knows which mails were sent. So the cycle stores a job
-for each customer, and `Jobs` send the mails. A job ends once its mail is sent:
+Imagine a cycle that sends the emails itself. If the app crashes in the middle, nobody knows which emails were sent. So
+our cycle only stores a job for each customer, and `Jobs` sends the emails. A job ends when its email is sent:
 
 ```csharp
-// dailyMails is an object of our own.
+// dailyMails is an object you write.
 new Cycle(
     "tea of the day",
     TimeSpan.FromMinutes(10),
@@ -385,11 +394,11 @@ new Jobs<Mail>(
 )
 ```
 
-**The cycle runs every ten minutes, and the database allows one mail a day for each customer.** A cycle with a pause of
-a day and [turns](cycles.md#take-turns-on-several-servers) would wait until the next day after a crash.
+**The cycle runs every ten minutes, and the database allows one email a day for each customer.** If the cycle had a
+pause of a day and [turns](cycles.md#take-turns-on-several-servers), it would wait until the next day after a crash.
 
-The mails wait in [the table `mails`](#keep-the-jobs-in-a-database), and its backlog deletes a sent mail. So a second
-table notes which customer has a mail for which day:
+The emails wait in [the table `mails`](#keep-the-jobs-in-a-database), and its backlog deletes an email after it is sent.
+So we need a second table. It remembers which customer already has an email for which day:
 
 ```sql
 CREATE TABLE daily_mails (
@@ -399,7 +408,7 @@ CREATE TABLE daily_mails (
 );
 ```
 
-One statement fills both tables, so the database keeps all of its rows or none. Our table `customers` has an `id uuid`
+One statement fills both tables, so the database stores all of the rows or none. Our table `customers` has an `id uuid`
 and an `address text NOT NULL`:
 
 ```csharp
@@ -437,28 +446,28 @@ public sealed class PostgresDailyMails(
 }
 ```
 
-`RETURNING` gives only the customers whose row is new, so the others get no second mail. `gen_random_uuid()` needs
-Postgres 13 or later.
+`RETURNING` returns only the customers whose row is new, so nobody else gets a second email. You need Postgres 13 or
+later for `gen_random_uuid()`.
 
-The cycle stores the mails between 08:00 and about 08:10 in Berlin. Without the line with `08:00` it stores them right
-after midnight. `Jobs` then send them one after another, or [several at once](#do-several-jobs-at-once).
+The cycle stores the emails between 08:00 and about 08:10 in Berlin. Without the line with `08:00`, it would store them
+right after midnight. `Jobs` then sends them one after another, or [several at once](#do-several-jobs-at-once).
 
-| What happens | What comes of the mails |
+| What happens | What happens to the emails |
 | --- | --- |
 | the app crashes while it stores them | the database has all of them or none. If it has none, the first run after the start stores them |
-| the app crashes while it sends them | the remaining mails go out after the start |
+| the app crashes while it sends them | the remaining emails go out after the start |
 | the app is off at 08:00 and starts at noon | the cycle stores them at noon |
-| the app is off from 08:00 to midnight | that day has no mails |
-| two servers run the cycle at once | the key allows one row for each customer and day, so nobody gets a second mail. The cycle needs no turns, and the `Jobs` still [take turns](#share-the-jobs-among-several-servers) |
-| a customer joins at noon | the next run stores a mail for this customer, about ten minutes later at most |
-| a mail fails at its last try | it stays stored as failed, and no run stores it again for that day |
-| the mail server is down for two days | the mails of both days go out once it is back. With [fewer tries](#choose-the-tries-of-a-failed-job) an old mail fails earlier |
-| a new order comes while they go out | its mail waits behind them. A table and `Jobs` of their own for the daily mails keep the order mails fast |
+| the app is off from 08:00 to midnight | there are no emails for that day |
+| two servers run the cycle at once | the key allows one row for each customer and day, so nobody gets a second email. The cycle needs no turns, but the `Jobs` still [take turns](#share-the-jobs-among-several-servers) |
+| a customer joins at noon | the next run stores an email for this customer, after about ten minutes at most |
+| an email fails on its last try | it stays stored as failed, and no run stores it again for that day |
+| the mail server is down for two days | the emails of both days go out when it is back. With [fewer tries](#choose-how-often-a-failed-job-is-retried), an old email fails earlier |
+| a new order comes in while they go out | its email has to wait until they are sent. To keep the order emails fast, give the daily emails their own table and their own `Jobs` |
 
-**A mail may still go out twice, as [any job](#send-a-mail-for-each-order) may**: if the app crashes after the
-mail is sent and before its job ends, for example. The second mail has the same id.
+**An email may still go out twice, [like any job](#send-an-email-for-each-order).** This happens, for example, if the app
+crashes after it sent the email and before the job ended. The second email has the same id.
 
-The notes of past days may go at any time:
+You can delete the rows of past days at any time:
 
 ```sql
 DELETE FROM daily_mails WHERE day < current_date - 7;
@@ -466,7 +475,7 @@ DELETE FROM daily_mails WHERE day < current_date - 7;
 
 ## Grow
 
-As the app grows, the jobs get a name and what they need:
+As your app grows, you can put the jobs into a class with a name. Its constructor takes what the jobs need:
 
 ```csharp
 public sealed class MailDelivery(
@@ -481,5 +490,5 @@ public sealed class MailDelivery(
 );
 ```
 
-An app then lists `new MailDelivery(mails, smtp)`. `Jobs` also take a `TimeProvider` behind their pause, so [a test
-waits for no pause](tests.md#test-a-failed-job).
+In your app, you then only write `new MailDelivery(mails, smtp)`. `Jobs` also takes a `TimeProvider` after the pause, so
+[your tests don't have to wait](tests.md#test-a-failed-job).

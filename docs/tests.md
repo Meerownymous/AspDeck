@@ -1,16 +1,18 @@
 # Tests
 
-This page has the details of tests in memory. The [tea shop guide](tea-shop.md#a-test-checks-that-the-orders-stay-closed) has the first ones.
+This page is about tests in memory. You can see the first ones in the [tea shop
+guide](tea-shop.md#a-test-checks-that-the-orders-stay-closed).
 
-## Ask an app
+## Send a request to an app
 
 > **Ada:** As a user, I want an app that still works after each change.\
-> **Dev:** As a developer, I want many tests at once, and none to wait for a port.
+> **Dev:** As a developer, I want to run many tests at once, and none of them should wait for a port.
 
-A test project adds the package `AspDeck.Testing`. It comes with version 0.7.0, and until then we [take the code from GitHub](../README.md#starting-from-scratch). Its `TestedApp` takes the same ingredients as a `WebApp`:
+Add the package `AspDeck.Testing` to your test project. It comes with version 0.7.0. Until then, [take the code from
+GitHub](../README.md#starting-from-scratch). Its `TestedApp` takes the same ingredients as a `WebApp`:
 
 ```csharp
-// The app starts, answers GET /orders and is gone again.
+// The app starts, answers GET /orders and stops again.
 Assert.Equal(
     new Answer(HttpStatusCode.OK, "[]"),
     await new HostAnswers(
@@ -19,17 +21,19 @@ Assert.Equal(
 );
 ```
 
-An `Answer` is a record of status and body, so any test framework compares it. `HostAnswers` takes every
-host with the test server of ASP.NET, with or without AspDeck. Its `Answer` takes an `HttpRequestMessage` too:
+An `Answer` is a record with a status and a body, so you can compare it in any test framework. `HostAnswers` works with
+every host that uses the test server of ASP.NET, with or without AspDeck. You can also give its `Answer` method an
+`HttpRequestMessage`:
 
 ```csharp
 new HttpRequestMessage(HttpMethod.Delete, "/orders/7")
 ```
 
-A `TestedApp` opens no port. It may keep the `Url` of the app, and several with the same one run side by side.
+A `TestedApp` doesn't open a port. You can leave the `Url` of your app in it, and even run several apps with the same
+`Url` at the same time.
 
-A test runs in the folder of the test project, which has no `wwwroot`. An app with `StaticFiles` finds the one of its own
-project if we name that project, `Shop` say:
+A test runs in the folder of the test project, which has no `wwwroot`. If your app has `StaticFiles`, tell it the name
+of its own project, for example `Shop`. Then it finds the `wwwroot` of that project:
 
 ```csharp
 new TestedApp(
@@ -40,7 +44,7 @@ new TestedApp(
 )
 ```
 
-If a test asks an app several times or looks at a header, it takes an `HttpClient`:
+If you want to send several requests to one app or look at a header, use an `HttpClient`:
 
 ```csharp
 using var app =
@@ -51,14 +55,15 @@ using var response = await client.GetAsync("/orders");
 var contentType = response.Content.Headers.ContentType;
 ```
 
-`GetTestClient()` comes from `Microsoft.AspNetCore.TestHost`. Its client follows no redirect and keeps no cookie.
+`GetTestClient()` comes from `Microsoft.AspNetCore.TestHost`. Its client doesn't follow redirects and doesn't keep
+cookies.
 
 ## Log in a user
 
-> **Ada:** As a user, I want my drafts closed to everyone but editors.\
-> **Dev:** As a developer, I want a test to show who may use which route.
+> **Ada:** As a user, I want only editors to see my drafts.\
+> **Dev:** As a developer, I want a test that shows who may use which route.
 
-`TestLogin` runs every request as one user with the roles we give it:
+With `TestLogin`, every request comes from one user, who has the roles you choose:
 
 ```csharp
 var drafts =
@@ -86,22 +91,23 @@ Assert.Equal(
 );
 ```
 
-The user also gets into each `Closed`, whatever login it takes, so a test needs no secret. To test a request without a user, we leave `TestLogin` out and keep the login of the app.
+This user also gets into every `Closed`, no matter which login it uses, so your test needs no secret. If you want to
+test a request without a user, leave `TestLogin` out and keep the login of your app.
 
 ## Test a job
 
-> **Ada:** As a user, I want a mail for my order.\
-> **Dev:** As a developer, I want to see that the order stores the mail and that the mail goes out.
+> **Ada:** As a user, I want an email for my order.\
+> **Dev:** As a developer, I want to see that the order stores the email and that the email goes out.
 
-`RamBacklog` keeps [jobs](jobs.md) in memory, for tests alone. It takes a queue of ours and reads it anew each time
-AspDeck asks for due jobs:
+`RamBacklog` keeps [jobs](jobs.md) in memory and is only meant for tests. You give it your own queue, and it reads the
+queue again each time AspDeck asks for due jobs:
 
 ```csharp
 var mails = new ConcurrentQueue<Mail>();
 var sent = new TaskCompletionSource<Mail>();
 using var app =
     new TestedApp(
-        // RamOrders is ours and adds a mail to the queue for each order.
+        // You write RamOrders. It adds an email to the queue for each order.
         new Routes(new OrderRoutes(new RamOrders(mails))),
         new Jobs<Mail>(
             "mails",
@@ -124,29 +130,29 @@ Assert.Equal(
 );
 ```
 
-A test that needs no order names the jobs: `new RamBacklog<Mail>(mail, otherMail)`.
+If your test needs no order, you can list the jobs directly: `new RamBacklog<Mail>(mail, otherMail)`.
 
 | What happens | What `RamBacklog` does |
 | --- | --- |
-| a job joins the queue | it is due when AspDeck asks next |
-| its work is done, or its last try failed | it is never due again, and our queue still has it |
-| two jobs are equal | they count as one, so a job needs an id |
-| the list makes new jobs at each read, as a `Select` with `Guid.NewGuid()` does | each one is due again without end, so such a list needs a `ToArray()` |
-| several jobs are due | it gives all of them, for a test has few. The longest waiting comes first, and a new job waits from the first time it is read |
+| you add a job to the queue | the job is due when AspDeck asks next |
+| the work of a job is done, or its last try failed | the job is never due again, but it is still in your queue |
+| two jobs are equal | they count as one, so give each job an id |
+| your list makes new jobs each time it is read, like a `Select` with `Guid.NewGuid()` | there are new due jobs every time, without end. Call `ToArray()` on such a list |
+| several jobs are due | it returns all of them, because a test only has a few. The one that has waited longest comes first, and a new job waits from the first time it is read |
 | the process ends | the jobs are gone, so an app in production needs [a database](jobs.md#keep-the-jobs-in-a-database) |
 
-Requests and `Jobs` use the queue at the same time. A `ConcurrentQueue` allows that, and a `List` does not.
+Requests and `Jobs` use the queue at the same time. A `ConcurrentQueue` is safe for that, but a `List` is not.
 
-The memory is never down. A test of an outage takes an `IBacklog` of its own that throws.
+`RamBacklog` is never down. If you want to test an outage, write your own `IBacklog` that throws.
 
-The examples on this page need `System.Collections.Concurrent` and `System.Net.Http.Json` as `using`.
+The examples on this page need a `using` for `System.Collections.Concurrent` and one for `System.Net.Http.Json`.
 
 ## Test a failed job
 
-> **Dev:** As a developer, I want to see the second try of a mail without a wait of a minute.
+> **Dev:** As a developer, I want to see the second try of an email without waiting for a minute.
 
-`Jobs` and `RamBacklog` take the same clock. `JumpingClock` starts at a time of ours and jumps to the end of each wait.
-The first try fails, and the test notes when each one comes:
+Give `Jobs` and `RamBacklog` the same clock. A `JumpingClock` starts at a time you choose and jumps to the end of each
+wait. In this test, the first try fails, and we write down when each try comes:
 
 ```csharp
 var start = new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero);
@@ -176,16 +182,17 @@ await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
 Assert.Equal(["00:00:00", "00:01:00"], tries);
 ```
 
-The clock fits one `Cycle` or one `Jobs`, without turns and without `.AtOnce(…)`. Several waits at once each move it on, even a
-cancelled one, a timeout ends at once, and a `PeriodicTimer` moves it on for its first tick alone.
+Use the clock for one `Cycle` or one `Jobs`, without turns and without `.AtOnce(…)`. If several waits run at once, each
+of them moves the clock forward, even one that is cancelled. A timeout ends at once. A `PeriodicTimer` only moves the
+clock for its first tick.
 
 ## Test work that several servers share
 
-> **Ada:** As a user, I want one reminder a day, however many servers the shop has.\
+> **Ada:** As a user, I want one reminder a day, no matter how many servers the shop has.\
 > **Dev:** As a developer, I want to see that the other servers wait.
 
-`RamTurns` keeps [turns](cycles.md#take-turns-on-several-servers) in memory, for tests alone. After the reminder, the test
-asks for the turn as another server would:
+`RamTurns` keeps [turns](cycles.md#take-turns-on-several-servers) in memory and is only meant for tests. After the
+reminder, our test asks for the turn, just as another server would:
 
 ```csharp
 var turns = new RamTurns();
@@ -213,7 +220,7 @@ Assert.False(
 );
 ```
 
-Two apps with the same turns and the same backlog are two servers, and each mail goes out once:
+Two apps with the same turns and the same backlog behave like two servers, and each email goes out once:
 
 ```csharp
 var sent = new ConcurrentQueue<Mail>();
@@ -237,7 +244,7 @@ using var first = new TestedApp(delivery);
 using var second = new TestedApp(delivery);
 await first.StartAsync();
 await second.StartAsync();
-// Time for the second server to ask, while the first one works.
+// The second server has time to ask while the first one works.
 await Task.Delay(100);
 bothStarted.SetResult();
 await allSent.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -247,6 +254,6 @@ await second.StopAsync();
 Assert.Equal([mail, otherMail], sent);
 ```
 
-`new RamTurns(clock)` ends the turns by a clock of ours. Its memory is never down, so a test of an outage takes an `ITurns`
-of its own that throws. The turns are gone once the process ends, and a second server
-does not see them. So an app in production keeps them in [a database](cycles.md#keep-the-turns-in-a-database).
+With `new RamTurns(clock)`, the turns end by your own clock. `RamTurns` is never down, so write your own `ITurns` that
+throws if you want to test an outage. The turns are gone when the process ends, and a second server doesn't see them. So
+in production, keep them in [a database](cycles.md#keep-the-turns-in-a-database).

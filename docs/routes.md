@@ -1,11 +1,11 @@
 # Routes
 
-This page has the details of routes and of the JSON they read. The [README](../README.md#sending-data) shows the first ones.
+This page explains routes and the JSON they read in detail. The [README](../README.md#sending-data) shows the first ones.
 
 ## Values from the path
 
 > **Ada:** As a user, I want to see one of my orders.\
-> **Dev:** As a developer, I want a route to say what it answers and nothing about HTTP.
+> **Dev:** As a developer, I want my routes to say what they return, without any HTTP code.
 
 ```csharp
 public sealed record Order(Guid Id, string Item);
@@ -13,7 +13,7 @@ public sealed record Order(Guid Id, string Item);
 
 ```csharp
 new Routes(
-    // GET /orders/{id} answers with the order as JSON.
+    // GET /orders/{id} returns the order as JSON.
     new Get(
         "/orders/{id}",
         (Guid id) => new Order(id, "Green tea")
@@ -21,28 +21,28 @@ new Routes(
 )
 ```
 
-The parameter `id` takes the value of `{id}` in the path. The function may answer at once or with a `Task`.
+The parameter `id` gets the value of `{id}` in the path. Your function can return its result directly or as a `Task`.
 
 ## Stop work nobody waits for
 
 > **Ada:** As a user, I want to leave a slow page and open the next one.\
-> **Dev:** As a developer, I want the database to stop reading for a page nobody waits for.
+> **Dev:** As a developer, I want the database to stop reading when the user has left the page.
 
-A route function names a `CancellationToken` among its parameters. ASP.NET cancels it once the browser goes away:
+Add a `CancellationToken` to the parameters of your function. ASP.NET cancels it when the user leaves the page:
 
 ```csharp
 new Get("/orders", (CancellationToken cancel) => orders.All(cancel))
 ```
 
-`orders` hands it to the database. The function may take further values beside it. If the read then throws an
-`OperationCanceledException`, it [leaves no error in the log](adr/0032-a-call-takes-its-cancellation-token.md).
+Here `orders` passes the token on to the database. Your function can have other parameters too. If the read then throws an
+`OperationCanceledException`, you [won't see an error in the log](adr/0032-a-call-takes-its-cancellation-token.md).
 
 ## Values from the body
 
 > **Ada:** As a user, I want to order something, change it and cancel it.\
-> **Dev:** As a developer, I want what the user sends as a value of my own.
+> **Dev:** As a developer, I want to get what the user sends as an object of my own type.
 
-The body of a request is the JSON it brings along. A record of our own names its values:
+The body of a request is the JSON that the client sends. We describe it with a record:
 
 ```csharp
 public sealed record NewOrder(string Item);
@@ -55,33 +55,34 @@ new Routes(
         "/orders",
         (NewOrder order) => new Order(Guid.NewGuid(), order.Item)
     ),
-    // PUT /orders/{id} takes the id from the path
+    // PUT /orders/{id} reads the id from the path
     // and the order from the body.
     new Put(
         "/orders/{id}",
         (Guid id, NewOrder order) => new Order(id, order.Item)
     ),
-    // DELETE /orders/{id} takes the id alone.
+    // DELETE /orders/{id} only needs the id.
     new Delete("/orders/{id}", (Guid id) => $"Cancelled {id}")
 )
 ```
 
-`Patch` has the form of `Put`, for a change to a part of an order. A record among the parameters of `Post`, `Put` and
-`Patch` takes the body.
+`Patch` works like `Put`. Use it to change a part of an order. If a function in a `Post`, `Put` or `Patch` has a record
+as a parameter, the app fills it from the body.
 
-`Get` and `Delete` take values of the path or the query. The compiler
-[warns](adr/0011-an-app-brings-its-analyzer.md) of a record only a body could fill, and the app
-[does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) with one. If a client of ours has to send a body
-there, a function takes it by `([FromBody] NewOrder order) => …`.
+`Get` and `Delete` read their values from the path or the query. If a record could only be filled from a body, the compiler
+[warns you](adr/0011-an-app-brings-its-analyzer.md), and the app
+[doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md). If your client really has to send a body there,
+write `([FromBody] NewOrder order) => …`.
 
 ## An answer for each outcome
 
-> **Ada:** As a user, I want to hear if my list has this todo already.\
-> **Dev:** As a developer, I want the build to fail if a route forgets an answer.
+> **Ada:** As a user, I want to be told if this todo is already on my list.\
+> **Dev:** As a developer, I want the build to fail if I forget an answer in a route.
 
-A route that always answers 200 returns the value and says nothing about HTTP. If a method has several outcomes, it
-returns a `OneOf`, which holds one of several values and comes with AspDeck. The method knows nothing about HTTP either.
-An unexpected error stays an exception, and [`OnError`](errors-and-logs.md) answers it.
+If a route always answers 200, its function just returns the value and needs no HTTP code. If a method has several
+outcomes, it returns a `OneOf`. That is a type for one of several possible values, and it comes with AspDeck. This way, the
+method doesn't need to know about HTTP either. For an unexpected error, the method still throws an exception, and
+[`OnError`](errors-and-logs.md) answers it.
 
 ```csharp
 public sealed record NewTodo(string Title);
@@ -96,7 +97,8 @@ public interface ITodos
 }
 ```
 
-The route names what it takes, the method, and an answer for each outcome in the order of the `OneOf`:
+In the route, you list the values it takes, the method, and one answer for each outcome. The answers have the same order as
+the types in the `OneOf`:
 
 ```csharp
 new Routes(
@@ -111,22 +113,23 @@ new Routes(
 )
 ```
 
-A `JsonBody` follows the [rules of its record](#rules-for-a-value), as the record of a function does. At a `Get` or a
-`Delete` the compiler warns of it, and the app [does not start](#values-from-the-body).
+The app checks the [rules of the record](#rules-for-a-value) in a `JsonBody`, just as it does for a function. If you use a
+`JsonBody` in a `Get` or a `Delete`, the compiler warns you, and the app [doesn't start](#values-from-the-body).
 
-A missing answer, or a method with other parameters, does not compile. A route without a method stops the start. A bad
-value gets the [same 400](#missing-and-wrong-values) as at every other route, and the method does not run.
+If an answer is missing, or the parameters of the method don't match, your code doesn't compile. If a route has no method,
+the app doesn't start. If the client sends a bad value, it gets the [same 400](#missing-and-wrong-values) as on every
+other route, and the method doesn't run.
 
-| What a route takes | How we write it |
+| What the route takes | How you write it |
 | --- | --- |
-| the JSON body | `new JsonBody<NewTodo>()`, once in a `Post`, `Put` or `Patch` |
-| a value of the path, also from a `RouteGroup` | `new RouteValue<Guid>("id")`, for a `Guid`, a number, a date or a text |
-| an [enum of the path](#an-enum-in-the-path) | `new RouteEnum<OrderState>("state")` |
-| the [`User`](logins.md#the-user) who is logged in | `new LoggedInUser()`, in a `Closed` |
-| two to five of them | one behind the other, in the order of the method |
+| the JSON body | `new JsonBody<NewTodo>()`, once per route, in a `Post`, `Put` or `Patch` |
+| a value from the path, including the path of a `RouteGroup` | `new RouteValue<Guid>("id")`, for a `Guid`, a number, a date or a text |
+| an [enum in the path](#an-enum-in-the-path) | `new RouteEnum<OrderState>("state")` |
+| the [`User`](logins.md#the-user) who is logged in | `new LoggedInUser()`, inside a `Closed` |
+| two to five of these | list them in the same order as the parameters of the method |
 | nothing | `.Taking()` |
 
-If a method takes many values, a record of its own is often clearer.
+If a method takes many values, it's often clearer to put them into a record.
 
 | Answer | What it sends |
 | --- | --- |
@@ -135,7 +138,7 @@ If a method takes many values, a record of its own is often clearer.
 
 ### An enum in the path
 
-A list of all open orders has the address `/orders/Open`. A `RouteEnum` reads the state by its name:
+`/orders/Open` returns all open orders. A `RouteEnum` reads the state by its name:
 
 ```csharp
 public enum OrderState { Open, Paid, Sent }
@@ -148,8 +151,8 @@ new Get("/orders/{state}")
     .Responding(orders.InState, new Ok200())
 ```
 
-The method gets only states that we named. The [description](frontend.md#describe-the-routes-with-openapi) lists them. A
-function reads more:
+Your method only gets states that are defined in the enum. The
+[description](frontend.md#describe-the-routes-with-openapi) lists them. A function accepts more than that:
 
 | Path | `RouteEnum` | Function `(OrderState state) => …` |
 | --- | --- | --- |
@@ -157,16 +160,16 @@ function reads more:
 | `/orders/paid`, `/orders/Lost` | 400 | 400 |
 | `/orders/1` | 400 | `Paid` |
 | `/orders/99` | 400 | a state that does not exist |
-| `/orders/Open,Paid` | 400 | both numbers as one, here `Paid` |
+| `/orders/Open,Paid` | 400 | both numbers combined into one, here `Paid` |
 
-A `[Flags]` enum takes one name too. A `RouteValue` with an enum, or a `RouteEnum` without one, does not compile.
-If a `JsonStringEnumMemberName` renames a state, the description lists the new name. The path still takes the one of C#, as
-it does for a function.
+Even if the enum has `[Flags]`, the path can only contain one name. A `RouteValue` with an enum doesn't compile, and neither
+does a `RouteEnum` with any other type. If you rename a state with `JsonStringEnumMemberName`, the description lists the
+new name. In the path, clients still have to use the C# name, as they do with a function.
 
 ### The address of a new todo
 
-`Created201` sends no header `Location`, for it does not know our paths. A function in its place does, and the other answers
-stay:
+`Created201` doesn't send a `Location` header, because it doesn't know your paths. If you need one, write a function in its
+place. The other answers stay as they are:
 
 ```csharp
 new Post("/todos")
@@ -180,11 +183,13 @@ new Post("/todos")
     )
 ```
 
-The function gets the first outcome and gives a typed result, such as [a redirect or a file](#a-redirect-a-file-or-a-text-with-a-status).
-The [description](frontend.md#describe-the-routes-with-openapi) leaves out `TypedResults.Json(todo)` and every result of
-`Results`, for their classes name no status.
+The function gets the first outcome and returns a typed result, such as
+[a redirect or a file](#a-redirect-a-file-or-a-text-with-a-status). If you use `TypedResults.Json(todo)` or anything from
+`Results`, the [description](frontend.md#describe-the-routes-with-openapi) leaves it out, because the types of these
+results don't tell the status.
 
-Only the first of two to six outcomes takes a function. A method with a single outcome takes the function alone:
+A method can have two to six outcomes, and only the first one can have a function. If your method has a single outcome, you
+only write the function:
 
 ```csharp
 // Order Add(NewOrder order)
@@ -197,12 +202,13 @@ new Post("/orders")
     )
 ```
 
-One function for a `OneOf` does not compile. A method that returns nothing takes [an answer](#a-method-that-returns-nothing), for a
-function has nothing to read there. `TypedResults` comes from `Microsoft.AspNetCore.Http`.
+You can't use one function for a whole `OneOf`, because that doesn't compile. A method that returns nothing needs
+[an answer](#a-method-that-returns-nothing), because there is no value to give to a function. `TypedResults` comes from
+`Microsoft.AspNetCore.Http`.
 
 ### A method that returns nothing
 
-A `void` method, or one with a plain `Task`, takes one answer:
+If a method is `void` or returns a plain `Task`, give it one answer:
 
 ```csharp
 // void Clear()
@@ -212,36 +218,36 @@ new Delete("/todos")
     .Responding(todoRepo.Clear, new NoContent204())
 ```
 
-The app sends the answer once the method is done. If the method throws, the caller gets a 500.
+The app sends the answer when the method is done. If the method throws, the client gets a 500.
 
-The answer has no body, so `NotFound404`, `Conflict409` and [one of our own](#a-value-or-an-answer-of-our-own) made of an
-`EmptyCaseAnswer` fit too. An answer that describes a body, such as `Ok200` or `Created201`, stops the start here. Two answers
-do not compile.
+The answer must not have a body. So you can also use `NotFound404`, `Conflict409` or
+[your own answer](#your-own-value-or-answer) made from an `EmptyCaseAnswer`. If you use an answer with a body here,
+such as `Ok200` or `Created201`, the app doesn't start. If you list two answers, your code doesn't compile.
 
 ### The method
 
-It returns its outcome or a `Task` of it, or [nothing](#a-method-that-returns-nothing). A plain value is a single
-outcome: `.Responding(todoRepo.All, new Ok200())`. A method with a `Task` may have a `CancellationToken` as its last
-parameter.
+The method returns its outcome or a `Task` of it, or [nothing](#a-method-that-returns-nothing). A plain value counts as a
+single outcome: `.Responding(todoRepo.All, new Ok200())`. If the method returns a `Task`, its last parameter can be a
+`CancellationToken`.
 
-| The method | What we do |
+| The method | What you do |
 | --- | --- |
-| exists with and without a token | we write a lambda, for C# cannot choose |
-| gives a `ValueTask`, which stops the build or the start | we write a lambda: `() => todoRepo.Save().AsTask()` |
-| is `async void` | we let it return a `Task`, for nobody can wait for it |
-| takes its values in another order | we write a lambda: `(id, todo) => todoRepo.Edit(todo, id)` |
+| exists both with and without a token | Write a lambda, because C# can't choose between the two. |
+| returns a `ValueTask`, so the app doesn't compile or doesn't start | Write a lambda: `() => todoRepo.Save().AsTask()` |
+| is `async void` | Let it return a `Task`, because nobody can wait for an `async void`. |
+| takes its values in another order | Write a lambda: `(id, todo) => todoRepo.Edit(todo, id)` |
 
 ### The namespaces
 
-| Namespace | What we use from it |
+| Namespace | What you use from it |
 | --- | --- |
 | `AspDeck.Http` | `JsonBody`, `RouteValue`, `RouteEnum`, `LoggedInUser`, `Ok200`, `NotFound404` and the other answers |
-| `Microsoft.AspNetCore.Mvc` | `FromQuery`, for a value of our own |
+| `Microsoft.AspNetCore.Mvc` | `FromQuery`, if you write your own value |
 | `OneOf` | `OneOf` |
 
-### A value or an answer of our own
+### Your own value or answer
 
-A `ParameterRequestValue` takes what a function of a route could take, such as a value of the query:
+With a `ParameterRequestValue`, you can take everything that a route function could take, such as a value from the query:
 
 ```csharp
 // 3 for /todos?page=3, and 1 for /todos.
@@ -254,29 +260,31 @@ public sealed class PageNumber()
     );
 ```
 
-`.Taking(new PageNumber())` then gives the number to the method. A page that is no number gets a 400, as at a function.
+`.Taking(new PageNumber())` then passes the number to your method. If the page isn't a number, the client gets a 400, as it
+does with a function.
 
-An answer of our own names its status:
+You can also write your own answer and choose its status:
 
 ```csharp
 public sealed class Gone() : CaseAnswerEnvelope(new EmptyCaseAnswer(410));
 ```
 
-[ADR 0049](adr/0049-a-route-names-an-answer-for-each-outcome.md) has the reasons.
+[ADR 0049](adr/0049-a-route-names-an-answer-for-each-outcome.md) explains the reasons.
 
 ## A redirect, a file or a text with a status
 
 > **Ada:** As a user, I want to download my invoice.\
-> **Dev:** As a developer, I want to send every answer that ASP.NET has.
+> **Dev:** As a developer, I want to be able to send every answer that ASP.NET has.
 
-If no [answer of AspDeck](#an-answer-for-each-outcome) fits, a function returns a typed result of ASP.NET, made by
-`TypedResults`. If it has several, it names them once in a `Results<…>`, ahead of its parameters:
+If none of the [answers in AspDeck](#an-answer-for-each-outcome) fits, let your function return a typed result of ASP.NET.
+You create it with `TypedResults`. If the function can return several kinds of results, list them in a `Results<…>` before
+its parameters:
 
 ```csharp
 new Routes(
-    // 302 to the products.
+    // Sends a 302 to the products.
     new Get("/teas", () => TypedResults.Redirect("/products")),
-    // The invoice as a file, or 404 with a text.
+    // Sends the invoice as a file, or a 404 with a text.
     new Get("/invoices/{id}",
         Results<PhysicalFileHttpResult, ContentHttpResult> (Guid id) =>
             invoices.Has(id)
@@ -286,46 +294,48 @@ new Routes(
 )
 ```
 
-`invoices` is an object of our own. `Results<…>` takes two to six results, and one it does not list fails the build. In an `async` function it is
-`async Task<Results<…>> (Guid id) => …`. If the first outcome alone needs this, a
-[function beside the other answers](#the-address-of-a-new-todo) is shorter.
+`invoices` is our own object. `Results<…>` takes two to six results. If your function returns one that isn't in the list,
+the build fails. For an `async` function, write `async Task<Results<…>> (Guid id) => …`. If only the first outcome needs
+this, it's shorter to write a [function next to the other answers](#the-address-of-a-new-todo).
 
-`Results<…>` and the results come from `Microsoft.AspNetCore.Http.HttpResults`, and `TypedResults` from
-`Microsoft.AspNetCore.Http`. The
-[description](frontend.md#describe-the-routes-with-openapi) names a 200 for a redirect, a file or a text, whatever the status is.
-[ADR 0042](adr/0042-a-route-names-http-only-for-another-status-than-200.md) says which form fits which case.
+`Results<…>` and the result types come from `Microsoft.AspNetCore.Http.HttpResults`, and `TypedResults` comes from
+`Microsoft.AspNetCore.Http`. For a redirect, a file or a text, the
+[description](frontend.md#describe-the-routes-with-openapi) always says 200, even if the route sends another status.
+[ADR 0042](adr/0042-a-route-names-http-only-for-another-status-than-200.md) explains when to use which form.
 
 ## A list without a function
 
 > **Ada:** As a user, I want to see the order that came in a second ago.\
-> **Dev:** As a developer, I want to hand my list to the route as it is.
+> **Dev:** As a developer, I want to give my list to the route as it is.
 
-A `Get` takes an `IAsyncEnumerable` of our own objects, such as a query of a database:
+You can give a `Get` an `IAsyncEnumerable` of your own objects, such as a database query:
 
 ```csharp
 // IAsyncEnumerable<Order> All()
 new Get("/orders", orders.All())
 ```
 
-The app reads the list anew at each request, and stops once the caller leaves. Each caller gets the same list, so a
-route that depends on a `User` or an `id` takes a function.
+The app reads the list again for each request, and stops reading when the client disconnects. Every client gets the same
+list. If the result depends on a `User` or an `id`, use a function.
 
-A function is also the way for these cases:
+You also need a function in these cases:
 
-| What we have | What we write |
+| What you have | What you write |
 | --- | --- |
-| a list whose fields the [description](frontend.md#describe-the-routes-with-openapi) shall name | `orders.All` without the parentheses |
+| a list whose fields you want to see in the [description](frontend.md#describe-the-routes-with-openapi) | `orders.All` without the parentheses |
 | a list of plain values, such as `IAsyncEnumerable<int>` | `numbers.All` |
 | a `Task<Order[]>` or an array | `() => orders.All()` |
 
-`orders.All()` alone shows as a list of anything in the description. In the last two cases it does not compile.
+If you write `orders.All()`, the description only says that the route returns a list, and doesn't say of what. In the last
+two cases, a list without a function doesn't compile.
 
-## An answer of our own
+## Write your own answer
 
-> **Ada:** As a user, I want each list of the shop as a file for my spreadsheet.\
-> **Dev:** As a developer, I want to write such an answer once and use it at many routes.
+> **Ada:** As a user, I want to download each list in the shop as a file for my spreadsheet.\
+> **Dev:** As a developer, I want to write such an answer once and use it in many routes.
 
-Each verb takes an `IHttpAnswer` in place of a function. This one sends orders as CSV, a table in plain text:
+`Get`, `Post` and the other verbs also take an `IHttpAnswer` in place of a function. This one sends orders as CSV, a table
+in plain text:
 
 ```csharp
 public sealed class CsvHttpAnswer(IAsyncEnumerable<Order> orders)
@@ -341,7 +351,7 @@ public sealed class CsvHttpAnswer(IAsyncEnumerable<Order> orders)
                     ),
                     "text/csv"
                 ),
-            // The description names the format.
+            // The description says that this is CSV.
             endpoint => endpoint.Produces<string>(200, "text/csv")
         )
     );
@@ -351,16 +361,17 @@ public sealed class CsvHttpAnswer(IAsyncEnumerable<Order> orders)
 new Get("/orders.csv", new CsvHttpAnswer(orders.All()))
 ```
 
-The function takes the same parameters as the one of a route. The second function adds to the endpoint what the answer
-needs, such as a filter. `HttpAnswerEnvelope` and `AsHttpAnswer` come from `AspDeck.Http`.
+The first function can have the same parameters as a route function. In the second function, you add what the answer needs
+to the endpoint, such as a filter. `HttpAnswerEnvelope` and `AsHttpAnswer` come from `AspDeck.Http`.
 
-If an answer fails as the app starts, the message
-[names the route](adr/0048-a-route-takes-its-answer-as-an-object.md). The compiler does not warn here of a record that a
-`Get` cannot fill, and the app does not start with it.
+If an answer fails while the app starts, the message
+[tells you which route it is](adr/0048-a-route-takes-its-answer-as-an-object.md). If your answer takes a record that a
+`Get` can't fill, the app doesn't start. The compiler doesn't warn you about it here.
 
 ## Missing and wrong values
 
-An app has this [built in](adr/0009-an-app-has-protection-built-in.md). An enum joins our order:
+The app checks the JSON it reads, and this is [built in](adr/0009-an-app-has-protection-built-in.md). Let's add an enum to
+our order:
 
 ```csharp
 public enum Size { Small, Large }
@@ -369,12 +380,12 @@ public sealed record NewOrder(
     string Item,
     int Count,
     Size Size,
-    // An order without a note is fine.
+    // The client can leave out the note.
     string? Note = null
 );
 ```
 
-`{"item": null, "size": "Huge"}` gets 400, and the answer names each value at fault:
+If a client sends `{"item": null, "size": "Huge"}`, it gets a 400, and the answer lists each wrong value:
 
 ```json
 {
@@ -389,26 +400,26 @@ public sealed record NewOrder(
 }
 ```
 
-A value with a default, such as `Note`, may be missing. An enum is read and written by its name. The answer names a
-hundred values at most.
+If a value has a default, such as `Note`, the client can leave it out. Enums are read and written by their names. The answer
+lists at most a hundred values.
 
-If we want other rules, we add a `Json`. It starts from the strict ones and changes what we name:
+If you want other rules, add a `Json`. It starts with the strict rules, and you change the ones you want:
 
 ```csharp
-// We let null stand in for a text.
+// Now a text can be null.
 new Json(options => options.RespectNullableAnnotations = false)
 ```
 
-.NET does not check what a list holds, so `["Green tea", null]` still reaches a route as a `string[]`. A result follows
-the same rules: null in its `string` gets 500. JSON code made by the
-compiler, a `JsonSerializerContext`, leaves out the check of a `struct`.
+.NET doesn't check the items of a list, so `["Green tea", null]` still reaches your route as a `string[]`. The same rules
+apply to what you return: if a `string` in your result is null, the client gets a 500. If you use a
+`JsonSerializerContext`, where the compiler generates the JSON code, a `struct` isn't checked.
 
 ## Rules for a value
 
-> **Ada:** As a user, I want to hear at once that nobody can order zero teas.\
-> **Dev:** As a developer, I want such a rule beside the value it is about.
+> **Ada:** As a user, I want to be told right away that I can't order zero teas.\
+> **Dev:** As a developer, I want to write such a rule right next to the value.
 
-A record names its rules, and the app checks them before our code runs. Nothing else is needed:
+You write the rules in the record, and the app checks them before your code runs. You don't have to do anything else:
 
 ```csharp
 public sealed record NewOrder(string Item, [Range(1, 99)] int Count);
@@ -418,7 +429,8 @@ public sealed record NewOrder(string Item, [Range(1, 99)] int Count);
 new Post("/orders", (NewOrder order) => orders.Add(order))
 ```
 
-`{"item": "Green tea", "count": 0}` then gets 400, at a function, a `JsonBody` and a route of `app.MapPost` alike:
+If a client now sends `{"item": "Green tea", "count": 0}`, it gets a 400. This works the same way with a function, a
+`JsonBody` and a route from `app.MapPost`:
 
 ```json
 {
@@ -429,57 +441,59 @@ new Post("/orders", (NewOrder order) => orders.Add(order))
 }
 ```
 
-`[Range]` comes from `System.ComponentModel.DataAnnotations`, as `[Required]`, `[MaxLength]` and `[EmailAddress]` do. The
-rules of records inside a record or a list count too: the answer says `Items[1].Count`, and `Items[0].Value.Count`
+`[Range]` comes from `System.ComponentModel.DataAnnotations`, and so do `[Required]`, `[MaxLength]` and `[EmailAddress]`.
+The app also checks records inside a record or a list. The answer then says `Items[1].Count`, or `Items[0].Value.Count`
 for a dictionary.
 
-| What we have | What we do |
+| What you want | What you do |
 | --- | --- |
-| a rule about several values | the record is an `IValidatableObject` |
-| a rule for a number or a text of a function | `([Range(1, 9)] int shelf) => …` |
-| a rule for a value of the path in `Taking` | a [value of our own](#a-value-or-an-answer-of-our-own) with `([FromRoute, Range(1, 9)] int shelf, HttpContext request) => …` |
-| a route without the check | `DisableValidation` on its endpoint or its group |
-| a value or record without the check | `[SkipValidation]` of `Microsoft.Extensions.Validation`, which asks for `<NoWarn>$(NoWarn);ASP0029</NoWarn>` in .NET 10 |
-| an `AddValidation` of our own | it goes, or it stays with its options and resolvers |
+| a rule about several values | Let the record implement `IValidatableObject`. |
+| a rule for a number or a text in a function | `([Range(1, 9)] int shelf) => …` |
+| a rule for a value from the path in `Taking` | Write [your own value](#your-own-value-or-answer) with `([FromRoute, Range(1, 9)] int shelf, HttpContext request) => …` |
+| a route without the check | Call `DisableValidation` on its endpoint or its group. |
+| a value or record without the check | Add `[SkipValidation]` from `Microsoft.Extensions.Validation`. In .NET 10, it needs `<NoWarn>$(NoWarn);ASP0029</NoWarn>`. |
+| to use AspDeck in an app that already calls `AddValidation` | Remove the call, or keep it. If you keep it, its options and resolvers still work. |
 
-A rule has to fit its value: `[MaxLength]` at an enum, or `[StringLength]` at a `Guid`, refuses every request.
+A rule has to fit the type of its value. If you put `[MaxLength]` on an enum, or `[StringLength]` on a `Guid`, the app
+refuses every request.
 
-These rules stay unchecked:
+The app doesn't check these rules:
 
-| Where the rule is | What we do |
+| Where the rule is | What you do |
 | --- | --- |
-| at a field, or at a property that is not `public` | we put it at a `public` property |
-| at a property with the name of another one in the base class, but another type | we rename it |
-| inside a value that a property computes | the property gets a rule itself, such as `[Required]` |
-| in a record that is a service of the app too, or in a `JsonBody<IEnumerable<…>>` | we take a record of its own, or a list |
-| in a type with a `BindAsync` | we check it there |
-| in a record inside a `Tuple`, or in a class named by `[MetadataType]` | we take a record, and put the rule at its property |
-| at a property with `[JsonIgnore]`, also in an `[AsParameters]` record | we leave out the `[JsonIgnore]` |
-| in a derived record that no `[JsonDerivedType]` names | we name it |
+| on a field, or on a property that is not `public` | Put it on a `public` property. |
+| on a property that has the same name as one in the base class, but another type | Rename the property. |
+| inside a value that a property computes | Give the property itself a rule, such as `[Required]`. |
+| in a record that is also a service of the app, or in a `JsonBody<IEnumerable<…>>` | Use a separate record for the request, or a list. |
+| in a type with a `BindAsync` | Check the value in `BindAsync`. |
+| in a record inside a `Tuple`, or in a class that `[MetadataType]` points to | Use a record, and put the rule on its property. |
+| on a property with `[JsonIgnore]`, even in an `[AsParameters]` record | Remove the `[JsonIgnore]`. |
+| in a derived record without a `[JsonDerivedType]` | Add a `[JsonDerivedType]` for it. |
 
 A `JsonBody` differs from a function in three details:
 
 | Case | `JsonBody` | Function |
 | --- | --- | --- |
-| an error speaks of the body itself, or of an item if it is a list | it says `body` or `body[1].Count` | it says the name of its parameter |
-| a value ahead of the body cannot be read | the 400 leaves out the broken rules of the body | it names them |
-| the endpoint has a filter of our own, also from an [`Intercepted`](middleware.md#a-ready-filter) | the filter runs, and the 400 is sent once `next` returns | the filter does not run |
+| the error is about the body itself, or about an item if the body is a list | The answer says `body` or `body[1].Count`. | The answer says the name of the parameter. |
+| a value before the body can't be read | The 400 doesn't list the broken rules of the body. | The 400 lists them. |
+| the endpoint has your own filter, for example from an [`Intercepted`](middleware.md#a-ready-filter) | The filter runs, and the app sends the 400 after `next` returns. | The filter doesn't run. |
 
-[ADR 0051](adr/0051-aspnet-validates-a-json-body.md) and [ADR 0055](adr/0055-an-app-checks-every-rule.md) have the reasons.
+[ADR 0051](adr/0051-aspnet-validates-a-json-body.md) and [ADR 0055](adr/0055-an-app-checks-every-rule.md) explain the
+reasons.
 
 ## Groups
 
 > **Ada:** As a user, I want all my settings in one place.\
-> **Dev:** As a developer, I want to write a shared path once.
+> **Dev:** As a developer, I want to write a shared path only once.
 
 ```csharp
 new Routes(
     new RouteGroup("/settings",
-        // GET /settings/theme answers with a text.
+        // GET /settings/theme returns a text.
         new Get("/theme", () => "dark"),
-        // A group may hold further groups.
+        // A group can contain other groups.
         new RouteGroup("/mail",
-            // GET /settings/mail/sender answers with a text.
+            // GET /settings/mail/sender returns a text.
             new Get("/sender", () => "Ada")
         )
     ),
@@ -487,15 +501,16 @@ new Routes(
 )
 ```
 
-A `RouteGroup` is a route itself, so it works wherever a single route does. A value in its path, such as
-`/orders/{id}`, reaches each route inside.
+A `RouteGroup` is a route too, so you can use it wherever you can use a single route. If its path contains a value, such as
+`/orders/{id}`, every route inside can use it.
 
 ## Routes of ASP.NET
 
-> **Ada:** As a user, I want nobody without a login to read the list of users.\
-> **Dev:** As a developer, I want to keep routes I wrote for ASP.NET, and close them for sure.
+> **Ada:** As a user, I don't want anybody to read the list of users without a login.\
+> **Dev:** As a developer, I want to keep the routes I wrote for ASP.NET, and be sure that they need a login.
 
-`AsRoute` takes the calls of ASP.NET as they are. A `Closed` around it asks for the login on each route inside:
+In an `AsRoute`, you can keep your ASP.NET calls as they are. If you put a `Closed` around it, every route inside needs the
+login:
 
 ```csharp
 new Closed(
@@ -511,8 +526,8 @@ new Closed(
 )
 ```
 
-Another ingredient may still change such a route or group, if it acts at `Place.Routes`. The order of the two ingredients
-has no meaning:
+Another ingredient can still change such a route or group if it acts at `Place.Routes`. It doesn't matter which of the two
+ingredients comes first in the list:
 
 ```csharp
 var groups = new List<RouteGroupBuilder>();
@@ -527,27 +542,28 @@ new WebApp(
             }
         )
     ),
-    // GET /admin/users asks for the login of the app.
+    // GET /admin/users now needs the login of the app.
     new AsIngredient(Place.Routes, _ => groups[0].RequireAuthorization())
 )
 ```
 
 | What another ingredient adds | What happens |
 | --- | --- |
-| a `RequireAuthorization()` on a route, on a group or on `MapControllers()` | the routes ask for the login |
-| a further route in a group | it has the path, the login and the access of the group |
-| an `AllowAnonymous()` inside a `Closed` | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
-| an `AllowAnonymous()` inside an `Open` without a `Closed` | the routes are open for everyone, as with an `[AllowAnonymous]` |
+| a `RequireAuthorization()` on a route, on a group or on `MapControllers()` | The routes need the login. |
+| another route in a group | It gets the path, the login and the access rules of the group. |
+| an `AllowAnonymous()` inside a `Closed` | The app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md). |
+| an `AllowAnonymous()` inside an `Open` without a `Closed` | The routes are open to everyone, as with an `[AllowAnonymous]`. |
 
-Once the app starts, such as in a hosted service, a change of a group has no effect, and one of a single route throws.
-[ADR 0054](adr/0054-an-app-builds-its-routes-last.md) has the reasons.
+These changes have to happen before the app starts. If you change a group later, for example in a hosted service, nothing
+happens. If you change a single route later, you get an exception.
+[ADR 0054](adr/0054-an-app-builds-its-routes-last.md) explains the reasons.
 
 ## A class for several routes
 
-> **Ada:** As a user, I want orders to work alike in every app.\
-> **Dev:** As a developer, I want to use a part of one app in the next one.
+> **Ada:** As a user, I want orders to work the same way in every app.\
+> **Dev:** As a developer, I want to reuse a part of one app in the next one.
 
-We give the part a name. `IOrders` is an interface of our own that finds the orders:
+We put the routes into a class and give it a name. `IOrders` is our own interface, and it finds the orders:
 
 ```csharp
 public sealed record NoSuchOrder(Guid Id);
@@ -568,5 +584,5 @@ public sealed class OrderRoutes(IOrders orders) : RouteEnvelope(
 );
 ```
 
-An app then lists `new OrderRoutes(orders)` in its `Routes`, beside other routes or in a `Closed`. A part that is more
-than routes wears an `IngredientEnvelope`.
+Now an app can list `new OrderRoutes(orders)` in its `Routes`, next to other routes or inside a `Closed`. If your part
+contains more than routes, use an `IngredientEnvelope`.
