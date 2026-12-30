@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using AspDeck.CaseAnswer;
 using AspDeck.Http;
@@ -89,6 +90,38 @@ public sealed class ParameterRequestValueTests
                 ).Answer("/me")
             ).Status
         );
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(0)]
+    public async Task ValidatesAsFunctionDoes(int shelf)
+    {
+        var ingredients =
+            new IIngredient[]
+            {
+                new ParameterValidation(),
+                new Routes(
+                    new Get("/function/{shelf}", ([Range(1, 9)] int shelf) => shelf),
+                    new Get("/method/{shelf}")
+                        .Taking(
+                            new ParameterRequestValue<int>(keep =>
+                                ([FromRoute, Range(1, 9)] int shelf, HttpContext request) => keep(request, shelf)
+                            )
+                        ).Responding(number => number, new Ok())
+                )
+            };
+        var expected =
+            await new HostAnswers(
+                new TestedApp(ingredients)
+            ).Answer($"/function/{shelf}");
+
+        Assert.Equal(
+            expected,
+            await new HostAnswers(
+                new TestedApp(ingredients)
+            ).Answer($"/method/{shelf}")
+        );
+    }
 
     [Fact]
     public async Task KeepsParallelRequestsApart()

@@ -23,7 +23,7 @@ We want to see every answer at the route, and a forgotten one to break the build
 
 - A route takes up to three values and answers up to six outcomes.
 - Requests that ASP.NET refuses for a function are refused here too, with the same answer. The method then does not run.
-- `AddValidation` of ASP.NET checks the parameters of a function alone, so it misses these values.
+- `AddValidation` of ASP.NET checks these values too, by [ADR 0051](0051-aspnet-validates-a-json-body.md).
 - A route without a method, or with two answers, [stops the start](0002-an-app-put-together-wrong-does-not-start.md).
 - `Ok` and `NotFound` share their names with ASP.NET, so they have the namespace `AspDeck.CaseAnswer`.
 - `Created` sends no `Location`. A function with a [typed result](0042-a-route-names-http-only-for-another-status-than-200.md)

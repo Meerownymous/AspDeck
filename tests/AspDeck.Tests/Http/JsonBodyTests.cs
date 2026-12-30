@@ -1,15 +1,21 @@
 using System.Net;
+using System.Net.Http.Json;
 using AspDeck.CaseAnswer;
+using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.OpenApi;
 using AspDeck.Route;
 using AspDeck.Testing;
+using AspDeck.Tests.Eluvion;
+using AspDeck.Tests.Login;
 using AspDeck.Tests.OpenApi;
 using AspDeck.Tests.Todos;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -203,5 +209,261 @@ public sealed class JsonBodyTests
                     "requestBody"
                 ).Answer("/openapi.json")
             ).Body
+        );
+
+    [Theory]
+    [InlineData("""{"kilograms":2,"address":{"town":"Bern"},"items":[{"count":1}]}""")]
+    [InlineData("""{"kilograms":0,"address":{"town":"Bern"},"items":[]}""")]
+    [InlineData("""{"kilograms":2,"address":{"town":"Bern upon the river"},"items":[{"count":0}]}""")]
+    [InlineData("""{"kilograms":1,"address":{"town":"Bern"},"items":[{"count":1},{"count":1}]}""")]
+    [InlineData("""{"kilograms":0}""")]
+    public async Task ValidatesAsFunctionWithRecord(string body)
+    {
+        var routes = new Routes(new ParcelRoutes([]));
+        var expected =
+            await new PostedParcelAnswers(body, new ParameterValidation(), routes)
+                .Answer("/function");
+
+        Assert.Equal(
+            expected,
+            await new PostedParcelAnswers(body, new ParameterValidation(), routes)
+                .Answer("/method")
+        );
+    }
+
+    [Theory]
+    [InlineData("/method", "/function")]
+    [InlineData("/use-case", "/function")]
+    [InlineData("/shops/7/method", "/shops/7/function")]
+    [InlineData("/shops/7/use-case", "/shops/7/function")]
+    [InlineData("/group/7/method", "/group/function")]
+    [InlineData("/group/7/use-case", "/group/function")]
+    public async Task ShapesValidationErrorsAsFunctionDoes(string path, string functionPath)
+    {
+        var ingredients =
+            new IIngredient[]
+            {
+                new ParameterValidation(),
+                new AsIngredient(builder =>
+                    builder.Services.AddProblemDetails(options =>
+                        options.CustomizeProblemDetails = problem =>
+                        {
+                            problem.HttpContext.Response.StatusCode = 422;
+                            problem.ProblemDetails.Title = "Look again.";
+                            problem.ProblemDetails.Extensions.Clear();
+                        }
+                    )
+                ),
+                new Routes(new ParcelRoutes([]))
+            };
+        var expected =
+            await new PostedParcelAnswers(ingredients)
+                .Answer(functionPath);
+
+        Assert.Equal(
+            expected,
+            await new PostedParcelAnswers(ingredients)
+                .Answer(path)
+        );
+    }
+
+    [Theory]
+    [InlineData("/method")]
+    [InlineData("/use-case")]
+    [InlineData("/shops/7/method")]
+    [InlineData("/shops/7/use-case")]
+    [InlineData("/group/7/method")]
+    [InlineData("/group/7/use-case")]
+    public async Task RefusesInvalidBodyBeforeMethod(string path)
+    {
+        var notes = new List<NewParcel>();
+        await new PostedParcelAnswers(
+            new ParameterValidation(),
+            new Routes(new ParcelRoutes(notes))
+        ).Answer(path);
+
+        Assert.Empty(notes);
+    }
+
+    [Theory]
+    [InlineData("/method")]
+    [InlineData("/use-case")]
+    public async Task HandsOverInvalidBodyWithoutValidation(string path)
+    {
+        var notes = new List<NewParcel>();
+        await new PostedParcelAnswers(
+            new Routes(new ParcelRoutes(notes))
+        ).Answer(path);
+
+        Assert.Single(notes);
+    }
+
+    [Theory]
+    [InlineData("/method")]
+    [InlineData("/use-case")]
+    public async Task HandsOverInvalidBodyInUnvalidatedGroup(string path)
+    {
+        var notes = new List<NewParcel>();
+        await new PostedParcelAnswers(
+            new ParameterValidation(),
+            new Routes(
+                new UnvalidatedRoute(new ParcelRoutes(notes))
+            )
+        ).Answer(path);
+
+        Assert.Single(notes);
+    }
+
+    [Fact]
+    public async Task HandsOverInvalidBodyIfAnswerDisablesValidation()
+    {
+        var notes = new List<NewParcel>();
+        await new PostedParcelAnswers(
+            new ParameterValidation(),
+            new Routes(
+                new Post("/parcels",
+                    new UnvalidatedHttpAnswer(
+                        new WishNoting<NewParcel>(notes)
+                            .Taking(new JsonBody<NewParcel>())
+                            .Responding(TypedResults.Ok, _ => TypedResults.NotFound())
+                    )
+                )
+            )
+        ).Answer("/parcels");
+
+        Assert.Single(notes);
+    }
+
+    [Fact]
+    public async Task ValidatesBehindFilterOfEndpoint()
+    {
+        var started = new List<bool>();
+        var answer =
+            new WishNoting<NewParcel>([])
+                .Taking(new JsonBody<NewParcel>())
+                .Responding(TypedResults.Ok, _ => TypedResults.NotFound());
+        await new PostedParcelAnswers(
+            new ParameterValidation(),
+            new Routes(
+                new Post("/parcels",
+                    new AsHttpAnswer(
+                        answer.Function(),
+                        endpoint =>
+                        {
+                            answer.Configure(endpoint);
+                            endpoint.AddEndpointFilter(async (context, next) =>
+                            {
+                                var result = await next(context);
+                                started.Add(context.HttpContext.Response.HasStarted);
+                                return result;
+                            });
+                        }
+                    )
+                )
+            )
+        ).Answer("/parcels");
+
+        Assert.Equal([true], started);
+    }
+
+    [Fact]
+    public async Task NamesItemOfListByBody() =>
+        Assert.Contains(
+            """
+            "errors":{"body[1].Kilograms":["The field Kilograms must be between 1 and 30."]}
+            """,
+            (
+                await new PostedParcelAnswers(
+                    """
+                    [
+                        {"kilograms":2,"address":{"town":"Bern"},"items":[]},
+                        {"kilograms":0,"address":{"town":"Bern"},"items":[]}
+                    ]
+                    """,
+                    new ParameterValidation(),
+                    new Routes(
+                        new Post("/parcels")
+                            .Taking(new JsonBody<NewParcel[]>())
+                            .Responding(parcels => parcels.Length, new Ok())
+                    )
+                ).Answer("/parcels")
+            ).Body
+        );
+
+    [Fact]
+    public async Task NamesItemInsideRecord() =>
+        Assert.Contains(
+            """
+            "errors":{"Items[1].Count":["The field Count must be between 1 and 9."]}
+            """,
+            (
+                await new PostedParcelAnswers(
+                    """{"kilograms":2,"address":{"town":"Bern"},"items":[{"count":1},{"count":0}]}""",
+                    new ParameterValidation(),
+                    new Routes(new ParcelRoutes([]))
+                ).Answer("/method")
+            ).Body
+        );
+
+    [Fact]
+    public async Task ValidatesBesideUser()
+    {
+        var notes = new List<NewParcel>();
+        await new PostedParcelAnswers(
+            new TestLogin("ben"),
+            new ParameterValidation(),
+            new Routes(
+                new Closed(
+                    new CookieReadingLogin(),
+                    new Post("/parcels")
+                        .Taking(new LoggedInUserValue(), new JsonBody<NewParcel>())
+                        .Responding(
+                            (_, parcel) =>
+                            {
+                                notes.Add(parcel);
+                                return parcel;
+                            },
+                            new Ok()
+                        )
+                )
+            )
+        ).Answer("/parcels");
+
+        Assert.Empty(notes);
+    }
+
+    [Fact]
+    public async Task NamesFormatOfValidationErrorsAsFunctionDoes()
+    {
+        using var app =
+            new TestedApp(
+                new ParameterValidation(),
+                new Routes(new ParcelRoutes([]))
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        var parcel = new NewParcel(0, new ParcelAddress("Bern"), []);
+        using var expected = await client.PostAsJsonAsync("/function", parcel);
+        using var response = await client.PostAsJsonAsync("/method", parcel);
+
+        Assert.Equal(expected.Content.Headers.ContentType, response.Content.Headers.ContentType);
+    }
+
+    [Theory]
+    [InlineData("/function")]
+    [InlineData("/method")]
+    public async Task LeavesUnmarkedRecordUnvalidated(string path) =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, """{"kilograms":0}"""),
+            await new PostedParcelAnswers(
+                """{"kilograms":0}""",
+                new ParameterValidation(),
+                new Routes(
+                    new Post("/function", (UnmarkedParcel parcel) => parcel),
+                    new Post("/method")
+                        .Taking(new JsonBody<UnmarkedParcel>())
+                        .Responding(parcel => parcel, new Ok())
+                )
+            ).Answer(path)
         );
 }

@@ -20,7 +20,10 @@ public sealed class OutcomeHttpAnswer<TOutcome>(
                 (await outcome.Value(request))
                     .Match(
                         outcomeAsResult,
-                        refused => Results.StatusCode(refused.Status)
+                        refused =>
+                            request.Response.HasStarted
+                                ? Results.Empty
+                                : Results.StatusCode(refused.Status)
                     );
     },
     endpoint =>

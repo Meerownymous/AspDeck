@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -12,6 +13,7 @@ namespace AspDeck.Http;
 /// Value that ASP.NET reads for the parameter of a function.
 /// </summary>
 // It refuses the requests that ASP.NET refuses for the function, with the same status.
+// With AddValidation, the errors of an invalid value are in the response already.
 // It throws as its endpoint is built if two values take the body.
 public sealed class ParameterRequestValue<T>(
     Func<Action<HttpContext, T>, Delegate> keepAsFunction,
@@ -32,10 +34,24 @@ public sealed class ParameterRequestValue<T>(
         IEndpointConventionBuilder conventions = endpoint;
         conventions.Add(builder =>
         {
-            var reading = Reading(keepAsFunction, builder.ApplicationServices);
-            RefuseSecondBody(builder.Metadata, reading.EndpointMetadata);
-            describe(builder, reading.EndpointMetadata);
-            builder.Metadata.Add(new ParameterReading(keepAsFunction, reading.RequestDelegate));
+            var parameter = InferredParameter(keepAsFunction, builder.ApplicationServices);
+            RefuseSecondBody(builder.Metadata, parameter.Inferred.EndpointMetadata);
+            describe(builder, parameter.Inferred.EndpointMetadata);
+            builder.Metadata.Add(parameter);
+        });
+        conventions.Finally(builder =>
+        {
+            var parameter =
+                builder.Metadata
+                    .OfType<UnreadParameter>()
+                    .First(unread => unread.KeepAsFunction == keepAsFunction);
+            builder.Metadata.Remove(parameter);
+            builder.Metadata.Add(
+                new ParameterReading(
+                    keepAsFunction,
+                    ValidatedReading(parameter, builder)
+                )
+            );
         });
     }
 )
@@ -80,23 +96,59 @@ public sealed class ParameterRequestValue<T>(
             throw new InvalidOperationException("It takes the body twice. Take one record with all its values.");
     }
 
-    private static RequestDelegateResult Reading(
+    private static UnreadParameter InferredParameter(
         Func<Action<HttpContext, T>, Delegate> keepAsFunction,
         IServiceProvider services
-    ) =>
-        RequestDelegateFactory.Create(
-            keepAsFunction((request, value) => request.Features.Set(new KeptParameter([value]))),
+    )
+    {
+        var function = keepAsFunction((request, value) => request.Features.Set(new KeptParameter([value])));
+        var endpoint =
+            new RouteEndpointBuilder(
+                _ => Task.CompletedTask,
+                RoutePatternFactory.Parse("/"),
+                0
+            ) { ApplicationServices = services };
+        var options =
             new RequestDelegateFactoryOptions
             {
                 ServiceProvider = services,
                 ThrowOnBadRequest =
                     services
                         .GetRequiredService<IOptions<RouteHandlerOptions>>()
-                        .Value.ThrowOnBadRequest
-            }
-        );
+                        .Value.ThrowOnBadRequest,
+                EndpointBuilder = endpoint
+            };
+        return
+            new UnreadParameter(
+                keepAsFunction,
+                function,
+                endpoint,
+                options,
+                RequestDelegateFactory.InferMetadata(function.Method, options)
+            );
+    }
+
+    private static RequestDelegate ValidatedReading(UnreadParameter parameter, EndpointBuilder endpoint)
+    {
+        foreach (var filter in new ValidationFilters(endpoint))
+            parameter.Endpoint.FilterFactories.Add(filter);
+        return
+            RequestDelegateFactory.Create(
+                parameter.Function,
+                parameter.Options,
+                parameter.Inferred
+            ).RequestDelegate;
+    }
 
     private sealed record KeptParameter(T[] Values);
+
+    private sealed record UnreadParameter(
+        Func<Action<HttpContext, T>, Delegate> KeepAsFunction,
+        Delegate Function,
+        EndpointBuilder Endpoint,
+        RequestDelegateFactoryOptions Options,
+        RequestDelegateMetadataResult Inferred
+    );
 
     private sealed record ParameterReading(
         Func<Action<HttpContext, T>, Delegate> KeepAsFunction,

@@ -104,7 +104,7 @@ A class without a package here lives in `AspDeck.Http`. A `Get` takes a list dir
 
 | Value | What a route takes |
 | --- | --- |
-| `JsonBody` | the JSON body as a record |
+| `JsonBody` | the JSON body as a record, checked by the [rules of the record](routes.md#rules-for-a-value) |
 | `RouteValue` | the value at a placeholder of the path |
 | `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a `User` |
 | `JoinedRequestValue` | two or three values as one |
