@@ -21,6 +21,11 @@ public sealed class NestedRoute(string[] blocks, int requests, ILogin login) : R
                 (context, next) => next(context),
                 new NestedRoute(blocks[1..], requests, login)
             ),
+        "Intercepted by a filter" =>
+            new Intercepted(
+                new CallNotingFilter("filter", []),
+                new NestedRoute(blocks[1..], requests, login)
+            ),
         "Described" => new Described(new NestedRoute(blocks[1..], requests, login)),
         "Limited" =>
             new Limited(

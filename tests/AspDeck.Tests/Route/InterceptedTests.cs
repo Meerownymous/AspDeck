@@ -2,14 +2,19 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using AspDeck.Feature;
+using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using AspDeck.Tests.Eluvion;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Logger;
 using AspDeck.Tests.Login;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -378,5 +383,340 @@ public sealed class InterceptedTests
         using var answer = await client.GetAsync("/orders/7");
 
         Assert.Equal("no-store", $"{answer.Headers.CacheControl}");
+    }
+
+    [Theory]
+    [InlineData("/report", 2)]
+    [InlineData("/orders/7", 2)]
+    [InlineData("/values/orders/7", 2)]
+    [InlineData("/two/0", 2)]
+    [InlineData("/list", 2)]
+    [InlineData("/written", 2)]
+    [InlineData("/products", 0)]
+    [InlineData("/orders/7/unknown", 0)]
+    public async Task RunsFilterForItsRoutesAlone(string path, int expectedNotes)
+    {
+        var notes = new ConcurrentQueue<string>();
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    new Intercepted(
+                        new CallNotingFilter("filter", notes),
+                        new Get("/report", () => "3 euros"),
+                        new OrderRoutes(),
+                        new RouteGroup("/values", new ValueTakingOrderRoutes()),
+                        new CaseAnswerRoutes(),
+                        new Get("/list", new[] { "Green tea" }.ToAsyncEnumerable()),
+                        new AsRoute(
+                            _ => { },
+                            endpoints => endpoints.MapGet("/written", context => context.Response.WriteAsync("Tea"))
+                        )
+                    ),
+                    new Get("/products", () => "Teas")
+                )
+            )
+        ).Answer(path);
+
+        Assert.Equal(expectedNotes, notes.Count);
+    }
+
+    [Theory]
+    [InlineData("function", "7", HttpStatusCode.OK, "Green tea")]
+    [InlineData("function", "", HttpStatusCode.BadRequest, "\"The key is missing.\"")]
+    [InlineData("taking", "7", HttpStatusCode.OK, "\"Green tea\"")]
+    [InlineData("taking", "", HttpStatusCode.BadRequest, "\"The key is missing.\"")]
+    public async Task LetsFilterAnswer(string form, string key, HttpStatusCode status, string text)
+    {
+        var request =
+            new HttpRequestMessage(HttpMethod.Post, "/orders")
+            {
+                Content = JsonContent.Create(new NewOrder("Green tea"))
+            };
+        if (key != "")
+            request.Headers.Add("Idempotency-Key", key);
+
+        Assert.Equal(
+            new Answer(status, text),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Intercepted(
+                            new IdempotencyKeyRequiringFilter(),
+                            form == "taking" ? new ValueTakingOrderRoutes() : new OrderRoutes()
+                        )
+                    )
+                )
+            ).Answer(request)
+        );
+    }
+
+    [Theory]
+    [InlineData("function", "NewOrder { Item = Green tea }")]
+    [InlineData("taking", "Microsoft.AspNetCore.Http.DefaultHttpContext")]
+    public async Task ShowsFilterArgumentsOfFunction(string form, string expectedArguments)
+    {
+        var notes = new ConcurrentQueue<string>();
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    new Intercepted(
+                        new CallNotingFilter("filter", notes),
+                        form == "taking" ? new ValueTakingOrderRoutes() : new OrderRoutes()
+                    )
+                )
+            )
+        ).Answer(
+            new HttpRequestMessage(HttpMethod.Post, "/orders")
+            {
+                Content = JsonContent.Create(new NewOrder("Green tea"))
+            }
+        );
+
+        Assert.Equal($"filter starts with {expectedArguments}", notes.First());
+    }
+
+    [Theory]
+    [InlineData("function", "POST", "/orders", 0)]
+    [InlineData("function", "GET", "/orders/seven", 2)]
+    [InlineData("taking", "POST", "/orders", 2)]
+    [InlineData("taking", "GET", "/orders/seven", 2)]
+    public async Task RunsFilterUnlessFunctionLacksItsBody(
+        string form,
+        string method,
+        string path,
+        int expectedNotes
+    )
+    {
+        var notes = new ConcurrentQueue<string>();
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    new Intercepted(
+                        new CallNotingFilter("filter", notes),
+                        form == "taking" ? new ValueTakingOrderRoutes() : new OrderRoutes()
+                    )
+                )
+            )
+        ).Answer(
+            new HttpRequestMessage(new HttpMethod(method), path) { Content = JsonContent.Create(new { }) }
+        );
+
+        Assert.Equal(expectedNotes, notes.Count);
+    }
+
+    [Fact]
+    public async Task RunsOuterFilterFirst()
+    {
+        var notes = new ConcurrentQueue<string>();
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    new Intercepted(
+                        new CallNotingFilter("outer", notes),
+                        new RouteGroup("/shop",
+                            new Intercepted(new CallNotingFilter("inner", notes), new OrderRoutes())
+                        )
+                    )
+                )
+            )
+        ).Answer("/shop/orders/7");
+
+        Assert.Equal(
+            ["outer starts with 7", "inner starts with 7", "inner ends with Order 7", "outer ends with Order 7"],
+            notes
+        );
+    }
+
+    [Theory]
+    [InlineData("around")]
+    [InlineData("inside")]
+    public async Task RunsFunctionAheadOfFilter(string position)
+    {
+        var notes = new ConcurrentQueue<string>();
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    position == "around"
+                        ? new StatusNotingRoute(
+                            "function",
+                            notes,
+                            new Intercepted(new CallNotingFilter("filter", notes), new OrderRoutes())
+                        )
+                        : new Intercepted(
+                            new CallNotingFilter("filter", notes),
+                            new StatusNotingRoute("function", notes, new OrderRoutes())
+                        )
+                )
+            )
+        ).Answer("/orders/7");
+
+        Assert.Equal(
+            [
+                "function starts",
+                "filter starts with 7",
+                "filter ends with Order 7",
+                "function ends with 200"
+            ],
+            notes
+        );
+    }
+
+    [Theory]
+    [InlineData("around", "milk", 0)]
+    [InlineData("inside", "milk", 0)]
+    [InlineData("around", "tea", 2)]
+    [InlineData("inside", "tea", 2)]
+    public async Task RunsFilterBehindLogin(string position, string password, int expectedNotes)
+    {
+        var notes = new ConcurrentQueue<string>();
+        var filter = new CallNotingFilter("filter", notes);
+        var login = new AttemptNotingLogin(new ConcurrentQueue<string>());
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    position == "around"
+                        ? new Intercepted(filter, new Closed(login, new OrderRoutes()))
+                        : new Closed(login, new Intercepted(filter, new OrderRoutes()))
+                )
+            )
+        ).Answer(
+            new HttpRequestMessage(HttpMethod.Get, "/orders/7") { Headers = { { "Password", password } } }
+        );
+
+        Assert.Equal(expectedNotes, notes.Count);
+    }
+
+    [Theory]
+    [InlineData("around")]
+    [InlineData("inside")]
+    [InlineData("app")]
+    public async Task RunsFilterBehindLimit(string position)
+    {
+        var notes = new ConcurrentQueue<string>();
+        var filter = new CallNotingFilter("filter", notes);
+        var span = TimeSpan.FromMinutes(1);
+        using var app =
+            new TestedApp(
+                new RequestLimit(position == "app" ? 1 : int.MaxValue, span),
+                new Routes(
+                    position switch
+                    {
+                        "around" => new Intercepted(filter, new Limited(1, span, new OrderRoutes())),
+                        "inside" => new Limited(1, span, new Intercepted(filter, new OrderRoutes())),
+                        _ => new Intercepted(filter, new OrderRoutes())
+                    }
+                )
+            );
+        await app.StartAsync();
+        await new RepeatingAnswers(3, new RunningAnswers(app))
+            .Answer("/orders/7");
+
+        Assert.Equal(["filter starts with 7", "filter ends with Order 7"], notes);
+    }
+
+    [Fact]
+    public async Task RefusesRouteThatRunsNoFilter()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Intercepted(
+                        new IdempotencyKeyRequiringFilter(),
+                        new AsRoute(
+                            _ => { },
+                            endpoints =>
+                                endpoints.DataSources.Add(
+                                    new DefaultEndpointDataSource(
+                                        new RouteEndpointBuilder(
+                                            _ => Task.CompletedTask,
+                                            RoutePatternFactory.Parse("/teas.txt"),
+                                            0
+                                        ).Build()
+                                    )
+                                )
+                        )
+                    )
+                )
+            );
+
+        Assert.Equal(
+            "The route /teas.txt is in a block Intercepted with a filter, and could answer without it. "
+            + "Hand the block a function: (context, next) => …",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task RefusesControllerBehindFilter()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Intercepted(
+                        new IdempotencyKeyRequiringFilter(),
+                        new AsRoute(
+                            _ => { },
+                            endpoints =>
+                                endpoints
+                                    .MapGet("/tea", () => "Green tea")
+                                    .WithMetadata(new ActionDescriptor())
+                        )
+                    )
+                )
+            );
+
+        Assert.Contains(
+            "The route /tea is in a block Intercepted with a filter, and could answer without it.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task RefusesRouteThatReplacesItsFunction()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Intercepted(
+                        new IdempotencyKeyRequiringFilter(),
+                        new Get("/tea",
+                            new AsHttpAnswer(
+                                () => "Green tea",
+                                endpoint =>
+                                    endpoint.Add(builder =>
+                                        builder.RequestDelegate = context => context.Response.WriteAsync("Black tea")
+                                    )
+                            )
+                        )
+                    )
+                )
+            );
+
+        Assert.Contains(
+            "The route /tea is in a block Intercepted with a filter, and could answer without it.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task RefusesHandOverBehindFilter()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Intercepted(
+                        new IdempotencyKeyRequiringFilter(),
+                        new AsRoute(
+                            builder => builder.Services.AddControllers(),
+                            endpoints => endpoints.MapFallbackToController("Index", "Orders")
+                        )
+                    )
+                )
+            );
+
+        Assert.Contains(
+            "is in a block Intercepted and hands its requests to another endpoint",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
     }
 }
