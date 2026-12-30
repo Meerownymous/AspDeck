@@ -479,7 +479,7 @@ If you are looking for something specific, one of these pages has it:
 
 | Page | What you find there |
 | --- | --- |
-| [Routes](docs/routes.md) | `Put`, `Patch` and `Delete`, other statuses than 200, the JSON check, groups |
+| [Routes](docs/routes.md) | `Put`, `Patch` and `Delete`, a list or an object as the answer, other statuses than 200, the JSON check, groups |
 | [Logins, users and roles](docs/logins.md) | both logins, keys, your own access rules, CSRF |
 | [Frontend](docs/frontend.md) | files, pages, CORS, OpenAPI |
 | [Production](docs/production.md) | HTTPS, proxies, health checks, limits, compression |

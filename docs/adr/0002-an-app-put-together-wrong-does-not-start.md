@@ -6,8 +6,9 @@ An app does not start in ten cases:
 
 - An ingredient lacks another one it needs, such as a login.
 - Two ingredients serve a purpose only one can, such as the error handling.
-- A route has a function that ASP.NET cannot call, such as `Get` with a record.
-- A route has a path that ASP.NET cannot read, such as `/orders/{id}/{id}`.
+- A route has a function that ASP.NET cannot call, such as `Get` with a record, or
+  [an answer](0048-a-route-takes-its-answer-as-an-object.md) that fails.
+- ASP.NET cannot read a path, such as `/orders/{id}/{id}`.
 - A login or policy answers later.
 - A route [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md) and is open for everyone.
 - A route answers the path of a login, [a `Health`](0026-a-hoster-asks-at-health.md) or

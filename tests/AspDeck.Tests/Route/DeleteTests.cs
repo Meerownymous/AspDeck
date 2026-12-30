@@ -1,4 +1,5 @@
 using System.Net;
+using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
@@ -53,4 +54,19 @@ public sealed class DeleteTests
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
+
+    [Fact]
+    public async Task TakesAnswer() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Order 7"),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Delete("/orders/{number}",
+                            new AsHttpAnswer((int number) => $"Order {number}")
+                        )
+                    )
+                )
+            ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/orders/7"))
+        );
 }

@@ -1,6 +1,8 @@
+using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using AspDeck.Tests.Http;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -39,5 +41,79 @@ public sealed class HttpMethodRouteTests
             "GET /orders",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
+    }
+
+    [Theory]
+    [InlineData("function")]
+    [InlineData("configuration")]
+    [InlineData("convention")]
+    [InlineData("last convention")]
+    [InlineData("filter")]
+    public async Task NamesRouteOfFailingAnswer(string moment)
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new HttpMethodRoute("GET", "/orders", new FailingHttpAnswer(moment))
+                )
+            );
+
+        Assert.Equal(
+            $"The route GET /orders cannot be built. The {moment} fails.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task NamesWholePathOfFailingAnswer()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new RouteGroup("/shop",
+                        new HttpMethodRoute("GET", "/orders", new FailingHttpAnswer("convention"))
+                    )
+                )
+            );
+
+        Assert.StartsWith(
+            "The route GET /shop/orders cannot be built.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task NamesRouteOfUnfillableAnswer()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new HttpMethodRoute("GET", "/orders", new AsHttpAnswer((NewOrder order) => order.Item))
+                )
+            );
+
+        Assert.StartsWith(
+            "The route GET /orders cannot be built.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task AsksAnswerOnce()
+    {
+        var asks = 0;
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    new HttpMethodRoute(
+                        "GET",
+                        "/orders",
+                        new AskNotingHttpAnswer(() => asks++)
+                    )
+                )
+            )
+        ).Answer("/orders");
+
+        Assert.Equal(1, asks);
     }
 }

@@ -260,6 +260,44 @@ public sealed class OpenApiRouteTests
             ).Body
         );
 
+    [Fact]
+    public async Task NamesListWithoutItsFields() =>
+        Assert.Equal(
+            """{"type":"array"}""",
+            (
+                await new DescriptionAnswers(
+                    new Get("/orders", AsyncEnumerable.Empty<Order>()),
+                    "paths",
+                    "/orders",
+                    "get",
+                    "responses",
+                    "200",
+                    "content",
+                    "application/json",
+                    "schema"
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Fact]
+    public async Task NamesItemsOfListFromFunction() =>
+        Assert.Equal(
+            """{"type":"array","items":{"$ref":"#/components/schemas/Order"}}""",
+            (
+                await new DescriptionAnswers(
+                    new Get("/orders", AsyncEnumerable.Empty<Order>),
+                    "paths",
+                    "/orders",
+                    "get",
+                    "responses",
+                    "200",
+                    "content",
+                    "application/json",
+                    "schema"
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
     [Theory]
     [InlineData("get", """{"200":{"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Order"}}}},"404":{"description":"Not Found"}}""")]
     [InlineData("post", """{"201":{"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Order"}}}}}""")]

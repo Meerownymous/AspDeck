@@ -1,4 +1,6 @@
+using System.Net;
 using System.Net.Http.Json;
+using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
@@ -30,4 +32,19 @@ public sealed class PutTests
             await response.Content.ReadAsStringAsync()
         );
     }
+
+    [Fact]
+    public async Task TakesAnswer() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Order 7"),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Put("/orders/{number}",
+                            new AsHttpAnswer((int number) => $"Order {number}")
+                        )
+                    )
+                )
+            ).Answer(new HttpRequestMessage(HttpMethod.Put, "/orders/7"))
+        );
 }

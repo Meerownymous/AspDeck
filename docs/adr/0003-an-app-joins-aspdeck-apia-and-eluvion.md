@@ -2,7 +2,8 @@
 
 ## Decision
 
-AspDeck references neither Apia nor Eluvion. A route takes a function, and an app calls its use case in it:
+AspDeck references neither Apia nor Eluvion. A route takes a function or
+[an answer](0048-a-route-takes-its-answer-as-an-object.md), and an app calls its use case in the function:
 `wish => useCase.Yield(wish)`. Where AspDeck needs something kept, it declares an interface, and the app implements it.
 
 ## Why

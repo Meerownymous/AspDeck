@@ -115,6 +115,69 @@ an `async` function it is `async Task<Results<Ok<Order>, NotFound>> (Guid id) =>
 The [description of the app](frontend.md#describe-the-routes-with-openapi) names each of these statuses. `Results` and
 `Ok` come from `Microsoft.AspNetCore.Http.HttpResults`, and `TypedResults` from `Microsoft.AspNetCore.Http`.
 
+## A list without a function
+
+> **Ada:** As a user, I want to see the order that came in a second ago.\
+> **Dev:** As a developer, I want to hand my list to the route as it is.
+
+A `Get` takes an `IAsyncEnumerable` of our own objects, such as a query of a database:
+
+```csharp
+// IAsyncEnumerable<Order> All()
+new Get("/orders", orders.All())
+```
+
+The app reads the list anew at each request, and stops once the caller leaves. Each caller gets the same list, so a
+route that depends on a `User` or an `id` takes a function.
+
+A function is also the way for these cases:
+
+| What we have | What we write |
+| --- | --- |
+| a list whose fields the [description](frontend.md#describe-the-routes-with-openapi) shall name | `orders.All` without the parentheses |
+| a list of plain values, such as `IAsyncEnumerable<int>` | `numbers.All` |
+| a `Task<Order[]>` or an array | `() => orders.All()` |
+
+`orders.All()` alone shows as a list of anything in the description. In the last two cases it does not compile.
+
+## An answer of our own
+
+> **Ada:** As a user, I want each list of the shop as a file for my spreadsheet.\
+> **Dev:** As a developer, I want to write such an answer once and use it at many routes.
+
+Each verb takes an `IHttpAnswer` in place of a function. This one sends orders as CSV, a table in plain text:
+
+```csharp
+public sealed class CsvHttpAnswer(IAsyncEnumerable<Order> orders)
+    : HttpAnswerEnvelope(
+        new AsHttpAnswer(
+            async (CancellationToken cancel) =>
+                TypedResults.Text(
+                    string.Join(
+                        "\n",
+                        await orders
+                            .Select(order => $"{order.Id};{order.Item}")
+                            .ToListAsync(cancel)
+                    ),
+                    "text/csv"
+                ),
+            // The description names the format.
+            endpoint => endpoint.Produces<string>(200, "text/csv")
+        )
+    );
+```
+
+```csharp
+new Get("/orders.csv", new CsvHttpAnswer(orders.All()))
+```
+
+The function takes the same parameters as the one of a route. The second function adds to the endpoint what the answer
+needs, such as a filter. `HttpAnswerEnvelope` and `AsHttpAnswer` come from `AspDeck.Http`.
+
+If an answer fails as the app starts, the message
+[names the route](adr/0048-a-route-takes-its-answer-as-an-object.md). The compiler does not warn here of a record that a
+`Get` cannot fill, and the app does not start with it.
+
 ## Missing and wrong values
 
 An app has this [built in](adr/0009-an-app-has-protection-built-in.md). An enum joins our order:

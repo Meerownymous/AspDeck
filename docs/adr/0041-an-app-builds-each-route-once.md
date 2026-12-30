@@ -5,7 +5,7 @@
 `Routes` builds its endpoints as the app is configured, checks them and hands ASP.NET the same ones. The
 `CompositeEndpointDataSource` of ASP.NET keeps them, and builds them again if one of its sources reports a change.
 
-`HttpMethodRoute` checks a function with `RequestDelegateFactory.InferMetadata`, which reads its parameters and compiles
+`HttpMethodRoute` checks the function of its [answer](0048-a-route-takes-its-answer-as-an-object.md) with `RequestDelegateFactory.InferMetadata`, which reads its parameters and compiles
 nothing.
 
 ## Why

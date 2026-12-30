@@ -1,26 +1,50 @@
+using AspDeck.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 
 namespace AspDeck.Route;
 
 /// <summary>
-/// Route that answers one HTTP method with the result of a function.
+/// Route that gives one answer to one HTTP method.
 /// </summary>
-// It throws as it is mapped if ASP.NET cannot fill the parameters of the function.
-public sealed class HttpMethodRoute(string method, string pattern, Delegate answer) : RouteEnvelope(
+// It throws as it is mapped if the answer fails, or if ASP.NET cannot fill the parameters of its function.
+public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer answer) : RouteEnvelope(
     endpoints =>
-    {
-        Verify(method, pattern, answer, endpoints.ServiceProvider);
-        endpoints.MapMethods(pattern, [method], answer);
-    }
+        Configure(
+            method,
+            pattern,
+            answer,
+            endpoints.MapMethods(
+                pattern,
+                [method],
+                VerifiedFunction(method, pattern, answer, endpoints.ServiceProvider)
+            )
+        )
 )
 {
-    private static void Verify(string method, string pattern, Delegate answer, IServiceProvider services)
+    /// <summary>
+    /// Route that answers with the result of a function.
+    /// </summary>
+    public HttpMethodRoute(string method, string pattern, Delegate answer) : this(
+        method,
+        pattern,
+        new AsHttpAnswer(answer)
+    )
+    { }
+
+    private static Delegate VerifiedFunction(
+        string method,
+        string pattern,
+        IHttpAnswer answer,
+        IServiceProvider services
+    )
     {
         try
         {
+            var function = answer.Function();
             RequestDelegateFactory.InferMetadata(
-                answer.Method,
+                function.Method,
                 new RequestDelegateFactoryOptions
                 {
                     ServiceProvider = services,
@@ -28,13 +52,92 @@ public sealed class HttpMethodRoute(string method, string pattern, Delegate answ
                         "GET" or "DELETE" or "HEAD" or "OPTIONS" or "TRACE" or "CONNECT"
                 }
             );
+            return function;
         }
         catch (Exception exception)
         {
-            throw new InvalidOperationException(
-                $"The route {method} {pattern} cannot be built. {exception.Message}",
-                exception
+            throw BrokenRoute($"{method} {pattern}", exception);
+        }
+    }
+
+    private static void Configure(
+        string method,
+        string pattern,
+        IHttpAnswer answer,
+        IEndpointConventionBuilder endpoint
+    )
+    {
+        try
+        {
+            answer.Configure(
+                new RouteHandlerBuilder([new RouteNamingConventionBuilder(method, endpoint)])
             );
         }
+        catch (Exception exception)
+        {
+            throw BrokenRoute($"{method} {pattern}", exception);
+        }
+    }
+
+    private static InvalidOperationException BrokenRoute(string methodAndPath, Exception exception) =>
+        new($"The route {methodAndPath} cannot be built. {exception.Message}", exception);
+
+    private sealed class RouteNamingConventionBuilder(string method, IEndpointConventionBuilder inner)
+        : IEndpointConventionBuilder
+    {
+        public void Add(Action<EndpointBuilder> convention) =>
+            inner.Add(
+                RouteNamed(convention)
+            );
+
+        public void Finally(Action<EndpointBuilder> finallyConvention) =>
+            inner.Finally(
+                RouteNamed(finallyConvention)
+            );
+
+        private Action<EndpointBuilder> RouteNamed(Action<EndpointBuilder> convention) =>
+            endpoint =>
+            {
+                var knownFilters = endpoint.FilterFactories.Count;
+                try
+                {
+                    convention(endpoint);
+                }
+                catch (Exception exception)
+                {
+                    throw BrokenRoute(
+                        MethodAndPath(endpoint),
+                        exception
+                    );
+                }
+                for (var index = knownFilters; index < endpoint.FilterFactories.Count; index++)
+                    endpoint.FilterFactories[index] =
+                        RouteNamed(endpoint.FilterFactories[index], endpoint);
+            };
+
+        private Func<EndpointFilterFactoryContext, EndpointFilterDelegate, EndpointFilterDelegate> RouteNamed(
+            Func<EndpointFilterFactoryContext, EndpointFilterDelegate, EndpointFilterDelegate> filterFactory,
+            EndpointBuilder endpoint
+        ) =>
+            (context, next) =>
+            {
+                try
+                {
+                    return filterFactory(context, next);
+                }
+                catch (Exception exception)
+                {
+                    throw BrokenRoute(
+                        MethodAndPath(endpoint),
+                        exception
+                    );
+                }
+            };
+
+        private string MethodAndPath(EndpointBuilder endpoint) =>
+            new[] { endpoint }
+                .OfType<RouteEndpointBuilder>()
+                .Select(route => $"{method} {route.RoutePattern.RawText}")
+                .Single();
     }
 }
