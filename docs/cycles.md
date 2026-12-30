@@ -119,8 +119,11 @@ or after the pause if that is shorter. The name tells the turns apart, so each c
 | two such questions in a row fail, or another server has the turn | the work gets the signal of a stop, and the log has a warning |
 | the app stops while it asks | it gives the turn back, so another server can work |
 
-Work that ignores the signal goes on beside that of the other server. A daily reminder that must never go out twice
-[notes each mail it sent](#repeat-work), for a crash or an outage can still cut it in two.
+Work that ignores the signal goes on beside that of the other server.
+
+**A crash or an outage can cut a daily run in two.** The next run comes up to a day later, and it does not know which
+mails were sent. For mails to many customers, a cycle runs often and
+[stores a job for each mail](jobs.md#send-a-daily-mail-to-many-customers). The remaining mails go out once a server runs again.
 
 **At the time of `.FirstRunAt(…)` a server asks for the first time.** The work waits if the turn of an earlier run lasts
 longer. If the last run ended at 03:10, a new version asks at 03:00 and works soon after 03:10. A new name for the cycle

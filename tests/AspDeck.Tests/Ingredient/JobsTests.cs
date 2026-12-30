@@ -867,6 +867,100 @@ public sealed class JobsTests
         );
     }
 
+    [Fact]
+    public async Task SendsRemainingMailsOfCycleAfterRestart()
+    {
+        var customers = new ConcurrentDictionary<string, DateOnly>();
+        var waiting = new ConcurrentQueue<Mail>();
+        var sent = new ConcurrentQueue<string>();
+        var cutOff = new TaskCompletionSource();
+        var secondRun = new TaskCompletionSource();
+        var allSent = new TaskCompletionSource();
+        var pause = TimeSpan.FromMilliseconds(10);
+        var mails =
+            new AsBacklog<Mail>(
+                _ =>
+                {
+                    if (secondRun.Task.IsCompleted && waiting.IsEmpty)
+                        allSent.TrySetResult();
+                    return Task.FromResult<IReadOnlyList<DueJob<Mail>>>(
+                        waiting
+                            .Select(mail => new DueJob<Mail>(mail, 0))
+                            .ToArray()
+                    );
+                },
+                (_, _) =>
+                {
+                    waiting.TryDequeue(out var _);
+                    return Task.CompletedTask;
+                },
+                (_, _, _, _) => Task.CompletedTask,
+                (_, _) => Task.CompletedTask
+            );
+        var addMissing =
+            () =>
+            {
+                foreach (var customer in new[] { "ada", "dev" })
+                    if (customers.TryAdd(customer, new DateOnly(2026, 12, 30)))
+                        waiting.Enqueue(new Mail(customer));
+            };
+        using var first =
+            new TestedApp(
+                new Cycle(
+                    "tea of the day",
+                    TimeSpan.FromMinutes(10),
+                    () => addMissing()
+                ),
+                new Jobs<Mail>(
+                    "mails",
+                    mails,
+                    async (mail, cancel) =>
+                    {
+                        if (mail.To == "dev")
+                        {
+                            cutOff.TrySetResult();
+                            await Task.Delay(Timeout.InfiniteTimeSpan, cancel);
+                        }
+                        sent.Enqueue(mail.To);
+                    },
+                    pause
+                )
+            );
+        using var second =
+            new TestedApp(
+                new Cycle(
+                    "tea of the day",
+                    TimeSpan.FromMinutes(10),
+                    () =>
+                    {
+                        addMissing();
+                        secondRun.TrySetResult();
+                    }
+                ),
+                new Jobs<Mail>(
+                    "mails",
+                    mails,
+                    async (mail, cancel) =>
+                    {
+                        await secondRun.Task.WaitAsync(cancel);
+                        sent.Enqueue(mail.To);
+                    },
+                    pause
+                )
+            );
+        await first.StartAsync();
+        await cutOff.Task.WaitAsync(
+            TimeSpan.FromSeconds(10)
+        );
+        await first.StopAsync();
+        await second.StartAsync();
+        await allSent.Task.WaitAsync(
+            TimeSpan.FromSeconds(10)
+        );
+
+        Assert.Equal(["ada", "dev"], sent);
+    }
+
     [Theory]
     [InlineData("new Jobs<string>(\"mails\", mails, smtp.PostCounted)", "CS1503")]
     [InlineData("new Jobs<string>(\"mails\", mails, smtp.PostUntil)", "CS0407")]
