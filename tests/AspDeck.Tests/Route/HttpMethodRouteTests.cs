@@ -1,8 +1,11 @@
+using System.Net;
 using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.Http;
+using AspDeck.Tests.Todos;
+using Microsoft.AspNetCore.Mvc;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -145,4 +148,24 @@ public sealed class HttpMethodRouteTests
 
         Assert.Equal(1, asks);
     }
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("DELETE")]
+    public async Task ReadsBodyMarkedByFunction(string method) =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, """{"title":"Buy tea"}"""),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new HttpMethodRoute(method, "/todos", ([FromBody] NewTodo todo) => todo)
+                    )
+                )
+            ).Answer(
+                new HttpRequestMessage(new HttpMethod(method), "/todos")
+                {
+                    Content = new StringContent("""{"title":"Buy tea"}""", null, "application/json")
+                }
+            )
+        );
 }

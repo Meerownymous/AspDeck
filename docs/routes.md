@@ -69,9 +69,10 @@ new Routes(
 `Patch` has the form of `Put`, for a change to a part of an order. A record among the parameters of `Post`, `Put` and
 `Patch` takes the body.
 
-`Get` and `Delete` take values of the path. The compiler
+`Get` and `Delete` take values of the path or the query. The compiler
 [warns](adr/0011-an-app-brings-its-analyzer.md) of a record only a body could fill, and the app
-[does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) with one.
+[does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) with one. If a client of ours has to send a body
+there, a function takes it by `([FromBody] NewOrder order) => …`.
 
 ## Another status than 200
 
@@ -150,7 +151,8 @@ new Routes(
 )
 ```
 
-A `JsonBody` follows the [rules of its record](#rules-for-a-value), as the record of a function does.
+A `JsonBody` follows the [rules of its record](#rules-for-a-value), as the record of a function does. At a `Get` or a
+`Delete` the compiler warns of it, and the app [does not start](#values-from-the-body).
 
 A missing answer, or a method with other parameters, does not compile. A route without a method stops the start. A bad
 value gets the [same 400](#missing-and-wrong-values) as at every other route, and the method does not run.

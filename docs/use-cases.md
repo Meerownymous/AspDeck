@@ -61,6 +61,9 @@ The order of the answers counts: the first one is for the first outcome of the `
 The [description of the app](frontend.md#describe-the-routes-with-openapi) lists the status and the body of each answer.
 If two outcomes share a status, it shows the body of the later one.
 
+A `Get` or a `Delete` takes no `JsonBody`: the compiler warns, and the app
+[does not start](routes.md#values-from-the-body).
+
 A use case of Eluvion takes no `CancellationToken`. It runs to its end, also if the user leaves.
 
 ## Each outcome has its answer

@@ -1,4 +1,5 @@
 using System.Reflection;
+using AspDeck.Http;
 using AspDeck.Ingredient;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -187,10 +188,9 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
                         {
                             ServiceProvider = services,
                             DisableInferBodyFromParameters =
-                                Methods(endpoint)
-                                    .Any(method => method is
-                                        "GET" or "DELETE" or "HEAD" or "OPTIONS" or "TRACE" or "CONNECT"
-                                    )
+                                new BodilessHttpMethods(
+                                    Methods(endpoint)
+                                ).Any()
                         }
                     );
             }
