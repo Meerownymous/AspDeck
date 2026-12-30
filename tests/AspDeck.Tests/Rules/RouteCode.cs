@@ -11,9 +11,13 @@ public sealed class RouteCode(string route) : TextEnvelope(
         using System;
         using System.Threading.Tasks;
         using AspDeck;
+        using AspDeck.Eluvion;
+        using AspDeck.Http;
         using AspDeck.Route;
+        using Eluvion;
         using Microsoft.AspNetCore.Http;
         using Microsoft.AspNetCore.Mvc;
+        using OneOf;
 
         public sealed record NewOrder(string Item);
 
@@ -36,11 +40,13 @@ public sealed class RouteCode(string route) : TextEnvelope(
         public static class Orders
         {
             public static string Item(NewOrder order) => order.Item;
+
+            public static string Change(Guid id, NewOrder order) => order.Item;
         }
 
         public static class Shop
         {
-            public static IRoute Route() => {{route}};
+            public static IRoute Route(IUseCase<NewOrder, OneOf<string, int>> ordering) => {{route}};
         }
         """
     )

@@ -75,8 +75,7 @@ public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer[]
                 new RequestDelegateFactoryOptions
                 {
                     ServiceProvider = services,
-                    DisableInferBodyFromParameters = method is
-                        "GET" or "DELETE" or "HEAD" or "OPTIONS" or "TRACE" or "CONNECT"
+                    DisableInferBodyFromParameters = new BodilessHttpMethods([method]).Any()
                 }
             );
             return function;

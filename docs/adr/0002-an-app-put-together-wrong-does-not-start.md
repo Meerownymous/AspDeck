@@ -2,16 +2,17 @@
 
 ## Decision
 
-An app does not start in eleven cases:
+An app does not start in twelve cases:
 
 - An ingredient lacks one it needs, such as a login.
-- Two ingredients serve a purpose only one can, such as error handling.
+- Two ingredients do what only one can, such as error handling.
 - A route has a function that ASP.NET cannot call, such as `Get` with a record, or
   [an answer](0048-a-route-takes-its-answer-as-an-object.md) that fails.
+- `Get` takes a [`JsonBody`](0049-a-route-names-an-answer-for-each-outcome.md).
 - ASP.NET cannot read a path, like `/orders/{id}/{id}`.
 - A login or policy answers later.
 - A `JoinedLogin` is empty.
-- A route [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md) and is open for everyone.
+- A route open for everyone [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md).
 - A route answers the path of a login, [a `Health`](0026-a-hoster-asks-at-health.md) or
   [the description](0030-an-app-describes-its-routes.md).
 - A file [answers a route's path](0038-a-file-leaves-a-fixed-path-to-its-route.md).
@@ -38,5 +39,5 @@ We want to see mistakes at once. In 0.6.0 a second `Cycle` never runs.
 ## Rejected
 
 - A standard ingredient for a missing one: AspDeck would guess the login.
-- A start with 401 for such routes: the mistake shows only in use.
+- Such routes answer 401: the mistake shows only in use.
 - The last of two ingredients wins: the order would count.

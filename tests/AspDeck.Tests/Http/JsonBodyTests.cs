@@ -161,6 +161,48 @@ public sealed class JsonBodyTests
     }
 
     [Theory]
+    [ClassData(typeof(BodyTakingRoutes))]
+    public async Task RefusesMethodWithoutBodyBeforeStart(string methodAndPath, IRoute route)
+    {
+        using var app =
+            new TestedApp(
+                new Routes(route)
+            );
+
+        Assert.Equal(
+            $"The route {methodAndPath} cannot be built. It takes a JsonBody, and {methodAndPath.Split(' ')[0]} reads no body. "
+            + "Take values of the path or the query, or use Post, Put or Patch.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("PATCH")]
+    [InlineData("QUERY")]
+    public async Task ReadsBodyOfOtherMethod(string method) =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, """{"title":"Buy tea"}"""),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new HttpMethodRoute(method, "/todos",
+                            new WishNoting<NewTodo>([])
+                                .Taking(new JsonBody<NewTodo>())
+                                .Responding(new Ok200(), new NotFound404())
+                        )
+                    )
+                )
+            ).Answer(
+                new HttpRequestMessage(new HttpMethod(method), "/todos")
+                {
+                    Content = new StringContent("""{"title":"Buy tea"}""", null, "application/json")
+                }
+            )
+        );
+
+    [Theory]
     [InlineData("body first")]
     [InlineData("path first")]
     public async Task ListsOneRefusalBesideValueOfPath(string order)
