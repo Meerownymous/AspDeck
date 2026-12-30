@@ -80,7 +80,7 @@ All classes an app is put together from, in tables.
 
 | Pauses | How often a failed job is tried |
 | --- | --- |
-| `GrowingPauses` | ten times or as we say, each pause twice as long as the one before |
+| `GrowingPauses` | 14 times or as we say, each pause twice as long as the one before |
 | `EndlessTries` | without end, by the pauses of another list and then by its last one |
 | `SingleTry` | once |
 

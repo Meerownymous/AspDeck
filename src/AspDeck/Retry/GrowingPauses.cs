@@ -9,11 +9,11 @@ namespace AspDeck.Retry;
 public sealed class GrowingPauses(TimeSpan firstPause, int tries) : IEnumerable<TimeSpan>
 {
     private const int FIRST_PAUSE_MINUTES = 1;
-    private const int TRIES = 10;
+    private const int TRIES = 14;
     private const int MAX_GROWN_PAUSE_DAYS = 1;
 
     /// <summary>
-    /// Pauses between ten tries, from one minute to about four hours.
+    /// Pauses between 14 tries, from one minute to a day.
     /// </summary>
     public GrowingPauses() : this(
         TimeSpan.FromMinutes(FIRST_PAUSE_MINUTES),
