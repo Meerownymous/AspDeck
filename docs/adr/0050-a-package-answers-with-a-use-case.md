@@ -11,17 +11,17 @@ new Ordering(orders)
 ```
 
 `.Taking(…)` takes an `IRequestValue` of the wish, by [ADR 0049](0049-a-route-names-an-answer-for-each-outcome.md).
-`.Responding(…)` takes one `ICaseAnswer` for each of one to six outcomes. For a header `Location` it
-takes functions:
+`.Responding(…)` takes one `ICaseAnswer` for each of one to six outcomes. For a `Location`, a
+function answers the first:
 
 ```csharp
 .Responding(
     order => TypedResults.Created($"/orders/{order.Id}", order),
-    TypedResults.UnprocessableEntity
+    new Unprocessable()
 )
 ```
 
-A single answer for a `OneOf` does not compile, and neither does a mix of both forms.
+A function for each outcome works too. Any other form does not compile.
 
 This replaces the part of [ADR 0003](0003-an-app-joins-aspdeck-apia-and-eluvion.md) that put the package off.
 `AspDeck` still references no Eluvion.

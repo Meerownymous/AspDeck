@@ -40,7 +40,7 @@ in production without its own.
 | --- | --- |
 | the page, files and routes side by side, the protection of the app | `TeaShop` in [Program.cs](../examples/Shop/Program.cs) |
 | a route that hands on a list | `/products` in the same class |
-| routes for the logged-in user, with an answer for each outcome | [OrderRoutes.cs](../examples/Shop/OrderRoutes.cs) |
+| routes for the logged-in user, with an answer for each outcome and the address of a new order | [OrderRoutes.cs](../examples/Shop/OrderRoutes.cs) |
 | routes for a role | [ShelfSizeRoutes.cs](../examples/Shop/ShelfSizeRoutes.cs), in the `Open` of `TeaShop` |
 | two passwords for the same routes, a login of our own | [JoinedLogin.cs](../examples/Shop/JoinedLogin.cs) |
 | middleware around some routes | [UnstoredRoutes.cs](../examples/Shop/UnstoredRoutes.cs) |

@@ -167,7 +167,29 @@ value gets the [same 400](#missing-and-wrong-values) as at every other route, an
 | `Ok`, `Created`, `Unprocessable` | 200, 201 or 422 with the value as JSON |
 | `NoContent`, `NotFound`, `Conflict` | 204, 404 or 409 without a body |
 
-`Created` sends no header `Location`. If a client needs it, a [function](#another-status-than-200) gives it.
+### The address of a new todo
+
+`Created` sends no header `Location`, for it does not know our paths. A function in its place does, and the other answers
+stay:
+
+```csharp
+new Post("/todos")
+    .Taking(new JsonBody<NewTodo>())
+    .Responding(
+        todoRepo.Add,
+        // 201 with the todo and its address.
+        todo => TypedResults.Created($"/todos/{todo.Id}", todo),
+        // 409 without a body.
+        new Conflict()
+    )
+```
+
+The function gets the first outcome and gives a typed result, as in [another status than 200](#another-status-than-200).
+The [description](frontend.md#describe-the-routes-with-openapi) leaves out `TypedResults.Json(todo)` and every result of
+`Results`, for their classes name no status.
+
+The method has two to six outcomes, and only the first one takes a function. A method with a single outcome goes into a
+[function of the route](#another-status-than-200). `TypedResults` comes from `Microsoft.AspNetCore.Http`.
 
 ### The method
 

@@ -14,6 +14,7 @@ using AspDeck.Tests.Todos;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -161,12 +162,143 @@ public sealed class RespondingRouteTests
         );
 
     [Theory]
+    [ClassData(typeof(FunctionFirstCaseRoutes))]
+    public async Task AnswersFirstCaseByFunction(int count, IRoute route) =>
+        Assert.Equal(
+            new[] { "201 1", "231 \"two\"", "232 true", $"233 \"{Guid.Empty}\"", "234 5.5", "235 \"6\"" }.Take(count),
+            (
+                await Task.WhenAll(
+                    Enumerable.Range(0, count)
+                        .Select(number =>
+                            new HostAnswers(
+                                new TestedApp(
+                                    new Routes(route)
+                                )
+                            ).Answer($"/cases/{number}")
+                        )
+                )
+            ).Select(answer => $"{(int)answer.Status} {answer.Body}")
+        );
+
+    [Theory]
+    [ClassData(typeof(FunctionFirstCaseRoutes))]
+    public async Task ListsStatusOfFunctionAndAnswers(int count, IRoute route)
+    {
+        using var app =
+            new TestedApp(
+                new Routes(route)
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            new[] { "400 Void", "201 Int32", "231 String", "232 Boolean", "233 Guid", "234 Double", "235 Char" }
+                .Take(count + 1),
+            app.Services
+                .GetRequiredService<EndpointDataSource>()
+                .Endpoints
+                .SelectMany(endpoint => endpoint.Metadata.OfType<IProducesResponseTypeMetadata>())
+                .Select(answer => $"{answer.StatusCode} {answer.Type?.Name}")
+        );
+    }
+
+    [Theory]
+    [ClassData(typeof(FunctionFirstShelfRoutes))]
+    public async Task AnswersEachFormOfMethodByFunction(string path, IRoute route) =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, $"\"{path.Trim('/').Replace('/', ' ')}\""),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(route)
+                )
+            ).Answer(path)
+        );
+
+    [Fact]
+    public async Task SendsAddressOfTodo()
+    {
+        var todoRepo = new RamTodos();
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Post("/todos")
+                        .Taking(new JsonBody<NewTodo>())
+                        .Responding(
+                            todoRepo.Add,
+                            todo => TypedResults.Created($"/todos/{todo.Id}", todo),
+                            new Conflict()
+                        )
+                )
+            );
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var response =
+            await client.PostAsync(
+                "/todos",
+                new StringContent("""{"title":"Buy tea"}""", null, "application/json")
+            );
+
+        Assert.Equal(
+            todoRepo.All()
+                .Select(todo => $"/todos/{todo.Id}"),
+            [$"{response.Headers.Location}"]
+        );
+    }
+
+    [Theory]
+    [InlineData("201", """{"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Todo"}}}}""")]
+    [InlineData("409", """{"description":"Conflict"}""")]
+    public async Task DescribesFunctionAndAnswers(string status, string expected) =>
+        Assert.Equal(
+            expected,
+            (
+                await new DescriptionAnswers(
+                    new Post("/todos")
+                        .Taking(new JsonBody<NewTodo>())
+                        .Responding(
+                            new RamTodos().Add,
+                            todo => TypedResults.Created($"/todos/{todo.Id}", todo),
+                            new Conflict()
+                        ),
+                    "paths",
+                    "/todos",
+                    "post",
+                    "responses",
+                    status
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Theory]
     [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Search, new Ok(), new NotFound())")]
     [InlineData("new Delete(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Remove, new Ok(), new NotFound())")]
     [InlineData("new Get(\"/todos\").Taking().Responding(todoRepo.All, new Ok())")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, todo => TypedResults.Created($\"/todos/{todo.Id}\", todo), new Conflict())")]
+    [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Search, TypedResults.Ok, new NotFound())")]
+    [InlineData("new Delete(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Remove, todo => TypedResults.Ok(todo.Id), new NotFound())")]
+    [InlineData("new Put(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\"), new JsonBody<NewTodo>()).Responding(todoRepo.Edit, todo => TypedResults.Ok(todo.Id), new NotFound())")]
     public void TakesMethodByNameAlone(string route) =>
         Assert.Empty(
             new CompilerErrors(new TodoCode(route))
+        );
+
+    [Theory]
+    [InlineData("", "() => cases")]
+    [InlineData("", "() => Task.FromResult(cases)")]
+    [InlineData("", "cancel => Task.FromResult(cancel.CanBeCanceled ? cases : cases)")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "a => cases")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "a => Task.FromResult(cases)")]
+    [InlineData("new RouteValue<Guid>(\"id\")", "(a, cancel) => Task.FromResult(cancel.CanBeCanceled ? cases : cases)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b) => cases")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b) => Task.FromResult(cases)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b, cancel) => Task.FromResult(cancel.CanBeCanceled ? cases : cases)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b, c) => cases")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b, c) => Task.FromResult(cases)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b, c, cancel) => Task.FromResult(cancel.CanBeCanceled ? cases : cases)")]
+    public void TakesFunctionAheadOfAnswers(string values, string method) =>
+        Assert.Empty(
+            new CompilerErrors(
+                new FunctionFirstCode(values, method)
+            )
         );
 
     [Theory]
@@ -183,6 +315,16 @@ public sealed class RespondingRouteTests
     [InlineData("new RouteGroup(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created(), new Conflict())", "CS1929")]
     [InlineData("new Get(\"/todos\").Taking().Responding(todoRepo.All, new Ok()).Responding(todoRepo.All, new Ok())", "CS1929")]
     [InlineData("new Closed(todoLogin).Taking().Responding(todoRepo.All, new Ok())", "CS1929")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, todo => TypedResults.Created($\"/todos/{todo.Id}\", todo))", "CS1660")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, todo => TypedResults.Created($\"/todos/{todo.Id}\", todo), new Conflict(), new Ok())", "CS0411")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, new Created(), todo => TypedResults.Created($\"/todos/{todo.Id}\", todo))", "CS1660")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, todo => TypedResults.Created($\"/todos/{todo.Id}\", todo), _ => TypedResults.Conflict())", "CS1660")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, duplicate => TypedResults.Ok(duplicate.Reason), new Conflict())", "CS1061")]
+    [InlineData("new Post(\"/todos\").Taking(new JsonBody<NewTodo>()).Responding(todoRepo.Add, todo => todo, new Conflict())", "CS0311")]
+    [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Search, todo => TypedResults.Ok(todo.Id))", "CS1660")]
+    [InlineData("new Get(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Search, todo => TypedResults.Ok(todo.Id), new NotFound(), new Ok())", "CS0411")]
+    [InlineData("new Put(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\"), new JsonBody<NewTodo>()).Responding(todoRepo.Edit, todo => TypedResults.Ok(todo.Id))", "CS1660")]
+    [InlineData("new Put(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\"), new JsonBody<NewTodo>()).Responding(todoRepo.Edit, todo => TypedResults.Ok(todo.Id), new NotFound(), new Ok())", "CS0411")]
     public void RefusesMistakeAtCompileTime(string route, string error) =>
         Assert.Equal(
             [error],

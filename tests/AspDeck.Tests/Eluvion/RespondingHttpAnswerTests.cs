@@ -203,7 +203,6 @@ public sealed class RespondingHttpAnswerTests
     [Theory]
     [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding(new Gone())", "CS0619")]
     [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding((ICaseAnswer)new Ok())", "CS0619")]
-    [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding(order => TypedResults.Created(\"/orders\", order), new Unprocessable())", "CS1660")]
     [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding(new Created(), TypedResults.UnprocessableEntity)", "CS1503")]
     [InlineData("new Ordering(orders).Responding(new Created(), new Unprocessable())", "CS0411")]
     [InlineData("new JsonBody<OneOf<Order, RefusedCount>>().Responding(new Created(), new Unprocessable())", "CS0411")]
