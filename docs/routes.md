@@ -438,6 +438,39 @@ new Routes(
 A `RouteGroup` is a route itself, so it works wherever a single route does. A value in its path, such as
 `/orders/{id}`, reaches each route inside.
 
+## Routes of ASP.NET
+
+> **Ada:** As a user, I want nobody without a login to read the list of users.\
+> **Dev:** As a developer, I want to keep routes I wrote for ASP.NET, and close them for sure.
+
+`AsRoute` takes the calls of ASP.NET as they are. A `Closed` around it asks for the login on each route inside:
+
+```csharp
+new Closed(
+    login,
+    new AsRoute(
+        _ => { },
+        endpoints =>
+        {
+            var admin = endpoints.MapGroup("/admin");
+            admin.MapGet("/users", () => "Ada");
+        }
+    )
+)
+```
+
+> **Warning:** A `RequireAuthorization()` that reaches a group later, such as in another ingredient, has no effect.
+> The app starts without a message, and the routes of the group stay open.
+
+| What comes once `Routes` is done | What happens |
+| --- | --- |
+| a `RequireAuthorization()` on a group, or on `MapControllers()` | nothing, without a message |
+| a further route in a group | the app does not have it, without a message |
+| a `RequireAuthorization()` on a single route, such as that of `MapGet` | ASP.NET throws, and the app does not start |
+
+We add every route and every `RequireAuthorization()` inside the function of the `AsRoute`.
+[ADR 0041](adr/0041-an-app-builds-each-route-once.md) has the reasons.
+
 ## A class for several routes
 
 > **Ada:** As a user, I want orders to work alike in every app.\

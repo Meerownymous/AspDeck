@@ -36,6 +36,9 @@ curl -u "shop-frontend:my secret" http://localhost:5001/orders
 | inside another `Closed` | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
 | around a route with an `[AllowAnonymous]` | the app does not start |
 
+> **Warning:** A group of ASP.NET inside `Routes` ignores a `RequireAuthorization()` that comes later, and
+> [its routes stay open without a message](routes.md#routes-of-aspnet). A `Closed` around the group closes them.
+
 Basic authentication sends the secret along with each request, so an app in production needs HTTPS. Without its two
 settings the app does not start.
 
