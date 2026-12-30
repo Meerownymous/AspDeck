@@ -119,6 +119,33 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
+    /// Cycle that runs on one server at a time.
+    /// </summary>
+    public Cycle(string name, TimeSpan pause, Func<CancellationToken, Task> work, ITurns turns) : this(
+        new Cycle(name, pause, work),
+        new TurnTaking(turns)
+    )
+    { }
+
+    /// <summary>
+    /// Cycle on one server at a time, whose work gets no signal of a stop.
+    /// </summary>
+    public Cycle(string name, TimeSpan pause, Func<Task> work, ITurns turns) : this(
+        new Cycle(name, pause, work),
+        new TurnTaking(turns)
+    )
+    { }
+
+    /// <summary>
+    /// Cycle on one server at a time, whose work is done as the function returns.
+    /// </summary>
+    public Cycle(string name, TimeSpan pause, Action work, ITurns turns) : this(
+        new Cycle(name, pause, work),
+        new TurnTaking(turns)
+    )
+    { }
+
+    /// <summary>
     /// The given cycle with further features.
     /// </summary>
     public Cycle(Cycle cycle, params IFeature<FirstRuns>[] features) : this(

@@ -11,8 +11,12 @@ keys of its cookies. Each is optional, and without it an ingredient works for on
 ```csharp
 new Cycle("reminders", TimeSpan.FromDays(1), () => …)
 
-new Cycle("reminders", TimeSpan.FromDays(1), () => …)
-    .WithTurns(new PostgresTurns(database))
+new Cycle(
+    "reminders",
+    TimeSpan.FromDays(1),
+    () => …,
+    new PostgresTurns(database)
+)
 ```
 
 ## Why

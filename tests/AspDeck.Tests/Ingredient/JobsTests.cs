@@ -6,6 +6,7 @@ using AspDeck.Testing;
 using AspDeck.Tests.Clock;
 using AspDeck.Tests.Job;
 using AspDeck.Tests.Logger;
+using AspDeck.Tests.Turn;
 using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
@@ -652,6 +653,86 @@ public sealed class JobsTests
                     new RamBacklog<Mail>(),
                     (_, _) => Task.CompletedTask,
                     TimeSpan.Zero
+                )
+            );
+
+        Assert.Equal(
+            "The work on the jobs mails has a pause of 00:00:00. It needs one between 1 millisecond and 49 days.",
+            (
+                await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())
+            ).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("signal")]
+    [InlineData("async signal")]
+    [InlineData("method with signal")]
+    [InlineData("signal and pause")]
+    [InlineData("method with pause")]
+    [InlineData("task")]
+    [InlineData("async task")]
+    [InlineData("method with task")]
+    public async Task TakesTurnForEachFormOfWork(string form)
+    {
+        var takes = new ConcurrentQueue<(string Name, TimeSpan Span, bool Ran)>();
+        var secondTake = new TaskCompletionSource();
+        using var run = new CancellationTokenSource();
+        var pause = TimeSpan.FromSeconds(1);
+        var mails = new RamBacklog<Mail>(new Mail("ada"));
+        var work = new AsBacklog<Mail>(mails, (_, _) => run.CancelAsync());
+        var turns =
+            new AsTurns((name, _, span, _) =>
+            {
+                takes.Enqueue((name, span, run.IsCancellationRequested));
+                if (takes.Count == 2)
+                    secondTake.TrySetResult();
+                return Task.FromResult(true);
+            });
+        using var app =
+            new TestedApp(
+                form switch
+                {
+                    "signal" =>
+                        new Jobs<Mail>("mails", mails, (_, _) => run.CancelAsync(), turns),
+                    "async signal" =>
+                        new Jobs<Mail>("mails", mails, async (_, _) => await run.CancelAsync(), turns),
+                    "method with signal" =>
+                        new Jobs<Mail>("mails", mails, work.End, turns),
+                    "signal and pause" =>
+                        new Jobs<Mail>("mails", mails, (_, _) => run.CancelAsync(), pause, turns),
+                    "method with pause" =>
+                        new Jobs<Mail>("mails", mails, work.End, pause, turns),
+                    "task" =>
+                        new Jobs<Mail>("mails", mails, _ => run.CancelAsync(), turns),
+                    "async task" =>
+                        new Jobs<Mail>("mails", mails, async _ => await run.CancelAsync(), turns),
+                    _ =>
+                        new Jobs<Mail>("mails", mails, new Func<Mail, Task>(_ => run.CancelAsync()).Invoke, turns)
+                }
+            );
+        await app.StartAsync();
+        await secondTake.Task.WaitAsync(
+            TimeSpan.FromSeconds(10)
+        );
+
+        Assert.Equal(
+            [("jobs mails", TimeSpan.FromMinutes(1), false), ("jobs mails", TimeSpan.Zero, true)],
+            takes.Take(2)
+        );
+    }
+
+    [Fact]
+    public async Task HasGivenPauseBesideTurns()
+    {
+        using var app =
+            new TestedApp(
+                new Jobs<Mail>(
+                    "mails",
+                    new RamBacklog<Mail>(),
+                    (_, _) => Task.CompletedTask,
+                    TimeSpan.Zero,
+                    new RamTurns()
                 )
             );
 

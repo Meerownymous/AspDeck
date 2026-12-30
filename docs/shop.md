@@ -60,4 +60,4 @@ The [reference](reference.md) has every part. These are the larger ones that the
 | [`AllowedOrigins`](frontend.md#call-the-app-from-another-website) | the page comes from the shop itself |
 | [`FallbackPage`](frontend.md#answer-unknown-paths-with-the-page) | the shop has one page |
 | [`Log`, `RedactedLog`](errors-and-logs.md) | the console of ASP.NET is enough at our own desk |
-| [`WithTurns`](cycles.md#take-turns-on-several-servers) | the shop runs on one server |
+| [`ITurns`](cycles.md#take-turns-on-several-servers) | the shop runs on one server |
