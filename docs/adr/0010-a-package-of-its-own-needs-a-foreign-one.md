@@ -13,7 +13,7 @@ of its own:
 | `AspDeck.OpenApi` | description of the API |
 | `AspDeck.Azure` | logging to Azure |
 | `AspDeck.Eluvion` | [an answer with a use case](0050-a-package-answers-with-a-use-case.md) of Eluvion |
-| `AspDeck.Testing` | an app run in memory for a test, with a user the test names |
+| `AspDeck.Testing` | an app run in memory for a test, with a user the test names, and turns and jobs in memory |
 
 ## Why
 

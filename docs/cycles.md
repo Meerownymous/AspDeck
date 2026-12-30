@@ -186,7 +186,7 @@ these promises:
 | the turn is stored before `Take` answers `true`, and it survives a restart of the storage | a restart gives the turn to a second server |
 | `Take` throws if the storage is down, and ends on the signal of `cancel` | the log says nothing of the outage, and a stop waits for the answer, ten seconds at most |
 
-A test hands over turns in memory, and [a clock](#grow) that waits for no pause.
+For a test, the package `AspDeck.Testing` has [turns in memory](tests.md#test-work-that-several-servers-share).
 
 ## Grow
 
@@ -205,4 +205,4 @@ public sealed class InvitationCleanup(
 ```
 
 An app then lists `new InvitationCleanup(invitations)`. A `Cycle` whose work takes the signal
-also takes a `TimeProvider`, so a test waits for no pause.
+also takes a `TimeProvider`, so [a test waits for no pause](tests.md#test-a-failed-job).

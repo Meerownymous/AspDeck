@@ -77,6 +77,16 @@ All classes an app is put together from, in tables.
 
 `ProblemCopyingResult`, `FileHiddenRoutes` and `NormalizedPaths` are parts of `StaticFiles` and `FallbackPage`.
 
+## Storages for tests
+
+| Storage | What it keeps in memory |
+| --- | --- |
+| `RamTurns` | the turns of a `Cycle` or of `Jobs`, as an `ITurns` |
+| `RamBacklog` | the jobs we name, or those of a queue of ours, as an `IBacklog` |
+
+They live in `AspDeck.Testing`. The page about tests shows [a job](tests.md#test-a-job) and
+[a turn](tests.md#test-work-that-several-servers-share).
+
 ## Pauses between tries
 
 | Pauses | How often a failed job is tried |
