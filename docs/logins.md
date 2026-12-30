@@ -130,6 +130,59 @@ new Routes(
 The way back from the provider needs HTTPS, though some browsers accept `http://localhost`. An app behind a proxy
 [names it](production.md#behind-a-proxy), or the way back leads to HTTP.
 
+## Several logins for the same routes
+
+> **Ada:** As a user, I want to read the orders in the browser and by a script.\
+> **Dev:** As a developer, I want to write each route once, whoever calls it.
+
+A `JoinedLogin` makes one login of several. Each of them lets a caller in:
+
+```csharp
+new Closed(
+    new JoinedLogin(
+        // People log in at the provider.
+        new OpenIdLogin(settings.Section("Login")),
+        // A script sends a client id and a secret. It is a
+        // user of its own.
+        new BasicAuthLogin(settings.Section("Script"))
+    ),
+    new OrderRoutes(orders)
+)
+```
+
+Which form we take depends on the routes:
+
+| We want | We write |
+| --- | --- |
+| the same routes for the callers of several logins | one `Closed` with a `JoinedLogin` |
+| routes of its own for each login | [a `Closed` for each login](#log-in-at-a-provider) |
+| some routes for both, and more for one of them | both forms, with the same login object |
+
+Here customers and admins see the orders, and admins alone see the reports:
+
+```csharp
+var admin = new BasicAuthLogin(settings.Section("Admin"));
+
+new Routes(
+    new Closed(
+        new JoinedLogin(
+            new BasicAuthLogin(settings.Section("Customer")),
+            admin
+        ),
+        new OrderRoutes(orders)
+    ),
+    // The same object, so the app adds this login once.
+    new Closed(admin, new ReportRoutes(orders))
+)
+```
+
+| What happens | When |
+| --- | --- |
+| the app does not start | the `JoinedLogin` has no login |
+| the log names each `BasicAuthLogin` that refused the caller | none of them knows the client id and the secret |
+| the user is that of the last login, with the roles that each login brings | someone comes in by two logins at once |
+| the browser asks for a name and a password as soon as a route answers 401 | a `BasicAuthLogin` is among the logins, also beside an `OpenIdLogin` |
+
 ## Keep people logged in after a deployment
 
 > **Ada:** As a user, I want to stay logged in while the app gets a new version.\

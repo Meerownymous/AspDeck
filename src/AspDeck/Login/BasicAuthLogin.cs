@@ -77,46 +77,62 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
 
         private const string ISSUER_IN_STORED_IDS = "AspDeck.BasicAuth";
 
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        private const string CHALLENGE = $"{PREFIX}realm=\"Login\", charset=\"UTF-8\"";
+
+        protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             var header = Request.Headers.Authorization.ToString();
             return
-                Task.FromResult(
-                    header.StartsWith(PREFIX, StringComparison.OrdinalIgnoreCase)
-                        ? LoginResult(header[PREFIX.Length..])
-                        : AuthenticateResult.NoResult()
-                );
+                header.StartsWith(PREFIX, StringComparison.OrdinalIgnoreCase)
+                    ? await LoginResult(header[PREFIX.Length..])
+                    : AuthenticateResult.NoResult();
         }
 
         protected override Task HandleChallengeAsync(AuthenticationProperties properties)
         {
             Response.StatusCode = StatusCodes.Status401Unauthorized;
-            Response.Headers.Append("WWW-Authenticate", $"{PREFIX}realm=\"Login\", charset=\"UTF-8\"");
+            if (Response.Headers.WWWAuthenticate.Contains(CHALLENGE) is false)
+                Response.Headers.Append("WWW-Authenticate", CHALLENGE);
             return Task.CompletedTask;
         }
 
-        private AuthenticateResult LoginResult(string encodedCredentials)
+        private async Task<AuthenticateResult> LoginResult(string encodedCredentials)
         {
             var credentials = new byte[encodedCredentials.Length];
             return
                 Convert.TryFromBase64String(encodedCredentials, credentials, out var length)
-                    ? MatchingClients(credentials[..length])
-                        .Select(SuccessfulLogin)
-                        .FirstOrDefault(
-                            AuthenticateResult.Fail("The client id or the secret is wrong.")
-                        )
+                    ? await ClientResult(
+                        SHA256.HashData(credentials[..length])
+                    )
                     : AuthenticateResult.Fail("The credentials are no Base64.");
         }
 
-        private Client[] MatchingClients(byte[] credentials)
+        private async Task<AuthenticateResult> ClientResult(byte[] credentialsHash)
         {
-            var equallyLongHash = SHA256.HashData(credentials);
+            var ownClients =
+                MatchingClients(
+                    clients.Where(client => client.Scheme == Scheme.Name),
+                    credentialsHash
+                );
             return
-                clients
-                    .Where(client => client.Scheme == Scheme.Name)
-                    .Where(client => CryptographicOperations.FixedTimeEquals(client.CredentialsHash, equallyLongHash))
-                    .ToArray();
+                ownClients.Length > 0
+                    ? SuccessfulLogin(ownClients[0])
+                    : await RouteKnowsAny(
+                        MatchingClients(clients, credentialsHash)
+                    )
+                        ? AuthenticateResult.NoResult()
+                        : AuthenticateResult.Fail("The client id or the secret is wrong.");
         }
+
+        private async Task<bool> RouteKnowsAny(Client[] matchingClients) =>
+            matchingClients.Length > 0
+            && await new RouteSchemes(Context)
+                .AnyAsync(scheme => matchingClients.Any(client => client.Scheme == scheme));
+
+        private static Client[] MatchingClients(IEnumerable<Client> candidates, byte[] credentialsHash) =>
+            candidates
+                .Where(client => CryptographicOperations.FixedTimeEquals(client.CredentialsHash, credentialsHash))
+                .ToArray();
 
         private AuthenticateResult SuccessfulLogin(Client client) =>
             AuthenticateResult.Success(

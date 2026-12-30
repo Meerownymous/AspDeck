@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Claims;
 using AspDeck.Ingredient;
@@ -87,6 +88,37 @@ public sealed class BasicAuthLoginTests
             new Answer(HttpStatusCode.Unauthorized, ""),
             await new HostAnswers(new BasicAuthApp("green tea"))
                 .Answer("/claims")
+        );
+    }
+
+    [Theory]
+    [InlineData("ada", "green tea", 0)]
+    [InlineData("ada", "black tea", 1)]
+    [InlineData("bob", "black tea", 1)]
+    public async Task LogsWrongCredentialsAlone(string clientId, string secret, int failures)
+    {
+        var notes = new ConcurrentQueue<string>();
+        await new CredentialsSendingAnswers(
+            clientId,
+            secret,
+            new NotingApp(
+                notes,
+                new Routes(
+                    new Closed(
+                        new GivenClientLogin("ada", "green tea"),
+                        new Get("/orders", () => "Green tea")
+                    ),
+                    new Closed(
+                        new GivenClientLogin("bob", "black tea"),
+                        new Get("/admin", () => "All orders")
+                    )
+                )
+            )
+        ).Answer(new HttpRequestMessage(HttpMethod.Get, "/orders"));
+
+        Assert.Equal(
+            failures,
+            notes.Count(note => note.Contains("Failure message: The client id or the secret is wrong."))
         );
     }
 
