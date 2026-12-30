@@ -191,15 +191,35 @@ The [description](frontend.md#describe-the-routes-with-openapi) leaves out `Type
 The method has two to six outcomes, and only the first one takes a function. A method with a single outcome goes into a
 [function of the route](#another-status-than-200). `TypedResults` comes from `Microsoft.AspNetCore.Http`.
 
+### A method that returns nothing
+
+A `void` method, or one with a plain `Task`, takes one answer:
+
+```csharp
+// void Clear()
+new Delete("/todos")
+    .Taking()
+    // 204 without a body.
+    .Responding(todoRepo.Clear, new NoContent())
+```
+
+The app sends the answer once the method is done. If the method throws, the caller gets a 500.
+
+The answer has no body, so `NotFound`, `Conflict` and [one of our own](#a-value-or-an-answer-of-our-own) made of an
+`EmptyCaseAnswer` fit too. An answer that describes a body, such as `Ok` or `Created`, stops the start here. Two answers
+do not compile.
+
 ### The method
 
-It returns its outcome or a `Task` of it. A plain value is a single outcome: `.Responding(todoRepo.All, new Ok())`. A
-method with a `Task` may have a `CancellationToken` as its last parameter.
+It returns its outcome or a `Task` of it, or [nothing](#a-method-that-returns-nothing). A plain value is a single
+outcome: `.Responding(todoRepo.All, new Ok())`. A method with a `Task` may have a `CancellationToken` as its last
+parameter.
 
 | The method | What we do |
 | --- | --- |
 | exists with and without a token | we write a lambda, for C# cannot choose |
-| returns nothing | we let it return a value, such as the todo it removed |
+| gives a `ValueTask`, which stops the build or the start | we write a lambda: `() => todoRepo.Save().AsTask()` |
+| is `async void` | we let it return a `Task`, for nobody can wait for it |
 | takes its values in another order | we write a lambda: `(id, todo) => todoRepo.Edit(todo, id)` |
 
 ### The namespaces

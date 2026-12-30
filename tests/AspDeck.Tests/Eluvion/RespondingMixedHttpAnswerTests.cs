@@ -184,10 +184,10 @@ public sealed class RespondingMixedHttpAnswerTests
         );
 
     [Theory]
-    [InlineData("Order", 1, "CS0411")]
-    [InlineData("OneOf<Order>", 1, "CS0411")]
+    [InlineData("Order", 1, "CS1929")]
+    [InlineData("OneOf<Order>", 1, "CS1929")]
     [InlineData("OneOf<Order, string>", 2, "CS0411")]
-    [InlineData("OneOf<Order, string, int>", 1, "CS0411")]
+    [InlineData("OneOf<Order, string, int>", 1, "CS1929")]
     [InlineData("OneOf<Order, string, int>", 3, "CS0411")]
     [InlineData("OneOf<Order, string, int, bool>", 2, "CS0411")]
     [InlineData("OneOf<Order, string, int, bool>", 4, "CS0411")]
@@ -215,8 +215,8 @@ public sealed class RespondingMixedHttpAnswerTests
     [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding(new Created(), refused => TypedResults.Ok(refused))", "CS1660")]
     [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding(refused => TypedResults.Ok(refused.Refusal), new Created())", "CS1061")]
     [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding(order => order, new Unprocessable())", "CS0029", "CS1662")]
-    [InlineData("new Ordering(orders).Responding(order => TypedResults.Ok(order), new Unprocessable())", "CS0411")]
-    [InlineData("new JsonBody<OneOf<Order, RefusedCount>>().Responding(order => TypedResults.Ok(order), new Unprocessable())", "CS0411")]
+    [InlineData("new Ordering(orders).Responding(order => TypedResults.Ok(order), new Unprocessable())", "CS1929")]
+    [InlineData("new JsonBody<OneOf<Order, RefusedCount>>().Responding(order => TypedResults.Ok(order), new Unprocessable())", "CS1929")]
     public void RefusesMistakeAtCompileTime(string answer, params string[] errors) =>
         Assert.Equal(
             errors,

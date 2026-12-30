@@ -93,6 +93,7 @@ They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
 | `AsHttpAnswer` | the result of a function |
 | `RespondingHttpAnswer` | an answer for each of one to six outcomes |
 | `RespondingMixedHttpAnswer` | a result of ASP.NET for the first of two to six outcomes, and an answer for each other one |
+| `OutcomelessHttpAnswer` | an answer without a body, once a method that returns nothing is done |
 | `OutcomeHttpAnswer` | a result that a function makes of an outcome |
 | `StatusListingHttpAnswer` | a result that a function makes of an outcome, each fixed status listed |
 | `MissingHttpAnswer` | nothing, for it stops the start with a text |
@@ -123,6 +124,7 @@ value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one o
 | `NoContent`, `NotFound`, `Conflict` | 204, 404 or 409 without a body |
 | `JsonCaseAnswer` | a status of ours with the value as JSON |
 | `EmptyCaseAnswer` | a status of ours without a body |
+| `BodyRefusingCaseAnswer` | what the given answer sends, and stops the start if it has a body |
 
 An answer of our own is an `ICaseAnswer`, and a `CaseAnswerEnvelope` makes one of another. They live in
 `AspDeck.CaseAnswer`.
