@@ -548,6 +548,7 @@ public sealed class JobsSmartsTests
     [InlineData("turns last", "failed in turn")]
     [InlineData("retries last", "failed in turn")]
     [InlineData("two turns", "1 failed, next after 00:01:00 in turn")]
+    [InlineData("turns in constructor first", "1 failed, next after 00:01:00 in turn")]
     [InlineData("other environment", "1 failed, next after 00:01:00")]
     public async Task GoesWithOtherFeatures(string form, string expected)
     {
@@ -584,6 +585,16 @@ public sealed class JobsSmartsTests
                         jobs
                             .WithTurns(new RamTurns())
                             .WithTurns(turns),
+                    "turns in constructor first" =>
+                        new Jobs<Mail>(
+                            "mails",
+                            new OutcomeNotingBacklog<Mail>(
+                                new DueJob<Mail>(new Mail("ada"), 0),
+                                outcome
+                            ),
+                            _ => throw new TimeoutException(),
+                            new RamTurns()
+                        ).WithTurns(turns),
                     _ =>
                         new Jobs<Mail>(
                             jobs,

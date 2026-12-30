@@ -2,12 +2,11 @@
 
 ## Decision
 
-`.WithTurns(…)` lets one server at a time do the work of `Jobs`. It takes the
-[`ITurns` of a cycle](0044-a-cycle-keeps-its-turn-for-its-pause.md):
+One server at a time does `Jobs` with [turns, as a cycle has](0044-a-cycle-keeps-its-turn-for-its-pause.md).
+They stand last or come by `.WithTurns(…)`:
 
 ```csharp
-new Jobs<Mail>("mails", mails, mail => smtp.Send(mail))
-    .WithTurns(new PostgresTurns(database))
+new Jobs<Mail>("mails", mails, mail => smtp.Send(mail), turns)
 ```
 
 A server takes the turn `jobs mails` for a minute. It asks for due jobs, does them and gives the turn back.

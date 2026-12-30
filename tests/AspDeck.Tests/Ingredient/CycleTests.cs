@@ -4,6 +4,7 @@ using AspDeck.Ingredient;
 using AspDeck.Testing;
 using AspDeck.Tests.Clock;
 using AspDeck.Tests.Logger;
+using AspDeck.Tests.Turn;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Xunit;
@@ -791,6 +792,67 @@ public sealed class CycleTests
             (
                 await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())
             ).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("signal")]
+    [InlineData("async signal")]
+    [InlineData("method with signal")]
+    [InlineData("task")]
+    [InlineData("async task")]
+    [InlineData("method with task")]
+    [InlineData("action")]
+    [InlineData("method without task")]
+    public async Task TakesTurnForEachFormOfWork(string form)
+    {
+        var takes = new ConcurrentQueue<(string Name, TimeSpan Span, bool Ran)>();
+        var secondTake = new TaskCompletionSource();
+        using var run = new CancellationTokenSource();
+        var day = TimeSpan.FromDays(1);
+        var turns =
+            new AsTurns((name, _, span, _) =>
+            {
+                takes.Enqueue((name, span, run.IsCancellationRequested));
+                if (takes.Count == 2)
+                    secondTake.TrySetResult();
+                return Task.FromResult(true);
+            });
+        using var app =
+            new TestedApp(
+                form switch
+                {
+                    "signal" =>
+                        new Cycle("reminders", day, _ => run.CancelAsync(), turns),
+                    "async signal" =>
+                        new Cycle("reminders", day, async _ => await run.CancelAsync(), turns),
+                    "method with signal" =>
+                        new Cycle(
+                            "reminders",
+                            day,
+                            new Func<CancellationToken, Task>(_ => run.CancelAsync()).Invoke,
+                            turns
+                        ),
+                    "task" =>
+                        new Cycle("reminders", day, () => run.CancelAsync(), turns),
+                    "async task" =>
+                        new Cycle("reminders", day, async () => await run.CancelAsync(), turns),
+                    "method with task" =>
+                        new Cycle("reminders", day, run.CancelAsync, turns),
+                    "action" =>
+                        new Cycle("reminders", day, () => run.Cancel(), turns),
+                    _ =>
+                        new Cycle("reminders", day, run.Cancel, turns)
+                }
+            );
+        await app.StartAsync();
+        await secondTake.Task.WaitAsync(
+            TimeSpan.FromSeconds(10)
+        );
+
+        Assert.Equal(
+            [("reminders", day, false), ("reminders", day, true)],
+            takes.Take(2)
         );
     }
 }

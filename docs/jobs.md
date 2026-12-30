@@ -128,9 +128,13 @@ new Jobs<Mail>(
 new Jobs<Mail>(
     "mails",
     mails,
-    (mail, cancel) => smtp.Send(mail, cancel)
-).WithTurns(new PostgresTurns(database))
+    (mail, cancel) => smtp.Send(mail, cancel),
+    new PostgresTurns(database)
+)
 ```
+
+The turns also stand behind a pause. `.WithTurns(new PostgresTurns(database))` behind the jobs does the same, also for
+those with [a clock](#grow). If jobs get turns twice, the last ones count.
 
 The servers take turns, by [the same `ITurns` as a cycle](cycles.md#keep-the-turns-in-a-database). The server that has the
 turn asks for due jobs, does them and gives the turn back. The others ask again after five seconds. The name tells the

@@ -591,6 +591,7 @@ public sealed class TurnTakingTests
     [InlineData("turns last", "00:05:00 turn")]
     [InlineData("delay last", "00:05:00 turn")]
     [InlineData("two turns", "turn")]
+    [InlineData("turns in constructor first", "turn")]
     [InlineData("other environment", "run")]
     public async Task GoesWithOtherFeatures(string form, string steps)
     {
@@ -637,6 +638,13 @@ public sealed class TurnTakingTests
                         cycle
                             .WithTurns(new RamTurns())
                             .WithTurns(turns),
+                    "turns in constructor first" =>
+                        new Cycle(
+                            "reminders",
+                            TimeSpan.FromDays(1),
+                            () => allSteps.Enqueue("run"),
+                            new RamTurns()
+                        ).WithTurns(turns),
                     _ =>
                         new Cycle(
                             cycle,

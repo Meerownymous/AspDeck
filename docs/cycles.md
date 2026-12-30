@@ -93,9 +93,13 @@ The time zone is always ours to name, for a server often runs in UTC. On the day
 new Cycle(
     "reminders",
     TimeSpan.FromDays(1),
-    cancel => reminders.Send(cancel)
-).WithTurns(new PostgresTurns(database))
+    cancel => reminders.Send(cancel),
+    new PostgresTurns(database)
+)
 ```
+
+`.WithTurns(new PostgresTurns(database))` behind a cycle does the same, also for one with [a clock](#grow). If a cycle gets
+turns twice, the last ones count.
 
 The server that has the turn does the work and keeps the turn for one pause after it. The others ask again each minute,
 or after the pause if that is shorter. The name tells the turns apart, so each cycle needs its own.

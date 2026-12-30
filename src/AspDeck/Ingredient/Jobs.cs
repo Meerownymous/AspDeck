@@ -131,6 +131,49 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     { }
 
     /// <summary>
+    /// Jobs done on one server at a time, with the given pause.
+    /// </summary>
+    public Jobs(
+        string name,
+        IBacklog<TJob> backlog,
+        Func<TJob, CancellationToken, Task> work,
+        TimeSpan pause,
+        ITurns turns
+    ) : this(
+        new Jobs<TJob>(name, backlog, work, pause),
+        new TurnTaking(turns)
+    )
+    { }
+
+    /// <summary>
+    /// Jobs done on one server at a time, with a pause of five seconds.
+    /// </summary>
+    public Jobs(
+        string name,
+        IBacklog<TJob> backlog,
+        Func<TJob, CancellationToken, Task> work,
+        ITurns turns
+    ) : this(
+        new Jobs<TJob>(name, backlog, work),
+        new TurnTaking(turns)
+    )
+    { }
+
+    /// <summary>
+    /// Jobs done on one server at a time, whose work gets no signal of a stop.
+    /// </summary>
+    public Jobs(
+        string name,
+        IBacklog<TJob> backlog,
+        Func<TJob, Task> work,
+        ITurns turns
+    ) : this(
+        new Jobs<TJob>(name, backlog, work),
+        new TurnTaking(turns)
+    )
+    { }
+
+    /// <summary>
     /// The given jobs with further features.
     /// </summary>
     public Jobs(Jobs<TJob> jobs, params IFeature<IList<RetryRule>>[] features) : this(
