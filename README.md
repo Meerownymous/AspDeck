@@ -487,7 +487,7 @@ If you are looking for something specific, one of these pages has it:
 | [Production](docs/production.md) | HTTPS, proxies, health checks, limits, compression |
 | [Errors and logs](docs/errors-and-logs.md) | your own error answers, where the log goes, Azure, personal data |
 | [Settings](docs/settings.md) | files, environment variables, user secrets |
-| [Cycles](docs/cycles.md) | work that the app repeats, such as every minute |
+| [Cycles](docs/cycles.md) | work that the app repeats, such as every minute or every Monday |
 | [Jobs](docs/jobs.md) | work that survives a restart |
 | [Tests](docs/tests.md) | how to test requests, users, jobs and turns |
 | [Middleware](docs/middleware.md) | the places where your own code can run, and how to run code around some routes |

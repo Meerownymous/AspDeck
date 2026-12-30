@@ -6,8 +6,8 @@ These are the words of version 0.7.0. We decided on them in [docs/adr](docs/adr)
 **Feature**, **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**,
 **Role**, **Middleware**, **Filter**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**,
 **Description**, **Personal data**, **HTTP answer**, **Validation rule**, **Request value**, **Outcome**,
-**Case answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job**, **Jobs**,
-**Backlog** and **Retry**.
+**Case answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Fixed times**, **Turn**, **User**, **Start warning**, **Job**,
+**Jobs**, **Backlog** and **Retry**.
 
 ## Language
 
@@ -152,9 +152,13 @@ The person or program that is logged in. A user has an id, which is the same at 
 _Avoid_: visitor, principal, identity, account
 
 **Cycle**:
-Work that an app repeats after a fixed pause, such as removing old invitations every ten minutes. The pause starts when
-the work is done.
+Work that an app repeats after a fixed pause or at **Fixed times**, such as removing old invitations every ten minutes.
+The pause starts when the work is done.
 _Avoid_: timer, cron, schedule
+
+**Fixed times**:
+The times at which a **Cycle** runs, such as every Monday at three. You give them as a time of day or as a cron pattern.
+_Avoid_: schedule, trigger
 
 **Turn**:
 The right of one server to do some work for a certain time, while other servers could do it too. The app keeps the turn

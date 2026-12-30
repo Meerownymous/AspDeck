@@ -615,12 +615,15 @@ public sealed class TurnTakingTests
                     end.TrySetResult();
                     return new TaskCompletionSource().Task;
                 },
-                new WaitChangingClock(wait =>
-                {
-                    if (wait > TimeSpan.FromMinutes(1))
-                        allSteps.Enqueue($"{wait}");
-                    return wait > TimeSpan.FromMinutes(1) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan;
-                })
+                new WaitChangingClock(
+                    new JumpingClock(new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero)),
+                    wait =>
+                    {
+                        if (wait > TimeSpan.FromMinutes(1))
+                            allSteps.Enqueue($"{wait}");
+                        return wait > TimeSpan.FromMinutes(1) ? wait : Timeout.InfiniteTimeSpan;
+                    }
+                )
             );
         using var app =
             new TestedApp(
@@ -660,10 +663,7 @@ public sealed class TurnTakingTests
 
         Assert.Equal(
             steps,
-            string.Join(
-                " ",
-                allSteps.Select(step => step.StartsWith("00:0") ? "00:05:00" : step)
-            )
+            string.Join(" ", allSteps)
         );
     }
 }

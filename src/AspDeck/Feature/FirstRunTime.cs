@@ -1,3 +1,5 @@
+using AspDeck.Clock;
+
 namespace AspDeck.Feature;
 
 /// <summary>
@@ -25,7 +27,7 @@ public sealed class FirstRunTime(
         return
             Enumerable.Range(0, DAYS_TO_ASK)
                 .SelectMany(days =>
-                    Moments(
+                    new ZonedMoments(
                         today
                             .AddDays(days)
                             .ToDateTime(time),
@@ -34,17 +36,4 @@ public sealed class FirstRunTime(
                 ).Order()
                 .First(moment => moment >= start);
     }
-
-    private static IEnumerable<DateTimeOffset> Moments(DateTime localTime, TimeZoneInfo zone) =>
-        Offsets(
-            localTime,
-            zone
-        ).Select(offset => new DateTimeOffset(localTime, offset));
-
-    private static TimeSpan[] Offsets(DateTime localTime, TimeZoneInfo zone) =>
-        zone.IsAmbiguousTime(localTime)
-            ? zone.GetAmbiguousTimeOffsets(localTime)
-            : [
-                zone.GetUtcOffset(localTime)
-            ];
 }
