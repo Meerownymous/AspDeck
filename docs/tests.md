@@ -139,35 +139,13 @@ Requests and `Jobs` use the queue at the same time. A `ConcurrentQueue` allows t
 
 The memory is never down. A test of an outage takes an `IBacklog` of its own that throws.
 
-The examples on this page need `System.Collections.Concurrent`, `System.Net.Http.Json` and
-`System.Runtime.CompilerServices` as `using`.
+The examples on this page need `System.Collections.Concurrent` and `System.Net.Http.Json` as `using`.
 
 ## Test a failed job
 
 > **Dev:** As a developer, I want to see the second try of a mail without a wait of a minute.
 
-`Jobs` and `RamBacklog` take the same clock. This one jumps to the end of each wait:
-
-```csharp
-public sealed class JumpingClock(DateTimeOffset start) : TimeProvider
-{
-    private readonly StrongBox<DateTimeOffset> now = new(start);
-
-    public override DateTimeOffset GetUtcNow() => now.Value;
-
-    public override ITimer CreateTimer(
-        TimerCallback callback,
-        object? state,
-        TimeSpan dueTime,
-        TimeSpan period
-    )
-    {
-        now.Value += dueTime;
-        return base.CreateTimer(callback, state, TimeSpan.Zero, period);
-    }
-}
-```
-
+`Jobs` and `RamBacklog` take the same clock. `JumpingClock` starts at a time of ours and jumps to the end of each wait.
 The first try fails, and the test notes when each one comes:
 
 ```csharp
@@ -198,7 +176,8 @@ await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
 Assert.Equal(["00:00:00", "00:01:00"], tries);
 ```
 
-The clock fits one `Cycle` or one `Jobs`, without turns and without `.AtOnce(…)`. Several waits at once would each move it on.
+The clock fits one `Cycle` or one `Jobs`, without turns and without `.AtOnce(…)`. Several waits at once each move it on, even a
+cancelled one, a timeout ends at once, and a `PeriodicTimer` moves it on for its first tick alone.
 
 ## Test work that several servers share
 

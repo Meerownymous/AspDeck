@@ -635,11 +635,12 @@ public sealed class CycleTests
     public async Task RunsNeverAheadOfTimeOfDay()
     {
         var start = new DateTimeOffset(2026, 1, 10, 23, 0, 0, TimeSpan.Zero);
+        var earliness = TimeSpan.FromMilliseconds(15);
         var moment = new TaskCompletionSource<DateTimeOffset>();
         var clock =
-            new JumpingClock(
-                start,
-                TimeSpan.FromMilliseconds(15)
+            new WaitChangingClock(
+                new JumpingClock(start),
+                wait => wait > earliness ? wait - earliness : wait
             );
         using var app =
             new TestedApp(
