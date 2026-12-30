@@ -20,7 +20,7 @@ line.
 `docs/csharp-stack.md` is for an app. AspDeck itself references neither Apia nor Eluvion, by
 [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md).
 
-AspDeck works without a further library. The README, the guide and every example outside [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md)
+AspDeck brings `OneOf` along and works without a further library. Beside it, the README, the guide and every example outside [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md)
 use plain C# alone, without a call of Eluvion, Apia or Tonga.
 
 ### A new feature
@@ -39,6 +39,7 @@ the rest. `.editorconfig` names what passes:
 | Where | What passes | Why |
 | --- | --- | --- |
 | an ingredient, a route, a feature and `WebApp` | a name without the noun of its interface: `Url`, `Routes`, `Get`, `NoLogging` | an app reads as the list of what it has: `new WebApp(new Url(…), new Routes(…))` |
+| a value of a request and an answer to an outcome | a name without the noun of its interface: `JsonBody`, `Ok` | a route reads as one sentence: `.Taking(new JsonBody<NewOrder>()).Responding(orders.Add, new Created(), new Conflict())` |
 | `NullFallback` | `SNIP1016_NullLiteral` around one comparison, `SNIP1026_NullableSignature` on the value it takes | a third-party API answers null, and this class alone takes it |
 | a class of Tonga's `IText` | a name without the noun: `UnusedUrl` | Tonga names its own texts `Trimmed` and `Joined` |
 

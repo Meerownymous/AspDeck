@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Tonga;
 using Tonga.Enumerable;
@@ -14,16 +13,8 @@ namespace AspDeck.Tests.Rules;
 public sealed class ReportedMessages(DiagnosticAnalyzer analyzer, IText code) : EnumerableEnvelope<string>(() =>
 {
     var compilation =
-        CSharpCompilation.Create(
-            nameof(ReportedMessages),
-            [
-                CSharpSyntaxTree.ParseText(code.Str())
-            ],
-            $"{AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")}"
-                .Split(Path.PathSeparator)
-                .AsMapped(path => MetadataReference.CreateFromFile(path)),
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
-        );
+        new CodeCompilationScalar(code)
+            .Value();
     var errors = compilation.GetDiagnostics()
         .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
         .ToArray();

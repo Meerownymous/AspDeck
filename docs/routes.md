@@ -115,6 +115,106 @@ an `async` function it is `async Task<Results<Ok<Order>, NotFound>> (Guid id) =>
 The [description of the app](frontend.md#describe-the-routes-with-openapi) names each of these statuses. `Results` and
 `Ok` come from `Microsoft.AspNetCore.Http.HttpResults`, and `TypedResults` from `Microsoft.AspNetCore.Http`.
 
+## An answer for each outcome
+
+> **Ada:** As a user, I want to hear if my list has this todo already.\
+> **Dev:** As a developer, I want the build to fail if a route forgets an answer.
+
+`OneOf` holds one of several values. It comes with AspDeck. A method of ours returns one and knows nothing about HTTP:
+
+```csharp
+public sealed record NewTodo(string Title);
+public sealed record Todo(Guid Id, string Title);
+public sealed record DuplicateTitle(string Title);
+public sealed record NoSuchTodo(Guid Id);
+
+public interface ITodos
+{
+    OneOf<Todo, DuplicateTitle> Add(NewTodo todo);
+    OneOf<Todo, NoSuchTodo> Edit(Guid id, NewTodo todo);
+}
+```
+
+The route names what it takes, the method, and an answer for each outcome in the order of the `OneOf`:
+
+```csharp
+new Routes(
+    // 201 with the Todo, or 409.
+    new Post("/todos")
+        .Taking(new JsonBody<NewTodo>())
+        .Responding(todoRepo.Add, new Created(), new Conflict()),
+    // 200 with the Todo, or 404.
+    new Put("/todos/{id}")
+        .Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>())
+        .Responding(todoRepo.Edit, new Ok(), new NotFound())
+)
+```
+
+`AddValidation` of ASP.NET does not check such a body, so a route that needs it takes a function.
+
+A missing answer, or a method with other parameters, does not compile. A route without a method stops the start. A bad
+value gets the [same 400](#missing-and-wrong-values) as at every other route, and the method does not run.
+
+| What a route takes | How we write it |
+| --- | --- |
+| the JSON body | `new JsonBody<NewTodo>()`, once in a `Post`, `Put` or `Patch` |
+| a value of the path, also from a `RouteGroup` | `new RouteValue<Guid>("id")`, for a `Guid`, a number, a date or a text |
+| two or three of them | one behind the other, in the order of the method |
+| nothing | `.Taking()` |
+
+| Answer | What it sends |
+| --- | --- |
+| `Ok`, `Created`, `Unprocessable` | 200, 201 or 422 with the value as JSON |
+| `NoContent`, `NotFound`, `Conflict` | 204, 404 or 409 without a body |
+
+`Created` sends no header `Location`. If a client needs it, a [function](#another-status-than-200) gives it.
+
+### The method
+
+It returns its outcome or a `Task` of it. A plain value is a single outcome: `.Responding(todoRepo.All, new Ok())`. A
+method with a `Task` may have a `CancellationToken` as its last parameter.
+
+| The method | What we do |
+| --- | --- |
+| exists with and without a token | we write a lambda, for C# cannot choose |
+| returns nothing | we let it return a value, such as the todo it removed |
+| takes its values in another order | we write a lambda: `(id, todo) => todoRepo.Edit(todo, id)` |
+
+### The namespaces
+
+| Namespace | What we use from it |
+| --- | --- |
+| `AspDeck.Http` | `JsonBody`, `RouteValue` |
+| `AspDeck.CaseAnswer` | `Ok`, `NotFound` and the other answers |
+| `OneOf` | `OneOf` |
+
+ASP.NET has an `Ok` and a `NotFound` of its own in `Microsoft.AspNetCore.Http.HttpResults`. A file imports one of the two
+namespaces. We leave both out of our global usings.
+
+### A value or an answer of our own
+
+A `ParameterRequestValue` takes what a function of a route could take, such as the `User`:
+
+```csharp
+public sealed class LoggedInUserValue()
+    : RequestValueEnvelope<User>(
+        new ParameterRequestValue<User>(keep =>
+            (User user, HttpContext request) => keep(request, user)
+        )
+    );
+```
+
+`.Taking(new LoggedInUserValue(), new JsonBody<NewTodo>())` then hands both to the method. The route needs a login, as
+[every route with a `User`](logins.md).
+
+An answer of our own names its status:
+
+```csharp
+public sealed class Gone() : CaseAnswerEnvelope(new EmptyCaseAnswer(410));
+```
+
+[ADR 0049](adr/0049-a-route-names-an-answer-for-each-outcome.md) has the reasons.
+
 ## A list without a function
 
 > **Ada:** As a user, I want to see the order that came in a second ago.\

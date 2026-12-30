@@ -9,8 +9,11 @@ namespace AspDeck.Route;
 /// Route that gives one answer to one HTTP method.
 /// </summary>
 // It throws as it is mapped if the answer fails, or if ASP.NET cannot fill the parameters of its function.
-public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer answer) : RouteEnvelope(
+// It throws too if it has no answer or several.
+public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer[] answers) : RouteEnvelope(
     endpoints =>
+    {
+        var answer = SingleAnswer(method, pattern, answers);
         Configure(
             method,
             pattern,
@@ -20,9 +23,20 @@ public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer a
                 [method],
                 VerifiedFunction(method, pattern, answer, endpoints.ServiceProvider)
             )
-        )
+        );
+    }
 )
 {
+    /// <summary>
+    /// Route that gives the answer.
+    /// </summary>
+    public HttpMethodRoute(string method, string pattern, IHttpAnswer answer) : this(
+        method,
+        pattern,
+        new[] { answer }
+    )
+    { }
+
     /// <summary>
     /// Route that answers with the result of a function.
     /// </summary>
@@ -32,6 +46,19 @@ public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer a
         new AsHttpAnswer(answer)
     )
     { }
+
+    private static IHttpAnswer SingleAnswer(string method, string pattern, IHttpAnswer[] answers) =>
+        answers.Length switch
+        {
+            0 => throw new InvalidOperationException(
+                $"The route {method} {pattern} has no answer. "
+                + "Hand it a function, or name a method with .Taking(…).Responding(…)."
+            ),
+            1 => answers[0],
+            _ => throw new InvalidOperationException(
+                $"The route {method} {pattern} has several answers. Leave one of them."
+            )
+        };
 
     private static Delegate VerifiedFunction(
         string method,

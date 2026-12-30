@@ -2,6 +2,7 @@
 
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <PackageReference Include="OneOf" Version="3.0.271" />
     </ItemGroup>
 
     <!-- The package carries the analyzer, by docs/adr/0011-an-app-brings-its-analyzer.md. -->

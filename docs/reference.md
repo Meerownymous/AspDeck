@@ -91,9 +91,37 @@ They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
 | Answer | What a route sends |
 | --- | --- |
 | `AsHttpAnswer` | the result of a function |
+| `RespondingHttpAnswer` | an answer for each of one to six outcomes |
+| `OutcomeHttpAnswer` | a result that a function makes of an outcome |
+| `MissingHttpAnswer` | nothing, for it stops the start with a text |
 
 An answer of our own is an `IHttpAnswer`, and an `HttpAnswerEnvelope` makes one of functions or of another answer.
-`AsHttpAnswer` and `HttpAnswerEnvelope` live in `AspDeck.Http`. A `Get` takes a list directly too.
+These classes live in `AspDeck.Http`. A `Get` takes a list directly too.
+
+## Values of a request
+
+| Value | What a route takes |
+| --- | --- |
+| `JsonBody` | the JSON body as a record |
+| `RouteValue` | the value at a placeholder of the path |
+| `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a `User` |
+| `JoinedRequestValue` | two or three values as one |
+| `EmptyRequestValue` | nothing |
+
+A `MethodRequestValue` is the outcome of a method that takes such values. A route takes them by `.Taking(…)`, which makes a `TakingRoute` of it, and `.Responding(…)` makes a `RespondingRoute`. A
+value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one of a function. They live in `AspDeck.Http`.
+
+## Answers to an outcome
+
+| Answer | What it sends |
+| --- | --- |
+| `Ok`, `Created`, `Unprocessable` | 200, 201 or 422 with the value as JSON |
+| `NoContent`, `NotFound`, `Conflict` | 204, 404 or 409 without a body |
+| `JsonCaseAnswer` | a status of ours with the value as JSON |
+| `EmptyCaseAnswer` | a status of ours without a body |
+
+An answer of our own is an `ICaseAnswer`, and a `CaseAnswerEnvelope` makes one of another. They live in
+`AspDeck.CaseAnswer`.
 
 ## Logins
 
