@@ -2,17 +2,17 @@
 
 ## Decision
 
-The package `AspDeck` carries an analyzer. `DECK1` warns of a `Get` or a `Delete` that takes a record
-ASP.NET could fill from a body alone, or a `JsonBody`:
+The package `AspDeck` carries an analyzer. `DECK1001_UnfillableRecord` warns of a `Get` or a `Delete` that takes a
+record ASP.NET could fill from a body alone, or a `JsonBody`:
 
 ```csharp
 new Get("/orders", (NewOrder order) => order.Item)
 new Get("/orders").Taking(new JsonBody<NewOrder>())
 ```
 
-[`DECK3`](0052-work-is-waited-for-or-stops-the-build.md) stops a build that drops a `Task`.
+[`DECK1002_DroppedTask`](0052-work-is-waited-for-or-stops-the-build.md) stops a build that drops a `Task`.
 
-An app raises one in `.editorconfig`: `dotnet_diagnostic.DECK1.severity = error`.
+An app raises one in `.editorconfig`: `dotnet_diagnostic.DECK1001_UnfillableRecord.severity = error`.
 
 ## Why
 
@@ -35,5 +35,5 @@ The analyzer stays on a version of Roslyn that every SDK of .NET 10 can load.
 - A signature that takes parsable values alone: each route would spell its types, and a `User` or a service would have
   no place.
 - A package of its own: an app without it sees no warning.
-- An error for `DECK1`: a record as a service would stop a working build.
+- An error for `DECK1001_UnfillableRecord`: a record as a service would stop a working build.
 - A warning of a rule that nothing checks: [an app checks every rule](0055-an-app-checks-every-rule.md).

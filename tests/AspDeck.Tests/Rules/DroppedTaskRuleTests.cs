@@ -4,7 +4,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Rules;
 
-public sealed class DroppedTaskAnalyzerTests
+public sealed class DroppedTaskRuleTests
 {
     [Theory]
     [InlineData("new Jobs<string>(\"mails\", mails, mail => smtp.PostCounted(mail))", "ValueTask<int>")]
@@ -36,7 +36,7 @@ public sealed class DroppedTaskAnalyzerTests
         Assert.Equal(
             [$"Nobody waits for this '{task}', so the work counts as done too early. Await it in an async function."],
             new ReportedMessages(
-                new DroppedTaskAnalyzer(),
+                new DroppedTaskRule(),
                 new IngredientCode(ingredient)
             )
         );
@@ -57,7 +57,7 @@ public sealed class DroppedTaskAnalyzerTests
     public void PassesOtherWork(string ingredient) =>
         Assert.Empty(
             new ReportedMessages(
-                new DroppedTaskAnalyzer(),
+                new DroppedTaskRule(),
                 new IngredientCode(ingredient)
             )
         );
@@ -67,7 +67,7 @@ public sealed class DroppedTaskAnalyzerTests
         Assert.Equal(
             DiagnosticSeverity.Error,
             Assert
-                .Single(new DroppedTaskAnalyzer().SupportedDiagnostics)
+                .Single(new DroppedTaskRule().SupportedDiagnostics)
                 .DefaultSeverity
         );
 }

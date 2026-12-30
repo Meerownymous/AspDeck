@@ -48,6 +48,11 @@ story and no steps:
 
 A change to a public name, a rule or a namespace updates the package README in the same pull request.
 
+### A rule of the analyzer
+
+An id is `DECK`, four digits and the name of the class without `Rule`, as in Snippers: `DECK1002_DroppedTask` belongs to
+`DroppedTaskRule`.
+
 ### Exceptions of this repo
 
 [Snippers](https://github.com/Meerownymous/Snippers) holds the build of every project to the C# rules, and a review holds

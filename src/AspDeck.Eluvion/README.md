@@ -91,7 +91,7 @@ public sealed class TodoAsOutcome()
 - `Ok200`, `Created201` and `Unprocessable422` send the outcome as JSON. `NoContent204`, `NotFound404` and
   `Conflict409` have no body.
 - A value that cannot be read gets 400, and the use case does not run.
-- A `Get` or `Delete` with a `JsonBody` does not start, and the compiler warns with `DECK1`.
+- A `Get` or `Delete` with a `JsonBody` does not start, and the compiler warns with `DECK1001_UnfillableRecord`.
 - `.Taking` and `.Responding` need `using AspDeck.Eluvion;`. The chain needs `using Eluvion.Seed;`, and `Yield` needs
   `using Eluvion.UseCase;`.
 - A use case takes no `CancellationToken`. It runs to its end, also if the caller leaves.

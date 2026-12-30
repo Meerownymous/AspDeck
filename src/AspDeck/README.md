@@ -152,8 +152,8 @@ What stops the start, with an exception that says why:
 
 What the analyzer in the package reports:
 
-- `DECK1`, warning: a `Get` or `Delete` takes a record that only a body could fill.
-- `DECK3`, error: a lambda of a `Cycle` or `Jobs` drops a `Task`. Return it or await it.
+- `DECK1001_UnfillableRecord`, warning: a `Get` or `Delete` takes a record that only a body could fill.
+- `DECK1002_DroppedTask`, error: a lambda of a `Cycle` or `Jobs` drops a `Task`. Return it or await it.
 
 What else to know:
 
