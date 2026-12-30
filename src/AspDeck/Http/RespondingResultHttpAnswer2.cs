@@ -1,9 +1,8 @@
-using AspDeck.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using OneOf;
 
-namespace AspDeck.Eluvion;
+namespace AspDeck.Http;
 
 /// <summary>
 /// Answer with a result of ASP.NET for each of two outcomes.

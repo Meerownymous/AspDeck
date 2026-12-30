@@ -28,8 +28,9 @@ We want to see every answer at the route, and a forgotten one to break the build
 - A route without a method, or with two answers, [stops the start](0002-an-app-put-together-wrong-does-not-start.md).
 - `Ok200` has its status in its name, beside the `Ok` of ASP.NET.
 - `Created201` sends no `Location`. A function with a [typed result](0042-a-route-names-http-only-for-another-status-than-200.md)
-  does, in place of the first answer:
+  does, as first answer:
   `.Responding(orders.Add, order => TypedResults.Created($"/orders/{order.Id}", order), new Conflict409())`.
+  One outcome takes the function alone.
 
 ## Rejected
 

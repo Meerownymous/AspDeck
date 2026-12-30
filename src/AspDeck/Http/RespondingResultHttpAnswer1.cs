@@ -1,8 +1,7 @@
-using AspDeck.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
-namespace AspDeck.Eluvion;
+namespace AspDeck.Http;
 
 /// <summary>
 /// Answer with a result of ASP.NET for the only outcome.

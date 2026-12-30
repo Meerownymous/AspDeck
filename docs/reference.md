@@ -92,12 +92,12 @@ They are an `IEnumerable<TimeSpan>` of .NET, so a list of our own fits too.
 | --- | --- |
 | `AsHttpAnswer` | the result of a function |
 | `RespondingHttpAnswer` | an answer for each of one to six outcomes |
+| `RespondingResultHttpAnswer` | a result of ASP.NET for each of one to six outcomes |
 | `RespondingMixedHttpAnswer` | a result of ASP.NET for the first of two to six outcomes, and an answer for each other one |
 | `OutcomelessHttpAnswer` | an answer without a body, once a method that returns nothing is done |
 | `OutcomeHttpAnswer` | a result that a function makes of an outcome |
 | `StatusListingHttpAnswer` | a result that a function makes of an outcome, each fixed status listed |
 | `MissingHttpAnswer` | nothing, for it stops the start with a text |
-| `RespondingResultHttpAnswer` | a result of ASP.NET for each of one to six outcomes, in `AspDeck.Eluvion` |
 
 An answer of our own is an `IHttpAnswer`, and an `HttpAnswerEnvelope` makes one of functions or of another answer.
 A class without a package here lives in `AspDeck.Http`. A `Get` takes a list directly too.

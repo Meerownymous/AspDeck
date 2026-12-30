@@ -189,8 +189,21 @@ The function gets the first outcome and gives a typed result, as in [another sta
 The [description](frontend.md#describe-the-routes-with-openapi) leaves out `TypedResults.Json(todo)` and every result of
 `Results`, for their classes name no status.
 
-The method has two to six outcomes, and only the first one takes a function. A method with a single outcome goes into a
-[function of the route](#another-status-than-200). `TypedResults` comes from `Microsoft.AspNetCore.Http`.
+Only the first of two to six outcomes takes a function. A method with a single outcome takes the function alone:
+
+```csharp
+// Order Add(NewOrder order)
+new Post("/orders")
+    .Taking(new JsonBody<NewOrder>())
+    .Responding(
+        orders.Add,
+        // 201 with the order and its address.
+        order => TypedResults.Created($"/orders/{order.Id}", order)
+    )
+```
+
+One function for a `OneOf` does not compile. A method that returns nothing takes [an answer](#a-method-that-returns-nothing), for a
+function has nothing to read there. `TypedResults` comes from `Microsoft.AspNetCore.Http`.
 
 ### A method that returns nothing
 
