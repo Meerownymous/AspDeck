@@ -150,7 +150,7 @@ new Routes(
 )
 ```
 
-`AddValidation` of ASP.NET does not check such a body, so a route that needs it takes a function.
+A `JsonBody` follows the [rules of its record](#rules-for-a-value), as the record of a function does.
 
 A missing answer, or a method with other parameters, does not compile. A route without a method stops the start. A bad
 value gets the [same 400](#missing-and-wrong-values) as at every other route, and the method does not run.
@@ -322,6 +322,60 @@ new Json(options => options.RespectNullableAnnotations = false)
 .NET does not check what a list holds, so `["Green tea", null]` still reaches a route as a `string[]`. A result follows
 the same rules: null in its `string` gets 500. JSON code made by the
 compiler, a `JsonSerializerContext`, leaves out the check of a `struct`.
+
+## Rules for a value
+
+> **Ada:** As a user, I want to hear at once that nobody can order zero teas.\
+> **Dev:** As a developer, I want such a rule beside the value it is about.
+
+`AddValidation` of ASP.NET checks a body before our code runs. An ingredient turns it on, and the record names its rules:
+
+```csharp
+new AsIngredient(app => app.Services.AddValidation())
+```
+
+```csharp
+// Without this mark no rule is checked.
+[ValidatableType]
+public sealed record NewOrder(string Item, [Range(1, 99)] int Count);
+```
+
+A function and a `JsonBody` then refuse `{"item": "Green tea", "count": 0}` with the same 400:
+
+```json
+{
+  "title": "One or more validation errors occurred.",
+  "errors": {
+    "Count": ["The field Count must be between 1 and 99."]
+  }
+}
+```
+
+The method or use case does not run. `[Range]` comes from `System.ComponentModel.DataAnnotations`, and `[ValidatableType]`
+from `Microsoft.Extensions.Validation`.
+
+A missing mark stays unnoticed: the app starts, and every value passes. A record that is not `public` passes too. ASP.NET
+finds the records of `app.MapPost` by itself, and those of our routes by their mark alone.
+
+| What we have | What we do |
+| --- | --- |
+| a record inside a marked one, or in its `List<…>` or `IReadOnlyList<…>` | nothing, ASP.NET finds it |
+| a record in an array, such as `Item[]` | we take a `List<…>`, for the rules inside an array can stay unchecked |
+| a rule about several values | the record is an `IValidatableObject` |
+| a marked record in another project | that project calls `AddValidation` itself, in an ingredient of its own |
+| the build error `ASP0029` | .NET 10 calls the mark experimental, so the project adds `<NoWarn>$(NoWarn);ASP0029</NoWarn>` |
+| a route without the check | `DisableValidation` on its endpoint or its group |
+| a rule for a value of the path | a [value of our own](#a-value-or-an-answer-of-our-own) with `([FromRoute, Range(1, 9)] int shelf, HttpContext request) => …` |
+
+A `JsonBody` differs from a function in three details:
+
+| Case | `JsonBody` | Function |
+| --- | --- | --- |
+| an error speaks of the body itself, or of an item if it is a list | it says `body` or `body[1].Count` | it says the name of its parameter |
+| a value ahead of the body cannot be read | the 400 leaves out the broken rules of the body | it names them |
+| the endpoint has a filter of our own | the filter runs, and the 400 is sent once `next` returns | the filter does not run |
+
+[ADR 0051](adr/0051-aspnet-validates-a-json-body.md) has the reasons.
 
 ## Groups
 
