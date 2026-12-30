@@ -1,34 +1,37 @@
 namespace AspDeck.Tests.Job;
 
 /// <summary>
-/// Jobs made of functions.
+/// Backlog made of functions.
 /// </summary>
-public sealed class AsJobs<TJob>(
+public sealed class AsBacklog<TJob>(
     Func<CancellationToken, Task<IReadOnlyList<DueJob<TJob>>>> cancelAsDueJobs,
     Func<TJob, CancellationToken, Task> end,
     Func<TJob, int, TimeSpan, CancellationToken, Task> postpone,
     Func<TJob, CancellationToken, Task> fail
-) : IJobs<TJob>
+) : IBacklog<TJob>
 {
     /// <summary>
-    /// The given jobs, where another function ends one.
+    /// The given backlog, where another function ends a job.
     /// </summary>
-    public AsJobs(IJobs<TJob> jobs, Func<TJob, CancellationToken, Task> end) : this(
-        jobs.DueJobs,
+    public AsBacklog(IBacklog<TJob> backlog, Func<TJob, CancellationToken, Task> end) : this(
+        backlog.DueJobs,
         end,
-        jobs.Postpone,
-        jobs.Fail
+        backlog.Postpone,
+        backlog.Fail
     )
     { }
 
     /// <summary>
-    /// The given jobs, where another function gives the due ones.
+    /// The given backlog, where another function gives the due jobs.
     /// </summary>
-    public AsJobs(IJobs<TJob> jobs, Func<CancellationToken, Task<IReadOnlyList<DueJob<TJob>>>> cancelAsDueJobs) : this(
+    public AsBacklog(
+        IBacklog<TJob> backlog,
+        Func<CancellationToken, Task<IReadOnlyList<DueJob<TJob>>>> cancelAsDueJobs
+    ) : this(
         cancelAsDueJobs,
-        jobs.End,
-        jobs.Postpone,
-        jobs.Fail
+        backlog.End,
+        backlog.Postpone,
+        backlog.Fail
     )
     { }
 

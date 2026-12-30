@@ -8,7 +8,7 @@ namespace AspDeck.Tests.Route;
 /// Routes that log the status of each answer.
 /// </summary>
 public sealed class StatusLoggingRoutes(params IRoute[] routes) : RouteEnvelope(
-    new MiddlewareRoute(
+    new Intercepted(
         async (context, next) =>
         {
             await next(context);

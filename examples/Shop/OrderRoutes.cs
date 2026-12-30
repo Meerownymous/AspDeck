@@ -1,5 +1,4 @@
 using AspDeck;
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Route;
 using Microsoft.AspNetCore.Http;
@@ -14,14 +13,14 @@ public sealed class OrderRoutes(IOrders orders) : RouteEnvelope(
         new Get("/", (User user) => orders.Of(user)),
         new Get("/{id}")
             .Taking(new LoggedInUserValue(), new RouteValue<Guid>("id"))
-            .Responding(orders.Search, new Ok(), new NotFound()),
+            .Responding(orders.Search, new Ok200(), new NotFound404()),
         new Post("/")
             .Taking(new LoggedInUserValue(), new JsonBody<NewOrder>())
             .Responding(
                 orders.Add,
                 order => TypedResults.Created($"/orders/{order.Id}", order),
-                new NotFound(),
-                new Unprocessable()
+                new NotFound404(),
+                new Unprocessable422()
             )
     )
 );

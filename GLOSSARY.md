@@ -5,13 +5,13 @@ A web app for ASP.NET, composed of objects.
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**, **Role**,
 **Middleware**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**,
-**Personal data**, **HTTP answer**, **Request value**, **Outcome**, **Case answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job**, **Job worker** and
+**Personal data**, **HTTP answer**, **Request value**, **Outcome**, **Case answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job**, **Jobs**, **Backlog** and
 **Retry** so far.
 
 ## Language
 
 **Ingredient**:
-One piece an app is put together from, such as its routes, its login or a worker. Ingredients go together in any order.
+One piece an app is put together from, such as its routes, its login or its jobs. Ingredients go together in any order.
 _Avoid_: part, component, module, plugin, middleware
 
 **Feature**:
@@ -66,7 +66,7 @@ _Avoid_: group, right, claim
 
 **Middleware**:
 Code that runs on the way of a request to its route. It answers by itself or lets the request through. It acts at a
-**Place** for the whole app, or in a `MiddlewareRoute` for the routes inside.
+**Place** for the whole app, or in an `Intercepted` for the routes inside.
 _Avoid_: filter, interceptor, behaviour, hook
 
 **Request check**:
@@ -111,7 +111,7 @@ One thing that can come of a method, such as the new order or a duplicate. A met
 _Avoid_: response, union
 
 **Case answer**:
-What a route sends for one **Outcome**, such as `Created` or `NotFound`. One without a body, such as `NoContent`, also
+What a route sends for one **Outcome**, such as `Created201` or `NotFound404`. One without a body, such as `NoContent204`, also
 answers a method that returns nothing.
 _Avoid_: HTTP result, status object
 
@@ -151,9 +151,13 @@ _Avoid_: error, hint, notice
 One piece of work that waits outside a request and survives a restart, such as a mail to send. The app keeps it.
 _Avoid_: task, message, event, queue item
 
-**Job worker**:
-An **Ingredient** that does the waiting **Jobs** of one kind.
-_Avoid_: background service, consumer, processor
+**Jobs**:
+An **Ingredient** that does each waiting **Job** of one kind.
+_Avoid_: worker, job worker, background service, consumer, processor
+
+**Backlog**:
+Storage of an app that keeps each **Job** of one kind until its work is done, and the failed ones for good.
+_Avoid_: queue, outbox
 
 **Retry**:
 Further try at a **Job** whose work failed, after a pause. A job that a crash cut off runs again without being one.

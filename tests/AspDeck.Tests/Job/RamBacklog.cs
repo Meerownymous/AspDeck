@@ -6,7 +6,7 @@ namespace AspDeck.Tests.Job;
 /// Jobs in memory, due by the given time.
 /// </summary>
 // A failed job is due at the end of time.
-public sealed class RamJobs<TJob>(Func<DateTimeOffset> now, params TJob[] jobs) : IJobs<TJob> where TJob : notnull
+public sealed class RamBacklog<TJob>(Func<DateTimeOffset> now, params TJob[] jobs) : IBacklog<TJob> where TJob : notnull
 {
     private readonly ConcurrentDictionary<TJob, (int FailedTries, DateTimeOffset Due)> waiting =
         new(
@@ -18,7 +18,7 @@ public sealed class RamJobs<TJob>(Func<DateTimeOffset> now, params TJob[] jobs) 
     /// <summary>
     /// Jobs in memory by the clock of the machine.
     /// </summary>
-    public RamJobs(params TJob[] jobs) : this(() => DateTimeOffset.UtcNow, jobs)
+    public RamBacklog(params TJob[] jobs) : this(() => DateTimeOffset.UtcNow, jobs)
     { }
 
     public Task<IReadOnlyList<DueJob<TJob>>> DueJobs(CancellationToken cancel = default) =>

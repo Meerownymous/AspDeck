@@ -1,4 +1,3 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Route;
 using Xunit;
@@ -16,37 +15,37 @@ public sealed class NamedMethodRoutes : TheoryData<string, IRoute>
             "/shelf",
             new Get("/shelf")
                 .Taking()
-                .Responding(Shelf, new Ok())
+                .Responding(Shelf, new Ok200())
         );
         Add(
             "/shelf",
             new Get("/shelf")
                 .Taking()
-                .Responding(ShelfCancellable, new Ok())
+                .Responding(ShelfCancellable, new Ok200())
         );
         Add(
             "/shelf/1",
             new Get("/shelf/{first}")
                 .Taking(new RouteValue<int>("first"))
-                .Responding(ShelfOf, new Ok())
+                .Responding(ShelfOf, new Ok200())
         );
         Add(
             "/shelf/1",
             new Get("/shelf/{first}")
                 .Taking(new RouteValue<int>("first"))
-                .Responding(ShelfOfCancellable, new Ok())
+                .Responding(ShelfOfCancellable, new Ok200())
         );
         Add(
             "/shelf/1/2",
             new Get("/shelf/{first}/{second}")
                 .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
-                .Responding(ShelfOfTwo, new Ok())
+                .Responding(ShelfOfTwo, new Ok200())
         );
         Add(
             "/shelf/1/2",
             new Get("/shelf/{first}/{second}")
                 .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
-                .Responding(ShelfOfTwoCancellable, new Ok())
+                .Responding(ShelfOfTwoCancellable, new Ok200())
         );
         Add(
             "/shelf/1/2/3",
@@ -55,7 +54,7 @@ public sealed class NamedMethodRoutes : TheoryData<string, IRoute>
                     new RouteValue<int>("first"),
                     new RouteValue<int>("second"),
                     new RouteValue<int>("third")
-                ).Responding(ShelfOfThree, new Ok())
+                ).Responding(ShelfOfThree, new Ok200())
         );
         Add(
             "/shelf/1/2/3",
@@ -64,7 +63,7 @@ public sealed class NamedMethodRoutes : TheoryData<string, IRoute>
                     new RouteValue<int>("first"),
                     new RouteValue<int>("second"),
                     new RouteValue<int>("third")
-                ).Responding(ShelfOfThreeCancellable, new Ok())
+                ).Responding(ShelfOfThreeCancellable, new Ok200())
         );
 
         static Task<string> Shelf() =>

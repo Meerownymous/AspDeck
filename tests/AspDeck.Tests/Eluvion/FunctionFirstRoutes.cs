@@ -1,8 +1,7 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Route;
-using AspDeck.Tests.CaseAnswer;
+using AspDeck.Tests.Http;
 using Microsoft.AspNetCore.Http;
 using OneOf;
 
@@ -20,7 +19,7 @@ public sealed class FunctionFirstRoutes() : RouteEnvelope(
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
                     order => TypedResults.Created($"/orders/{order.Id}", order),
-                    new NotFound()
+                    new NotFound404()
                 )
         ),
         new Get("/three/{position}",
@@ -31,8 +30,8 @@ public sealed class FunctionFirstRoutes() : RouteEnvelope(
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
                     order => TypedResults.Created($"/orders/{order.Id}", order),
-                    new Unprocessable(),
-                    new Conflict()
+                    new Unprocessable422(),
+                    new Conflict409()
                 )
         ),
         new Get("/four/{position}",
@@ -44,9 +43,9 @@ public sealed class FunctionFirstRoutes() : RouteEnvelope(
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
                     order => TypedResults.Created($"/orders/{order.Id}", order),
-                    new Unprocessable(),
-                    new Conflict(),
-                    new NotFound()
+                    new Unprocessable422(),
+                    new Conflict409(),
+                    new NotFound404()
                 )
         ),
         new Get("/five/{position}",
@@ -59,10 +58,10 @@ public sealed class FunctionFirstRoutes() : RouteEnvelope(
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
                     order => TypedResults.Created($"/orders/{order.Id}", order),
-                    new Unprocessable(),
-                    new Conflict(),
-                    new NotFound(),
-                    new NoContent()
+                    new Unprocessable422(),
+                    new Conflict409(),
+                    new NotFound404(),
+                    new NoContent204()
                 )
         ),
         new Get("/six/{position}",
@@ -76,10 +75,10 @@ public sealed class FunctionFirstRoutes() : RouteEnvelope(
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
                     order => TypedResults.Created($"/orders/{order.Id}", order),
-                    new Unprocessable(),
-                    new Conflict(),
-                    new NotFound(),
-                    new Created(),
+                    new Unprocessable422(),
+                    new Conflict409(),
+                    new NotFound404(),
+                    new Created201(),
                     new Gone()
                 )
         )

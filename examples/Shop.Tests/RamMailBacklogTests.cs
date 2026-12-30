@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Shop.Tests;
 
-public sealed class RamMailJobsTests
+public sealed class RamMailBacklogTests
 {
     [Fact]
     public async Task GivesLongestDueMailFirst()
@@ -26,7 +26,7 @@ public sealed class RamMailJobsTests
             Enumerable.Range(1, 20)
                 .Select(second => $"{second}"),
             (
-                await new RamMailJobs(mails, TimeProvider.System)
+                await new RamMailBacklog(mails, TimeProvider.System)
                     .DueJobs()
             ).Select(due => due.Job.Text)
         );
@@ -38,7 +38,7 @@ public sealed class RamMailJobsTests
     public async Task GivesPostponedMailAfterPause(int seconds, int count)
     {
         var mails = new ConcurrentDictionary<Guid, WaitingMail>();
-        await new RamMailJobs(mails, new JumpingClock(DateTimeOffset.UnixEpoch))
+        await new RamMailBacklog(mails, new JumpingClock(DateTimeOffset.UnixEpoch))
             .Postpone(
                 new Mail(Guid.Empty, "ada", "Thank you."),
                 1,
@@ -48,7 +48,7 @@ public sealed class RamMailJobsTests
         Assert.Equal(
             count,
             (
-                await new RamMailJobs(
+                await new RamMailBacklog(
                     mails,
                     new JumpingClock(
                         DateTimeOffset.UnixEpoch.AddSeconds(seconds)
@@ -62,33 +62,33 @@ public sealed class RamMailJobsTests
     public async Task GivesNoEndedMail()
     {
         var mail = new Mail(Guid.Empty, "ada", "Thank you.");
-        var jobs =
-            new RamMailJobs(
+        var backlog =
+            new RamMailBacklog(
                 new ConcurrentDictionary<Guid, WaitingMail>
                 {
                     [mail.OrderId] = new(mail, 0, DateTimeOffset.UnixEpoch)
                 },
                 TimeProvider.System
             );
-        await jobs.End(mail);
+        await backlog.End(mail);
 
-        Assert.Empty(await jobs.DueJobs());
+        Assert.Empty(await backlog.DueJobs());
     }
 
     [Fact]
     public async Task GivesNoFailedMail()
     {
         var mail = new Mail(Guid.Empty, "ada", "Thank you.");
-        var jobs =
-            new RamMailJobs(
+        var backlog =
+            new RamMailBacklog(
                 new ConcurrentDictionary<Guid, WaitingMail>
                 {
                     [mail.OrderId] = new(mail, 0, DateTimeOffset.UnixEpoch)
                 },
                 TimeProvider.System
             );
-        await jobs.Fail(mail);
+        await backlog.Fail(mail);
 
-        Assert.Empty(await jobs.DueJobs());
+        Assert.Empty(await backlog.DueJobs());
     }
 }

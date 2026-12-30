@@ -6,10 +6,10 @@ namespace Shop;
 /// <summary>
 /// Waiting mails in memory, the longest due first.
 /// </summary>
-public sealed class RamMailJobs(
+public sealed class RamMailBacklog(
     ConcurrentDictionary<Guid, WaitingMail> mailsByOrder,
     TimeProvider clock
-) : IJobs<Mail>
+) : IBacklog<Mail>
 {
     public Task<IReadOnlyList<DueJob<Mail>>> DueJobs(CancellationToken cancel = default) =>
         Task.FromResult<IReadOnlyList<DueJob<Mail>>>(

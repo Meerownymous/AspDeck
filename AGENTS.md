@@ -41,7 +41,7 @@ the rest. `.editorconfig` names what passes:
 | Where | What passes | Why |
 | --- | --- | --- |
 | an ingredient, a route, a feature and `WebApp` | a name without the noun of its interface: `Url`, `Routes`, `Get`, `NoLogging` | an app reads as the list of what it has: `new WebApp(new Url(…), new Routes(…))` |
-| a value of a request and an answer to an outcome | a name without the noun of its interface: `JsonBody`, `Ok` | a route reads as one sentence: `.Taking(new JsonBody<NewOrder>()).Responding(orders.Add, new Created(), new Conflict())` |
+| a value of a request and an answer to an outcome | a name without the noun of its interface: `JsonBody`, `Ok200` | a route reads as one sentence: `.Taking(new JsonBody<NewOrder>()).Responding(orders.Add, new Created201(), new Conflict409())` |
 | a use case of Eluvion and its steps | a name without the noun of its interface: `Ordering`, `WishAsOrder` | Eluvion names a step for its result, so a chain reads as a sentence |
 | `NullFallback` | `SNIP1016_NullLiteral` around one comparison, `SNIP1026_NullableSignature` on the value it takes | a third-party API answers null, and this class alone takes it |
 | a class of Tonga's `IText` | a name without the noun: `UnusedUrl` | Tonga names its own texts `Trimmed` and `Joined` |

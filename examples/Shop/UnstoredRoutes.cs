@@ -7,7 +7,7 @@ namespace Shop;
 /// Routes whose answers a browser does not store.
 /// </summary>
 public sealed class UnstoredRoutes(params IRoute[] routes) : RouteEnvelope(
-    new MiddlewareRoute(
+    new Intercepted(
         (context, next) =>
         {
             context.Response.Headers.CacheControl = "no-store";

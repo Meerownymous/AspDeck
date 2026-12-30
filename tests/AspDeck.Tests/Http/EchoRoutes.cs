@@ -1,4 +1,3 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Route;
 using Microsoft.AspNetCore.Http;
@@ -13,30 +12,30 @@ public sealed class EchoRoutes() : RouteEnvelope(
         new Get("/function/id/{id}", (Guid id) => Results.Json(id)),
         new Get("/method/id/{id}")
             .Taking(new RouteValue<Guid>("id"))
-            .Responding(id => id, new Ok()),
+            .Responding(id => id, new Ok200()),
         new Get("/function/count/{count}", (int count) => Results.Json(count)),
         new Get("/method/count/{count}")
             .Taking(new RouteValue<int>("count"))
-            .Responding(count => count, new Ok()),
+            .Responding(count => count, new Ok200()),
         new Get("/function/price/{price}", (decimal price) => Results.Json(price)),
         new Get("/method/price/{price}")
             .Taking(new RouteValue<decimal>("price"))
-            .Responding(price => price, new Ok()),
+            .Responding(price => price, new Ok200()),
         new Get("/function/day/{day}", (DateOnly day) => Results.Json(day)),
         new Get("/method/day/{day}")
             .Taking(new RouteValue<DateOnly>("day"))
-            .Responding(day => day, new Ok()),
+            .Responding(day => day, new Ok200()),
         new Get("/function/time/{time}", (DateTime time) => Results.Json(time)),
         new Get("/method/time/{time}")
             .Taking(new RouteValue<DateTime>("time"))
-            .Responding(time => time, new Ok()),
+            .Responding(time => time, new Ok200()),
         new Get("/function/moment/{moment}", (DateTimeOffset moment) => Results.Json(moment)),
         new Get("/method/moment/{moment}")
             .Taking(new RouteValue<DateTimeOffset>("moment"))
-            .Responding(moment => moment, new Ok()),
+            .Responding(moment => moment, new Ok200()),
         new Get("/function/name/{name?}", (string name) => Results.Json(name)),
         new Get("/method/name/{name?}")
             .Taking(new RouteValue<string>("name"))
-            .Responding(name => name, new Ok())
+            .Responding(name => name, new Ok200())
     )
 );

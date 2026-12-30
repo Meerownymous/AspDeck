@@ -2,11 +2,11 @@
 
 ## Decision
 
-A list of pauses says how a `JobWorker` goes on after a failed job. Each pause gives one more try, and the job fails for
+A list of pauses says how `Jobs` go on after a failed job. Each pause gives one more try, and the job fails for
 good at the end of the list:
 
 ```csharp
-new JobWorker<Payment>("payments", payments, payment => bank.Pay(payment))
+new Jobs<Payment>("payments", payments, payment => bank.Pay(payment))
     .WithRetries(new SingleTry())
 ```
 
@@ -35,4 +35,4 @@ We want a mail to be tried again if the mail server is down. We do not want to c
 
 - An interface for the rule: a list of .NET says it, and its end means "no more" without null.
 - `Fail` ahead of a single try: each stop of the app during a payment would need a person.
-- A random part in each pause: a worker does its jobs one after another, so they never rush the mail server.
+- A random part in each pause: jobs of one kind run one after another, so they never rush the mail server.

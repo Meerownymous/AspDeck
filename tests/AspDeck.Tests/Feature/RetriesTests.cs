@@ -17,9 +17,9 @@ public sealed class RetriesTests
         var outcome = new TaskCompletionSource<string>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new OutcomeNotingJobs<Mail>(
+                    new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
                     ),
@@ -43,9 +43,9 @@ public sealed class RetriesTests
         var outcome = new TaskCompletionSource<string>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new OutcomeNotingJobs<Mail>(
+                    new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 5000),
                         outcome
                     ),
@@ -72,9 +72,9 @@ public sealed class RetriesTests
         var outcome = new TaskCompletionSource<string>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new OutcomeNotingJobs<Mail>(
+                    new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), failedTries),
                         outcome
                     ),
@@ -104,9 +104,9 @@ public sealed class RetriesTests
         var outcome = new TaskCompletionSource<string>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new OutcomeNotingJobs<Mail>(
+                    new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
                     ),
@@ -129,9 +129,9 @@ public sealed class RetriesTests
         var outcome = new TaskCompletionSource<string>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new OutcomeNotingJobs<Mail>(
+                    new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
                     ),
@@ -157,9 +157,9 @@ public sealed class RetriesTests
         var outcome = new TaskCompletionSource<string>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new OutcomeNotingJobs<Mail>(
+                    new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
                     ),
@@ -194,9 +194,9 @@ public sealed class RetriesTests
                         )
                     )
                 ),
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new OutcomeNotingJobs<Mail>(
+                    new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
                     ),
@@ -212,7 +212,7 @@ public sealed class RetriesTests
             messages,
             message =>
                 message.StartsWith(
-                    "Error: The job worker mails could not tell when to try a job again. System.FormatException"
+                    "Error: The work on the jobs mails could not tell when to try a job again. System.FormatException"
                 )
         );
     }
@@ -223,9 +223,9 @@ public sealed class RetriesTests
         var outcome = new TaskCompletionSource<string>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new OutcomeNotingJobs<Mail>(
+                    new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
                     ),
@@ -249,9 +249,9 @@ public sealed class RetriesTests
         var outcome = new TaskCompletionSource<string>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new OutcomeNotingJobs<Mail>(
+                    new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
                     ),

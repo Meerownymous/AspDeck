@@ -2,16 +2,16 @@
 
 ## Decision
 
-`.WithTurns(…)` lets one server at a time do the jobs of a `JobWorker`. It takes the
+`.WithTurns(…)` lets one server at a time do the work of `Jobs`. It takes the
 [`ITurns` of a cycle](0044-a-cycle-keeps-its-turn-for-its-pause.md):
 
 ```csharp
-new JobWorker<Mail>("mails", mails, mail => smtp.Send(mail))
+new Jobs<Mail>("mails", mails, mail => smtp.Send(mail))
     .WithTurns(new PostgresTurns(database))
 ```
 
-The worker takes the turn `job worker mails` for a minute. It asks for due jobs, does them and gives the turn back.
-Slow work takes the turn again each 20 seconds. A server without the turn asks again after the pause of the worker, or
+A server takes the turn `jobs mails` for a minute. It asks for due jobs, does them and gives the turn back.
+Slow work takes the turn again each 20 seconds. A server without the turn asks again after the pause of the jobs, or
 after a minute if that is shorter.
 
 ## Why
@@ -23,9 +23,9 @@ We do not want a customer to get the same mail twice if the shop runs on two ser
 - The jobs of one kind keep their [order](0045-a-job-ends-once-its-work-is-done.md) across all servers.
 - A second server takes over work, and makes the jobs of one kind no faster.
 - After a crash the jobs wait a minute at most, and then for the next question. A stop gives the turn back.
-- A worker that lost its turn begins no further job. Work gets the signal of a stop, and no try counts.
-- The worker still stores the end of a done job without its turn.
-- An idle worker asks the storage three times each five seconds.
+- A server that lost its turn begins no further job. Work gets the signal of a stop, and no try counts.
+- The server still stores the end of a done job without its turn.
+- Idle `Jobs` ask the storage three times each five seconds on each server.
 - A cycle of the same name has a turn of its own.
 
 ## Rejected

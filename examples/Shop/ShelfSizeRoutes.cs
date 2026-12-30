@@ -1,4 +1,3 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Route;
 
@@ -12,6 +11,6 @@ public sealed class ShelfSizeRoutes(IShelf shelf) : RouteEnvelope(
         new Get("/shelf", () => shelf.Size()),
         new Put("/shelf")
             .Taking(new JsonBody<ShelfSize>())
-            .Responding(shelf.Resize, new Ok(), new Unprocessable())
+            .Responding(shelf.Resize, new Ok200(), new Unprocessable422())
     )
 );

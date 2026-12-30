@@ -45,8 +45,8 @@ in production without its own.
 | two passwords for the same routes, a login of our own | [JoinedLogin.cs](../examples/Shop/JoinedLogin.cs) |
 | middleware around some routes | [UnstoredRoutes.cs](../examples/Shop/UnstoredRoutes.cs) |
 | a [cycle](cycles.md) | [ShelfRefill.cs](../examples/Shop/ShelfRefill.cs) |
-| a [job worker](jobs.md) with retries | [MailDelivery.cs](../examples/Shop/MailDelivery.cs) |
-| the storage of its jobs | [RamMailJobs.cs](../examples/Shop/RamMailJobs.cs) |
+| [jobs](jobs.md) with retries | [MailDelivery.cs](../examples/Shop/MailDelivery.cs) |
+| the storage of its jobs | [RamMailBacklog.cs](../examples/Shop/RamMailBacklog.cs) |
 | tests of all this without a port | [Shop.Tests](../examples/Shop.Tests/TeaShopTests.cs) |
 
 ## What it leaves out

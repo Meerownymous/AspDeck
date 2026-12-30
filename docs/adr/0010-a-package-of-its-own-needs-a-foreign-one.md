@@ -8,7 +8,7 @@ of its own:
 
 | Package | Holds |
 | --- | --- |
-| `AspDeck` | the app, routes, Basic Auth, cycles, job workers and the rest |
+| `AspDeck` | the app, routes, Basic Auth, cycles, jobs and the rest |
 | `AspDeck.OpenId` | login with OpenID Connect |
 | `AspDeck.OpenApi` | description of the API |
 | `AspDeck.Azure` | logging to Azure |

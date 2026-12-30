@@ -3,7 +3,7 @@ root = true
 [*.cs]
 # An app reads as the list of what it has: new WebApp(new Url(…), new Routes(new Get(…)))
 # and new OnError(new NoLogging()).
-# So does an answer: .Taking(new JsonBody<NewOrder>()).Responding(orders.Add, new Created(), new Conflict())
+# So does an answer: .Taking(new JsonBody<NewOrder>()).Responding(orders.Add, new Created201(), new Conflict409())
 # Eluvion names a use case and its steps for their result: Ordering, WishAsOrder, InOrders.
 # WebApp says more than its IHost, and an object of Tonga is named as Tonga names its own.
 snippers.interfaces_without_noun = IIngredient, IRoute, IFeature, IHost, IText, ICaseAnswer, IRequestValue, IUseCase, ICraft, IEffect

@@ -25,7 +25,7 @@ await new WebApp(
     ),
     new ShelfRefill(shelf.Refill, TimeProvider.System),
     new MailDelivery(
-        new RamMailJobs(mailsByOrder, TimeProvider.System),
+        new RamMailBacklog(mailsByOrder, TimeProvider.System),
         (mail, _) => Console.Out.WriteLineAsync($"Mail to {mail.To}: {mail.Text}"),
         TimeProvider.System
     )

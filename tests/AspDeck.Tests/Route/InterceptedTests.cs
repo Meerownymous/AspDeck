@@ -16,7 +16,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Route;
 
-public sealed class MiddlewareRouteTests
+public sealed class InterceptedTests
 {
     [Theory]
     [InlineData("/report", "note starts, note ends with 200")]
@@ -70,7 +70,7 @@ public sealed class MiddlewareRouteTests
             await new HostAnswers(
                 new TestedApp(
                     new Routes(
-                        new MiddlewareRoute(
+                        new Intercepted(
                             (context, next) =>
                                 isOpen
                                     ? next(context)
@@ -258,7 +258,7 @@ public sealed class MiddlewareRouteTests
         await new HostAnswers(
             new TestedApp(
                 new Routes(
-                    new MiddlewareRoute(
+                    new Intercepted(
                         async (context, next) =>
                         {
                             try
@@ -352,7 +352,7 @@ public sealed class MiddlewareRouteTests
             );
 
         Assert.Contains(
-            "is in a MiddlewareRoute and hands its requests to another endpoint",
+            "is in a block Intercepted and hands its requests to another endpoint",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
@@ -363,7 +363,7 @@ public sealed class MiddlewareRouteTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new MiddlewareRoute(
+                    new Intercepted(
                         (context, next) =>
                         {
                             context.Response.Headers.CacheControl = "no-store";

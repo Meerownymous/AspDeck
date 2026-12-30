@@ -142,11 +142,11 @@ new Routes(
     // 201 with the Todo, or 409.
     new Post("/todos")
         .Taking(new JsonBody<NewTodo>())
-        .Responding(todoRepo.Add, new Created(), new Conflict()),
+        .Responding(todoRepo.Add, new Created201(), new Conflict409()),
     // 200 with the Todo, or 404.
     new Put("/todos/{id}")
         .Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>())
-        .Responding(todoRepo.Edit, new Ok(), new NotFound())
+        .Responding(todoRepo.Edit, new Ok200(), new NotFound404())
 )
 ```
 
@@ -164,12 +164,12 @@ value gets the [same 400](#missing-and-wrong-values) as at every other route, an
 
 | Answer | What it sends |
 | --- | --- |
-| `Ok`, `Created`, `Unprocessable` | 200, 201 or 422 with the value as JSON |
-| `NoContent`, `NotFound`, `Conflict` | 204, 404 or 409 without a body |
+| `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the value as JSON |
+| `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
 
 ### The address of a new todo
 
-`Created` sends no header `Location`, for it does not know our paths. A function in its place does, and the other answers
+`Created201` sends no header `Location`, for it does not know our paths. A function in its place does, and the other answers
 stay:
 
 ```csharp
@@ -180,7 +180,7 @@ new Post("/todos")
         // 201 with the todo and its address.
         todo => TypedResults.Created($"/todos/{todo.Id}", todo),
         // 409 without a body.
-        new Conflict()
+        new Conflict409()
     )
 ```
 
@@ -200,19 +200,19 @@ A `void` method, or one with a plain `Task`, takes one answer:
 new Delete("/todos")
     .Taking()
     // 204 without a body.
-    .Responding(todoRepo.Clear, new NoContent())
+    .Responding(todoRepo.Clear, new NoContent204())
 ```
 
 The app sends the answer once the method is done. If the method throws, the caller gets a 500.
 
-The answer has no body, so `NotFound`, `Conflict` and [one of our own](#a-value-or-an-answer-of-our-own) made of an
-`EmptyCaseAnswer` fit too. An answer that describes a body, such as `Ok` or `Created`, stops the start here. Two answers
+The answer has no body, so `NotFound404`, `Conflict409` and [one of our own](#a-value-or-an-answer-of-our-own) made of an
+`EmptyCaseAnswer` fit too. An answer that describes a body, such as `Ok200` or `Created201`, stops the start here. Two answers
 do not compile.
 
 ### The method
 
 It returns its outcome or a `Task` of it, or [nothing](#a-method-that-returns-nothing). A plain value is a single
-outcome: `.Responding(todoRepo.All, new Ok())`. A method with a `Task` may have a `CancellationToken` as its last
+outcome: `.Responding(todoRepo.All, new Ok200())`. A method with a `Task` may have a `CancellationToken` as its last
 parameter.
 
 | The method | What we do |
@@ -226,12 +226,8 @@ parameter.
 
 | Namespace | What we use from it |
 | --- | --- |
-| `AspDeck.Http` | `JsonBody`, `RouteValue` |
-| `AspDeck.CaseAnswer` | `Ok`, `NotFound` and the other answers |
+| `AspDeck.Http` | `JsonBody`, `RouteValue`, `Ok200`, `NotFound404` and the other answers |
 | `OneOf` | `OneOf` |
-
-ASP.NET has an `Ok` and a `NotFound` of its own in `Microsoft.AspNetCore.Http.HttpResults`. A file imports one of the two
-namespaces. We leave both out of our global usings.
 
 ### A value or an answer of our own
 

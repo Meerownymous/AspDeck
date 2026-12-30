@@ -10,7 +10,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
 
-public sealed class JobWorkerSmartsTests
+public sealed class JobsSmartsTests
 {
     [Fact]
     public async Task DoesEachJobOnceInTwoApps()
@@ -31,13 +31,13 @@ public sealed class JobWorkerSmartsTests
                     return await ramTurns.Take(name, holder, span, cancel);
                 });
             var ramMails =
-                new RamJobs<Mail>(
+                new RamBacklog<Mail>(
                     Enumerable.Range(0, 6)
                         .Select(number => new Mail($"{round}-{number}"))
                         .ToArray()
                 );
             var mails =
-                new AsJobs<Mail>(
+                new AsBacklog<Mail>(
                     ramMails,
                     async cancel =>
                     [
@@ -49,7 +49,7 @@ public sealed class JobWorkerSmartsTests
                 Enumerable.Range(0, 2)
                     .Select(_ =>
                         new TestedApp(
-                            new JobWorker<Mail>(
+                            new Jobs<Mail>(
                                 "mails",
                                 mails,
                                 async (mail, _) =>
@@ -105,8 +105,8 @@ public sealed class JobWorkerSmartsTests
         var end = new TaskCompletionSource();
         var turns = new RamTurns(() => DateTimeOffset.UnixEpoch);
         var mails =
-            new AsJobs<Mail>(
-                new RamJobs<Mail>(),
+            new AsBacklog<Mail>(
+                new RamBacklog<Mail>(),
                 _ =>
                 {
                     asks.Enqueue("ask");
@@ -123,7 +123,7 @@ public sealed class JobWorkerSmartsTests
             );
         using var first =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
                     mails,
                     (mail, _) =>
@@ -142,7 +142,7 @@ public sealed class JobWorkerSmartsTests
             );
         using var second =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
                     mails,
                     mail =>
@@ -174,9 +174,9 @@ public sealed class JobWorkerSmartsTests
         var end = new TaskCompletionSource();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new RamJobs<Mail>(new Mail("ada")),
+                    new RamBacklog<Mail>(new Mail("ada")),
                     (_, _) => renewal.Task,
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
@@ -223,10 +223,10 @@ public sealed class JobWorkerSmartsTests
         var beginning = new TaskCompletionSource();
         var secondRun = new TaskCompletionSource<string>();
         var turns = new RamTurns(() => now);
-        var mails = new RamJobs<Mail>(new Mail("ada"));
+        var mails = new RamBacklog<Mail>(new Mail("ada"));
         using var crashed =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
                     mails,
                     (_, _) =>
@@ -240,7 +240,7 @@ public sealed class JobWorkerSmartsTests
             );
         using var second =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
                     mails,
                     (mail, _) =>
@@ -278,9 +278,9 @@ public sealed class JobWorkerSmartsTests
         var turns = new RamTurns(() => DateTimeOffset.UnixEpoch);
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new RamJobs<Mail>(new Mail("ada")),
+                    new RamBacklog<Mail>(new Mail("ada")),
                     (_, cancel) =>
                     {
                         beginning.TrySetResult();
@@ -296,7 +296,7 @@ public sealed class JobWorkerSmartsTests
 
         Assert.True(
             await turns.Take(
-                "job worker mails",
+                "jobs mails",
                 Guid.NewGuid(),
                 TimeSpan.FromMinutes(1)
             )
@@ -310,12 +310,12 @@ public sealed class JobWorkerSmartsTests
     {
         var steps = new ConcurrentQueue<string>();
         var end = new TaskCompletionSource();
-        var mails = new RamJobs<Mail>(new Mail("ada"));
+        var mails = new RamBacklog<Mail>(new Mail("ada"));
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
+                    new AsBacklog<Mail>(
                         mails,
                         cancel =>
                         {
@@ -345,7 +345,7 @@ public sealed class JobWorkerSmartsTests
         );
 
         Assert.Equal(
-            ["job worker mails 00:01:00", "ask", "work", "job worker mails 00:00:00"],
+            ["jobs mails 00:01:00", "ask", "work", "jobs mails 00:00:00"],
             steps.Take(4)
         );
     }
@@ -359,9 +359,9 @@ public sealed class JobWorkerSmartsTests
         var pause = new TaskCompletionSource();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
+                    new AsBacklog<Mail>(
                         _ =>
                             Task.FromResult<IReadOnlyList<DueJob<Mail>>>(
                                 [
@@ -425,10 +425,10 @@ public sealed class JobWorkerSmartsTests
         var end = new TaskCompletionSource<Mail>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
-                        new RamJobs<Mail>(new Mail("ada")),
+                    new AsBacklog<Mail>(
+                        new RamBacklog<Mail>(new Mail("ada")),
                         async (mail, _) =>
                         {
                             if ((await signal.Task).IsCancellationRequested)
@@ -472,9 +472,9 @@ public sealed class JobWorkerSmartsTests
         var sent = new TaskCompletionSource();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new RamJobs<Mail>(new Mail("ada")),
+                    new RamBacklog<Mail>(new Mail("ada")),
                     (_, _) =>
                     {
                         steps.Enqueue("work");
@@ -522,9 +522,9 @@ public sealed class JobWorkerSmartsTests
                         );
                     }
                 ).WithTurns(turns),
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new RamJobs<Mail>(new Mail("ada")),
+                    new RamBacklog<Mail>(new Mail("ada")),
                     _ =>
                     {
                         meeting.Signal();
@@ -559,10 +559,10 @@ public sealed class JobWorkerSmartsTests
                 takes.Enqueue(" in turn");
                 return Task.FromResult(true);
             });
-        var worker =
-            new JobWorker<Mail>(
+        var jobs =
+            new Jobs<Mail>(
                 "mails",
-                new OutcomeNotingJobs<Mail>(
+                new OutcomeNotingBacklog<Mail>(
                     new DueJob<Mail>(new Mail("ada"), 0),
                     outcome
                 ),
@@ -573,20 +573,20 @@ public sealed class JobWorkerSmartsTests
                 form switch
                 {
                     "turns last" =>
-                        worker
+                        jobs
                             .WithRetries(new SingleTry())
                             .WithTurns(turns),
                     "retries last" =>
-                        worker
+                        jobs
                             .WithTurns(turns)
                             .WithRetries(new SingleTry()),
                     "two turns" =>
-                        worker
+                        jobs
                             .WithTurns(new RamTurns())
                             .WithTurns(turns),
                     _ =>
-                        new JobWorker<Mail>(
-                            worker,
+                        new Jobs<Mail>(
+                            jobs,
                             new TurnTaking(turns)
                                 .In("Moon")
                         )

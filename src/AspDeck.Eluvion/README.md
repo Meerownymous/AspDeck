@@ -8,7 +8,7 @@ nothing about HTTP. [AspDeck](https://github.com/Meerownymous/AspDeck) brings th
 new Post("/todos",
     new TodoCreation(todos)
         .Taking(new JsonBody<NewTodo>())
-        .Responding(new Created(), new Unprocessable())
+        .Responding(new Created201(), new Unprocessable422())
 )
 ```
 
@@ -98,7 +98,7 @@ answer for each outcome in their order:
 new Get("/todos/{id}",
     new TodoSearch(todos)
         .Taking(new RouteValue<Guid>("id"))
-        .Responding(new Ok(), new NotFound())
+        .Responding(new Ok200(), new NotFound404())
 ),
 ```
 
@@ -108,7 +108,7 @@ new Get("/todos/{id}",
 | the id of no todo | 404 |
 | `/todos/tea`, which is no id | 400, and the use case does not run |
 
-If we forget the `NotFound`, the app does not compile.
+If we forget the `NotFound404`, the app does not compile.
 
 ## A new todo passes a chain of steps
 
@@ -145,7 +145,7 @@ The route takes the wish from the JSON body:
 new Post("/todos",
     new TodoCreation(todos)
         .Taking(new JsonBody<NewTodo>())
-        .Responding(new Created(), new Unprocessable())
+        .Responding(new Created201(), new Unprocessable422())
 ),
 ```
 
@@ -171,7 +171,7 @@ The id says it all here, so the request has no body:
 new Post("/todos/{id}/done",
     new TodoCompletion(todos)
         .Taking(new RouteValue<Guid>("id"))
-        .Responding(new Ok(), new NotFound())
+        .Responding(new Ok200(), new NotFound404())
 )
 ```
 
@@ -194,17 +194,17 @@ public sealed class TodoRoutes(ITodos todos) : RouteEnvelope(
         new Get("/todos/{id}",
             new TodoSearch(todos)
                 .Taking(new RouteValue<Guid>("id"))
-                .Responding(new Ok(), new NotFound())
+                .Responding(new Ok200(), new NotFound404())
         ),
         new Post("/todos",
             new TodoCreation(todos)
                 .Taking(new JsonBody<NewTodo>())
-                .Responding(new Created(), new Unprocessable())
+                .Responding(new Created201(), new Unprocessable422())
         ),
         new Post("/todos/{id}/done",
             new TodoCompletion(todos)
                 .Taking(new RouteValue<Guid>("id"))
-                .Responding(new Ok(), new NotFound())
+                .Responding(new Ok200(), new NotFound404())
         )
     )
 );

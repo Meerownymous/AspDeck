@@ -7,7 +7,7 @@ All classes an app is put together from, in tables.
 | Ingredient | What it gives an app |
 | --- | --- |
 | `Url` | an address to listen on, and an app may have several |
-| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed`, a `Limited`, an `Uncompressed`, a `Described` or a `MiddlewareRoute` of them |
+| `Routes` | routes, each a `Get`, `Post`, `Put`, `Patch`, `Delete`, an `OpenApiRoute`, or a `RouteGroup`, an `Open`, a `Closed`, a `Limited`, an `Uncompressed`, a `Described` or an `Intercepted` of them |
 | `OpenApiDescription` | a description of the routes at `/openapi.json` in development, with closed ones by `.WithClosed()`, in `AspDeck.OpenApi` |
 | `StaticFiles` | the files of `wwwroot`, open to everyone. A browser asks for each one again |
 | `FallbackPage` | `index.html` for each path without a route, beside `StaticFiles` |
@@ -18,7 +18,7 @@ All classes an app is put together from, in tables.
 | `ForwardedAddress` | protocol, host and IP address of the visitor, by options of ASP.NET, part of the two above |
 | `Health` | 200 or 503 at `/health` or a path of ours, open to everyone. An app may have several |
 | `Cycle` | work that repeats after a fixed pause, and an app may have several |
-| `JobWorker` | the waiting jobs of one kind done, also after a restart. The app keeps them in an `IJobs` |
+| `Jobs` | each waiting job of one kind done, also after a restart. The app keeps them in an `IBacklog` |
 | `TurnTakingWork` | work that repeats, on one server at a time if it has turns, part of both |
 | `VerifiedPause` | no start with a pause below a millisecond or above 49 days, part of both |
 | `Roles` | roles of our own beside those of the login, asked at each request |
@@ -66,8 +66,8 @@ All classes an app is put together from, in tables.
 | `HealthCheckTimeout` | `Health` | how long a check may take, also by `.Within(…)` |
 | `FirstRunTime` | `Cycle` | the first run waits for a time of day, also by `.FirstRunAt(…)` |
 | `FirstRunDelay` | `Cycle` | the first run waits for a span of time, also by `.FirstRunAfter(…)` |
-| `TurnTaking` | `Cycle`, `JobWorker` | the work runs on one server at a time, by turns the app keeps, also by `.WithTurns(…)` |
-| `Retries` | `JobWorker` | how often a failed job is tried and after which pauses, also by `.WithRetries(…)` |
+| `TurnTaking` | `Cycle`, `Jobs` | the work runs on one server at a time, by turns the app keeps, also by `.WithTurns(…)` |
+| `Retries` | `Jobs` | how often a failed job is tried and after which pauses, also by `.WithRetries(…)` |
 | `AddressLimitBypass` | `RequestLimit` | users with a login pass even if their IP address has used up its limit, also by `.UsersBypassAddressLimit()` |
 | `HstsMaxAge` | `Https` | how long a browser stays with HTTPS, also by `.For(…)` |
 | `Subdomains` | `Https` | a browser stays with HTTPS on each subdomain too, also by `.WithSubdomains()` |
@@ -120,14 +120,13 @@ value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one o
 
 | Answer | What it sends |
 | --- | --- |
-| `Ok`, `Created`, `Unprocessable` | 200, 201 or 422 with the value as JSON |
-| `NoContent`, `NotFound`, `Conflict` | 204, 404 or 409 without a body |
+| `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the value as JSON |
+| `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
 | `JsonCaseAnswer` | a status of ours with the value as JSON |
 | `EmptyCaseAnswer` | a status of ours without a body |
 | `BodyRefusingCaseAnswer` | what the given answer sends, and stops the start if it has a body |
 
-An answer of our own is an `ICaseAnswer`, and a `CaseAnswerEnvelope` makes one of another. They live in
-`AspDeck.CaseAnswer`.
+An answer of our own is an `ICaseAnswer`, and a `CaseAnswerEnvelope` makes one of another. They live in `AspDeck.Http`.
 
 ## Logins
 

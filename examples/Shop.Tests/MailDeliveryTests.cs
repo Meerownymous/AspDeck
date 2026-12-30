@@ -28,7 +28,7 @@ public sealed class MailDeliveryTests
         using var app =
             new TestedApp(
                 new MailDelivery(
-                    new RamMailJobs(mailsByOrder, TimeProvider.System),
+                    new RamMailBacklog(mailsByOrder, TimeProvider.System),
                     (mail, _) =>
                     {
                         sent.TrySetResult($"{mail.To}: {mail.Text}");
@@ -57,7 +57,7 @@ public sealed class MailDeliveryTests
         using var app =
             new TestedApp(
                 new MailDelivery(
-                    new RamMailJobs(
+                    new RamMailBacklog(
                         new ConcurrentDictionary<Guid, WaitingMail>
                         {
                             [mail.OrderId] = new(mail, 0, DateTimeOffset.UnixEpoch)
@@ -94,7 +94,7 @@ public sealed class MailDeliveryTests
         using var app =
             new TestedApp(
                 new MailDelivery(
-                    new OutcomeNotingJobs<Mail>(
+                    new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(
                             new Mail(Guid.Empty, "ada", "Thank you."),
                             failedTries

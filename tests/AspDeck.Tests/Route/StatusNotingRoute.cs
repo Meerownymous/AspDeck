@@ -11,7 +11,7 @@ public sealed class StatusNotingRoute(
     ConcurrentQueue<string> notes,
     params IRoute[] routes
 ) : RouteEnvelope(
-    new MiddlewareRoute(
+    new Intercepted(
         async (context, next) =>
         {
             notes.Enqueue($"{name} starts");

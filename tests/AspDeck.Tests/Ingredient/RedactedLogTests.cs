@@ -499,7 +499,7 @@ public sealed class RedactedLogTests
     }
 
     [Fact]
-    public async Task KeepsLinesOfJobWorker()
+    public async Task KeepsLinesOfJobs()
     {
         var notes = new ConcurrentQueue<string>();
         var takes = new ConcurrentQueue<string>();
@@ -508,9 +508,9 @@ public sealed class RedactedLogTests
             new NotingApp(
                 notes,
                 new RedactedLog(),
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new RamJobs<Mail>(new Mail("ada")),
+                    new RamBacklog<Mail>(new Mail("ada")),
                     _ => throw new TimeoutException()
                 ).WithTurns(
                     new AsTurns((_, _, _, _) =>
@@ -529,16 +529,16 @@ public sealed class RedactedLogTests
 
         Assert.Equal(
             [
-                "job worker mails failed at try 1. The next one comes after 00:01:00.",
-                "job worker mails could not ask for its turn."
+                "jobs mails failed at try 1. The next one comes after 00:01:00.",
+                "jobs mails could not ask for its turn."
             ],
             notes
-                .Where(note => note.Contains("job worker"))
+                .Where(note => note.Contains("jobs mails"))
                 .SelectMany(note =>
                     note
                         .Split(" | ")
                         .Take(1)
-                ).Select(line => line[line.IndexOf("job worker", StringComparison.Ordinal)..])
+                ).Select(line => line[line.IndexOf("jobs mails", StringComparison.Ordinal)..])
         );
     }
 

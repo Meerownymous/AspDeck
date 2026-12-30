@@ -21,7 +21,7 @@ public sealed class FunctionFirstCode(string values, string method) : TextEnvelo
                             .Responding(
                                 {method.Replace("cases", $"default(OneOf<Todo, {others}>)")},
                                 todo => TypedResults.Ok(todo.Title),
-                                {new Joined(", ", others.Split(", ").AsMapped(_ => "new Ok()")).Str()}
+                                {new Joined(", ", others.Split(", ").AsMapped(_ => "new Ok200()")).Str()}
                             )
                         """
                     )

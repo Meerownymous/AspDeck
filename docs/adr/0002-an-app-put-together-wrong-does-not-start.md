@@ -15,7 +15,7 @@ An app does not start in ten cases:
   [the description](0030-an-app-describes-its-routes.md).
 - A file [answers a route's path](0038-a-file-leaves-a-fixed-path-to-its-route.md).
 - ASP.NET would open a route in a `Closed`, such as by `[AllowAnonymous]`, or
-  [skip](0043-middleware-may-stand-around-routes.md) a `MiddlewareRoute`.
+  [skip](0043-middleware-may-stand-around-routes.md) an `Intercepted`.
 - `StaticFiles` [finds no folder](0022-a-file-goes-ahead-of-the-login.md), `FallbackPage`
   [no page](0023-an-unknown-path-gets-the-page.md), `.Except(…)` or `.Cached(…)` no slash,
   `ReverseProxy` [no address](0025-an-app-names-its-proxy.md),

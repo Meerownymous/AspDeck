@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Http;
 
-namespace AspDeck.CaseAnswer;
+namespace AspDeck.Http;
 
 /// <summary>
 /// Answer 204 without a body.
 /// </summary>
-public sealed class NoContent() : CaseAnswerEnvelope(
+public sealed class NoContent204() : CaseAnswerEnvelope(
     new EmptyCaseAnswer(StatusCodes.Status204NoContent)
 );
