@@ -363,4 +363,70 @@ public sealed class TakingUseCaseTests
                 new OrderingCode($"{useCase}.Responding(TypedResults.Ok, TypedResults.UnprocessableEntity)")
             )
         );
+
+    [Theory]
+    [ClassData(typeof(JoinedWishRoutes))]
+    public async Task HandsWishOfSeveralValues(string path, IRoute route) =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, $"\"{path.Trim('/').Replace('/', ' ')}\""),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(route)
+                )
+            ).Answer(path)
+        );
+
+    [Theory]
+    [InlineData("/shelf/1/2", 2)]
+    [InlineData("/shelf/oops/2", 0)]
+    [InlineData("/shelf/1/oops", 0)]
+    public async Task RunsForReadableValuesAlone(string path, int expected)
+    {
+        var notes = new List<string>();
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    new Get("/shelf/{first}/{second}",
+                        new WishNoting<string>(notes)
+                            .Taking(
+                                new RouteValue<int>("first"),
+                                new RouteValue<int>("second"),
+                                (first, second) =>
+                                {
+                                    notes.Add("wish made");
+                                    return $"{first} {second}";
+                                }
+                            ).Responding(new Ok200(), new NotFound404())
+                    )
+                )
+            )
+        ).Answer(path);
+
+        Assert.Equal(expected, notes.Count);
+    }
+
+    [Theory]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b, c) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b, c, d) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b, c, d, e) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
+    public void TakesFunctionForWish(string arguments) =>
+        Assert.Empty(
+            new CompilerErrors(
+                new OrderingCode($"new OrderEditing(orders).Taking({arguments}).Responding(new Ok200(), new NotFound404())")
+            )
+        );
+
+    [Theory]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b, c, d, e, f) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))", "CS1501")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b) => a", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), a => new OrderEdit(a, new NewOrder(\"Green tea\", 2))", "CS1593")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "CS1929")]
+    public void RefusesWrongWishAtCompileTime(string arguments, params string[] errors) =>
+        Assert.Equal(
+            errors,
+            new CompilerErrors(
+                new OrderingCode($"new OrderEditing(orders).Taking({arguments}).Responding(new Ok200(), new NotFound404())")
+            )
+        );
 }

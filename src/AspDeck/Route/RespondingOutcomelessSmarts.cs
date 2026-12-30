@@ -202,4 +202,110 @@ public static partial class RespondingSmarts
                 answer
             )
         );
+
+    /// <summary>
+    /// Route that answers once a method without an outcome is done.
+    /// </summary>
+    public static IRoute Responding<T0, T1, T2, T3>(
+        this TakingRoute<(T0, T1, T2, T3)> route,
+        Action<T0, T1, T2, T3> work,
+        ICaseAnswer answer
+    ) =>
+        new RespondingRoute<(T0, T1, T2, T3)>(
+            route,
+            new OutcomelessHttpAnswer<T0, T1, T2, T3>(
+                new TakingRoute<(T0, T1, T2, T3)>.TakenValue(route),
+                work,
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Route that answers once an asynchronous method without an outcome is done.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, T2, T3>(
+        this TakingRoute<(T0, T1, T2, T3)> route,
+        Func<T0, T1, T2, T3, Task> work,
+        ICaseAnswer answer
+    ) =>
+        new RespondingRoute<(T0, T1, T2, T3)>(
+            route,
+            new OutcomelessHttpAnswer<T0, T1, T2, T3>(
+                new TakingRoute<(T0, T1, T2, T3)>.TakenValue(route),
+                work,
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Route that answers once a method without an outcome that takes a CancellationToken is done.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, T2, T3>(
+        this TakingRoute<(T0, T1, T2, T3)> route,
+        Func<T0, T1, T2, T3, CancellationToken, Task> work,
+        ICaseAnswer answer
+    ) =>
+        new RespondingRoute<(T0, T1, T2, T3)>(
+            route,
+            new OutcomelessHttpAnswer<T0, T1, T2, T3>(
+                new TakingRoute<(T0, T1, T2, T3)>.TakenValue(route),
+                work,
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Route that answers once a method without an outcome is done.
+    /// </summary>
+    public static IRoute Responding<T0, T1, T2, T3, T4>(
+        this TakingRoute<(T0, T1, T2, T3, T4)> route,
+        Action<T0, T1, T2, T3, T4> work,
+        ICaseAnswer answer
+    ) =>
+        new RespondingRoute<(T0, T1, T2, T3, T4)>(
+            route,
+            new OutcomelessHttpAnswer<T0, T1, T2, T3, T4>(
+                new TakingRoute<(T0, T1, T2, T3, T4)>.TakenValue(route),
+                work,
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Route that answers once an asynchronous method without an outcome is done.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, T2, T3, T4>(
+        this TakingRoute<(T0, T1, T2, T3, T4)> route,
+        Func<T0, T1, T2, T3, T4, Task> work,
+        ICaseAnswer answer
+    ) =>
+        new RespondingRoute<(T0, T1, T2, T3, T4)>(
+            route,
+            new OutcomelessHttpAnswer<T0, T1, T2, T3, T4>(
+                new TakingRoute<(T0, T1, T2, T3, T4)>.TakenValue(route),
+                work,
+                answer
+            )
+        );
+
+    /// <summary>
+    /// Route that answers once a method without an outcome that takes a CancellationToken is done.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, T2, T3, T4>(
+        this TakingRoute<(T0, T1, T2, T3, T4)> route,
+        Func<T0, T1, T2, T3, T4, CancellationToken, Task> work,
+        ICaseAnswer answer
+    ) =>
+        new RespondingRoute<(T0, T1, T2, T3, T4)>(
+            route,
+            new OutcomelessHttpAnswer<T0, T1, T2, T3, T4>(
+                new TakingRoute<(T0, T1, T2, T3, T4)>.TakenValue(route),
+                work,
+                answer
+            )
+        );
 }

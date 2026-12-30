@@ -282,22 +282,32 @@ public sealed class RespondingRouteTests
         );
 
     [Theory]
-    [InlineData("", "() => cases")]
-    [InlineData("", "() => Task.FromResult(cases)")]
-    [InlineData("", "cancel => Task.FromResult(cancel.CanBeCanceled ? cases : cases)")]
-    [InlineData("new RouteValue<Guid>(\"id\")", "a => cases")]
-    [InlineData("new RouteValue<Guid>(\"id\")", "a => Task.FromResult(cases)")]
-    [InlineData("new RouteValue<Guid>(\"id\")", "(a, cancel) => Task.FromResult(cancel.CanBeCanceled ? cases : cases)")]
-    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b) => cases")]
-    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b) => Task.FromResult(cases)")]
-    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b, cancel) => Task.FromResult(cancel.CanBeCanceled ? cases : cases)")]
-    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b, c) => cases")]
-    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b, c) => Task.FromResult(cases)")]
-    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "(a, b, c, cancel) => Task.FromResult(cancel.CanBeCanceled ? cases : cases)")]
+    [ClassData(typeof(OutcomeMethodForms))]
     public void TakesFunctionAheadOfAnswers(string values, string method) =>
         Assert.Empty(
             new CompilerErrors(
-                new FunctionFirstCode(values, method)
+                new SeveralOutcomesCode(values, method, "todo => TypedResults.Ok(todo.Title)")
+            )
+        );
+
+    [Theory]
+    [ClassData(typeof(OutcomeMethodForms))]
+    public void TakesAnswerForEachOutcome(string values, string method) =>
+        Assert.Empty(
+            new CompilerErrors(
+                new SeveralOutcomesCode(values, method, "new Ok200()")
+            )
+        );
+
+    [Theory]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "CS1501")]
+    public void RefusesSixthValue(string values, string error) =>
+        Assert.Equal(
+            [error],
+            new CompilerErrors(
+                new TodoCode(
+                    $"new Get(\"/todos/{{id}}\").Taking({values}).Responding((a, b, c, d, e, f) => a, new Ok200())"
+                )
             )
         );
 
@@ -544,6 +554,12 @@ public sealed class RespondingRouteTests
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b, Guid c)")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c)")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, CancellationToken cancel)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b, Guid c, Guid d)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d, CancellationToken cancel)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b, Guid c, Guid d, Guid e)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d, Guid e)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)")]
     public void TakesMethodThatReturnsNothing(string values, string method) =>
         Assert.Empty(
             new CompilerErrors(
@@ -576,6 +592,18 @@ public sealed class RespondingRouteTests
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<int, bool> Work(Guid a, Guid b, Guid c)", "new NoContent204()", "CS0619")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, Guid b, Guid c)", "new NoContent204()", "CS0619")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, Guid b, Guid c, CancellationToken cancel)", "new NoContent204()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b, Guid c, Guid d)", "new NoContent204(), new NotFound404()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d)", "new NoContent204(), new NotFound404()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d, CancellationToken cancel)", "new NoContent204(), new NotFound404()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<int, bool> Work(Guid a, Guid b, Guid c, Guid d)", "new NoContent204()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, Guid b, Guid c, Guid d)", "new NoContent204()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, Guid b, Guid c, Guid d, CancellationToken cancel)", "new NoContent204()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "new NoContent204(), new NotFound404()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "new NoContent204(), new NotFound404()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)", "new NoContent204(), new NotFound404()", "CS0411")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<int, bool> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "new NoContent204()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "new NoContent204()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<int, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)", "new NoContent204()", "CS0619")]
     [InlineData("new RouteValue<Guid>(\"id\")", "ValueTask Work(Guid a, CancellationToken cancel)", "new NoContent204()", "CS1929")]
     public void RefusesNamedMethodAtCompileTime(string values, string method, string answers, string error) =>
         Assert.Equal(
@@ -677,6 +705,12 @@ public sealed class RespondingRouteTests
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Version Work(Guid a, Guid b, Guid c)")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<Version> Work(Guid a, Guid b, Guid c)")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<Version> Work(Guid a, Guid b, Guid c, CancellationToken cancel)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Version Work(Guid a, Guid b, Guid c, Guid d)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<Version> Work(Guid a, Guid b, Guid c, Guid d)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<Version> Work(Guid a, Guid b, Guid c, Guid d, CancellationToken cancel)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Version Work(Guid a, Guid b, Guid c, Guid d, Guid e)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<Version> Work(Guid a, Guid b, Guid c, Guid d, Guid e)")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<Version> Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)")]
     public void TakesFunctionForNamedMethod(string values, string method) =>
         Assert.Empty(
             new CompilerErrors(
@@ -753,6 +787,40 @@ public sealed class RespondingRouteTests
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, CancellationToken cancel)", "TypedResults.Ok", "CS0619")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b, Guid c)", "_ => TypedResults.NoContent()", "CS1929")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, CancellationToken cancel)", "_ => TypedResults.NoContent()", "CS1929")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<Version, bool> Work(Guid a, Guid b, Guid c, Guid d)", "version => TypedResults.Ok(version.Major)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<Version, bool> Work(Guid a, Guid b, Guid c, Guid d)", "_ => TypedResults.NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<Version, bool> Work(Guid a, Guid b, Guid c, Guid d)", "versions => versions.Match<IResult>(version => TypedResults.Ok(version.Major), _ => TypedResults.Conflict())", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<Version, bool> Work(Guid a, Guid b, Guid c, Guid d)", "(OneOf<Version, bool> versions) => TypedResults.Ok(versions.Index)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<Version, bool> Work(Guid a, Guid b, Guid c, Guid d)", "TypedResults.Ok", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d)", "version => TypedResults.Ok(version.Major)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d)", "_ => TypedResults.NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d)", "versions => versions.Match<IResult>(version => TypedResults.Ok(version.Major), _ => TypedResults.Conflict())", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d)", "(OneOf<Version, bool> versions) => TypedResults.Ok(versions.Index)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d)", "TypedResults.Ok", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, CancellationToken cancel)", "version => TypedResults.Ok(version.Major)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, CancellationToken cancel)", "_ => TypedResults.NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, CancellationToken cancel)", "versions => versions.Match<IResult>(version => TypedResults.Ok(version.Major), _ => TypedResults.Conflict())", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, CancellationToken cancel)", "(OneOf<Version, bool> versions) => TypedResults.Ok(versions.Index)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, CancellationToken cancel)", "TypedResults.Ok", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b, Guid c, Guid d)", "_ => TypedResults.NoContent()", "CS1929")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d, CancellationToken cancel)", "_ => TypedResults.NoContent()", "CS1929")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<Version, bool> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "version => TypedResults.Ok(version.Major)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<Version, bool> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "_ => TypedResults.NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<Version, bool> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "versions => versions.Match<IResult>(version => TypedResults.Ok(version.Major), _ => TypedResults.Conflict())", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<Version, bool> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "(OneOf<Version, bool> versions) => TypedResults.Ok(versions.Index)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "OneOf<Version, bool> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "TypedResults.Ok", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "version => TypedResults.Ok(version.Major)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "_ => TypedResults.NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "versions => versions.Match<IResult>(version => TypedResults.Ok(version.Major), _ => TypedResults.Conflict())", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "(OneOf<Version, bool> versions) => TypedResults.Ok(versions.Index)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "TypedResults.Ok", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)", "version => TypedResults.Ok(version.Major)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)", "_ => TypedResults.NoContent()", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)", "versions => versions.Match<IResult>(version => TypedResults.Ok(version.Major), _ => TypedResults.Conflict())", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)", "(OneOf<Version, bool> versions) => TypedResults.Ok(versions.Index)", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<OneOf<Version, bool>> Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)", "TypedResults.Ok", "CS0619")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "void Work(Guid a, Guid b, Guid c, Guid d, Guid e)", "_ => TypedResults.NoContent()", "CS1929")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)", "_ => TypedResults.NoContent()", "CS1929")]
     public void RefusesFunctionAtCompileTime(string values, string method, string function, params string[] errors) =>
         Assert.Equal(
             errors,

@@ -6,7 +6,7 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Paths below /shelf with none to three numbers, each with a route whose only outcome a function answers.
+/// Paths below /shelf with none to five numbers, each with a route whose only outcome a function answers.
 /// </summary>
 public sealed class FunctionShelfRoutes : TheoryData<string, IRoute>
 {
@@ -183,6 +183,124 @@ public sealed class FunctionShelfRoutes : TheoryData<string, IRoute>
                 ).Responding(
                     (first, second, third, cancel) =>
                         Task.FromResult(cancel.CanBeCanceled ? $"shelf {first} {second} {third}" : "no token"),
+                    shelf => TypedResults.Ok(shelf)
+                )
+        );
+        Add(
+            "/shelf/1/2/3/4",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth")
+                ).Responding(
+                    (first, second, third, fourth) => $"shelf {first} {second} {third} {fourth}",
+                    shelf => TypedResults.Ok(shelf)
+                )
+        );
+        Add(
+            "/shelf/1/2/3/4",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth")
+                ).Responding(
+                    (first, second, third, fourth) => Task.FromResult($"shelf {first} {second} {third} {fourth}"),
+                    shelf => TypedResults.Ok(shelf)
+                )
+        );
+        Add(
+            "/shelf/1/2/3/4",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth")
+                ).Responding(
+                    async (first, second, third, fourth) =>
+                    {
+                        await Task.Yield();
+                        return $"shelf {first} {second} {third} {fourth}";
+                    },
+                    shelf => TypedResults.Ok(shelf)
+                )
+        );
+        Add(
+            "/shelf/1/2/3/4",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth")
+                ).Responding(
+                    (first, second, third, fourth, cancel) =>
+                        Task.FromResult(cancel.CanBeCanceled ? $"shelf {first} {second} {third} {fourth}" : "no token"),
+                    shelf => TypedResults.Ok(shelf)
+                )
+        );
+        Add(
+            "/shelf/1/2/3/4/5",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}/{fifth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth"),
+                    new RouteValue<int>("fifth")
+                ).Responding(
+                    (first, second, third, fourth, fifth) => $"shelf {first} {second} {third} {fourth} {fifth}",
+                    shelf => TypedResults.Ok(shelf)
+                )
+        );
+        Add(
+            "/shelf/1/2/3/4/5",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}/{fifth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth"),
+                    new RouteValue<int>("fifth")
+                ).Responding(
+                    (first, second, third, fourth, fifth) => Task.FromResult($"shelf {first} {second} {third} {fourth} {fifth}"),
+                    shelf => TypedResults.Ok(shelf)
+                )
+        );
+        Add(
+            "/shelf/1/2/3/4/5",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}/{fifth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth"),
+                    new RouteValue<int>("fifth")
+                ).Responding(
+                    async (first, second, third, fourth, fifth) =>
+                    {
+                        await Task.Yield();
+                        return $"shelf {first} {second} {third} {fourth} {fifth}";
+                    },
+                    shelf => TypedResults.Ok(shelf)
+                )
+        );
+        Add(
+            "/shelf/1/2/3/4/5",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}/{fifth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth"),
+                    new RouteValue<int>("fifth")
+                ).Responding(
+                    (first, second, third, fourth, fifth, cancel) =>
+                        Task.FromResult(cancel.CanBeCanceled ? $"shelf {first} {second} {third} {fourth} {fifth}" : "no token"),
                     shelf => TypedResults.Ok(shelf)
                 )
         );

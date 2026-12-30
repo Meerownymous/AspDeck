@@ -10,7 +10,8 @@ new Ordering(orders)
     .Responding(new Created201(), new Unprocessable422())
 ```
 
-`.Taking(…)` takes an `IRequestValue` of the wish, by [ADR 0049](0049-a-route-names-an-answer-for-each-outcome.md).
+`.Taking(…)` takes an `IRequestValue` of the wish, or two to five with a function,
+by [ADR 0049](0049-a-route-names-an-answer-for-each-outcome.md).
 `.Responding(…)` takes one `ICaseAnswer` for each of one to six outcomes. For a `Location`, a
 function answers the first:
 
@@ -37,7 +38,7 @@ to know the address of a new order only because the route sends it as `Location`
 - For functions, the description lists each result whose class has a fixed status, such as `Created`. It leaves out a
   `TypedResults.Json` or a `Results.Ok`, as for a `Results<…>`.
 - A use case of Eluvion takes no `CancellationToken`, so it runs to its end after the caller leaves.
-- A route can name the method of a use case too, without the package:
+- A route can name the method of a use case without the package:
   `.Responding(new Ordering(orders).Yield, new Created201(), new Unprocessable422())`.
 - `TypedResults.Conflict` sends its outcome, and `new Conflict409()` keeps it in the app.
 

@@ -112,7 +112,7 @@ A class without a package here lives in `AspDeck.Http`. A `Get` takes a list dir
 | `TextMappingRouteValue` | the value at a placeholder of the path, read from what a function makes of its text |
 | `LoggedInUser` | the `User` who sent the request |
 | `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a value of the query |
-| `JoinedRequestValue` | two or three values as one |
+| `JoinedRequestValue` | two to five values as one |
 | `EmptyRequestValue` | nothing |
 | `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion` |
 

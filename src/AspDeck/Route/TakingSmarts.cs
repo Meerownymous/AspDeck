@@ -47,6 +47,37 @@ public static class TakingSmarts
         );
 
     /// <summary>
+    /// GET route that takes four values of each request.
+    /// </summary>
+    public static TakingRoute<(T0, T1, T2, T3)> Taking<T0, T1, T2, T3>(
+        this Get route,
+        IRequestValue<T0> first,
+        IRequestValue<T1> second,
+        IRequestValue<T2> third,
+        IRequestValue<T3> fourth
+    ) =>
+        new TakingRoute<(T0, T1, T2, T3)>(
+            route,
+            new JoinedRequestValue<T0, T1, T2, T3>(first, second, third, fourth)
+        );
+
+    /// <summary>
+    /// GET route that takes five values of each request.
+    /// </summary>
+    public static TakingRoute<(T0, T1, T2, T3, T4)> Taking<T0, T1, T2, T3, T4>(
+        this Get route,
+        IRequestValue<T0> first,
+        IRequestValue<T1> second,
+        IRequestValue<T2> third,
+        IRequestValue<T3> fourth,
+        IRequestValue<T4> fifth
+    ) =>
+        new TakingRoute<(T0, T1, T2, T3, T4)>(
+            route,
+            new JoinedRequestValue<T0, T1, T2, T3, T4>(first, second, third, fourth, fifth)
+        );
+
+    /// <summary>
     /// POST route that takes nothing of a request.
     /// </summary>
     public static TakingRoute<ValueTuple> Taking(this Post route) =>
@@ -83,6 +114,37 @@ public static class TakingSmarts
         new TakingRoute<(T0, T1, T2)>(
             route,
             new JoinedRequestValue<T0, T1, T2>(first, second, third)
+        );
+
+    /// <summary>
+    /// POST route that takes four values of each request.
+    /// </summary>
+    public static TakingRoute<(T0, T1, T2, T3)> Taking<T0, T1, T2, T3>(
+        this Post route,
+        IRequestValue<T0> first,
+        IRequestValue<T1> second,
+        IRequestValue<T2> third,
+        IRequestValue<T3> fourth
+    ) =>
+        new TakingRoute<(T0, T1, T2, T3)>(
+            route,
+            new JoinedRequestValue<T0, T1, T2, T3>(first, second, third, fourth)
+        );
+
+    /// <summary>
+    /// POST route that takes five values of each request.
+    /// </summary>
+    public static TakingRoute<(T0, T1, T2, T3, T4)> Taking<T0, T1, T2, T3, T4>(
+        this Post route,
+        IRequestValue<T0> first,
+        IRequestValue<T1> second,
+        IRequestValue<T2> third,
+        IRequestValue<T3> fourth,
+        IRequestValue<T4> fifth
+    ) =>
+        new TakingRoute<(T0, T1, T2, T3, T4)>(
+            route,
+            new JoinedRequestValue<T0, T1, T2, T3, T4>(first, second, third, fourth, fifth)
         );
 
     /// <summary>
@@ -125,6 +187,37 @@ public static class TakingSmarts
         );
 
     /// <summary>
+    /// PUT route that takes four values of each request.
+    /// </summary>
+    public static TakingRoute<(T0, T1, T2, T3)> Taking<T0, T1, T2, T3>(
+        this Put route,
+        IRequestValue<T0> first,
+        IRequestValue<T1> second,
+        IRequestValue<T2> third,
+        IRequestValue<T3> fourth
+    ) =>
+        new TakingRoute<(T0, T1, T2, T3)>(
+            route,
+            new JoinedRequestValue<T0, T1, T2, T3>(first, second, third, fourth)
+        );
+
+    /// <summary>
+    /// PUT route that takes five values of each request.
+    /// </summary>
+    public static TakingRoute<(T0, T1, T2, T3, T4)> Taking<T0, T1, T2, T3, T4>(
+        this Put route,
+        IRequestValue<T0> first,
+        IRequestValue<T1> second,
+        IRequestValue<T2> third,
+        IRequestValue<T3> fourth,
+        IRequestValue<T4> fifth
+    ) =>
+        new TakingRoute<(T0, T1, T2, T3, T4)>(
+            route,
+            new JoinedRequestValue<T0, T1, T2, T3, T4>(first, second, third, fourth, fifth)
+        );
+
+    /// <summary>
     /// PATCH route that takes nothing of a request.
     /// </summary>
     public static TakingRoute<ValueTuple> Taking(this Patch route) =>
@@ -164,6 +257,37 @@ public static class TakingSmarts
         );
 
     /// <summary>
+    /// PATCH route that takes four values of each request.
+    /// </summary>
+    public static TakingRoute<(T0, T1, T2, T3)> Taking<T0, T1, T2, T3>(
+        this Patch route,
+        IRequestValue<T0> first,
+        IRequestValue<T1> second,
+        IRequestValue<T2> third,
+        IRequestValue<T3> fourth
+    ) =>
+        new TakingRoute<(T0, T1, T2, T3)>(
+            route,
+            new JoinedRequestValue<T0, T1, T2, T3>(first, second, third, fourth)
+        );
+
+    /// <summary>
+    /// PATCH route that takes five values of each request.
+    /// </summary>
+    public static TakingRoute<(T0, T1, T2, T3, T4)> Taking<T0, T1, T2, T3, T4>(
+        this Patch route,
+        IRequestValue<T0> first,
+        IRequestValue<T1> second,
+        IRequestValue<T2> third,
+        IRequestValue<T3> fourth,
+        IRequestValue<T4> fifth
+    ) =>
+        new TakingRoute<(T0, T1, T2, T3, T4)>(
+            route,
+            new JoinedRequestValue<T0, T1, T2, T3, T4>(first, second, third, fourth, fifth)
+        );
+
+    /// <summary>
     /// DELETE route that takes nothing of a request.
     /// </summary>
     public static TakingRoute<ValueTuple> Taking(this Delete route) =>
@@ -200,5 +324,36 @@ public static class TakingSmarts
         new TakingRoute<(T0, T1, T2)>(
             route,
             new JoinedRequestValue<T0, T1, T2>(first, second, third)
+        );
+
+    /// <summary>
+    /// DELETE route that takes four values of each request.
+    /// </summary>
+    public static TakingRoute<(T0, T1, T2, T3)> Taking<T0, T1, T2, T3>(
+        this Delete route,
+        IRequestValue<T0> first,
+        IRequestValue<T1> second,
+        IRequestValue<T2> third,
+        IRequestValue<T3> fourth
+    ) =>
+        new TakingRoute<(T0, T1, T2, T3)>(
+            route,
+            new JoinedRequestValue<T0, T1, T2, T3>(first, second, third, fourth)
+        );
+
+    /// <summary>
+    /// DELETE route that takes five values of each request.
+    /// </summary>
+    public static TakingRoute<(T0, T1, T2, T3, T4)> Taking<T0, T1, T2, T3, T4>(
+        this Delete route,
+        IRequestValue<T0> first,
+        IRequestValue<T1> second,
+        IRequestValue<T2> third,
+        IRequestValue<T3> fourth,
+        IRequestValue<T4> fifth
+    ) =>
+        new TakingRoute<(T0, T1, T2, T3, T4)>(
+            route,
+            new JoinedRequestValue<T0, T1, T2, T3, T4>(first, second, third, fourth, fifth)
         );
 }

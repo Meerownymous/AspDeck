@@ -6,7 +6,7 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Paths below /shelf with none to three numbers, each with a route for a form of a method that returns nothing.
+/// Paths below /shelf with none to five numbers, each with a route for a form of a method that returns nothing.
 /// </summary>
 // Each method notes its path as it runs.
 public sealed class OutcomelessShelfRoutes : TheoryData<string, Func<ConcurrentQueue<string>, IRoute>>
@@ -139,6 +139,93 @@ public sealed class OutcomelessShelfRoutes : TheoryData<string, Func<ConcurrentQ
                         new RouteValue<int>("third")
                     ).Responding(
                         (first, second, third, cancel) => Task.Run(() => notes.Enqueue(cancel.CanBeCanceled ? $"shelf {first} {second} {third}" : "no token")),
+                        new NoContent204()
+                    )
+        );
+        Add(
+            "/shelf/1/2/3/4",
+            notes =>
+                new Delete("/shelf/{first}/{second}/{third}/{fourth}")
+                    .Taking(
+                        new RouteValue<int>("first"),
+                        new RouteValue<int>("second"),
+                        new RouteValue<int>("third"),
+                        new RouteValue<int>("fourth")
+                    ).Responding(
+                        (first, second, third, fourth) => notes.Enqueue($"shelf {first} {second} {third} {fourth}"),
+                        new NoContent204()
+                    )
+        );
+        Add(
+            "/shelf/1/2/3/4",
+            notes =>
+                new Delete("/shelf/{first}/{second}/{third}/{fourth}")
+                    .Taking(
+                        new RouteValue<int>("first"),
+                        new RouteValue<int>("second"),
+                        new RouteValue<int>("third"),
+                        new RouteValue<int>("fourth")
+                    ).Responding(
+                        (first, second, third, fourth) => Task.Run(() => notes.Enqueue($"shelf {first} {second} {third} {fourth}")),
+                        new NoContent204()
+                    )
+        );
+        Add(
+            "/shelf/1/2/3/4",
+            notes =>
+                new Delete("/shelf/{first}/{second}/{third}/{fourth}")
+                    .Taking(
+                        new RouteValue<int>("first"),
+                        new RouteValue<int>("second"),
+                        new RouteValue<int>("third"),
+                        new RouteValue<int>("fourth")
+                    ).Responding(
+                        (first, second, third, fourth, cancel) => Task.Run(() => notes.Enqueue(cancel.CanBeCanceled ? $"shelf {first} {second} {third} {fourth}" : "no token")),
+                        new NoContent204()
+                    )
+        );
+        Add(
+            "/shelf/1/2/3/4/5",
+            notes =>
+                new Delete("/shelf/{first}/{second}/{third}/{fourth}/{fifth}")
+                    .Taking(
+                        new RouteValue<int>("first"),
+                        new RouteValue<int>("second"),
+                        new RouteValue<int>("third"),
+                        new RouteValue<int>("fourth"),
+                        new RouteValue<int>("fifth")
+                    ).Responding(
+                        (first, second, third, fourth, fifth) => notes.Enqueue($"shelf {first} {second} {third} {fourth} {fifth}"),
+                        new NoContent204()
+                    )
+        );
+        Add(
+            "/shelf/1/2/3/4/5",
+            notes =>
+                new Delete("/shelf/{first}/{second}/{third}/{fourth}/{fifth}")
+                    .Taking(
+                        new RouteValue<int>("first"),
+                        new RouteValue<int>("second"),
+                        new RouteValue<int>("third"),
+                        new RouteValue<int>("fourth"),
+                        new RouteValue<int>("fifth")
+                    ).Responding(
+                        (first, second, third, fourth, fifth) => Task.Run(() => notes.Enqueue($"shelf {first} {second} {third} {fourth} {fifth}")),
+                        new NoContent204()
+                    )
+        );
+        Add(
+            "/shelf/1/2/3/4/5",
+            notes =>
+                new Delete("/shelf/{first}/{second}/{third}/{fourth}/{fifth}")
+                    .Taking(
+                        new RouteValue<int>("first"),
+                        new RouteValue<int>("second"),
+                        new RouteValue<int>("third"),
+                        new RouteValue<int>("fourth"),
+                        new RouteValue<int>("fifth")
+                    ).Responding(
+                        (first, second, third, fourth, fifth, cancel) => Task.Run(() => notes.Enqueue(cancel.CanBeCanceled ? $"shelf {first} {second} {third} {fourth} {fifth}" : "no token")),
                         new NoContent204()
                     )
         );

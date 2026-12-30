@@ -107,4 +107,36 @@ public sealed class TakingRouteTests
                 )
             ).Answer(new HttpRequestMessage(new HttpMethod(verb), "/one/1"))
         );
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("PATCH")]
+    [InlineData("DELETE")]
+    public async Task TakesFourValuesAtEachVerb(string verb) =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, $"\"{verb} 1 2 3 4\""),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(new VerbRoutes())
+                )
+            ).Answer(new HttpRequestMessage(new HttpMethod(verb), "/four/1/2/3/4"))
+        );
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("PATCH")]
+    [InlineData("DELETE")]
+    public async Task TakesFiveValuesAtEachVerb(string verb) =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, $"\"{verb} 1 2 3 4 5\""),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(new VerbRoutes())
+                )
+            ).Answer(new HttpRequestMessage(new HttpMethod(verb), "/five/1/2/3/4/5"))
+        );
 }
