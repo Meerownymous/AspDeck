@@ -3,7 +3,10 @@ namespace AspDeck.Tests.Job;
 /// <summary>
 /// One due job whose first outcome is noted as a text.
 /// </summary>
-public sealed class OutcomeNotingJobs<TJob>(DueJob<TJob> dueJob, TaskCompletionSource<string> outcome) : IJobs<TJob>
+public sealed class OutcomeNotingBacklog<TJob>(
+    DueJob<TJob> dueJob,
+    TaskCompletionSource<string> outcome
+) : IBacklog<TJob>
 {
     public Task<IReadOnlyList<DueJob<TJob>>> DueJobs(CancellationToken cancel = default) =>
         Task.FromResult<IReadOnlyList<DueJob<TJob>>>(outcome.Task.IsCompleted ? [] : [dueJob]);

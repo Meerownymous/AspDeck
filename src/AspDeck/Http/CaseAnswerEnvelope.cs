@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 
-namespace AspDeck.CaseAnswer;
+namespace AspDeck.Http;
 
 /// <summary>
 /// Answer to one outcome that behaves as the given one.

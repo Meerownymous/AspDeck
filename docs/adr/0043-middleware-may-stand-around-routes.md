@@ -2,10 +2,10 @@
 
 ## Decision
 
-A `MiddlewareRoute` runs a function for the routes inside. The function has the form of `app.Use` in ASP.NET:
+An `Intercepted` runs a function for the routes inside. The function has the form of `app.Use` in ASP.NET:
 
 ```csharp
-new MiddlewareRoute(
+new Intercepted(
     (context, next) =>
         shop.IsOpen()
             ? next(context)

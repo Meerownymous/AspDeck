@@ -1,10 +1,9 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Route;
 using OneOf;
 using Xunit;
 
-namespace AspDeck.Tests.CaseAnswer;
+namespace AspDeck.Tests.Http;
 
 /// <summary>
 /// Routes at /cases/{number} that answer the case with this number, each with its count of cases.

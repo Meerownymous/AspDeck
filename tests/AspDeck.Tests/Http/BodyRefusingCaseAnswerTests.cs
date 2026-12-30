@@ -1,11 +1,11 @@
 using System.Net;
-using AspDeck.CaseAnswer;
+using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
 using Xunit;
 
-namespace AspDeck.Tests.CaseAnswer;
+namespace AspDeck.Tests.Http;
 
 public sealed class BodyRefusingCaseAnswerTests
 {
@@ -26,9 +26,9 @@ public sealed class BodyRefusingCaseAnswerTests
                                 () => { },
                                 new Dictionary<string, ICaseAnswer>
                                 {
-                                    ["no content"] = new NoContent(),
-                                    ["not found"] = new NotFound(),
-                                    ["conflict"] = new Conflict(),
+                                    ["no content"] = new NoContent204(),
+                                    ["not found"] = new NotFound404(),
+                                    ["conflict"] = new Conflict409(),
                                     ["own"] = new Gone()
                                 }[name]
                             )
@@ -54,9 +54,9 @@ public sealed class BodyRefusingCaseAnswerTests
                             () => { },
                             new Dictionary<string, ICaseAnswer>
                             {
-                                ["ok"] = new Ok(),
-                                ["created"] = new Created(),
-                                ["unprocessable"] = new Unprocessable(),
+                                ["ok"] = new Ok200(),
+                                ["created"] = new Created201(),
+                                ["unprocessable"] = new Unprocessable422(),
                                 ["own status"] = new JsonCaseAnswer(202),
                                 ["own text"] = new TextCaseAnswer("Done")
                             }[name]
@@ -66,7 +66,7 @@ public sealed class BodyRefusingCaseAnswerTests
 
         Assert.Equal(
             "The route DELETE /todos cannot be built. Its method returns nothing, and its answer has a body. "
-            + "Name one without, such as NoContent.",
+            + "Name one without, such as NoContent204.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }

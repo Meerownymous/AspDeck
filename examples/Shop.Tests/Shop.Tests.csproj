@@ -13,7 +13,7 @@
 
     <ItemGroup>
         <Compile Include="..\..\tests\AspDeck.Tests\Clock\JumpingClock.cs" Link="JumpingClock.cs" />
-        <Compile Include="..\..\tests\AspDeck.Tests\Job\OutcomeNotingJobs.cs" Link="OutcomeNotingJobs.cs" />
+        <Compile Include="..\..\tests\AspDeck.Tests\Job\OutcomeNotingBacklog.cs" Link="OutcomeNotingBacklog.cs" />
         <Compile Include="..\..\tests\AspDeck.Tests\Host\CacheTellingAnswers.cs" Link="CacheTellingAnswers.cs" />
         <Compile Include="..\..\tests\AspDeck.Tests\Host\RunningAnswers.cs" Link="RunningAnswers.cs" />
     </ItemGroup>

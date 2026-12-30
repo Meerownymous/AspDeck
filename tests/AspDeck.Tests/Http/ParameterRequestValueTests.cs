@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.Net;
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
@@ -27,7 +26,7 @@ public sealed class ParameterRequestValueTests
                             new CookieReadingLogin(),
                             new Get("/me")
                                 .Taking(new LoggedInUserValue())
-                                .Responding(user => user.Name, new Ok())
+                                .Responding(user => user.Name, new Ok200())
                         )
                     )
                 )
@@ -42,7 +41,7 @@ public sealed class ParameterRequestValueTests
                 new Routes(
                     new Get("/me")
                         .Taking(new LoggedInUserValue())
-                        .Responding(user => user.Name, new Ok())
+                        .Responding(user => user.Name, new Ok200())
                 )
             );
 
@@ -64,7 +63,7 @@ public sealed class ParameterRequestValueTests
                             new ParameterRequestValue<string>(keep =>
                                 ([FromBody] string note, HttpContext request) => keep(request, note)
                             )
-                        ).Responding((_, note) => note, new Ok())
+                        ).Responding((_, note) => note, new Ok200())
                 )
             );
 
@@ -84,7 +83,7 @@ public sealed class ParameterRequestValueTests
                         new Routes(
                             new Get("/me")
                                 .Taking(new UnconfiguredValue<User>(new LoggedInUserValue()))
-                                .Responding(user => user.Name, new Ok())
+                                .Responding(user => user.Name, new Ok200())
                         )
                     )
                 ).Answer("/me")
@@ -107,7 +106,7 @@ public sealed class ParameterRequestValueTests
                             new ParameterRequestValue<int>(keep =>
                                 ([FromRoute, Range(1, 9)] int shelf, HttpContext request) => keep(request, shelf)
                             )
-                        ).Responding(number => number, new Ok())
+                        ).Responding(number => number, new Ok200())
                 )
             };
         var expected =
@@ -132,10 +131,10 @@ public sealed class ParameterRequestValueTests
                 new Routes(
                     new Get("/one/{number}")
                         .Taking(number)
-                        .Responding(found => found, new Ok()),
+                        .Responding(found => found, new Ok200()),
                     new Get("/two/{number}")
                         .Taking(number)
-                        .Responding(found => found, new Ok())
+                        .Responding(found => found, new Ok200())
                 )
             );
         await app.StartAsync();
@@ -168,7 +167,7 @@ public sealed class ParameterRequestValueTests
                         new Routes(
                             new Post("/notes/{name}")
                                 .Taking(new JsonBody<string>(), new RouteValue<string>("name"))
-                                .Responding((note, name) => $"{note} {name}", new Ok())
+                                .Responding((note, name) => $"{note} {name}", new Ok200())
                         )
                     )
                 ).Answer(
@@ -190,7 +189,7 @@ public sealed class ParameterRequestValueTests
                         new Routes(
                             new Post("/notes/{name?}")
                                 .Taking(new JsonBody<string>(), new RouteValue<string>("name"))
-                                .Responding((_, name) => name, new Ok())
+                                .Responding((_, name) => name, new Ok200())
                         )
                     )
                 ).Answer(

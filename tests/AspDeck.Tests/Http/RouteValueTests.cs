@@ -1,5 +1,4 @@
 using System.Net;
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
@@ -96,7 +95,7 @@ public sealed class RouteValueTests
                     new RouteGroup("/lists/{list}",
                         new Get("/todos")
                             .Taking(new RouteValue<Guid>("id"))
-                            .Responding(id => id, new Ok())
+                            .Responding(id => id, new Ok200())
                     )
                 )
             );
@@ -117,7 +116,7 @@ public sealed class RouteValueTests
                         new RouteGroup("/lists/{list}",
                             new Get("/todos")
                                 .Taking(new RouteValue<int>("LIST"))
-                                .Responding(list => list, new Ok())
+                                .Responding(list => list, new Ok200())
                         )
                     )
                 )
@@ -133,7 +132,7 @@ public sealed class RouteValueTests
                     new Routes(
                         new Get("/todos/{value}/{id}")
                             .Taking(new RouteValue<int>("id"), new RouteValue<int>("value"))
-                            .Responding((id, value) => $"value={value}, id={id}", new Ok())
+                            .Responding((id, value) => $"value={value}, id={id}", new Ok200())
                     )
                 )
             ).Answer("/todos/5/7")
@@ -147,7 +146,7 @@ public sealed class RouteValueTests
                 await new DescriptionAnswers(
                     new Get("/todos/{id}")
                         .Taking(new RouteValue<Guid>("id"))
-                        .Responding(id => id, new Ok()),
+                        .Responding(id => id, new Ok200()),
                     "paths",
                     "/todos/{id}",
                     "get",
@@ -166,7 +165,7 @@ public sealed class RouteValueTests
                 await new DescriptionAnswers(
                     new Put("/todos/{id}")
                         .Taking(new JsonBody<NewTodo>(), new RouteValue<Guid>("id"))
-                        .Responding((_, id) => id, new Ok()),
+                        .Responding((_, id) => id, new Ok200()),
                     "paths",
                     "/todos/{id}",
                     "put",

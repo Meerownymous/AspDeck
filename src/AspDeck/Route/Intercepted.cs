@@ -9,7 +9,7 @@ namespace AspDeck.Route;
 /// </summary>
 // It runs behind each login and limit, wherever they stand. With a ShortCircuit, ASP.NET skips those and it still runs.
 // Of several around a route, the outer one runs first.
-public sealed class MiddlewareRoute(
+public sealed class Intercepted(
     Func<HttpContext, RequestDelegate, Task> middleware,
     params IRoute[] routes
 ) : RouteEnvelope(
@@ -19,7 +19,7 @@ public sealed class MiddlewareRoute(
         var group = endpoints.MapGroup("");
         AddMiddleware(group, middleware);
         new DynamicEndpointRefusingRoute(
-            nameof(MiddlewareRoute),
+            $"block {nameof(Intercepted)}",
             new JoinedRoute(routes)
         ).Map(group);
     }

@@ -10,17 +10,17 @@ using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
 
-public sealed class JobWorkerTests
+public sealed class JobsTests
 {
     [Fact]
     public async Task DoesJobAgainThatStopCutOff()
     {
         var beginning = new TaskCompletionSource();
         var secondRun = new TaskCompletionSource<Mail>();
-        var mails = new RamJobs<Mail>(new Mail("ada"));
+        var mails = new RamBacklog<Mail>(new Mail("ada"));
         using var first =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
                     mails,
                     (_, cancel) =>
@@ -32,7 +32,7 @@ public sealed class JobWorkerTests
             );
         using var second =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
                     mails,
                     (mail, _) =>
@@ -65,9 +65,9 @@ public sealed class JobWorkerTests
         var failedMails = new ConcurrentQueue<Mail>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
+                    new AsBacklog<Mail>(
                         _ => Task.FromResult<IReadOnlyList<DueJob<Mail>>>([lastTry]),
                         (_, _) => Task.CompletedTask,
                         (_, _, _, _) => Task.CompletedTask,
@@ -109,9 +109,9 @@ public sealed class JobWorkerTests
             };
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
+                    new AsBacklog<Mail>(
                         _ => Task.FromResult<IReadOnlyList<DueJob<Mail>>>(waiting),
                         (mail, _) =>
                         {
@@ -148,10 +148,10 @@ public sealed class JobWorkerTests
         var runs = new ConcurrentQueue<string>();
         var firstPause = new TaskCompletionSource();
         var secondPause = new TaskCompletionSource();
-        var mails = new RamJobs<Mail>(new Mail("ada"));
+        var mails = new RamBacklog<Mail>(new Mail("ada"));
         using var first =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
                     mails,
                     (_, _) =>
@@ -169,7 +169,7 @@ public sealed class JobWorkerTests
             );
         using var second =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
                     mails,
                     (_, _) =>
@@ -203,13 +203,13 @@ public sealed class JobWorkerTests
     {
         var beginning = new TaskCompletionSource();
         var mails =
-            new RamJobs<Mail>(
+            new RamBacklog<Mail>(
                 new Mail("ada"),
                 new Mail("dev")
             );
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
                     mails,
                     async (_, cancel) =>
@@ -242,9 +242,9 @@ public sealed class JobWorkerTests
         var pause = new TaskCompletionSource();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new RamJobs<Mail>(
+                    new RamBacklog<Mail>(
                         new Mail("ada"),
                         new Mail("dev")
                     ),
@@ -271,14 +271,14 @@ public sealed class JobWorkerTests
     }
 
     [Fact]
-    public async Task WorksBesideWorkerOfAnotherKind()
+    public async Task WorksBesideJobsOfAnotherKind()
     {
         using var meeting = new CountdownEvent(2);
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new RamJobs<Mail>(new Mail("ada")),
+                    new RamBacklog<Mail>(new Mail("ada")),
                     (_, _) =>
                     {
                         meeting.Signal();
@@ -288,9 +288,9 @@ public sealed class JobWorkerTests
                         return Task.CompletedTask;
                     }
                 ),
-                new JobWorker<Guid>(
+                new Jobs<Guid>(
                     "invoices",
-                    new RamJobs<Guid>(Guid.NewGuid()),
+                    new RamBacklog<Guid>(Guid.NewGuid()),
                     (_, _) =>
                     {
                         meeting.Signal();
@@ -316,9 +316,9 @@ public sealed class JobWorkerTests
         var sent = new TaskCompletionSource<Mail>();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new RamJobs<Mail>(new Mail("ada")),
+                    new RamBacklog<Mail>(new Mail("ada")),
                     async mail =>
                     {
                         await Task.Yield();
@@ -345,9 +345,9 @@ public sealed class JobWorkerTests
         var lastRun = new TaskCompletionSource();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new RamJobs<Mail>(
+                    new RamBacklog<Mail>(
                         clock.GetUtcNow,
                         new Mail("ada"),
                         new Mail("dev")
@@ -381,7 +381,7 @@ public sealed class JobWorkerTests
         var clock = new JumpingClock(DateTimeOffset.UnixEpoch);
         var failure = new TaskCompletionSource();
         var jobs =
-            new RamJobs<Mail>(
+            new RamBacklog<Mail>(
                 clock.GetUtcNow,
                 new Mail("ada")
             );
@@ -394,9 +394,9 @@ public sealed class JobWorkerTests
                         )
                     )
                 ),
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
+                    new AsBacklog<Mail>(
                         jobs.DueJobs,
                         jobs.End,
                         jobs.Postpone,
@@ -420,13 +420,13 @@ public sealed class JobWorkerTests
             [
                 .. new GrowingPauses()
                     .Select((pause, index) =>
-                        $"Warning: A job of the job worker mails failed at try {index + 1}. "
+                        $"Warning: One of the jobs mails failed at try {index + 1}. "
                         + $"The next one comes after {pause}. System.TimeoutException"
                     ),
-                "Error: A job of the job worker mails failed at try 10, its last one. System.TimeoutException"
+                "Error: One of the jobs mails failed at try 10, its last one. System.TimeoutException"
             ],
             messages
-                .Where(message => message.Contains("job worker"))
+                .Where(message => message.Contains("jobs mails"))
                 .Select(message => message.Split(": The operation")[0])
         );
     }
@@ -436,20 +436,20 @@ public sealed class JobWorkerTests
     {
         var steps = new ConcurrentQueue<string>();
         var sent = new TaskCompletionSource();
-        var jobs = new RamJobs<Mail>(new Mail("ada"));
+        var backlog = new RamBacklog<Mail>(new Mail("ada"));
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
-                        jobs,
+                    new AsBacklog<Mail>(
+                        backlog,
                         cancel =>
                         {
                             steps.Enqueue("ask");
                             return
                                 steps.Count < 4
                                     ? throw new TimeoutException()
-                                    : jobs.DueJobs(cancel);
+                                    : backlog.DueJobs(cancel);
                         }
                     ),
                     (_, _) =>
@@ -488,10 +488,10 @@ public sealed class JobWorkerTests
                         )
                     )
                 ),
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
-                        new RamJobs<Mail>(),
+                    new AsBacklog<Mail>(
+                        new RamBacklog<Mail>(),
                         _ => throw new TimeoutException()
                     ),
                     (_, _) => Task.CompletedTask,
@@ -509,7 +509,7 @@ public sealed class JobWorkerTests
         );
 
         Assert.StartsWith(
-            "Error: The job worker mails could not ask for its jobs. System.TimeoutException",
+            "Error: The work on the jobs mails could not ask for due jobs. System.TimeoutException",
             Assert.Single(messages, message => message.StartsWith("Error"))
         );
     }
@@ -521,10 +521,10 @@ public sealed class JobWorkerTests
         var end = new TaskCompletionSource();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
-                        new RamJobs<Mail>(
+                    new AsBacklog<Mail>(
+                        new RamBacklog<Mail>(
                             new Mail("ada"),
                             new Mail("dev")
                         ),
@@ -570,10 +570,10 @@ public sealed class JobWorkerTests
         var pause = new TaskCompletionSource();
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
-                        new RamJobs<Mail>(new Mail("ada")),
+                    new AsBacklog<Mail>(
+                        new RamBacklog<Mail>(new Mail("ada")),
                         (mail, _) =>
                         {
                             notes.Enqueue(mail);
@@ -609,9 +609,9 @@ public sealed class JobWorkerTests
                         new GivenLoggerProvider(new ErrorRefusingLogger())
                     )
                 ),
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new AsJobs<Mail>(
+                    new AsBacklog<Mail>(
                         _ =>
                             Task.FromResult<IReadOnlyList<DueJob<Mail>>>(
                                 [
@@ -647,16 +647,16 @@ public sealed class JobWorkerTests
     {
         using var app =
             new TestedApp(
-                new JobWorker<Mail>(
+                new Jobs<Mail>(
                     "mails",
-                    new RamJobs<Mail>(),
+                    new RamBacklog<Mail>(),
                     (_, _) => Task.CompletedTask,
                     TimeSpan.Zero
                 )
             );
 
         Assert.Equal(
-            "The job worker mails has a pause of 00:00:00. It needs one between 1 millisecond and 49 days.",
+            "The work on the jobs mails has a pause of 00:00:00. It needs one between 1 millisecond and 49 days.",
             (
                 await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())
             ).Message

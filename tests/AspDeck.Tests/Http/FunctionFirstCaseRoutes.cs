@@ -1,11 +1,10 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Route;
 using Microsoft.AspNetCore.Http;
 using OneOf;
 using Xunit;
 
-namespace AspDeck.Tests.CaseAnswer;
+namespace AspDeck.Tests.Http;
 
 /// <summary>
 /// Routes at /cases/{number} that answer the case with this number, the first one by a function.

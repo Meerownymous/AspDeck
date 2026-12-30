@@ -1,5 +1,5 @@
 using System.Net;
-using AspDeck.CaseAnswer;
+using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
@@ -20,7 +20,7 @@ public sealed class RequestValueEnvelopeTests
                     new Routes(
                         new Get("/shop")
                             .Taking(new ShopHeaderValue())
-                            .Responding(name => name, new Ok())
+                            .Responding(name => name, new Ok200())
                     )
                 )
             ).Answer(

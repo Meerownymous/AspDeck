@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 
-namespace AspDeck.Tests.CaseAnswer;
+namespace AspDeck.Tests.Http;
 
 /// <summary>
 /// Answer 200 with the given text.

@@ -343,7 +343,6 @@ public OneOf<Order, NoSuchOrder> Search(Guid id) =>
 A new file `PackingRoutes.cs` has the route. It names what it takes, the method, and one answer for each outcome:
 
 ```csharp
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 
 public sealed class PackingRoutes(Orders orders) : RouteEnvelope(
@@ -351,13 +350,13 @@ public sealed class PackingRoutes(Orders orders) : RouteEnvelope(
         new RoleAccess("staff"),
         new Get("/packing/{id}")
             .Taking(new RouteValue<Guid>("id"))
-            .Responding(orders.Search, new Ok(), new NotFound())
+            .Responding(orders.Search, new Ok200(), new NotFound404())
     )
 );
 ```
 
-In `ShopRoutes` it goes next to the `OrderRoutes`, inside the `Closed`. The order counts: `Ok` answers the `Order`, and
-`NotFound` the `NoSuchOrder`. Without the `NotFound` the app does not compile.
+In `ShopRoutes` it goes next to the `OrderRoutes`, inside the `Closed`. The order counts: `Ok200` answers the `Order`, and
+`NotFound404` the `NoSuchOrder`. Without the `NotFound404` the app does not compile.
 [Routes](routes.md#an-answer-for-each-outcome) shows this with a JSON body.
 
 ## A page loads without a login
@@ -534,10 +533,10 @@ stops.
 > **Dev:** As a developer, I want to store the mail together with the order, so none is without the other.
 
 A mail for an order is work outside the request. If the shop has a database, it can store the order and a job for the
-mail together. A `JobWorker` then does each waiting job, also after a restart:
+mail together. `Jobs` then do each waiting job, also after a restart:
 
 ```csharp
-new JobWorker<Mail>("mails", mails, mail => smtp.Send(mail))
+new Jobs<Mail>("mails", mails, mail => smtp.Send(mail))
 ```
 
 `mails` and `smtp` are objects of our own. The page about [jobs](jobs.md) shows the table behind `mails`. After a
@@ -753,7 +752,7 @@ things:
 | `FolderLoginKeys` | both servers need the same keys, or a user of one is a stranger on the other |
 | `RequestLimit` | each server counts by itself, so a user can send twice the number |
 | `Cycle` | each server does the work, unless they [take turns](cycles.md#take-turns-on-several-servers) |
-| `JobWorker` | both may do the same job, unless they [take turns](jobs.md#share-the-jobs-among-several-servers) |
+| `Jobs` | both may do the same job, unless they [take turns](jobs.md#share-the-jobs-among-several-servers) |
 
 For the keys we use a folder that both servers can reach:
 
@@ -837,13 +836,13 @@ new NoForeignFrames()
 cannot know the order of two ingredients of our own with the same place. If one has to run first, we put both into a
 `JoinedIngredient`.
 
-If such code should run for some routes alone, we put a `MiddlewareRoute` around them. In `ShopRoutes` it keeps the orders
+If such code should run for some routes alone, we put an `Intercepted` around them. In `ShopRoutes` it keeps the orders
 out of the cache of a browser:
 
 ```csharp
 new Closed(
     login,
-    new MiddlewareRoute(
+    new Intercepted(
         (context, next) =>
         {
             context.Response.Headers.CacheControl = "no-store";

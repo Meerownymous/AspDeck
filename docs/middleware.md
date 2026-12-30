@@ -46,12 +46,12 @@ given.
 > **Ada:** As a user, I want to hear that the shop takes no orders at night.\
 > **Dev:** As a developer, I want a check for the orders that no other route runs.
 
-A `MiddlewareRoute` runs a function for the routes inside. The function gets the request and `next`, as in `app.Use`:
+An `Intercepted` runs a function for the routes inside. The function gets the request and `next`, as in `app.Use`:
 
 ```csharp
 new Routes(
     new Get("/products", () => products),
-    new MiddlewareRoute(
+    new Intercepted(
         (context, next) =>
             shop.IsOpen()
                 // The request goes on to its route.
@@ -70,7 +70,7 @@ The answer is there once `next` is done, so a log entry can name its status. We 
 
 ```csharp
 public sealed class StatusLoggingRoutes(params IRoute[] routes) : RouteEnvelope(
-    new MiddlewareRoute(
+    new Intercepted(
         async (context, next) =>
         {
             await next(context);
@@ -91,7 +91,7 @@ A login and a limit run first, also if they stand inside:
 | Order | What the function sees |
 | --- | --- |
 | the [check for other websites](logins.md#requests-from-other-websites), each limit and each login | nothing of a request that gets 403, 429 or 401 there |
-| the outer `MiddlewareRoute` | every other request to its routes |
+| the outer `Intercepted` | every other request to its routes |
 | the inner one | what the outer one lets through |
 | the route | |
 

@@ -1,5 +1,4 @@
 using System.Net;
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
@@ -30,8 +29,8 @@ public sealed class OrderingTests
                             .Taking(new JsonBody<NewOrder>())
                             .Responding(
                                 new Ordering(new RamOrders()).Yield,
-                                new Created(),
-                                new Unprocessable()
+                                new Created201(),
+                                new Unprocessable422()
                             )
                     )
                 )

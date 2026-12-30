@@ -1,5 +1,4 @@
 using System.Net;
-using AspDeck.CaseAnswer;
 using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Ingredient;
@@ -29,7 +28,7 @@ public sealed class RespondingHttpAnswerTests
                             new Post("/orders",
                                 new Ordering(new RamOrders())
                                     .Taking(new JsonBody<NewOrder>())
-                                    .Responding(new Created(), new Unprocessable())
+                                    .Responding(new Created201(), new Unprocessable422())
                             )
                         )
                     )
@@ -61,7 +60,7 @@ public sealed class RespondingHttpAnswerTests
                                     )
                                 )
                             ).Taking(new RouteValue<Guid>("id"))
-                                .Responding(new Ok(), new NotFound())
+                                .Responding(new Ok200(), new NotFound404())
                         )
                     )
                 )
@@ -139,7 +138,7 @@ public sealed class RespondingHttpAnswerTests
                     new Post("/orders",
                         new Ordering(new RamOrders())
                             .Taking(new JsonBody<NewOrder>())
-                            .Responding(new Created(), new Conflict())
+                            .Responding(new Created201(), new Conflict409())
                     ),
                     "paths",
                     "/orders",
@@ -151,12 +150,12 @@ public sealed class RespondingHttpAnswerTests
         );
 
     [Theory]
-    [InlineData("Order", "new Ok()")]
-    [InlineData("OneOf<Order, string>", "new Ok(), new Ok()")]
-    [InlineData("OneOf<Order, string, int>", "new Ok(), new Ok(), new Ok()")]
-    [InlineData("OneOf<Order, string, int, bool>", "new Ok(), new Ok(), new Ok(), new Ok()")]
-    [InlineData("OneOf<Order, string, int, bool, long>", "new Ok(), new Ok(), new Ok(), new Ok(), new Ok()")]
-    [InlineData("OneOf<Order, string, int, bool, long, char>", "new Ok(), new Ok(), new Ok(), new Ok(), new Ok(), new Ok()")]
+    [InlineData("Order", "new Ok200()")]
+    [InlineData("OneOf<Order, string>", "new Ok200(), new Ok200()")]
+    [InlineData("OneOf<Order, string, int>", "new Ok200(), new Ok200(), new Ok200()")]
+    [InlineData("OneOf<Order, string, int, bool>", "new Ok200(), new Ok200(), new Ok200(), new Ok200()")]
+    [InlineData("OneOf<Order, string, int, bool, long>", "new Ok200(), new Ok200(), new Ok200(), new Ok200(), new Ok200()")]
+    [InlineData("OneOf<Order, string, int, bool, long, char>", "new Ok200(), new Ok200(), new Ok200(), new Ok200(), new Ok200(), new Ok200()")]
     public void TakesAnswerForEachOutcome(string outcome, string answers) =>
         Assert.Empty(
             new CompilerErrors(
@@ -194,7 +193,7 @@ public sealed class RespondingHttpAnswerTests
                     $"""
                     new OutcomeAtPosition<{outcome}>()
                         .Taking(new RouteValue<int>("position"))
-                        .Responding({string.Join(", ", Enumerable.Repeat("new Ok()", count))})
+                        .Responding({string.Join(", ", Enumerable.Repeat("new Ok200()", count))})
                     """
                 )
             )
@@ -202,10 +201,10 @@ public sealed class RespondingHttpAnswerTests
 
     [Theory]
     [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding(new Gone())", "CS0619")]
-    [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding((ICaseAnswer)new Ok())", "CS0619")]
-    [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding(new Created(), TypedResults.UnprocessableEntity)", "CS1503")]
-    [InlineData("new Ordering(orders).Responding(new Created(), new Unprocessable())", "CS1929")]
-    [InlineData("new JsonBody<OneOf<Order, RefusedCount>>().Responding(new Created(), new Unprocessable())", "CS1929")]
+    [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding((ICaseAnswer)new Ok200())", "CS0619")]
+    [InlineData("new Ordering(orders).Taking(new JsonBody<NewOrder>()).Responding(new Created201(), TypedResults.UnprocessableEntity)", "CS1503")]
+    [InlineData("new Ordering(orders).Responding(new Created201(), new Unprocessable422())", "CS1929")]
+    [InlineData("new JsonBody<OneOf<Order, RefusedCount>>().Responding(new Created201(), new Unprocessable422())", "CS1929")]
     public void RefusesMistakeAtCompileTime(string answer, string error) =>
         Assert.Equal(
             [error],

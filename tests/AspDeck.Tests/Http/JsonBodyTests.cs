@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using AspDeck.CaseAnswer;
 using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Ingredient;
@@ -41,7 +40,7 @@ public sealed class JsonBodyTests
                 new Post("/function", (NewTodo todo) => Results.Json(todo)),
                 new Post("/method")
                     .Taking(new JsonBody<NewTodo>())
-                    .Responding(todo => todo, new Ok())
+                    .Responding(todo => todo, new Ok200())
             );
 
         var expected =
@@ -80,7 +79,7 @@ public sealed class JsonBodyTests
                         new Routes(
                             new Post("/todos")
                                 .Taking(new JsonBody<NewTodo>())
-                                .Responding(todo => todo, new Ok())
+                                .Responding(todo => todo, new Ok200())
                         )
                     )
                 ).Answer(
@@ -104,7 +103,7 @@ public sealed class JsonBodyTests
                         new Routes(
                             new Post("/todos")
                                 .Taking(new JsonBody<NewTodo>())
-                                .Responding(todo => todo, new Ok())
+                                .Responding(todo => todo, new Ok200())
                         )
                     )
                 ).Answer(
@@ -132,7 +131,7 @@ public sealed class JsonBodyTests
                     new Routes(
                         new Post("/todos")
                             .Taking(new JsonBody<NewTodo>())
-                            .Responding(todo => todo, new Ok())
+                            .Responding(todo => todo, new Ok200())
                     )
                 )
             ).Answer(
@@ -151,7 +150,7 @@ public sealed class JsonBodyTests
                 new Routes(
                     new Post("/todos")
                         .Taking(new JsonBody<NewTodo>(), new JsonBody<Todo>())
-                        .Responding((_, todo) => todo, new Ok())
+                        .Responding((_, todo) => todo, new Ok200())
                 )
             );
 
@@ -174,11 +173,11 @@ public sealed class JsonBodyTests
                         ["body first"] =
                             new Put("/todos/{id}")
                                 .Taking(new JsonBody<NewTodo>(), new RouteValue<int>("id"))
-                                .Responding((_, id) => id, new NoContent()),
+                                .Responding((_, id) => id, new NoContent204()),
                         ["path first"] =
                             new Put("/todos/{id}")
                                 .Taking(new RouteValue<int>("id"), new JsonBody<NewTodo>())
-                                .Responding((id, _) => id, new NoContent())
+                                .Responding((id, _) => id, new NoContent204())
                     }[order]
                 )
             );
@@ -202,7 +201,7 @@ public sealed class JsonBodyTests
                 await new DescriptionAnswers(
                     new Post("/todos")
                         .Taking(new JsonBody<NewTodo>())
-                        .Responding(todo => todo, new Created()),
+                        .Responding(todo => todo, new Created201()),
                     "paths",
                     "/todos",
                     "post",
@@ -384,7 +383,7 @@ public sealed class JsonBodyTests
                     new Routes(
                         new Post("/parcels")
                             .Taking(new JsonBody<NewParcel[]>())
-                            .Responding(parcels => parcels.Length, new Ok())
+                            .Responding(parcels => parcels.Length, new Ok200())
                     )
                 ).Answer("/parcels")
             ).Body
@@ -423,7 +422,7 @@ public sealed class JsonBodyTests
                                 notes.Add(parcel);
                                 return parcel;
                             },
-                            new Ok()
+                            new Ok200()
                         )
                 )
             )
@@ -462,7 +461,7 @@ public sealed class JsonBodyTests
                     new Post("/function", (UnmarkedParcel parcel) => parcel),
                     new Post("/method")
                         .Taking(new JsonBody<UnmarkedParcel>())
-                        .Responding(parcel => parcel, new Ok())
+                        .Responding(parcel => parcel, new Ok200())
                 )
             ).Answer(path)
         );

@@ -32,7 +32,6 @@ public sealed record RefusedCount(int Count);
 The route says where the wish comes from, and names a case answer for each outcome:
 
 ```csharp
-using AspDeck.CaseAnswer;
 using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Route;
@@ -42,7 +41,7 @@ new Post("/orders",
         // The JSON body is the wish.
         .Taking(new JsonBody<NewOrder>())
         // 201 with the Order, or 422 with the RefusedCount.
-        .Responding(new Created(), new Unprocessable())
+        .Responding(new Created201(), new Unprocessable422())
 )
 ```
 
@@ -50,8 +49,8 @@ The order of the answers counts: the first one is for the first outcome of the `
 
 | Answer | What it sends |
 | --- | --- |
-| `Ok`, `Created`, `Unprocessable` | 200, 201 or 422 with the outcome as JSON |
-| `NoContent`, `NotFound`, `Conflict` | 204, 404 or 409 without a body |
+| `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the outcome as JSON |
+| `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
 | [one of our own](routes.md#a-value-or-an-answer-of-our-own), such as `Gone` | what we choose |
 
 | What happens | What the app answers |
@@ -79,27 +78,26 @@ The app then does not compile until the route has a third answer:
 
 ```csharp
 // 409 without a body, so the SoldOut stays in the app.
-.Responding(new Created(), new Unprocessable(), new Conflict())
+.Responding(new Created201(), new Unprocessable422(), new Conflict409())
 ```
 
 | What the use case gives | What `.Responding(…)` takes |
 | --- | --- |
-| a plain value, such as an `Order` | one answer: `.Responding(new Ok())` |
+| a plain value, such as an `Order` | one answer: `.Responding(new Ok200())` |
 | a `OneOf` of two to six outcomes | one answer for each, in their order |
 | a class of ours that derives from `OneOfBase` | nothing, so the use case gives the `OneOf` itself |
 
 One answer for a whole `OneOf` does not compile, and neither does one too many. The compiler cannot see two answers in
-the wrong order: `.Responding(new NotFound(), new Ok())` compiles, and an order gets a 404.
+the wrong order: `.Responding(new NotFound404(), new Ok200())` compiles, and an order gets a 404.
 
 ## A function sends the address of a new order
 
 > **Ada:** As a user, I want to open my new order right after I sent it.\
 > **Dev:** As a developer, I want its address in the header `Location`.
 
-`Created` sends no `Location`, for it does not know our paths. A function in its place does, and the other answers stay:
+`Created201` sends no `Location`, for it does not know our paths. A function in its place does, and the other answers stay:
 
 ```csharp
-using AspDeck.CaseAnswer;
 using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Route;
@@ -112,7 +110,7 @@ new Post("/orders",
             // 201 with the order and its address.
             order => TypedResults.Created($"/orders/{order.Id}", order),
             // 422 with the RefusedCount.
-            new Unprocessable()
+            new Unprocessable422()
         )
 )
 ```
@@ -137,16 +135,16 @@ The function gets the first outcome. A use case with a single outcome takes the 
 | a function for each outcome | yes |
 | any other combination | no |
 
-Each case answer has a matching function, and the one of `Created` adds the address:
+Each case answer has a matching function, and the one of `Created201` adds the address:
 
 | Case answer | Function |
 | --- | --- |
-| `new Ok()` | `TypedResults.Ok` |
-| `new Created()` | `order => TypedResults.Created($"/orders/{order.Id}", order)` |
-| `new Unprocessable()` | `TypedResults.UnprocessableEntity` |
-| `new NoContent()` | `_ => TypedResults.NoContent()` |
-| `new NotFound()` | `_ => TypedResults.NotFound()` |
-| `new Conflict()` | `_ => TypedResults.Conflict()` |
+| `new Ok200()` | `TypedResults.Ok` |
+| `new Created201()` | `order => TypedResults.Created($"/orders/{order.Id}", order)` |
+| `new Unprocessable422()` | `TypedResults.UnprocessableEntity` |
+| `new NoContent204()` | `_ => TypedResults.NoContent()` |
+| `new NotFound404()` | `_ => TypedResults.NotFound()` |
+| `new Conflict409()` | `_ => TypedResults.Conflict()` |
 
 `TypedResults.Conflict` without the lambda sends the outcome as body, and so does `TypedResults.NotFound`.
 `TypedResults.Created` needs the lambda, for as a method it reads a text as the address.
@@ -228,7 +226,7 @@ new Get("/orders/{id}",
     new OrderSearch(orders)
         .Taking(new RouteValue<Guid>("id"))
         // 200 with the Order, or 404 without a body.
-        .Responding(new Ok(), new NotFound())
+        .Responding(new Ok200(), new NotFound404())
 )
 ```
 
@@ -260,8 +258,8 @@ new Put("/orders/{id}")
         (id, content) =>
             new OrderEditing(orders)
                 .Yield(new OrderEdit(id, content)),
-        new Ok(),
-        new NotFound()
+        new Ok200(),
+        new NotFound404()
     )
 ```
 

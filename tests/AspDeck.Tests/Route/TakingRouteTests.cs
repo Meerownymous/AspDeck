@@ -1,5 +1,4 @@
 using System.Net;
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
@@ -35,7 +34,7 @@ public sealed class TakingRouteTests
                 new Routes(
                     new Get("/todos", () => "todos")
                         .Taking()
-                        .Responding(() => "todos", new Ok())
+                        .Responding(() => "todos", new Ok200())
                 )
             );
 

@@ -1,4 +1,3 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Route;
 using Xunit;
@@ -17,7 +16,7 @@ public sealed class ValueTaskRoutes : TheoryData<IRoute>
                 .Taking()
                 .Responding(
                     () => ValueTask.CompletedTask,
-                    new NoContent()
+                    new NoContent204()
                 )
         );
         Add(
@@ -25,7 +24,7 @@ public sealed class ValueTaskRoutes : TheoryData<IRoute>
                 .Taking(new RouteValue<int>("first"))
                 .Responding(
                     _ => ValueTask.CompletedTask,
-                    new NoContent()
+                    new NoContent204()
                 )
         );
         Add(
@@ -33,7 +32,7 @@ public sealed class ValueTaskRoutes : TheoryData<IRoute>
                 .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
                 .Responding(
                     (_, _) => ValueTask.CompletedTask,
-                    new NoContent()
+                    new NoContent204()
                 )
         );
         Add(
@@ -44,18 +43,18 @@ public sealed class ValueTaskRoutes : TheoryData<IRoute>
                     new RouteValue<int>("third")
                 ).Responding(
                     (_, _, _) => ValueTask.CompletedTask,
-                    new NoContent()
+                    new NoContent204()
                 )
         );
         Add(
             new Delete("/shelf")
                 .Taking()
-                .Responding(new MemoryStream().DisposeAsync, new NoContent())
+                .Responding(new MemoryStream().DisposeAsync, new NoContent204())
         );
         Add(
             new Delete("/shelf")
                 .Taking()
-                .Responding(() => ValueTask.FromResult("shelf"), new NoContent())
+                .Responding(() => ValueTask.FromResult("shelf"), new NoContent204())
         );
     }
 }

@@ -7,7 +7,7 @@ A route names what it takes, the method it calls and the answer to each outcome:
 ```csharp
 new Put("/todos/{id}")
     .Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>())
-    .Responding(todoRepo.Edit, new Ok(), new NotFound())
+    .Responding(todoRepo.Edit, new Ok200(), new NotFound404())
 ```
 
 The method belongs to any object. Several outcomes are a `OneOf`, so `AspDeck` references the package `OneOf`. It is the
@@ -26,14 +26,14 @@ We want to see every answer at the route, and a forgotten one to break the build
 - Requests that ASP.NET refuses for a function are refused here too, with the same answer. The method then does not run.
 - `AddValidation` of ASP.NET checks these values too, by [ADR 0051](0051-aspnet-validates-a-json-body.md).
 - A route without a method, or with two answers, [stops the start](0002-an-app-put-together-wrong-does-not-start.md).
-- `Ok` and `NotFound` share their names with ASP.NET, so they have the namespace `AspDeck.CaseAnswer`.
-- `Created` sends no `Location`. A function with a [typed result](0042-a-route-names-http-only-for-another-status-than-200.md)
+- `Ok200` has its status in its name, beside the `Ok` of ASP.NET.
+- `Created201` sends no `Location`. A function with a [typed result](0042-a-route-names-http-only-for-another-status-than-200.md)
   does, in place of the first answer:
-  `.Responding(orders.Add, order => TypedResults.Created($"/orders/{order.Id}", order), new Conflict())`.
+  `.Responding(orders.Add, order => TypedResults.Created($"/orders/{order.Id}", order), new Conflict409())`.
 
 ## Rejected
 
 - A union of our own: use cases of an app return a `OneOf` already.
-- `new Created<Order>(…)` for the address: the route would repeat the type that its method names.
+- `new Created201<Order>(…)` for the address: the route would repeat the type that its method names.
 - A list of answers: the compiler would not count them.
 - One smart on `IRoute`: it would compile on a `RouteGroup`.

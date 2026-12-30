@@ -1,4 +1,3 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Route;
 using Xunit;
@@ -18,7 +17,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 .Taking()
                 .Responding(
                     () => "shelf",
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -27,7 +26,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 .Taking()
                 .Responding(
                     () => Task.FromResult("shelf"),
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -39,7 +38,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                         Task.FromResult(
                             cancel.CanBeCanceled ? "shelf" : "no token"
                         ),
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -48,7 +47,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 .Taking(new RouteValue<int>("first"))
                 .Responding(
                     first => $"shelf {first}",
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -57,7 +56,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 .Taking(new RouteValue<int>("first"))
                 .Responding(
                     first => Task.FromResult($"shelf {first}"),
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -69,7 +68,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                         Task.FromResult(
                             cancel.CanBeCanceled ? $"shelf {first}" : "no token"
                         ),
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -78,7 +77,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
                 .Responding(
                     (first, second) => $"shelf {first} {second}",
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -87,7 +86,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                 .Taking(new RouteValue<int>("first"), new RouteValue<int>("second"))
                 .Responding(
                     (first, second) => Task.FromResult($"shelf {first} {second}"),
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -99,7 +98,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                         Task.FromResult(
                             cancel.CanBeCanceled ? $"shelf {first} {second}" : "no token"
                         ),
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -111,7 +110,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                     new RouteValue<int>("third")
                 ).Responding(
                     (first, second, third) => $"shelf {first} {second} {third}",
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -123,7 +122,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                     new RouteValue<int>("third")
                 ).Responding(
                     (first, second, third) => Task.FromResult($"shelf {first} {second} {third}"),
-                    new Ok()
+                    new Ok200()
                 )
         );
         Add(
@@ -138,7 +137,7 @@ public sealed class ShelfRoutes : TheoryData<string, IRoute>
                         Task.FromResult(
                             cancel.CanBeCanceled ? $"shelf {first} {second} {third}" : "no token"
                         ),
-                    new Ok()
+                    new Ok200()
                 )
         );
     }

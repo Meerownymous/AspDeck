@@ -1,6 +1,6 @@
-using AspDeck.CaseAnswer;
+using AspDeck.Http;
 
-namespace AspDeck.Tests.CaseAnswer;
+namespace AspDeck.Tests.Http;
 
 /// <summary>
 /// Answer 410 without a body.

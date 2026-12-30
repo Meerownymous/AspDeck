@@ -10,12 +10,11 @@ public sealed class OrderingCode(string answer) : TextEnvelope(
         $$"""
         using System;
         using AspDeck;
-        using AspDeck.CaseAnswer;
         using AspDeck.Eluvion;
         using AspDeck.Http;
         using AspDeck.Route;
-        using AspDeck.Tests.CaseAnswer;
         using AspDeck.Tests.Eluvion;
+        using AspDeck.Tests.Http;
         using Eluvion.UseCase;
         using Microsoft.AspNetCore.Http;
         using OneOf;

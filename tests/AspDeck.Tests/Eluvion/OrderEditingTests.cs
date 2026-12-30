@@ -1,5 +1,4 @@
 using System.Net;
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
@@ -35,8 +34,8 @@ public sealed class OrderEditingTests
                                 (id, content) =>
                                     new OrderEditing(new RamOrders(order))
                                         .Yield(new OrderEdit(id, content)),
-                                new Ok(),
-                                new NotFound()
+                                new Ok200(),
+                                new NotFound404()
                             )
                     )
                 )

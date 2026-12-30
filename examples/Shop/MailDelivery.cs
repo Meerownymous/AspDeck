@@ -8,11 +8,11 @@ namespace Shop;
 /// Delivery of waiting mails, with four tries for each.
 /// </summary>
 public sealed class MailDelivery(
-    IJobs<Mail> mails,
+    IBacklog<Mail> mails,
     Func<Mail, CancellationToken, Task> send,
     TimeProvider clock
 ) : IngredientEnvelope(
-    new JobWorker<Mail>(
+    new Jobs<Mail>(
         "mails",
         mails,
         send,

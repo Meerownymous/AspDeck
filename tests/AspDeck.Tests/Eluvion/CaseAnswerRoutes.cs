@@ -1,8 +1,7 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Route;
-using AspDeck.Tests.CaseAnswer;
+using AspDeck.Tests.Http;
 using OneOf;
 
 namespace AspDeck.Tests.Eluvion;
@@ -15,14 +14,14 @@ public sealed class CaseAnswerRoutes() : RouteEnvelope(
         new Get("/one/{position}",
             new OutcomeAtPosition<Order>(new Order(Guid.Empty, "Green tea", 2))
                 .Taking(new RouteValue<int>("position"))
-                .Responding(new Ok())
+                .Responding(new Ok200())
         ),
         new Get("/two/{position}",
             new OutcomeAtPosition<OneOf<Order, NoSuchOrder>>(
                 new Order(Guid.Empty, "Green tea", 2),
                 new NoSuchOrder(Guid.Empty)
             ).Taking(new RouteValue<int>("position"))
-                .Responding(new Ok(), new NotFound())
+                .Responding(new Ok200(), new NotFound404())
         ),
         new Get("/three/{position}",
             new OutcomeAtPosition<OneOf<Order, RefusedCount, SoldOut>>(
@@ -30,7 +29,7 @@ public sealed class CaseAnswerRoutes() : RouteEnvelope(
                 new RefusedCount(0),
                 new SoldOut("Green tea")
             ).Taking(new RouteValue<int>("position"))
-                .Responding(new Created(), new Unprocessable(), new Conflict())
+                .Responding(new Created201(), new Unprocessable422(), new Conflict409())
         ),
         new Get("/four/{position}",
             new OutcomeAtPosition<OneOf<Order, RefusedCount, SoldOut, NoSuchOrder>>(
@@ -40,10 +39,10 @@ public sealed class CaseAnswerRoutes() : RouteEnvelope(
                 new NoSuchOrder(Guid.Empty)
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
-                    new Ok(),
-                    new Unprocessable(),
-                    new Conflict(),
-                    new NotFound()
+                    new Ok200(),
+                    new Unprocessable422(),
+                    new Conflict409(),
+                    new NotFound404()
                 )
         ),
         new Get("/five/{position}",
@@ -55,11 +54,11 @@ public sealed class CaseAnswerRoutes() : RouteEnvelope(
                 7
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
-                    new Created(),
-                    new Unprocessable(),
-                    new Conflict(),
-                    new NotFound(),
-                    new NoContent()
+                    new Created201(),
+                    new Unprocessable422(),
+                    new Conflict409(),
+                    new NotFound404(),
+                    new NoContent204()
                 )
         ),
         new Get("/six/{position}",
@@ -72,11 +71,11 @@ public sealed class CaseAnswerRoutes() : RouteEnvelope(
                 true
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
-                    new Ok(),
-                    new Unprocessable(),
-                    new Conflict(),
-                    new NotFound(),
-                    new Created(),
+                    new Ok200(),
+                    new Unprocessable422(),
+                    new Conflict409(),
+                    new NotFound404(),
+                    new Created201(),
                     new Gone()
                 )
         )

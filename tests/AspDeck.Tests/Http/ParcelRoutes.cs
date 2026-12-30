@@ -1,4 +1,3 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Route;
@@ -15,7 +14,7 @@ public sealed class ParcelRoutes(List<NewParcel> notes) : RouteEnvelope(
         new Post("/function", (NewParcel parcel) => Note(notes, parcel)),
         new Post("/method")
             .Taking(new JsonBody<NewParcel>())
-            .Responding(parcel => Note(notes, parcel), new Ok()),
+            .Responding(parcel => Note(notes, parcel), new Ok200()),
         new Post("/use-case",
             new WishNoting<NewParcel>(notes)
                 .Taking(new JsonBody<NewParcel>())
@@ -24,7 +23,7 @@ public sealed class ParcelRoutes(List<NewParcel> notes) : RouteEnvelope(
         new Post("/shops/{shop}/function", (int shop, NewParcel parcel) => Note(notes, parcel)),
         new Post("/shops/{shop}/method")
             .Taking(new RouteValue<int>("shop"), new JsonBody<NewParcel>())
-            .Responding((_, parcel) => Note(notes, parcel), new Ok()),
+            .Responding((_, parcel) => Note(notes, parcel), new Ok200()),
         new Post("/shops/{shop}/use-case",
             new WishNoting<NewParcel>(notes)
                 .Taking(
@@ -42,7 +41,7 @@ public sealed class ParcelRoutes(List<NewParcel> notes) : RouteEnvelope(
             new RouteGroup("/{shop}",
                 new Post("/method")
                     .Taking(new JsonBody<NewParcel>(), new RouteValue<int>("shop"))
-                    .Responding((parcel, _) => Note(notes, parcel), new Ok()),
+                    .Responding((parcel, _) => Note(notes, parcel), new Ok200()),
                 new Post("/use-case",
                     new WishNoting<NewParcel>(notes)
                         .Taking(new JsonBody<NewParcel>())

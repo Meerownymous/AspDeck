@@ -1,12 +1,12 @@
 using System.Net;
-using AspDeck.CaseAnswer;
+using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.Todos;
 using Xunit;
 
-namespace AspDeck.Tests.CaseAnswer;
+namespace AspDeck.Tests.Http;
 
 public sealed class CaseAnswerEnvelopeTests
 {
@@ -30,12 +30,12 @@ public sealed class CaseAnswerEnvelopeTests
                                 () => new NewTodo("Buy tea"),
                                 new Dictionary<string, ICaseAnswer>
                                 {
-                                    ["ok"] = new Ok(),
-                                    ["created"] = new Created(),
-                                    ["unprocessable"] = new Unprocessable(),
-                                    ["no content"] = new NoContent(),
-                                    ["not found"] = new NotFound(),
-                                    ["conflict"] = new Conflict(),
+                                    ["ok"] = new Ok200(),
+                                    ["created"] = new Created201(),
+                                    ["unprocessable"] = new Unprocessable422(),
+                                    ["no content"] = new NoContent204(),
+                                    ["not found"] = new NotFound404(),
+                                    ["conflict"] = new Conflict409(),
                                     ["own"] = new Gone()
                                 }[name]
                             )

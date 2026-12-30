@@ -99,7 +99,7 @@ new Cycle(
 
 The server that has the turn does the work and keeps the turn for one pause after it. The others ask again each minute,
 or after the pause if that is shorter. The name tells the turns apart, so each cycle needs its own.
-A [`JobWorker`](jobs.md#share-the-jobs-among-several-servers) of the same name has another turn.
+[`Jobs`](jobs.md#share-the-jobs-among-several-servers) of the same name have another turn.
 
 | What happens | What the cycle does |
 | --- | --- |

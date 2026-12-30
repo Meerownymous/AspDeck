@@ -1,10 +1,10 @@
 namespace AspDeck;
 
 /// <summary>
-/// Jobs of one kind that wait in a storage.
+/// Storage of the jobs of one kind.
 /// </summary>
 // A call that changes a job may come again for the same job, and then changes nothing more.
-public interface IJobs<TJob>
+public interface IBacklog<TJob>
 {
     /// <summary>
     /// Jobs that are due, in the order to do them, or none.

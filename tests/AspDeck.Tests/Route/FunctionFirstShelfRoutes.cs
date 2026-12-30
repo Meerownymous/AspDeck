@@ -1,4 +1,3 @@
-using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Route;
 using Microsoft.AspNetCore.Http;
@@ -21,7 +20,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                 .Responding(
                     () => (OneOf<string, int>)"shelf",
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -31,7 +30,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                 .Responding(
                     () => Task.FromResult<OneOf<string, int>>("shelf"),
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -44,7 +43,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                             cancel.CanBeCanceled ? "shelf" : "no token"
                         ),
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -54,7 +53,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                 .Responding(
                     first => (OneOf<string, int>)$"shelf {first}",
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -64,7 +63,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                 .Responding(
                     first => Task.FromResult<OneOf<string, int>>($"shelf {first}"),
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -77,7 +76,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                             cancel.CanBeCanceled ? $"shelf {first}" : "no token"
                         ),
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -87,7 +86,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                 .Responding(
                     (first, second) => (OneOf<string, int>)$"shelf {first} {second}",
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -97,7 +96,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                 .Responding(
                     (first, second) => Task.FromResult<OneOf<string, int>>($"shelf {first} {second}"),
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -110,7 +109,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                             cancel.CanBeCanceled ? $"shelf {first} {second}" : "no token"
                         ),
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -123,7 +122,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                 ).Responding(
                     (first, second, third) => (OneOf<string, int>)$"shelf {first} {second} {third}",
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -136,7 +135,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                 ).Responding(
                     (first, second, third) => Task.FromResult<OneOf<string, int>>($"shelf {first} {second} {third}"),
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
         Add(
@@ -152,7 +151,7 @@ public sealed class FunctionFirstShelfRoutes : TheoryData<string, IRoute>
                             cancel.CanBeCanceled ? $"shelf {first} {second} {third}" : "no token"
                         ),
                     shelf => TypedResults.Ok(shelf),
-                    new NotFound()
+                    new NotFound404()
                 )
         );
     }
