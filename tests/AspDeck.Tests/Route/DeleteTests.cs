@@ -2,6 +2,7 @@ using System.Net;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using Microsoft.AspNetCore.Http;
 using Xunit;
 
 namespace AspDeck.Tests.Route;
@@ -21,6 +22,19 @@ public sealed class DeleteTests
                             (int number) => $"Order {number} is gone"
                         )
                     )
+                )
+            ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/orders/7"))
+        );
+    }
+
+    [Fact]
+    public async Task AnswersWithoutContent()
+    {
+        Assert.Equal(
+            new Answer(HttpStatusCode.NoContent, ""),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(new Delete("/orders/{number}", (int number) => TypedResults.NoContent()))
                 )
             ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/orders/7"))
         );

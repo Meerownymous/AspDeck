@@ -73,6 +73,48 @@ new Routes(
 [warns](adr/0011-an-app-brings-its-analyzer.md) of a record only a body could fill, and the app
 [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) with one.
 
+## Another status than 200
+
+> **Ada:** As a user, I want to hear if an order does not exist.\
+> **Dev:** As a developer, I want to see at the route which answers it can give.
+
+A route that answers 200 returns the value and says nothing about HTTP. For another status it returns a typed result of
+ASP.NET, and for several outcomes a `Results<…>`. [ADR 0042](adr/0042-a-route-names-http-only-for-another-status-than-200.md)
+has each case.
+
+```csharp
+new Routes(
+    // GET /orders/{id} answers 200 with the order, or 404.
+    new Get("/orders/{id}", Results<Ok<Order>, NotFound> (Guid id) =>
+        orders.WithId(id) is [var order]
+            ? TypedResults.Ok(order)
+            : TypedResults.NotFound()
+    ),
+    // POST /orders answers 201 with the order
+    // and its address in the header Location.
+    new Post("/orders", (NewOrder order) =>
+    {
+        var added = orders.Add(order);
+        return TypedResults.Created($"/orders/{added.Id}", added);
+    }),
+    // DELETE /orders/{id} answers 204 without a body.
+    new Delete("/orders/{id}", (Guid id) =>
+    {
+        orders.Remove(id);
+        return TypedResults.NoContent();
+    })
+)
+```
+
+`orders.WithId(id)` gives a list with the order, or an empty one. The route alone makes a status of it, so `orders`
+stays free of HTTP. An unexpected error stays an exception, and [`OnError`](errors-and-logs.md) answers it.
+
+`Results<…>` is ahead of the parameters and takes two to six results. A result it does not list fails the build. In
+an `async` function it is `async Task<Results<Ok<Order>, NotFound>> (Guid id) => …`.
+
+The [description of the app](frontend.md#describe-the-routes-with-openapi) names each of these statuses. `Results` and
+`Ok` come from `Microsoft.AspNetCore.Http.HttpResults`, and `TypedResults` from `Microsoft.AspNetCore.Http`.
+
 ## Missing and wrong values
 
 An app has this [built in](adr/0009-an-app-has-protection-built-in.md). An enum joins our order:
@@ -152,13 +194,19 @@ We give the part a name. `IOrders` is an interface of our own that finds the ord
 public interface IOrders
 {
     Task<Order[]> All();
-    Task<Order> Order(Guid id);
+    // The order with this id, or an empty list.
+    Task<Order[]> WithId(Guid id);
 }
 
 public sealed class OrderRoutes(IOrders orders) : RouteEnvelope(
     new RouteGroup("/orders",
         new Get("/", () => orders.All()),
-        new Get("/{id}", (Guid id) => orders.Order(id))
+        new Get("/{id}",
+            async Task<Results<Ok<Order>, NotFound>> (Guid id) =>
+                await orders.WithId(id) is [var order]
+                    ? TypedResults.Ok(order)
+                    : TypedResults.NotFound()
+        )
     )
 );
 ```
