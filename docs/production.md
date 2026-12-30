@@ -1,41 +1,42 @@
 # Production
 
-This page has the details of an app on a server. The [tea shop guide](tea-shop.md#the-shop-moves-to-a-server) shows them together.
+This page explains what you can set up when your app runs on a server. The
+[tea shop guide](tea-shop.md#the-shop-moves-to-a-server) shows it all together in one app.
 
 ## HTTPS
 
-`Https` redirects each request over HTTP to the same page over HTTPS, except for
-[`/health`](#health-checks). Files, routes, the login and unknown paths are all
-[behind it](adr/0024-a-request-over-http-goes-to-https.md):
+`Https` redirects each request over HTTP to the same page over HTTPS. The only exception is
+[`/health`](#health-checks). Files, routes, the login and unknown paths
+[are all redirected](adr/0024-a-request-over-http-goes-to-https.md):
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
-    // It needs a certificate. At our own desk
-    // `dotnet dev-certs https --trust` makes one.
+    // HTTPS needs a certificate. On your own machine,
+    // `dotnet dev-certs https --trust` creates one.
     new Url("https://localhost:5002"),
-    // http://localhost:5001/orders leads to
+    // http://localhost:5001/orders redirects to
     // https://localhost:5002/orders.
     new Https(),
     new Routes(new Get("/orders", () => "Two green teas"))
 )
 ```
 
-An answer over HTTPS also tells the browser to use HTTPS alone for the next 30 days. Developers know this as HSTS.
-The hosts `localhost`, `127.0.0.1` and `[::1]` are left out, so another project on `http://localhost` still loads.
+An answer over HTTPS also tells the browser to use only HTTPS for the next 30 days. This is called HSTS.
+AspDeck doesn't do this for `localhost`, `127.0.0.1` and `[::1]`, so your other projects on `http://localhost` still load.
 
 The redirect goes to the first of these ports that exists:
 
-| Port | When we need it |
+| Port | When you need it |
 | --- | --- |
-| the one in the setting `HTTPS_PORT`, or the environment variable `ASPNETCORE_HTTPS_PORT` | browsers use another port than the app |
-| the lowest one among the HTTPS addresses of the app | the app has its own certificate |
-| 443 | a proxy has the certificate. Without an [ingredient for the proxy](#behind-a-proxy) the app logs a warning at the start |
+| the port in the setting `HTTPS_PORT`, or in the environment variable `ASPNETCORE_HTTPS_PORT` | browsers use a different port than the app |
+| the lowest port among the HTTPS addresses of the app | the app has its own certificate |
+| 443 | a proxy has the certificate. Without an [ingredient for the proxy](#behind-a-proxy), the app logs a warning when it starts |
 
-**Behind a proxy that takes HTTPS off, `Https` alone redirects forever**, for each request reaches the app over HTTP. A
-[`ReverseProxy`](#behind-a-proxy) beside it ends that.
+**If your proxy removes HTTPS, `Https` on its own redirects forever**, because each request reaches the app over HTTP. Add a
+[`ReverseProxy`](#behind-a-proxy) to fix that.
 
-Once all works, we let the browser stay for a year, on the subdomains too:
+When everything works, you can tell browsers to use only HTTPS for a year, on the subdomains too:
 
 ```csharp
 new Https()
@@ -45,18 +46,21 @@ new Https()
 
 | What to know | Why |
 | --- | --- |
-| **`.WithSubdomains()` is safe only if every subdomain has HTTPS** | a browser no longer opens `http://old.shop.example`, also if another team runs it |
-| a browser keeps to it until the time is over | a shorter span reaches it only at its next visit over HTTPS |
-| `.For(TimeSpan.Zero)` is the way back | the browser forgets the rule at its next visit over HTTPS. Any other span below a second keeps the app from starting |
+| **`.WithSubdomains()` is only safe if every subdomain has HTTPS** | browsers no longer open `http://old.shop.example`, even if another team runs it |
+| a browser follows the rule until the time is over | if you choose a shorter time, the browser only learns about it at its next visit over HTTPS |
+| `.For(TimeSpan.Zero)` takes the rule back | the browser forgets the rule at its next visit over HTTPS. With any other time below a second, the app doesn't start |
 
-`new Https(new HstsMaxAge(TimeSpan.FromDays(365)).InProduction())` does so in one environment alone, and `new Subdomains()`
-goes the same way. Both live in `AspDeck.Feature`. A test of such an app asks for a whole address, such as
-`https://localhost/orders`, for `/orders` alone goes over HTTP.
+If you only want this in production, write `new Https(new HstsMaxAge(TimeSpan.FromDays(365)).InProduction())`.
+`new Subdomains()` works the same way. Both classes are in `AspDeck.Feature`.
+
+If you test an app with `Https`, use the full address, such as `https://localhost/orders`. A test that only asks for
+`/orders` uses HTTP.
 
 ## Behind a proxy
 
-A proxy is a server that takes the requests of visitors and hands them on to our app, such as nginx. The app then sees
-the address of the proxy, and HTTP where the visitor uses HTTPS. `ReverseProxy` gives it the real protocol, host and IP address:
+A proxy is a server, such as nginx, that receives the requests of visitors and forwards them to your app. The app then
+sees the address of the proxy. It may also see HTTP although the visitor uses HTTPS. With `ReverseProxy`, the app knows the
+real protocol, host and IP address of the visitor:
 
 ```csharp
 new WebApp(
@@ -66,7 +70,8 @@ new WebApp(
     new Https(),
     new Routes(
         new Closed(
-            // The user comes back to https://shop.example.
+            // After the login, the user comes back
+            // to https://shop.example.
             new OpenIdLogin(settings.Section("Login")),
             new Get("/orders", () => "Two green teas")
         )
@@ -74,7 +79,8 @@ new WebApp(
 )
 ```
 
-The proxy writes what it knows into headers. It passes on what a visitor writes there, so nginx has to set each one:
+The proxy sends this information to the app in headers. A visitor can send the same headers, and nginx forwards them
+unless it sets them itself. So nginx has to set every one of them:
 
 ```nginx
 location / {
@@ -86,47 +92,49 @@ location / {
 }
 ```
 
-A second nginx behind the first one passes on what the first one wrote: `$http_x_forwarded_proto` in place of `$scheme`, and
-`$http_x_forwarded_host` in place of `$host` for `X-Forwarded-Host`.
+If there is a second nginx behind the first one, it has to forward what the first one wrote. In the second one, use
+`$http_x_forwarded_proto` instead of `$scheme`. For `X-Forwarded-Host`, use `$http_x_forwarded_host` instead of `$host`.
 
-The app ignores these headers from [every sender it does not name](adr/0025-an-app-names-its-proxy.md). We name what
-fits our proxy:
+The app only trusts these headers if they come from a proxy that you list, and
+[ignores them from everyone else](adr/0025-an-app-names-its-proxy.md). What you write depends on where your proxy is:
 
-| Where the proxy is | What we write |
+| Where the proxy is | What you write |
 | --- | --- |
 | on the same machine | `new ReverseProxy("127.0.0.1")` |
 | at a fixed address | `new ReverseProxy("10.0.0.4")` |
-| in a network of its own, as with containers | `new ReverseProxy("10.0.1.0/24")` |
-| behind another proxy | `new ReverseProxy("10.0.0.4", "10.0.1.0/24")`, with both |
-| at another address on each server | `new ReverseProxy(settings.Values<string>("Proxies"))` |
-| at an address nobody tells us, as on Azure App Service | `new UncheckedReverseProxy()` |
+| in its own network, which is common with containers | `new ReverseProxy("10.0.1.0/24")` |
+| behind another proxy | `new ReverseProxy("10.0.0.4", "10.0.1.0/24")`, with both proxies |
+| at a different address on each server | `new ReverseProxy(settings.Values<string>("Proxies"))` |
+| at an address you can't find out, for example on Azure App Service | `new UncheckedReverseProxy()` |
 | at a Unix socket, which has no address | `new UncheckedReverseProxy()` |
 
-**An `UncheckedReverseProxy` believes whoever reaches the app**, so we use it only if nobody gets past the proxy:
+**An `UncheckedReverseProxy` believes everyone who reaches the app.** Only use it if nobody can reach the app without going
+through the proxy:
 
 | What someone can forge | Who can do it |
 | --- | --- |
-| the IP address and the protocol | whoever gets past the proxy, and every visitor if the proxy does not set these headers |
-| the host | whoever gets past the proxy, by the header `Host` |
+| the IP address and the protocol | anyone who gets past the proxy. If the proxy doesn't set these headers, every visitor can do it |
+| the host | anyone who gets past the proxy, with the header `Host` |
 
-It ignores `X-Forwarded-Host`, so such a proxy has to keep the `Host`.
+An `UncheckedReverseProxy` ignores `X-Forwarded-Host`, so your proxy has to forward the original `Host`.
 
-The host decides where a login and a link lead, so we name ours in the setting `AllowedHosts`:
+The app uses the host to decide where a login and a link lead. So list your own hosts in the setting `AllowedHosts`:
 
 ```json
 { "AllowedHosts": "shop.example;localhost" }
 ```
 
-The app then ignores any other host in `X-Forwarded-Host`, and answers 400 to any other `Host`. A proxy that changes `Host`
-needs that name in the list too.
+The app then ignores any other host in `X-Forwarded-Host`. If a request has any other `Host`, it gets 400. If your proxy
+changes the `Host`, add that name to the list too.
 
-ASP.NET has a variable that believes every sender, `ASPNETCORE_FORWARDEDHEADERS_ENABLED`. Both ingredients switch it off,
-and the app logs a warning at the start if it was on.
+ASP.NET has an environment variable that makes the app trust every sender: `ASPNETCORE_FORWARDEDHEADERS_ENABLED`. Both
+ingredients turn this off. If the variable was on, the app logs a warning when it starts.
 
-## No start with a warning
+## Don't start with a warning
 
-Some things look wrong at the start, and the app still runs. It logs a warning for each. With a `StopAtWarnings` it
-[does not start](adr/0039-a-start-tells-what-looks-wrong.md), so we notice while we put a new version on the server:
+When the app starts, it logs a warning for each thing that looks wrong, and then it runs anyway. If you add
+`StopAtWarnings`, the app [doesn't start](adr/0039-a-start-tells-what-looks-wrong.md). You then notice the problem while
+you deploy a new version:
 
 ```csharp
 new WebApp(
@@ -137,14 +145,15 @@ new WebApp(
 )
 ```
 
-| Warning | What ends it |
+| Warning | How to fix it |
 | --- | --- |
-| `Https` knows no port | an HTTPS address, the setting `HTTPS_PORT`, a `ReverseProxy` or an `UncheckedReverseProxy` |
-| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` is on beside one of these two | we remove the variable. Some hosters set it for us, and there we leave `StopAtWarnings` out |
+| `Https` doesn't know the port | add an HTTPS address, the setting `HTTPS_PORT`, a `ReverseProxy` or an `UncheckedReverseProxy` |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` is on, and the app has a `ReverseProxy` or an `UncheckedReverseProxy` | remove the variable. Some hosters set it for you. In that case, leave out `StopAtWarnings` |
 
-ASP.NET knows the addresses only once the app listens, so the app stops a moment after that.
+ASP.NET only knows its addresses after the app has started to listen. So the app listens for a moment before it stops.
 
-A warning of our own takes a text and a function, and `StopAtWarnings` reads it too:
+You can also add your own warning, with a text and a function that checks for the problem. `StopAtWarnings` stops the app
+for this one too:
 
 ```csharp
 new StartWarning(
@@ -155,20 +164,21 @@ new StartWarning(
 
 ## Health checks
 
-A hoster is where our app runs, such as Azure or Kubernetes. It asks an app now and then, and `Health` answers:
+A hoster is where your app runs, such as Azure or Kubernetes. It regularly asks the app if it still works, and `Health`
+answers:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
-    // GET /health answers 200, with or without a login.
+    // GET /health returns 200, with or without a login.
     new Health(),
     new Https(),
     new Routes(new Get("/orders", () => "Two green teas"))
 )
 ```
 
-An app that hangs gives no answer, so the hoster restarts it. A check of our own answers 503 once something fails. A
-second `Health` has its own path and its own checks:
+If the app hangs, it doesn't answer, and the hoster restarts it. You can also add your own checks. If one of them fails, the
+answer is 503. A second `Health` has its own path and its own checks:
 
 ```csharp
 new Health(),
@@ -177,22 +187,22 @@ new Health("/ready")
         "disk",
         () => new DriveInfo("/").AvailableFreeSpace > 1_000_000_000
     )
-    // The check stops as soon as its time is over.
+    // cancel tells the check to stop when its time is over.
     .Check("database", cancel => database.Answers(cancel))
-    // Each check has five seconds, in place of three.
+    // Each check has five seconds instead of three.
     .Within(TimeSpan.FromSeconds(5))
 ```
 
-| A check is | Example |
+| A check can be | Example |
 | --- | --- |
-| a function that waits, with or without the signal `cancel` | `.Check("database", database.Answers)` |
-| a function that answers at once | `.Check("disk", () => disk.HasSpace())` |
-| an `IHealthCheck` of ASP.NET, so checks from NuGet fit | `.Check("redis", new RedisHealthCheck("localhost"))` |
+| an async function, with or without the parameter `cancel` | `.Check("database", database.Answers)` |
+| a function that returns its result directly | `.Check("disk", () => disk.HasSpace())` |
+| an `IHealthCheck` of ASP.NET, so you can use checks from NuGet | `.Check("redis", new RedisHealthCheck("localhost"))` |
 
-C# cannot choose between two methods of one name, with and without `cancel`. There we write a lambda. A `ValueTask` becomes
-a `Task` by `.AsTask()`.
+If a class has two methods with the same name, one with `cancel` and one without, C# can't choose between them. Write a
+lambda in that case. If your method returns a `ValueTask`, turn it into a `Task` with `.AsTask()`.
 
-As the app grows, a check gets a class of its own. `IDatabase` is an interface of our own:
+As the app grows, you can move a check into its own class. `IDatabase` is an interface that we wrote ourselves:
 
 ```csharp
 public sealed class DatabaseHealthCheck(IDatabase database)
@@ -204,40 +214,49 @@ new Health("/ready")
     .Check("database", new DatabaseHealthCheck(database))
 ```
 
-A check that throws or takes longer than its time counts as failed. The answer is `Healthy`, `Degraded` or `Unhealthy`
-alone, and the log has the name of the check and the reason. `HealthCheckEnvelope` lives in `AspDeck.Check`, and
-`HealthCheckTimeout`, the feature behind `.Within(…)`, in `AspDeck.Feature`.
+A check fails if it throws an exception or takes too long. The answer only says `Healthy`, `Degraded` or `Unhealthy`. You
+find the name of the check and the reason in the log.
 
-**A check added by `AddHealthChecks` of ASP.NET counts at each path**, also at `/health`. One that belongs to a single path
-goes into its `Health`. If it has a time limit of its own, `.Within(…)` leaves it alone.
+`HealthCheckEnvelope` is in `AspDeck.Check`. `HealthCheckTimeout`, the feature behind `.Within(…)`, is in `AspDeck.Feature`.
 
-Two `Health` with one path, two checks with one name in one of them, or a time of zero or above 49 days keep the app
-[from starting](adr/0002-an-app-put-together-wrong-does-not-start.md).
+**If you add a check with `AddHealthChecks` of ASP.NET, it counts for every `Health`**, including the one at
+`/health`. If you only want a check at one path, add it to the `Health` of that path. If a check has its own time limit,
+`.Within(…)` doesn't change it.
 
-Which checks belong at a path depends on what our hoster does with a 503 there:
+In these cases, the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md):
 
-| What the hoster does | Which checks we name |
+- Two `Health` have the same path.
+- Two checks in one `Health` have the same name.
+- The time limit is zero or above 49 days.
+
+Which checks you add to a path depends on what your hoster does when it gets a 503 there:
+
+| What the hoster does | Which checks to add |
 | --- | --- |
-| restarts the app, as a `livenessProbe` of Kubernetes | none, or those a restart mends |
-| sends visitors to another server, as a `readinessProbe` | those that fail on one server alone, such as its disk |
-| tells us by mail | all, the database too |
+| restarts the app, like a `livenessProbe` of Kubernetes | none, or only checks for problems that a restart fixes |
+| sends visitors to another server, like a `readinessProbe` | checks for problems that only affect one server, such as a full disk |
+| sends you an email | all of them, including the database |
 
-A restart mends no database that is down, and [takes the app away as well](adr/0026-a-hoster-asks-at-health.md).
+If the database is down, a restart doesn't fix it. It only
+[takes your app down as well](adr/0026-a-hoster-asks-at-health.md).
 
-What to set at the hoster:
+This is what you set at the hoster:
 
 | Setting | Value |
 | --- | --- |
-| address | `/health` or a path of ours, over HTTP or HTTPS. `Https` does not redirect it |
-| time limit | two seconds more than our checks have, so the app answers first and the log has the reason |
-| host | one from our setting `AllowedHosts`, or the app answers 400 |
+| address | `/health` or your own path, over HTTP or HTTPS. `Https` doesn't redirect it |
+| time limit | two seconds more than your checks have. The app then answers in time, and you find the reason in the log |
+| host | a host from your setting `AllowedHosts`. With any other host, the app answers 400 |
 
-Everyone can ask such a path. Requests at the same time share one run of the checks, and a caller who leaves does not end it.
-A check that ignores its signal goes on after its time. Until it ends it fails at once, and no second run starts at that path.
+Anyone can call these paths. If several requests come in at the same time, the checks only run once for all of them. They
+keep running even if one of the callers disconnects.
+
+If a check ignores `cancel`, it keeps running after its time is over. Until it ends, AspDeck doesn't start it again at that
+path, and every new request sees it as failed right away.
 
 ## Limit requests
 
-`RequestLimit` names a number of requests and a span of time. Each user has this limit of their own:
+With `RequestLimit`, you choose how many requests a user may send in a span of time. Each user has their own count:
 
 ```csharp
 new WebApp(
@@ -254,65 +273,79 @@ new WebApp(
 )
 ```
 
-The next request gets 429, and its header `Retry-After` says in how many seconds to try again. The minute begins with the
-first request, so a caller may send twice the number around its end. Without a number and a span above zero the app
-[does not start](adr/0002-an-app-put-together-wrong-does-not-start.md).
+If a user sends more requests, they get 429. The header `Retry-After` says in how many seconds they can try again.
 
-| Who sends the request | What it counts for |
+The minute begins with the first request. A caller can send many requests just before it ends and just after, so up to
+twice the number may arrive in a short time. If the number or the span isn't above zero, the app
+[doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md).
+
+| Who sends the request | Who it counts for |
 | --- | --- |
-| a user, on a route that asks for their login | the user, at every address and in each `Closed` that knows them by the same `Id` |
-| anyone on a route without a login, or with a wrong password | the IP address |
-| a visitor with IPv6 | the network of 64 bits, for one visitor often has a whole one |
-| a sender without an address, as at a Unix socket | one limit for all such senders |
-| whoever gets past the proxy of an `UncheckedReverseProxy` | any address they write, so the limit does not hold them |
+| a user, on a route that asks for their login | the user, no matter which address they use. The count is shared by every `Closed` that gives them the same `Id` |
+| anyone on a route without a login, or anyone with a wrong password | their IP address |
+| a visitor with IPv6 | their network of 64 bits, because one visitor often has a whole network |
+| a sender without an address, for example at a Unix socket | all senders without an address together |
+| anyone who gets past the proxy of an `UncheckedReverseProxy` | any address they make up, so the limit doesn't stop them |
 
-**An address that has used up its limit gets 429 ahead of the login**, so nobody guesses passwords there without end.
-Many guesses at the very same moment get no further: as many logins as the limit has requests are checked at a time, and
-the others at the address wait for them. A right login makes room for the next, a wrong one uses up a request.
-People in one office often share an address: [they wait too](adr/0029-a-caller-has-a-limit-of-requests.md)
-once requests to open routes or with a wrong password have used it up. We [choose](#users-at-a-used-up-address) if we want that.
+**When an address has used up its limit, it gets 429 before the app checks any login.** So nobody can keep guessing
+passwords from there.
 
-**Behind a proxy we name it, or all visitors share one limit**, for the app then sees the address of the proxy alone. A
-[`ReverseProxy`](#behind-a-proxy) gives each visitor their own address.
+It doesn't help to send many guesses at the very same moment either. For each address, the app checks at most as many logins
+at a time as the limit has requests. The others wait. A correct login makes room for the next one, and a wrong one uses up a
+request.
+
+People in one office often share an address. Requests to open routes and wrong passwords can use up its limit, and then
+[everyone there has to wait](adr/0029-a-caller-has-a-limit-of-requests.md). You can [choose](#let-users-past-the-limit-of-their-address) if
+you want that.
+
+**If your app is behind a proxy, you have to tell the app about it. Otherwise all visitors share one limit**, because the app
+only sees the address of the proxy. With a [`ReverseProxy`](#behind-a-proxy), the app knows the address of each visitor.
 
 | Request | Does it count? |
 | --- | --- |
 | a route, an unknown path, the `FallbackPage`, `/login` and `/logout` | yes |
 | a file of `StaticFiles` | no |
 | the path of a `Health` | no, so a hoster never gets 429 |
-| the question a browser asks ahead of a call from another website | no |
+| the preflight request, which a browser sends before it calls the app from another website | no |
 | a redirect of `Https` | no |
 
-A page of a website in [`AllowedOrigins`](frontend.md#call-the-app-from-another-website) can read the 429 and its
-`Retry-After`. Each server counts by itself, so two servers allow twice the number. The log names a caller once in each
-span.
+If a website is in [`AllowedOrigins`](frontend.md#call-the-app-from-another-website), its pages can read the 429 and
+`Retry-After`. Each server counts for itself, so two servers allow twice as many requests. If a caller goes over the limit,
+you find them in the log once per span.
 
-### Users at a used-up address
+### Let users past the limit of their address
 
-`.UsersBypassAddressLimit()` lets a user with a valid login pass even if the address has used up its limit:
+With `.UsersBypassAddressLimit()`, users with a valid login get through even if their address has used up its limit:
 
 ```csharp
 new RequestLimit(100, TimeSpan.FromMinutes(1))
     .UsersBypassAddressLimit()
 ```
 
-Both ways have a risk, so we choose:
+Both ways have a risk, so you have to choose:
 
 | | The risk |
 | --- | --- |
-| without it | one person or script in an office makes all colleagues wait, also those with a login |
-| with it | someone at the address may try twice as many passwords in a span, and sees which one is right |
+| without it | one person or script in an office can make all colleagues wait, even those with a login |
+| with it | someone at the address can try twice as many passwords in a span, and can see which one is right |
 
-**A used-up address gets no endless login checks.** It has as many more as the limit has requests, here 100. Each check that lets
-nobody pass uses one: a wrong password, a request without a login to a closed route, or a user beyond their own limit. After
-the last one the address gets 429 ahead of the login again, and its users wait until the next span. A login for the whole
-app has to answer `Fail` to a wrong password, for its `NoResult` counts as a request without one.
+**The app still limits the login checks for such an address.** It gets as many extra checks as the limit has requests, here
+100. Each of these uses up one check:
 
-`new AddressLimitBypass()` is the feature behind it, in `AspDeck.Feature`.
+- a wrong password
+- a request without a login to a closed route
+- a request of a user who is over their own limit
+
+When all checks are used up, the address gets 429 before the login again, and its users have to wait until the next span.
+
+If you wrote a login for the whole app, it has to return `Fail` for a wrong password. If it returns `NoResult`, AspDeck treats
+the request as one without a login.
+
+The feature behind this is `new AddressLimitBypass()` in `AspDeck.Feature`.
 
 ### Limit single routes
 
-A costly route, or one that takes passwords, gets a limit of its own:
+You can give a route its own limit, for example if it is expensive or takes passwords:
 
 ```csharp
 new Routes(
@@ -328,27 +361,29 @@ new Routes(
 )
 ```
 
-It works with and without a `RequestLimit`, in groups, and inside or around a `Closed`. The caller is the same as in the table
-above.
+This works with and without a `RequestLimit`, in groups, and inside or around a `Closed`. The app counts callers as in the
+first table of [Limit requests](#limit-requests).
 
 | What to know | Why |
 | --- | --- |
-| a request counts for each limit around its route and for the `RequestLimit` | one that a limit refuses still counts for the others |
-| `Retry-After` names the longest wait | the next request then passes all of them |
-| an address that has used up the limit of a route gets 429 there ahead of the login | nobody guesses passwords there without end. `.UsersBypassAddressLimit()` leaves this as it is |
-| the paths of an `OpenIdLogin`, such as `/login`, count for the `RequestLimit` alone | they stand outside [every block around a `Closed`](adr/0017-a-closed-takes-its-login.md) |
-| a route with a `ShortCircuit()` has no limit | ASP.NET answers it ahead of everything else |
+| a request counts for each limit around its route and for the `RequestLimit` | if one limit refuses a request, it still counts for the others |
+| `Retry-After` has the longest wait of all limits | after that time, the next request passes all of them |
+| when an address has used up the limit of a route, it gets 429 there before the login | nobody can keep guessing passwords there. `.UsersBypassAddressLimit()` doesn't change this |
+| the paths of an `OpenIdLogin`, such as `/login`, only count for the `RequestLimit` | they are outside of [every block around a `Closed`](adr/0017-a-closed-takes-its-login.md) |
+| a route with a `ShortCircuit()` has no limit | ASP.NET answers it before everything else |
 
 ## Compression
 
-Text repeats itself, so it shrinks well. `ResponseCompression` sends it compressed to each browser that asks for it, and
-every browser does. **Alone it does nothing over HTTPS.** There we ask for it with `.AlsoOverHttps()`, once we have read
-[what an attacker needs](#what-an-attacker-needs):
+Text repeats itself a lot, so it gets much smaller when you compress it. `ResponseCompression` sends compressed text to each
+browser that asks for it, and every browser does.
+
+**On its own, it does nothing over HTTPS.** You turn that on with `.AlsoOverHttps()`. Read
+[what an attacker needs](#what-an-attacker-needs) before you do:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
-    // Pages, scripts and JSON travel compressed.
+    // The app sends pages, scripts and JSON compressed.
     new ResponseCompression()
         .AlsoOverHttps(),
     new StaticFiles(),
@@ -358,54 +393,56 @@ new WebApp(
 )
 ```
 
-| Answer | Plain | Compressed | Time the app needs for it |
+| Answer | Uncompressed | Compressed | Time the app needs to compress it |
 | --- | --- | --- | --- |
 | JSON of 8 orders | 1.0 KB | 0.4 KB | ⏱️ 0.01 ms |
 | JSON of 250 orders | 31 KB | 9 KB | ⏱️ 0.1 ms |
 | a script of 83 KB | 83 KB | 27 KB | ⏱️ 0.4 ms |
 
-We measured this with Brotli on an Apple laptop. Over 10 Mbit/s the script then takes ⏱️ 21 ms in place of 66 ms, by
-calculation.
+We measured this with Brotli on an Apple laptop. We also calculated how long the script takes over 10 Mbit/s: ⏱️ 21 ms
+instead of 66 ms.
 
-| Answer | How it travels |
+| Answer | How the app sends it |
 | --- | --- |
-| JSON, HTML, JavaScript, CSS, SVG and other text | compressed with Brotli or gzip, as the browser wishes |
-| pictures, fonts, videos and archives, most of which are compressed already | plain |
-| a part of a file, and events of the server (`text/event-stream`) | plain |
-| any answer to a program that asks for no compression | plain |
-| the answer to an exception | plain |
-| any answer over HTTPS without `.AlsoOverHttps()` | plain |
+| JSON, HTML, JavaScript, CSS, SVG and other text | compressed with Brotli or gzip, depending on what the browser asks for |
+| pictures, fonts, videos and archives, because most of them are already compressed | uncompressed |
+| a part of a file, and server-sent events (`text/event-stream`) | uncompressed |
+| any answer to a program that doesn't ask for compression | uncompressed |
+| the answer to an exception | uncompressed |
+| any answer over HTTPS without `.AlsoOverHttps()` | uncompressed |
 
-HTTPS is what the browser of the visitor uses. Behind a proxy that takes HTTPS off, the app needs a
-[`ReverseProxy`](#behind-a-proxy), or it sees HTTP and compresses.
+What counts is whether the visitor's browser uses HTTPS. If your proxy removes HTTPS, the app needs a
+[`ReverseProxy`](#behind-a-proxy). Without it, the app sees HTTP and compresses the answer.
 
 ### What an attacker needs
 
-**A compressed answer can give a secret away, also over HTTPS.** Developers know this attack as BREACH. It needs all of
-these:
+**A compressed answer can reveal a secret, even over HTTPS.** This attack is called BREACH. It only works if all of these
+are true:
 
 - The answer is compressed.
-- It holds a secret, such as a token.
-- It repeats a text of the request.
-- The attacker sees how long the answer is, as in an open Wi-Fi, and makes the browser of the user ask again and again.
+- It contains a secret, such as a token.
+- It repeats some text from the request.
+- The attacker can see how long the answer is, for example in an open Wi-Fi.
+- The attacker can make the user's browser send the request again and again.
 
 | Step | Example |
 | --- | --- |
-| An answer holds a secret and the word of the request | `/search?word=tea` answers with `tea` and a token |
-| A page of the attacker lets the user's browser search for one guess after another | `/search?word=token=a`, then `token=b` |
-| The attacker reads the length of each answer on the line | the shortest one had the right guess |
+| An answer contains a secret and the word from the request | `/search?word=tea` returns `tea` and a token |
+| A page of the attacker makes the user's browser search for one guess after another | `/search?word=token=a`, then `token=b` |
+| The attacker looks at the length of each answer in the network | the shortest answer had the right guess |
 
-`Uncompressed` leaves such routes plain, also beside `.AlsoOverHttps()`:
+Put such routes into `Uncompressed`. The app then never compresses them, even with `.AlsoOverHttps()`:
 
 ```csharp
 new Routes(
     new Get("/orders", () => orders.All()),
     new Uncompressed(
-        // Answers with the word and a secret token.
+        // The page has the word and a secret token.
         new Get("/search", (string word) => search.Page(word))
     )
 )
 ```
 
-`new ResponseCompression(new HttpsCompression().InProduction())` asks for it in one environment alone. If our proxy
-compresses already, as nginx can, this ingredient is [needless](adr/0028-an-app-compresses-text-over-https.md).
+If you only want compression over HTTPS in production, write
+`new ResponseCompression(new HttpsCompression().InProduction())`. If your proxy already compresses, as nginx can,
+[you don't need this ingredient](adr/0028-an-app-compresses-text-over-https.md).

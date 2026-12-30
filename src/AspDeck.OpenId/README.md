@@ -1,7 +1,8 @@
 # AspDeck.OpenId
 
-AspDeck.OpenId adds the login `OpenIdLogin` to [AspDeck](https://www.nuget.org/packages/AspDeck). People log in at a
-provider with OpenID Connect, such as Microsoft or Keycloak, and a cookie keeps them logged in. It needs .NET 10.
+AspDeck.OpenId adds the login `OpenIdLogin` to [AspDeck](https://www.nuget.org/packages/AspDeck). Your users log in with
+OpenID Connect at a provider such as Microsoft or Keycloak. After that, a cookie keeps them logged in. The package needs
+.NET 10.
 
 ```bash
 dotnet add package AspDeck.OpenId
@@ -24,7 +25,7 @@ await new WebApp(
     new Routes(
         new Get("/", () => "Open /login?returnUrl=/me"),
         new Closed(
-            // It reads the three settings below.
+            // The login reads the three settings below.
             new OpenIdLogin(settings.Section("Login")),
             new Get("/me", (User user) => user)
         )
@@ -34,40 +35,43 @@ await new WebApp(
 
 | Setting | Value |
 | --- | --- |
-| `Login:Authority` | address of the provider, such as `https://login.microsoftonline.com/{tenant}/v2.0` |
-| `Login:ClientId` | name that the provider gave the app |
-| `Login:Secret` | secret that the provider gave the app |
+| `Login:Authority` | the address of the provider, such as `https://login.microsoftonline.com/{tenant}/v2.0` |
+| `Login:ClientId` | the name that the provider gave your app |
+| `Login:Secret` | the secret that the provider gave your app |
 
 | Path | What it does |
 | --- | --- |
-| `GET /login?returnUrl=/me` | leads to the provider and back to `/me` |
-| `POST /logout` | ends the login here and at the provider |
-| `/login/callback`, `/logout/callback` | the way back. Enter both at the provider, each behind the address of the app |
+| `GET /login?returnUrl=/me` | sends you to the provider, and to `/me` after the login |
+| `POST /logout` | logs you out of the app and at the provider |
+| `/login/callback`, `/logout/callback` | the provider sends you back to these paths. Register both at the provider, with the address of your app in front |
 
 ## Parts
 
-| Want | Code |
+| You want | Code |
 | --- | --- |
-| a login with a path of its own | `new OpenIdLogin("/staff/login", settings.Section("Staff"))` |
-| roles from another claim than `roles` | `new OpenIdLogin(settings.Section("Login")).RolesFrom("groups")` |
-| logins that survive a new container | `new OpenIdLogin(settings.Section("Login"), new FolderLoginKeys("/data/login-keys"))` |
+| to choose the path of the login | `new OpenIdLogin("/staff/login", settings.Section("Staff"))` |
+| to read the roles from a different claim than `roles` | `new OpenIdLogin(settings.Section("Login")).RolesFrom("groups")` |
+| users to stay logged in when you replace the container | `new OpenIdLogin(settings.Section("Login"), new FolderLoginKeys("/data/login-keys"))` |
 | a second login for the same routes | `new JoinedLogin(new OpenIdLogin(settings.Section("Login")), new BasicAuthLogin(settings.Section("Script")))` |
-| a role, inside the `Closed` | `new Open(new RoleAccess("admin"), new Get("/users", () => team.Users()))` |
+| to only allow users with a role, inside the `Closed` | `new Open(new RoleAccess("admin"), new Get("/users", () => team.Users()))` |
 
-`team` is an object of your own. `FolderLoginKeys` is in `AspDeck.LoginKey`, `JoinedLogin` and `BasicAuthLogin` in
-`AspDeck.Login`, `RoleAccess` in `AspDeck.Access`.
+`team` is your own object. `FolderLoginKeys` is in `AspDeck.LoginKey`, `JoinedLogin` and `BasicAuthLogin` are in
+`AspDeck.Login`, and `RoleAccess` is in `AspDeck.Access`.
 
 ## Rules
 
-- A missing or empty setting stops the start. So does an `Authority` without HTTPS, except on your own machine.
-- The secret belongs in user secrets (`Login:Secret`) or an environment variable (`Login__Secret`), never in code.
-- A closed route answers 401 without the cookie. It redirects nobody, so the page links to `/login`.
-- The logout is a form with `method="post"`. A link to `/logout` does nothing.
-- Two `OpenIdLogin` need two paths, and each has its own cookie. `/staff/login` has the logout `/staff/logout`, and
-  `/callback` behind both.
-- One login object may be in several `Closed` and in a `JoinedLogin`.
-- The way back needs HTTPS. Behind a proxy, add a `ReverseProxy` to the app.
-- Whoever reads the folder of `FolderLoginKeys` can log in as anyone.
+- If a setting is missing or empty, the app doesn't start. The `Authority` also has to use HTTPS, unless the provider
+  runs on your own machine.
+- Put the secret into user secrets (`Login:Secret`) or an environment variable (`Login__Secret`). Never put it into your
+  code.
+- Without the cookie, a closed route returns 401. It doesn't redirect to the login, so put a link to `/login` on your
+  page.
+- To log out, use a form with `method="post"`. A link to `/logout` does nothing.
+- If you have two `OpenIdLogin`, give them different paths. Each one has its own cookie. For example, the logout of
+  `/staff/login` is `/staff/logout`. The provider sends you back to `/staff/login/callback` and `/staff/logout/callback`.
+- You can use the same login object in several `Closed` and in a `JoinedLogin`.
+- The way back from the provider needs HTTPS. If your app is behind a proxy, add a `ReverseProxy`.
+- Protect the folder of `FolderLoginKeys`. Anyone who can read it can log in as any user.
 
 ## Links
 

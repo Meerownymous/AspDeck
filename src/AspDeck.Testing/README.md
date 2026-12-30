@@ -1,7 +1,7 @@
 # AspDeck.Testing
 
-AspDeck.Testing runs an [AspDeck](https://www.nuget.org/packages/AspDeck) app in memory for a test, without a port. It needs
-.NET 10 and works with every test framework.
+With AspDeck.Testing, your tests run an [AspDeck](https://www.nuget.org/packages/AspDeck) app in memory, without a port.
+It needs .NET 10 and works with every test framework.
 
 ```bash
 dotnet add package AspDeck.Testing
@@ -27,7 +27,7 @@ public sealed class DraftTests
             new Answer(HttpStatusCode.OK, "Green tea"),
             await new HostAnswers(
                 new TestedApp(
-                    // Each request comes from ada, an editor.
+                    // Every request comes from ada, who is an editor.
                     new TestLogin("ada", "editor"),
                     new Routes(
                         new Open(
@@ -43,31 +43,36 @@ public sealed class DraftTests
 
 ## Parts
 
-| Want | Code |
+| You want | Code |
 | --- | --- |
-| an app in memory, with the ingredients of a `WebApp` | `new TestedApp(new Routes(new Get("/hello", () => "Hello!")))` |
-| one answer to a `GET` | `await new HostAnswers(app).Answer("/hello")` |
-| one answer to any request | `await new HostAnswers(app).Answer(new HttpRequestMessage(HttpMethod.Delete, "/orders/7"))` |
-| headers, or several requests | `await app.StartAsync(); using var client = app.GetTestClient();` |
-| a user with roles | `new TestLogin("ada", "editor", "admin")` |
-| jobs in memory, for `Jobs` | `new RamBacklog<Mail>(mail, otherMail)` |
-| turns in memory, as several servers share them | `new Jobs<Mail>("mails", new RamBacklog<Mail>(mail), (job, cancel) => smtp.Send(job, cancel), new RamTurns())` |
-| a retry without its wait | `var clock = new JumpingClock(start); new Jobs<Mail>("mails", new RamBacklog<Mail>(clock, mail), (job, cancel) => smtp.Send(job, cancel), TimeSpan.FromSeconds(5), clock)` |
-| settings | `new GivenSettings(("Login:ClientId", "ada"), ("Login:Secret", "tea"))` |
+| to run an app in memory, with the same ingredients as a `WebApp` | `new TestedApp(new Routes(new Get("/hello", () => "Hello!")))` |
+| the answer to one `GET` | `await new HostAnswers(app).Answer("/hello")` |
+| the answer to any other request | `await new HostAnswers(app).Answer(new HttpRequestMessage(HttpMethod.Delete, "/orders/7"))` |
+| to read headers or send several requests | `await app.StartAsync(); using var client = app.GetTestClient();` |
+| to be logged in as a user with roles | `new TestLogin("ada", "editor", "admin")` |
+| to keep the jobs of a `Jobs` in memory | `new RamBacklog<Mail>(mail, otherMail)` |
+| to keep turns in memory, as if several servers shared them | `new Jobs<Mail>("mails", new RamBacklog<Mail>(mail), (job, cancel) => smtp.Send(job, cancel), new RamTurns())` |
+| to test a retry without waiting for it | `var clock = new JumpingClock(start); new Jobs<Mail>("mails", new RamBacklog<Mail>(clock, mail), (job, cancel) => smtp.Send(job, cancel), TimeSpan.FromSeconds(5), clock)` |
+| to choose the settings in the test | `new GivenSettings(("Login:ClientId", "ada"), ("Login:Secret", "tea"))` |
 
-`app` is a `TestedApp`, an `IHost` to put into a `using`. `GetTestClient` is in `Microsoft.AspNetCore.TestHost`, `GivenSettings` in `AspDeck.Setting`.
+`app` is a `TestedApp`. It is an `IHost`, so declare it with `using`. `GetTestClient` is in
+`Microsoft.AspNetCore.TestHost`, and `GivenSettings` is in `AspDeck.Setting`.
 
 ## Rules
 
-- `HostAnswers` starts the app, asks once and disposes it. For several requests, take the `HttpClient`.
-- An `Answer` has the status and the body as text. JSON is a text too: `"[]"`.
-- `TestLogin` opens each `Closed`, whatever its login. A role it lacks still gives 403. Leave it out to test a
-  request without a user.
-- The test client follows no redirect and keeps no cookie. An app with `Https` needs `https://localhost/hello`.
-- To wait for a job, let its work set a `TaskCompletionSource`, and await that with a time limit.
-- `JumpingClock` jumps to the end of each wait. It fits one `Cycle` or one `Jobs`, without turns and without `.AtOnce(…)`.
-- `RamBacklog` and `RamTurns` forget everything with the process, so they fit no app in production.
-- `StaticFiles` finds the `wwwroot` of the app's project only if the test names that project.
+- `HostAnswers` starts the app, sends one request and disposes the app. For several requests, use the `HttpClient`.
+- An `Answer` has the status and the body as text. You get JSON as text too: `"[]"`.
+- With `TestLogin` you can use the routes in every `Closed`, whatever login it has. If a route needs a role that the
+  user doesn't have, you still get 403. To test a request without a user, leave `TestLogin` out.
+- The test client doesn't follow redirects and doesn't keep cookies. If the app has `Https`, ask for the whole address,
+  such as `https://localhost/hello`.
+- To wait for a job, create a `TaskCompletionSource` and complete it in the work of the job. Then await it in the test,
+  with a time limit.
+- `JumpingClock` jumps to the end of each wait. Use it for only one `Cycle` or one `Jobs`, without turns and without
+  `.AtOnce(…)`.
+- `RamBacklog` and `RamTurns` lose everything when the process ends, so don't use them in production.
+- `StaticFiles` only finds the `wwwroot` of your app's project if you tell the test which project that is. The page
+  about tests below shows how.
 
 ## Links
 

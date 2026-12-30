@@ -1,6 +1,6 @@
 # AspDeck
 
-AspDeck is a library for ASP.NET. A web app with it looks like this:
+AspDeck is a library for ASP.NET. This is what a web app looks like with it:
 
 ```csharp
 await new WebApp(
@@ -25,8 +25,8 @@ await new WebApp(
 ).RunAsync();
 ```
 
-We write a web app as a list of objects, and each object is one thing the app has. We see at one glance what the app has
-and which routes need a login. Each object brings the services it needs.
+You write a web app as a list of objects, and each object is one thing the app has. You see at a glance what the app can
+do and which routes need a login. Each object also sets up the services it needs.
 
 ## Welcome
 
@@ -97,7 +97,7 @@ and it works differently. So we get the code from GitHub:
 git clone https://github.com/Meerownymous/AspDeck.git
 ```
 
-Now we create our own project beside it and connect the two:
+Now we create our own project next to it and connect the two:
 
 ```bash
 dotnet new web -n TeaShop
@@ -202,7 +202,7 @@ Hello, tea lover!
 
 It's alive! Pour yourself a cup of tea.
 
-What about a path we do not have? With `-i` we see the status code as well, and it is a `404 Not Found`:
+What about a path that we don't have? With `-i` we see the status code as well, and it is a `404 Not Found`:
 
 ```bash
 curl -i http://localhost:5001/coffee
@@ -212,7 +212,7 @@ To stop the app, press Ctrl+C in the first terminal. From here on, stop it and s
 
 ## Sending Data
 
-A greeting is nice, but a shop needs something to sell. We describe a tea in a file of its own.
+A greeting is nice, but a shop needs something to sell. We describe a tea in its own file.
 
 `Product.cs`
 
@@ -267,7 +267,7 @@ the 404.
 
 So far our visitors can only look. Now they send us something: which tea they want, and how many.
 
-We need a place for the orders. It has nothing to do with AspDeck, it is plain C#.
+We need a place for the orders. This part is plain C# and has nothing to do with AspDeck.
 
 `Orders.cs`
 
@@ -297,10 +297,9 @@ public sealed class Orders
 | | |
 | --- | --- |
 | (1) | A `NewOrder` is what the visitor sends. An `Order` also has an id, which we give it. |
-| (2) | The orders are in memory, so they are gone after a restart. This list stays in one piece when two people order at once. |
+| (2) | The orders are in memory, so they are gone after a restart. This kind of list is safe to use when two people order at the same time. |
 
-In your own app, a database would take the place of this class. In `Program.cs` we create the `Orders` below the
-products:
+In your own app, you would use a database for this. In `Program.cs` we create the `Orders` below the products:
 
 ```csharp
 var orders = new Orders();
@@ -390,7 +389,7 @@ What if we forget one of them? Then the app does not start, and it tells us why:
 The setting "Login:Secret" is missing in the environment Development.
 ```
 
-We like to hear about a mistake from the app, before a visitor finds it.
+That way we find the mistake before a visitor does.
 
 ### Trying the Door
 
@@ -408,7 +407,7 @@ $ curl -u anna:i-like-green-tea http://localhost:5001/orders
 open for everyone.
 
 When the app is online, we use this login only with HTTPS. It sends the password with every request, and without HTTPS
-other people in the network can read it.
+other people on the network can read it.
 
 ## The Whole Shebang
 
@@ -449,7 +448,7 @@ var app =
 await app.RunAsync();
 ```
 
-The other three files did not change since we wrote them: [`Usings.cs`](#a-place-to-put-things),
+The other three files haven't changed since we wrote them: [`Usings.cs`](#a-place-to-put-things),
 [`Product.cs`](#sending-data) and [`Orders.cs`](#taking-an-order).
 
 ## The Path So Far
@@ -479,19 +478,19 @@ If you are looking for something specific, one of these pages has it:
 
 | Page | What you find there |
 | --- | --- |
-| [Routes](docs/routes.md) | `Put`, `Patch` and `Delete`, a list or an object as the answer, other statuses than 200, a method with several outcomes, the JSON check, groups |
-| [Use cases](docs/use-cases.md) | an answer with a use case of the library Eluvion |
-| [The example shop](docs/shop.md) | an app with many ingredients at work, with its [code](examples/Shop/Program.cs) |
+| [Routes](docs/routes.md) | `Put`, `Patch` and `Delete`, how to return a list or an object, status codes other than 200, a method with several outcomes, the JSON check, groups |
+| [Use cases](docs/use-cases.md) | how to answer a request with a use case from the library Eluvion |
+| [The example shop](docs/shop.md) | an app that uses many ingredients, with its [code](examples/Shop/Program.cs) |
 | [A todo app](docs/todo-app.md) | an app with use cases, built route by route, with its [code](examples/Todos/Program.cs) |
-| [Logins, users and roles](docs/logins.md) | the logins, several for the same routes, keys, your own access rules, CSRF |
+| [Logins, users and roles](docs/logins.md) | all logins, several logins for the same routes, keys, your own access rules, CSRF |
 | [Frontend](docs/frontend.md) | files, pages, CORS, OpenAPI |
 | [Production](docs/production.md) | HTTPS, proxies, health checks, limits, compression |
-| [Errors and logs](docs/errors-and-logs.md) | your own answers, where the log goes, Azure, personal data |
+| [Errors and logs](docs/errors-and-logs.md) | your own error answers, where the log goes, Azure, personal data |
 | [Settings](docs/settings.md) | files, environment variables, user secrets |
-| [Cycles](docs/cycles.md) | repeated work |
+| [Cycles](docs/cycles.md) | work that the app repeats, such as every minute |
 | [Jobs](docs/jobs.md) | work that survives a restart |
-| [Tests](docs/tests.md) | requests, users, jobs and turns in a test |
-| [Middleware](docs/middleware.md) | the places where your own code can run, code around some routes |
+| [Tests](docs/tests.md) | how to test requests, users, jobs and turns |
+| [Middleware](docs/middleware.md) | the places where your own code can run, and how to run code around some routes |
 | [Reference](docs/reference.md) | tables with all classes |
 | [Glossary](GLOSSARY.md) | the words we use |
 | [Decisions](docs/adr) | why things are the way they are |

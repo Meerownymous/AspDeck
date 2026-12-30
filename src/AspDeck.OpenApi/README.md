@@ -1,7 +1,7 @@
 # AspDeck.OpenApi
 
-AspDeck.OpenApi describes the routes of an [AspDeck](https://www.nuget.org/packages/AspDeck) app at `/openapi.json`, in the
-format OpenAPI. It needs .NET 10.
+AspDeck.OpenApi adds a description of the routes to your [AspDeck](https://www.nuget.org/packages/AspDeck) app. You find
+it at `/openapi.json`, in the format OpenAPI. The package needs .NET 10.
 
 ```bash
 dotnet add package AspDeck.OpenApi
@@ -23,7 +23,7 @@ var teas = new Teas();
 
 await new WebApp(
     new Url("http://localhost:5001"),
-    // GET /openapi.json, in the environment Development alone.
+    // GET /openapi.json, only in the environment Development.
     new OpenApiDescription(),
     new Routes(
         // The description lists 200 with a Tea, 400 and 404.
@@ -50,27 +50,30 @@ npx openapi-typescript http://localhost:5001/openapi.json -o api.ts
 
 ## Parts
 
-| Want | Code |
+| You want | Code |
 | --- | --- |
-| closed routes in it too, in development | `new OpenApiDescription().WithClosed()` |
+| to see the closed routes too, in development | `new OpenApiDescription().WithClosed()` |
 | the description in every environment, as a route | `new Routes(new OpenApiRoute(), new Get("/teas", () => teas.All()))` |
-| the description for callers with a login | `new Closed(login, new OpenApiRoute(), new Get("/teas", () => teas.All()))` |
-| a closed route in it for every reader | `new Get("/prices", () => teas.Prices()).Described()` |
-| a name for a route | `new Get("/teas", [EndpointName("allTeas")] () => teas.All())` |
-| a route left out | `new Get("/internal", [ExcludeFromDescription] () => "Green tea")` |
+| to show the description only after a login | `new Closed(login, new OpenApiRoute(), new Get("/teas", () => teas.All()))` |
+| to show a closed route to everyone who reads the description | `new Get("/prices", () => teas.Prices()).Described()` |
+| to give a route a name | `new Get("/teas", [EndpointName("allTeas")] () => teas.All())` |
+| to leave a route out | `new Get("/internal", [ExcludeFromDescription] () => "Green tea")` |
 
-`login` is an `ILogin` such as a `BasicAuthLogin`, and `teas` an object of your own. Both attributes are in
+`login` is an `ILogin` such as a `BasicAuthLogin`, and `teas` is your own object. Both attributes are in
 `Microsoft.AspNetCore.Routing`.
 
 ## Rules
 
-- `OpenApiDescription` is an ingredient of the `WebApp`. `OpenApiRoute` is a route, inside `Routes`.
-- Outside Development `OpenApiDescription` answers 404.
-- A route that a reader may not call is missing, unless it has `.Described()` or the description has `.WithClosed()`.
-- `.WithClosed()` fits an `OpenApiDescription` alone, and `.Described()` fits every route.
-- An `OpenApiRoute` inside a `RouteGroup` has the routes of that group alone.
-- Take `Ok200` and its siblings or `TypedResults` for a status. `Results` and `TypedResults.Json` name none.
-- `/login`, `/logout`, `/health` and files are left out.
+- `OpenApiDescription` is an ingredient, so put it into the `WebApp`. `OpenApiRoute` is a route, so put it into
+  `Routes`.
+- With `OpenApiDescription`, you get 404 at `/openapi.json` in every environment except Development.
+- The description leaves out every route that its reader may not call. To show such a route anyway, add `.Described()`
+  to it, or add `.WithClosed()` to the description.
+- `.WithClosed()` only works on an `OpenApiDescription`, and `.Described()` works on every route.
+- If you put an `OpenApiRoute` into a `RouteGroup`, it only describes the routes of that group.
+- If you want the right status in the description, use `TypedResults` or classes such as `Ok200`. The description can't
+  see the status of `Results` and `TypedResults.Json`.
+- The description never shows `/login`, `/logout`, `/health` and files.
 
 ## Links
 

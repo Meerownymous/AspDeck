@@ -1,16 +1,16 @@
 # Frontend
 
-This page has the details of an app with pages in the browser. The [tea shop guide](tea-shop.md#a-page-loads-without-a-login) adds the first page.
+This page has the details for an app that shows pages in the browser. The [tea shop guide](tea-shop.md#a-page-loads-without-a-login) adds the first page.
 
 ## Serve files
 
-A frontend is what runs in the browser: pages, scripts and pictures. We put its files into the folder `wwwroot` of our
-project, and one line serves them:
+A frontend is the part of the app that runs in the browser: pages, scripts and pictures. Put its files into the folder
+`wwwroot` of your project. One line serves them:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
-    // GET / answers with wwwroot/index.html.
+    // GET / returns wwwroot/index.html.
     new StaticFiles(),
     new Routes(
         new Closed(
@@ -21,101 +21,104 @@ new WebApp(
 )
 ```
 
-**We put nothing secret into this folder, for everyone can read it**, whatever login the app has. `appsettings.json` and
-source maps such as `app.js.map` are no exception.
+**Don't put anything secret into this folder, because everyone can read it**, even if the app has a login. That includes
+`appsettings.json` and source maps such as `app.js.map`.
 
-A file [goes ahead of a route](adr/0022-a-file-goes-ahead-of-the-login.md), so we
-[give each path to one of them](adr/0038-a-file-leaves-a-fixed-path-to-its-route.md):
+If a file and a route have the same path, [the file wins](adr/0022-a-file-goes-ahead-of-the-login.md). So
+[use each path for only one of them](adr/0038-a-file-leaves-a-fixed-path-to-its-route.md):
 
-| In `wwwroot` | Beside it | What happens |
+| File in `wwwroot` | Route | What happens |
 | --- | --- | --- |
-| `about.html` | `new Get("/about.html", …)` | the app does not start, and the message names both |
+| `about.html` | `new Get("/about.html", …)` | the app doesn't start, and the message tells you the file and the route |
 | `teas/index.html` | `new Get("/teas", …)` | the same |
-| `teas/green.html` | `new Get("/teas/{name}", …)` | the app starts, and the file answers `/teas/green.html` |
+| `teas/green.html` | `new Get("/teas/{name}", …)` | the app starts, and `/teas/green.html` returns the file |
 | `about.html` | `new Post("/about.html", …)` | both work |
 
-The app looks once as it starts, so a file we add later wins without a word.
+The app only checks this when it starts. If you add a file later, it wins and you get no warning.
 
-`StaticFiles` leaves a few paths to the routes. Without a route and a [`FallbackPage`](#answer-unknown-paths-with-the-page)
-they get 404:
+`StaticFiles` doesn't serve the paths below. If no route has such a path and the app has no
+[`FallbackPage`](#answer-unknown-paths-with-the-page), it returns 404:
 
 | Path | Example |
 | --- | --- |
 | a file or folder whose name begins with a dot, except `.well-known` | `/.env`, `/.git/config.txt` |
-| a file whose ending ASP.NET does not know | `/orders.db` |
+| a file with an extension that ASP.NET doesn't know | `/orders.db` |
 | a folder without an `index.html` | `/pictures/` |
 
-The first of these folders that exists counts:
+The app looks for the folder in three places, and uses the first one that exists:
 
-| Folder | When it is there |
+| Folder | When it exists |
 | --- | --- |
-| `wwwroot` where we start the app | at our own desk with `dotnet run` |
-| `wwwroot` beside the program | after `dotnet publish` of a project with `Sdk="Microsoft.NET.Sdk.Web"` |
-| `wwwroot` of the project, wherever we start the app | after a build of such a project |
+| `wwwroot` in the folder where you start the app | on your own machine with `dotnet run` |
+| `wwwroot` next to the program | after `dotnet publish` of a project with `Sdk="Microsoft.NET.Sdk.Web"` |
+| `wwwroot` of the project, wherever you start the app | after you build such a project |
 
-A project with `Sdk="Microsoft.NET.Sdk"` copies the folder itself, by
-`<Content Include="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />`. Without a folder the app
-[does not start](adr/0002-an-app-put-together-wrong-does-not-start.md).
+If your project has `Sdk="Microsoft.NET.Sdk"`, it has to copy the folder itself. Add
+`<Content Include="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />` to it. If there is no folder at all, the app
+[doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md).
 
 ## Show new files after a deployment
 
 > **Ada:** As a user, I want to see the new page without clearing my browser.\
-> **Dev:** As a developer, I want files that never change to load once.
+> **Dev:** As a developer, I want the browser to load a file only once if it never changes.
 
-A browser keeps each file, and [asks at each use](adr/0037-a-browser-asks-for-each-file.md) whether it is still the same. So a
-new page shows right after a deployment. The answer for an unchanged file is short: 304, without the file.
+A browser keeps each file, but [asks the app each time](adr/0037-a-browser-asks-for-each-file.md) whether it is still the
+same. So your users see a new page right after a deployment. If the file hasn't changed, the app only sends a short 304
+without the file.
 
-Tools such as Vite give a script a new name whenever it changes, such as `/assets/app.3f2a.js`. The browser may keep such
-a file and never ask:
+Tools such as Vite give a script a new name whenever it changes, such as `/assets/app.3f2a.js`. The browser can keep such
+a file and never ask again:
 
 ```csharp
 new StaticFiles()
     .Cached("/assets", TimeSpan.FromDays(365))
 ```
 
-As an argument it is `new StaticFiles(new CachedFiles("/assets", TimeSpan.FromDays(365)))`. Several add up, and if two fit a
-file, the last one counts. **A browser that keeps a file for a year does not see a change of it**, so `index.html` stays
-outside such a path.
+You can also write it in the constructor: `new StaticFiles(new CachedFiles("/assets", TimeSpan.FromDays(365)))`. You can add
+several of these paths. If two of them match a file, the last one counts. **If a browser keeps a file for a year, it doesn't
+see your changes to it.** So keep `index.html` out of such a path.
 
-A path begins with a slash, or the app does not start. It counts whole parts: `/assets` fits `/assets/app.js`, and leaves `/assets-old/app.js` out.
+The path has to begin with a slash, or the app doesn't start. It only matches whole parts: `/assets` matches
+`/assets/app.js`, but it doesn't match `/assets-old/app.js`.
 
 ## Answer unknown paths with the page
 
 > **Ada:** As a user, I want to reload my order and send its link to a friend.\
 > **Dev:** As a developer, I want the frontend to draw its own pages.
 
-Many frontends have one file, `index.html`, and draw a page such as `/orders/7` in the browser. The app has no route for
-it, so a reload gets 404. `FallbackPage` answers with `index.html`, and the frontend draws the page:
+Many frontends have a single file, `index.html`, and draw a page such as `/orders/7` in the browser. The app has no route
+for that path, so you get a 404 when you reload the page. With a `FallbackPage`, the app returns `index.html`, and the
+frontend draws the page:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
     new StaticFiles(),
-    // GET /orders/7 answers with wwwroot/index.html.
-    // Any other request below /api gets 404.
+    // GET /orders/7 returns wwwroot/index.html.
+    // Unknown paths below /api still return 404.
     new FallbackPage()
         .Except("/api"),
     new Routes(
-        // GET /api/orders answers with the orders.
+        // GET /api/orders returns the orders.
         new Get("/api/orders", () => "Two green teas")
     )
 )
 ```
 
-Everyone can load the page, whatever login the app has. Files and routes
-[go ahead of it](adr/0023-an-unknown-path-gets-the-page.md):
+Everyone can load the page, even if the app has a login. If a file or a route matches the path,
+[the app uses that first](adr/0023-an-unknown-path-gets-the-page.md):
 
 | Request | Answer |
 | --- | --- |
-| `GET` of a closed route | 401 or 403, as without the page |
-| `GET` of a path that has only a `Post` | 405 |
+| `GET` of a closed route | 401 or 403, the same as without the page |
+| `GET` of a path that only has a `Post` | 405 |
 | `POST` to an unknown path | 404 |
-| `GET /app.js` or `/users/a.b` without such a file: a dot follows the last slash | 404 |
+| `GET /app.js` or `/users/a.b` if there is no such file: the part after the last slash has a dot | 404 |
 | `GET /.git/config`: a part begins with a dot | 404 |
-| any method at a wrong path such as `/api/ordres` | 404 by the `.Except("/api")` above, and for a `GET` the page without it |
-| a change that a page of another website sends there, in an app with a login | [403](logins.md#requests-from-other-websites) |
+| any method at a wrong path such as `/api/ordres` | 404, because of the `.Except("/api")` above. Without it, a `GET` returns the page |
+| a change that a page of another website sends to an unknown path, if the app has a login | [403](logins.md#requests-from-other-websites) |
 
-If the script on the page reads errors as JSON, we name the answer:
+If the script on your page expects errors as JSON, you can choose the answer:
 
 ```csharp
 new FallbackPage()
@@ -128,17 +131,18 @@ new FallbackPage()
     )
 ```
 
-This one object answers every request. `Results.Json`, `Results.Text` and `Results.Problem` can do that. **A stream
-handed to `Results.Stream` cannot, for the first request uses it up.** Several `Except` add up, and if two fit a path, the last one
-counts. As an argument it is `new FallbackPage(new ExceptedPath("/api"))`.
+The app uses this one object for every request. That works with `Results.Json`, `Results.Text` and `Results.Problem`.
+**It doesn't work with a stream in `Results.Stream`, because the first request uses it up.** You can add several `Except`.
+If two of them match a path, the last one counts. In the constructor you write `new FallbackPage(new ExceptedPath("/api"))`.
 
-The page names its files from the root, `<script src="/app.js">`, for `app.js` alone would mean `/orders/app.js` here. An
-app without `StaticFiles` or `index.html` [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md).
+In the page, start the path of each file with a slash: `<script src="/app.js">`. With only `app.js`, the browser would look
+for `/orders/app.js` here. An app without `StaticFiles` or `index.html`
+[doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md).
 
 ## Call the app from another website
 
-A browser hides the answer from a page that calls another website. `AllowedOrigins` names the websites whose pages may call
-our app. Developers know this as CORS:
+When a page calls another website, the browser doesn't let the page read the answer. With `AllowedOrigins` you list the
+websites whose pages may call your app. Developers know this as CORS:
 
 ```csharp
 new WebApp(
@@ -149,52 +153,52 @@ new WebApp(
 )
 ```
 
-A name is an origin: scheme, host and port. With a path or a `*` the app
-[does not start](adr/0002-an-app-put-together-wrong-does-not-start.md). With
-`new AllowedOrigins(settings.Values<string>("Websites"))` they come from our settings, so `http://localhost:3000` counts in
-development alone.
+Write each website as an origin: scheme, host and port. If you add a path or a `*`, the app
+[doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md). You can also read the websites from your settings
+with `new AllowedOrigins(settings.Values<string>("Websites"))`. That way you can allow `http://localhost:3000` only in
+development.
 
-| Website | What its pages may do |
+| Website | What its pages can do |
 | --- | --- |
-| a named one | call with every method and header, and pass the [rule against other websites](logins.md#requests-from-other-websites) |
-| any other, also on another subdomain or port | read no answer. A plain form or `POST` still reaches a route of an app without a login by cookie or Basic Auth |
+| one that you list | They can call the app with every method and header. They also pass the [rule against other websites](logins.md#requests-from-other-websites). |
+| any other, even on another subdomain or port | They can't read any answer. If the app has no login with a cookie or Basic Auth, a plain form or `POST` still reaches its routes. |
 
-**A script on a named website can do all that the logged-in user may**, so we name only websites we trust.
-If a website needs no user of ours, its pages can call `WithoutCookies`:
+**A script on one of these websites can do everything that the logged-in user can do**, so only list websites that you
+trust. If a website doesn't need your users, add `WithoutCookies`, and its pages call without the cookie of a login:
 
 ```csharp
 new AllowedOrigins("https://www.shop.example")
     .WithoutCookies()
 ```
 
-As an argument it is `new AllowedOrigins(["https://www.shop.example"], new NoCookies())`. It holds for each website the
-`AllowedOrigins` name:
+In the constructor you write `new AllowedOrigins(["https://www.shop.example"], new NoCookies())`. It applies to every
+website in these `AllowedOrigins`:
 
-| Request of such a page | What happens |
+| Request from such a page | What happens |
 | --- | --- |
-| a `fetch` with `credentials: "include"` | the page reads no answer |
+| a `fetch` with `credentials: "include"` | the page can't read the answer |
 | a `POST`, `PUT`, `PATCH` or `DELETE` without a cookie | it passes the check against other websites |
-| the same with a cookie, as a form on a subdomain sends it | [403](adr/0035-a-named-website-may-call-without-cookies.md) |
-| a form, plain text or an empty `POST` with the header `Authorization` | 403, for a browser may have added a typed password |
+| the same with a cookie, which a form on a subdomain sends | [403](adr/0035-a-named-website-may-call-without-cookies.md) |
+| a form, plain text or an empty `POST` with the header `Authorization` | 403, because the browser may have added a password that the user typed |
 | JSON with the header `Authorization` | it passes |
 
-Which login works depends on where the frontend is. Here the app is at `https://api.shop.example`:
+Which login works depends on the address of your frontend. In this example, the app is at `https://api.shop.example`:
 
 | Login | Page at `https://www.shop.example` | Page on another domain |
 | --- | --- | --- |
-| `BasicAuthLogin` | works, if the page sends the header `Authorization`. `WithoutCookies` it changes data by JSON alone | the same |
-| `OpenIdLogin` | works, if the page calls `fetch` with `credentials: "include"` | 401, for the browser keeps the cookie back |
+| `BasicAuthLogin` | works if the page sends the header `Authorization`. With `WithoutCookies`, a `POST` has to send JSON | the same |
+| `OpenIdLogin` | works if the page calls `fetch` with `credentials: "include"` | 401, because the browser doesn't send the cookie |
 
-| What we take care of | Why |
+| What to watch out for | Why |
 | --- | --- |
-| Page and app use the same scheme, such as `http://localhost:3000` and `http://localhost:5001` | the browser may keep the cookie back otherwise |
-| A person types the secret of a `BasicAuthLogin` in | everyone can read a script |
-| Two apps below a shared domain of a hoster, such as `azurewebsites.net`, count as different domains | the cookie stays back between them |
-| A form posts to `https://api.shop.example/logout` | a `fetch` cannot follow the way to the provider |
+| Use the same scheme for the page and the app, such as `http://localhost:3000` and `http://localhost:5001`. | Otherwise the browser may not send the cookie. |
+| Let a person type in the secret of a `BasicAuthLogin`. | Everyone can read a script. |
+| Two apps below a shared domain of a hoster, such as `azurewebsites.net`, count as different domains. | The browser doesn't send the cookie from one to the other. |
+| Log out with a form that posts to `https://api.shop.example/logout`. | A `fetch` can't follow the redirect to the provider. |
 
-After `/login` and `/logout` the user [comes back](adr/0034-a-login-leads-back-to-a-named-website.md) to a page of a named
-website, unless it is `WithoutCookies`. A logout from a page on another domain changes nothing, for the browser keeps the cookie
-back:
+After `/login` and `/logout`, users [come back](adr/0034-a-login-leads-back-to-a-named-website.md) to a page of a website
+that you listed. This doesn't work with `WithoutCookies`. If a page on another domain logs the user out, nothing changes,
+because the browser doesn't send the cookie:
 
 ```html
 <form action="https://api.shop.example/login">
@@ -204,16 +208,17 @@ back:
 </form>
 ```
 
-A page can read the status, the body and a few headers such as `Content-Type`. More of them are a
-[feature](errors-and-logs.md#features) of our own:
+A page can read the status, the body and a few headers such as `Content-Type`. If it needs more headers, write your own
+[feature](errors-and-logs.md#features):
 
 ```csharp
 public sealed class ReadableLocation()
     : FeatureEnvelope<CorsPolicy>((policy, _) =>
         {
             policy.ExposedHeaders.Add("Location");
-            // The browser asks ahead of a PUT or a JSON, and
-            // now remembers the answer for ten minutes.
+            // Before a PUT or a request with JSON, the browser
+            // asks the app whether it may send it. Now it
+            // remembers the answer for ten minutes.
             policy.PreflightMaxAge = TimeSpan.FromMinutes(10);
         }
     );
@@ -226,25 +231,26 @@ new AllowedOrigins(
 )
 ```
 
-`CorsPolicy` comes from `Microsoft.AspNetCore.Cors.Infrastructure`. Beside `Https` the frontend calls the HTTPS address, for the
-browser [blocks a call that is redirected](adr/0027-an-app-names-the-websites-that-may-call-it.md). The named
-websites pass beside an [`AllowedRequests`](logins.md#requests-from-other-websites) too.
+`CorsPolicy` comes from `Microsoft.AspNetCore.Cors.Infrastructure`. If your app has `Https`, the frontend has to call the
+HTTPS address, because the browser
+[blocks a call that is redirected](adr/0027-an-app-names-the-websites-that-may-call-it.md). The websites that you list
+still pass if you also add an [`AllowedRequests`](logins.md#requests-from-other-websites).
 
 ## Describe the routes with OpenAPI
 
-A description lists the routes of an app in a form that tools can read. Its format is OpenAPI, and it lives in a package of
-its own:
+A description lists the routes of your app in a format that tools can read. The format is called OpenAPI, and it has its
+own package:
 
 ```bash
 dotnet add package AspDeck.OpenApi
 ```
 
-The package comes with version 0.7.0. Until then we [take the code from GitHub](../README.md#starting-from-scratch).
+The package comes with version 0.7.0. Until then, you can [take the code from GitHub](../README.md#starting-from-scratch).
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
-    // GET /openapi.json answers with the description.
+    // GET /openapi.json returns the description.
     // WithClosed adds the routes that need a login.
     new OpenApiDescription()
         .WithClosed(),
@@ -260,17 +266,18 @@ new WebApp(
 )
 ```
 
-A generator then writes the client, such as this one for TypeScript:
+A generator can then write the client for you. This one is for TypeScript:
 
 ```bash
 npx openapi-typescript http://localhost:5001/openapi.json -o api.ts
 ```
 
-`OpenApiDescription` is [there in development alone](adr/0030-an-app-describes-its-routes.md), for a description shows
-the inside of an app. Development is set by `ASPNETCORE_ENVIRONMENT=Development`. Elsewhere the path gets 404.
+`OpenApiDescription` [only works in development](adr/0030-an-app-describes-its-routes.md), because a description shows
+the inside of an app. You choose development with `ASPNETCORE_ENVIRONMENT=Development`. In any other environment, the path
+returns 404.
 
-If others need the description of the running app, we put an `OpenApiRoute` in its place. It is a route, and what stands
-around it says who may read it:
+If others need the description while your app is running in production, use an `OpenApiRoute` instead. It is a route, so
+the `Closed` or `Open` around it decides who can read it:
 
 ```csharp
 new Closed(
@@ -281,28 +288,30 @@ new Closed(
 )
 ```
 
-A route that some reader may not call is missing until we name it:
+If a route needs more than the description itself, some readers may not be allowed to call it. The description leaves out
+such a route until you add `.Described()`:
 
-| Route | In the description |
+| Route | Is it in the description? |
 | --- | --- |
 | open to everyone | yes |
 | in the same `Closed` or `Open` as the `OpenApiRoute` | yes |
-| in another `Closed`, or in another `Open` with a role | after `.Described()` |
-| with an `[Authorize]` or a policy of ASP.NET | after `.Described()` |
+| in another `Closed`, or in another `Open` with a role | only with `.Described()` |
+| with an `[Authorize]` or a policy of ASP.NET | only with `.Described()` |
 
-`.Described()` fits every route, a group too. It shows the route to each reader and opens it to nobody:
+You can add `.Described()` to every route, and to a group too. Every reader then sees the route in the description, but it
+doesn't let anybody call it:
 
 ```csharp
 new Closed(
     new OpenIdLogin(settings.Section("Login")),
     new Get("/prices", () => prices.All())
         .Described(),
-    // Partners do not learn of this one.
+    // Partners don't see this one.
     new Get("/wages", () => wages.All())
 )
 ```
 
-Inside a `RouteGroup` a description has the routes of that group alone. An app may have several:
+Inside a `RouteGroup`, a description only has the routes of that group. An app can have several descriptions:
 
 ```csharp
 new RouteGroup("/partners",
@@ -312,30 +321,30 @@ new RouteGroup("/partners",
 )
 ```
 
-An access of our own that needs no login is asked whether it lets in the reader, and a caller without claims. If not,
-its routes are missing too.
+If you write your own access and it needs no login, AspDeck asks it two questions. Does it let in the reader, and does it
+let in a caller without claims? If one answer is no, the description leaves out its routes too.
 
 | What the description says | Example |
 | --- | --- |
 | each route with its values and its answer | `id` in the path, `NewOrder` as the body, `Order` as the answer |
-| which values a request [must have](routes.md#missing-and-wrong-values) | `item` and `count`, and `note` may be missing |
-| a name for each route, made of method and path | `getOrdersById` for `GET /orders/{id}` |
+| which values a request [must have](routes.md#missing-and-wrong-values) | `item` and `count` are required, and `note` can be missing |
+| a name for each route, made from its method and path | `getOrdersById` for `GET /orders/{id}` |
 | the [other statuses of a route](routes.md#an-answer-for-each-outcome) | 200 and 404 for `new Ok200(), new NotFound404()`, 201 for `Created201` |
-| the login a route needs, and 401 and 403 among its answers | `BasicAuthLogin`, or the cookie of an `OpenIdLogin` |
+| the login that a route needs, with 401 and 403 as possible answers | `BasicAuthLogin`, or the cookie of an `OpenIdLogin` |
 
-It leaves out a `User`, for no caller sends one. `/login`, `/logout`, `/health` and files are left out too, for a browser or a
-hoster asks for them. A function that returns a plain `IResult`, as `Results.NotFound()` does, has a 200 there,
-whatever it answers.
+The description leaves out a `User`, because no caller sends one. It also leaves out `/login`, `/logout`, `/health` and
+files, because a browser or a hoster asks for them. If a function returns a plain `IResult`, for example from
+`Results.NotFound()`, the description says 200, whatever the function really returns.
 
-An attribute gives a route another name, or keeps it out:
+With an attribute you can give a route another name, or keep it out of the description:
 
 ```csharp
 new Get("/orders", [EndpointName("allOrders")] () => orders.All()),
 new Get("/internal", [ExcludeFromDescription] () => "Green tea")
 ```
 
-A [feature](errors-and-logs.md#features) changes the rest, such as the version for a tool that reads OpenAPI
-3.0 alone:
+For everything else, write a [feature](errors-and-logs.md#features). This one sets the version, for a tool that can only
+read OpenAPI 3.0:
 
 ```csharp
 public sealed class OpenApi30()
@@ -344,12 +353,12 @@ public sealed class OpenApi30()
     );
 ```
 
-`new OpenApiDescription(new OpenApi30())` takes it, and so does an `OpenApiRoute`. The attributes come from
+You pass it in with `new OpenApiDescription(new OpenApi30())`, and an `OpenApiRoute` takes it too. The attributes come from
 `Microsoft.AspNetCore.Routing`, `OpenApiOptions` from `Microsoft.AspNetCore.OpenApi` and `OpenApiSpecVersion` from
 `Microsoft.OpenApi`.
 
-A login of our own that reads a token says so, by its name in ASP.NET. Without this line the description names the header
-`Authorization`:
+If you write your own login and it reads a token, tell the description about it. Use the name that the login has in
+ASP.NET, here `Token`. Without this line, the description says that the login needs a value in the header `Authorization`:
 
 ```csharp
 builder.Services.AddSingleton(
