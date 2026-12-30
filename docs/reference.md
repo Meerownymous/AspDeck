@@ -128,7 +128,7 @@ A class without a package here lives in `AspDeck.Http`. A `Get` takes a list dir
 | `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a value of the query |
 | `JoinedRequestValue` | two to five values as one |
 | `EmptyRequestValue` | nothing |
-| `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion` |
+| `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion`. Its wish is a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) of one to five |
 
 A `MethodRequestValue` is the outcome of a method that takes such values. A route takes them by `.Taking(…)`, which makes a `TakingRoute` of it, and `.Responding(…)` makes a `RespondingRoute`. A
 value of our own is an `IRequestValue`, and a `RequestValueEnvelope` makes one of a function. A class without a package here lives in `AspDeck.Http`.
