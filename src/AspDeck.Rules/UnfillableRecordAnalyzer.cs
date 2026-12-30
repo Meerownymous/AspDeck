@@ -47,15 +47,13 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
 
     private IEnumerable<Diagnostic> UnfillableParameters(IOperation creation) =>
         from route in BodilessRoutes(creation)
-        from argument in creation.ChildOperations
-        from function in LambdasAndMethodGroups(argument.ChildOperations)
-        from parameter in function.Parameters
-        where IsUnfillable(parameter)
+        from handed in new FunctionParameters(creation.ChildOperations)
+        where IsUnfillable(handed.Parameter)
         select Diagnostic.Create(
             deck1,
-            ParameterOrArgumentLocation(parameter, argument.Syntax),
+            handed.Location,
             route.Name.ToUpperInvariant(),
-            parameter.Name
+            handed.Parameter.Name
         );
 
     private IEnumerable<Diagnostic> UnfillableJsonBodies(IOperation creation) =>
@@ -96,28 +94,14 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
                     .Prepend(parent)
             );
 
-    private static IEnumerable<IMethodSymbol> LambdasAndMethodGroups(IEnumerable<IOperation> operations) =>
-        operations
-            .OfType<IAnonymousFunctionOperation>()
-            .Select(function => function.Symbol)
-            .Concat(
-                operations
-                    .OfType<IMethodReferenceOperation>()
-                    .Select(reference => reference.Method)
-            ).Concat(
-                operations
-                    .Where(operation => operation.Kind is OperationKind.Conversion or OperationKind.DelegateCreation)
-                    .SelectMany(operation => LambdasAndMethodGroups(operation.ChildOperations))
-            );
-
     private static bool IsUnfillable(IParameterSymbol parameter) =>
         WithoutNullable(parameter.Type).IsRecord
         && WithoutNullable(parameter.Type)
             .ToDisplayString() is not "AspDeck.User"
         && parameter.GetAttributes().IsEmpty
-        && !HasOwnBinding(
+        && !new BindingMethods(
             WithoutNullable(parameter.Type)
-        );
+        ).Any();
 
     private static ITypeSymbol WithoutNullable(ITypeSymbol symbol) =>
         symbol.GetMembers("Value")
@@ -125,23 +109,5 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
             .Where(_ => symbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
             .Select(held => held.Type)
             .Append(symbol)
-            .First();
-
-    private static bool HasOwnBinding(ITypeSymbol record) =>
-        WithBases(record)
-            .Concat(record.AllInterfaces)
-            .SelectMany(source => source.GetMembers())
-            .Any(member => member is { IsStatic: true, Name: "TryParse" or "BindAsync" });
-
-    private static IEnumerable<ITypeSymbol> WithBases(ITypeSymbol symbol) =>
-        new[] { symbol.BaseType }
-            .OfType<ITypeSymbol>()
-            .SelectMany(WithBases)
-            .Prepend(symbol);
-
-    private static Location ParameterOrArgumentLocation(IParameterSymbol parameter, SyntaxNode argument) =>
-        parameter.Locations
-            .Where(location => location.SourceTree == argument.SyntaxTree && argument.Span.Contains(location.SourceSpan))
-            .Append(argument.GetLocation())
             .First();
 }

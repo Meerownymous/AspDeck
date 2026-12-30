@@ -3,12 +3,15 @@ using Tonga.Text;
 namespace AspDeck.Tests.Rules;
 
 /// <summary>
-/// C# code that builds the given route, beside records of a shop.
+/// C# code that builds a route, beside the given records and those of a shop.
 /// </summary>
-public sealed class RouteCode(string route) : TextEnvelope(
+public sealed class RouteCode(string route, string records) : TextEnvelope(
     new AsText(
         $$"""
         using System;
+        using System.Collections.Generic;
+        using System.ComponentModel.DataAnnotations;
+        using System.Text.Json.Serialization;
         using System.Threading.Tasks;
         using AspDeck;
         using AspDeck.Eluvion;
@@ -17,7 +20,10 @@ public sealed class RouteCode(string route) : TextEnvelope(
         using Eluvion;
         using Microsoft.AspNetCore.Http;
         using Microsoft.AspNetCore.Mvc;
+        using Microsoft.Extensions.Validation;
         using OneOf;
+
+        {{records}}
 
         public sealed record NewOrder(string Item);
 
@@ -50,4 +56,11 @@ public sealed class RouteCode(string route) : TextEnvelope(
         }
         """
     )
-);
+)
+{
+    /// <summary>
+    /// Code with the records of the shop alone.
+    /// </summary>
+    public RouteCode(string route) : this(route, string.Empty)
+    { }
+}

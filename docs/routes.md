@@ -443,18 +443,35 @@ A function and a `JsonBody` then refuse `{"item": "Green tea", "count": 0}` with
 The method or use case does not run. `[Range]` comes from `System.ComponentModel.DataAnnotations`, and `[ValidatableType]`
 from `Microsoft.Extensions.Validation`.
 
-A missing mark stays unnoticed: the app starts, and every value passes. A record that is not `public` passes too. ASP.NET
-finds the records of `app.MapPost` by itself, and those of our routes by their mark alone.
+Without the mark the app starts, and every value passes. So does a marked record that is not `public`. ASP.NET finds
+the records of `app.MapPost` by itself, and those of our routes by their mark alone.
+
+The analyzer in AspDeck warns as we type, at a `JsonBody` and at a function, also for `[AsParameters]`:
+
+```
+DECK2: ASP.NET checks no rule in 'NewOrder'. Mark it with
+[ValidatableType], as a public record or class, and call AddValidation.
+```
+
+It sees the mark alone. `AddValidation` is ours to call: without it, no rule of a marked record is checked either.
 
 | What we have | What we do |
 | --- | --- |
 | a record inside a marked one, or in its `List<…>` or `IReadOnlyList<…>` | nothing, ASP.NET finds it |
-| a record in an array, such as `Item[]` | we take a `List<…>`, for the rules inside an array can stay unchecked |
+| an array inside a marked record, such as `Item[]` | we take a `List<…>`, for the rules inside an array can stay unchecked without a warning |
+| a record in a `Dictionary<…>`, or in a list of lists | we take a list of records, for the rules inside stay unchecked without a warning |
+| a rule at a field, at the constructor of a class, or at a property that is not `public` | we put it at a `public` property |
+| a record with a `TryParse` | we check it there, for ASP.NET passes over the rules of its values |
+| an interface with `[JsonDerivedType]` as the body | we put it into a marked record |
+| a record in a `[JsonDerivedType]` that is not `public` | we make it `public`, for its rules stay unchecked without a warning |
+| a `record struct`, or a generic record such as `Page<Item>` | we put it into a marked record, for it cannot have the mark itself |
 | a rule about several values | the record is an `IValidatableObject` |
 | a marked record in another project | that project calls `AddValidation` itself, in an ingredient of its own |
 | the build error `ASP0029` | .NET 10 calls the mark experimental, so the project adds `<NoWarn>$(NoWarn);ASP0029</NoWarn>` |
-| a route without the check | `DisableValidation` on its endpoint or its group |
-| a rule for a value of the path | a [value of our own](#a-value-or-an-answer-of-our-own) with `([FromRoute, Range(1, 9)] int shelf, HttpContext request) => …` |
+| a warning at a service with rules of its own | `[FromServices]` ahead of it ends it |
+| a route without the check | `DisableValidation` on its endpoint or its group. `DECK2` looks at the record alone, and still warns without a mark |
+| a rule for a number or a text in a function | `([Range(1, 9)] int shelf) => …` alone, for it needs no mark |
+| a rule for a value of the path in `Taking` | a [value of our own](#a-value-or-an-answer-of-our-own) with `([FromRoute, Range(1, 9)] int shelf, HttpContext request) => …` |
 
 A `JsonBody` differs from a function in three details:
 

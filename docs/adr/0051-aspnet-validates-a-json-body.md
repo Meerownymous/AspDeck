@@ -16,12 +16,14 @@ We do not want a route to lose its `[Range]` once it moves from a function to `.
 
 ## Consequences
 
-- Each value of a `ParameterRequestValue` is checked, so an app writes a rule for its own values too.
-- The filter writes its answer itself. An `OutcomeHttpAnswer` adds nothing to a response that has started.
-- The check runs as the body is read. Filters of the endpoint run ahead of it, and so do the values ahead of the body.
-- With `AddValidation`, a value takes about 0.3 ms longer to build as the app starts.
-- ASP.NET finds a record by its `[ValidatableType]`, at a function of AspDeck too. A missing mark
-  [stays unnoticed](../routes.md#rules-for-a-value).
+- Each value of a `ParameterRequestValue` is checked, also one of our own.
+- The filter writes its answer, and an `OutcomeHttpAnswer` adds nothing.
+- The check runs as the body is read, behind the filters of the endpoint and the values ahead of the body.
+- With `AddValidation`, a value builds about 0.3 ms longer.
+- ASP.NET finds a record by its `[ValidatableType]` alone. [`DECK2`](0011-an-app-brings-its-analyzer.md) warns of a
+  missing mark.
+- `DECK2` passes [what no mark changes](../routes.md#rules-for-a-value), a function in a variable or condition, and a `T`.
+  It wrongly warns of a service, or a record known by a `MapPost` or dictionary.
 
 ## Rejected
 
