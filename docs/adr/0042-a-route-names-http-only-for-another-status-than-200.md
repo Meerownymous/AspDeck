@@ -1,8 +1,8 @@
-# A route names HTTP only for another status than 200
+# A route only names HTTP if its status is not 200
 
 ## Decision
 
-Only the route knows HTTP. The first form that fits is the one we take:
+Only the route knows HTTP. We take the first form that fits:
 
 | Case | How the route answers |
 | --- | --- |
@@ -10,10 +10,10 @@ Only the route knows HTTP. The first form that fits is the one we take:
 | another status | the route names a method and a [ready answer](0049-a-route-names-an-answer-for-each-outcome.md): `new NoContent204()` |
 | several outcomes | the method returns a `OneOf`, and each outcome has a ready answer |
 | an answer that AspDeck does not have, such as a redirect | a function returns a typed result: `RedirectHttpResult` |
-| several of them | `Results<PhysicalFileHttpResult, ContentHttpResult>` |
+| several such answers | a function returns `Results<PhysicalFileHttpResult, ContentHttpResult>` |
 | an unexpected error | an exception, which `OnError` answers |
 
-The typed results are those of ASP.NET. A function names `Results<…>` once, ahead of its parameters:
+The typed results come from ASP.NET. A function names `Results<…>` once, before its parameters:
 
 ```csharp
 new Get("/invoices/{id}",
@@ -26,24 +26,24 @@ new Get("/invoices/{id}",
 
 ## Why
 
-We do not want a missing order to end as a 500, nor each app to find its own way to a 404.
+Without a rule, a missing order may end as a 500, or each app finds its own way to a 404.
 
-We want the [description](0030-an-app-describes-its-routes.md) to tell a client each status.
+A client also needs to know each status, and it reads them in the [description](0030-an-app-describes-its-routes.md).
 
 ## Consequences
 
-- `IOrders` and the use cases of an app stay free of HTTP. They say that an order is missing, and the route makes a 404
-  of it.
-- A forbidden access, a redirect and a file are typed results without a status in the description.
-- A result that `Results<…>` does not list fails the build.
+- `IOrders` and the use cases of an app stay free of HTTP. They say that an order is missing, and the route turns that
+  into a 404.
+- The typed results for a forbidden access, a redirect and a file have no status in the description.
+- If a function returns a result that `Results<…>` does not list, the build fails.
 - A `Results<…>` takes six results at most.
 - An `async` function writes `Task<Results<…>>`.
-- The README shows `Results.NotFound()` of ASP.NET, the simplest form for a first app. It gives an `IResult`, and the
-  description then names a 200.
+- The README shows `Results.NotFound()` of ASP.NET, the simplest form for a first app. It returns an `IResult`, so the
+  description names a 200.
 
 ## Rejected
 
-- A helper that spares writing `Results<…>` twice: the return type of the function names it once, and C# converts each
-  result to it.
-- `Results<Ok<Order>, NotFound>` as the first choice: the function repeats the outcomes that the method names.
-- An exception for a missing order: it is an expected outcome, and the log would fill with errors.
+- A helper, so we don't write `Results<…>` twice: the return type names it once, and C# converts each result to it.
+- `Results<Ok<Order>, NotFound>` as the first choice: the function would repeat the outcomes that the method already
+  names.
+- An exception for a missing order: this outcome is expected, and the log would fill with errors.

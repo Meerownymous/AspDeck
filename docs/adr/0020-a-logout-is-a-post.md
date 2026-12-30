@@ -2,10 +2,10 @@
 
 ## Decision
 
-An `OpenIdLogin` adds a second path that ends its login. `/login` has `/logout`, and `/staff/login` has `/staff/logout`. Any
-other path has `/logout` below it. Everyone may call it.
+An `OpenIdLogin` adds a second path that logs you out. For `/login` it is `/logout`, and for `/staff/login` it is
+`/staff/logout`. Any other path gets `/logout` below it. Everyone may call it.
 
-The path answers a `POST` alone:
+The path only accepts a `POST`:
 
 ```html
 <form method="post" action="/logout?returnUrl=/bye">
@@ -13,27 +13,28 @@ The path answers a `POST` alone:
 </form>
 ```
 
-It removes the cookie of its own login and leads to the provider, which ends its session and sends the person back.
+It removes the cookie of its own login and sends the person to the provider. The provider ends its session and sends
+them back.
 
 ## Why
 
-We do not want another website to log our user out by a link or an image. A browser leaves our cookie out of a `POST` from
+Another website could log our user out with a link or an image. The browser leaves our cookie out of a `POST` from
 there, and without the cookie the path changes nothing.
 
-We do not want the next person at a shared computer to come in through the session of the provider.
+At a shared computer, the next person could get in with the open session at the provider.
 
 ## Consequences
 
-- The cookie keeps the ID token, for a provider asks the person without it. The cookie grows by its size.
+- Without the ID token, a provider asks the person first. So the cookie keeps the token, and grows by its size.
 - `returnUrl` follows the rule of the [login](0019-a-login-at-a-provider-has-its-own-path.md).
 - The provider has to know `/logout/callback`.
-- If the provider offers no logout or is unreachable, the login of the app still ends.
-- A logout at the provider leaves the login of the app.
-- Two logins at one provider share its session, and each keeps its own cookie.
-- A page on a subdomain counts as the same website for a cookie. The check of
-  [ADR 0021](0021-a-rule-says-which-requests-pass.md) turns its `POST` down.
+- If the provider has no logout or can't be reached, the login of the app still ends.
+- If you log out at the provider, you stay logged in to the app.
+- Two logins at one provider share its session, but each has its own cookie.
+- For a cookie, a page on a subdomain belongs to the same website. The check of [ADR
+  0021](0021-a-rule-says-which-requests-pass.md) refuses its `POST`.
 
 ## Rejected
 
-- A link to `/logout`: a browser sends our cookie along if another website links there.
-- A logout that the provider calls in the browser: every website could call it too.
+- A link to `/logout`: if another website linked there, the browser would send our cookie along.
+- A logout that the provider calls in the browser: every website could call it.
