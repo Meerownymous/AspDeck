@@ -130,7 +130,7 @@ public sealed class TurnTakingTests
         var now = new DateTimeOffset(2026, 1, 10, 3, 0, 0, TimeSpan.Zero);
         var steps = new ConcurrentQueue<string>();
         var run = new TaskCompletionSource();
-        var turns = new RamTurns(() => now);
+        var turns = new RamTurns(new GivenWallClock(() => now));
         await turns.Take(
             "reminders",
             Guid.NewGuid(),
@@ -204,7 +204,7 @@ public sealed class TurnTakingTests
         var now = new DateTimeOffset(2026, 1, 10, 3, 0, 0, TimeSpan.Zero);
         var twoDays = new TaskCompletionSource();
         var waits = new ConcurrentQueue<TimeSpan>();
-        var turns = new RamTurns(() => now);
+        var turns = new RamTurns(new GivenWallClock(() => now));
         using var app =
             new TestedApp(
                 new Cycle(
@@ -292,7 +292,7 @@ public sealed class TurnTakingTests
                         wait == TimeSpan.FromDays(1) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan
                     )
                 ).WithTurns(
-                    new RamTurns(() => now)
+                    new RamTurns(new GivenWallClock(() => now))
                 )
             );
         await app.StartAsync();

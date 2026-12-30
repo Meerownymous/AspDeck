@@ -103,7 +103,7 @@ public sealed class JobsSmartsTests
         var asks = new ConcurrentQueue<string>();
         var idle = new TaskCompletionSource();
         var end = new TaskCompletionSource();
-        var turns = new RamTurns(() => DateTimeOffset.UnixEpoch);
+        var turns = new RamTurns(new GivenWallClock(() => DateTimeOffset.UnixEpoch));
         var mails =
             new AsBacklog<Mail>(
                 new RamBacklog<Mail>(),
@@ -222,7 +222,7 @@ public sealed class JobsSmartsTests
         var now = start;
         var beginning = new TaskCompletionSource();
         var secondRun = new TaskCompletionSource<string>();
-        var turns = new RamTurns(() => now);
+        var turns = new RamTurns(new GivenWallClock(() => now));
         var mails = new RamBacklog<Mail>(new Mail("ada"));
         using var crashed =
             new TestedApp(
@@ -275,7 +275,7 @@ public sealed class JobsSmartsTests
     public async Task GivesTurnBackAtStop()
     {
         var beginning = new TaskCompletionSource();
-        var turns = new RamTurns(() => DateTimeOffset.UnixEpoch);
+        var turns = new RamTurns(new GivenWallClock(() => DateTimeOffset.UnixEpoch));
         using var app =
             new TestedApp(
                 new Jobs<Mail>(

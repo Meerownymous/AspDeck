@@ -350,7 +350,7 @@ public sealed class JobsTests
                 new Jobs<Mail>(
                     "mails",
                     new RamBacklog<Mail>(
-                        clock.GetUtcNow,
+                        clock,
                         new Mail("ada"),
                         new Mail("dev")
                     ),
@@ -384,7 +384,7 @@ public sealed class JobsTests
         var failure = new TaskCompletionSource();
         var jobs =
             new RamBacklog<Mail>(
-                clock.GetUtcNow,
+                clock,
                 new Mail("ada")
             );
         using var app =

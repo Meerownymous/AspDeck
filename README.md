@@ -490,7 +490,7 @@ If you are looking for something specific, one of these pages has it:
 | [Settings](docs/settings.md) | files, environment variables, user secrets |
 | [Cycles](docs/cycles.md) | repeated work |
 | [Jobs](docs/jobs.md) | work that survives a restart |
-| [Tests](docs/tests.md) | requests, headers and users in a test |
+| [Tests](docs/tests.md) | requests, users, jobs and turns in a test |
 | [Middleware](docs/middleware.md) | the places where your own code can run, code around some routes |
 | [Reference](docs/reference.md) | tables with all classes |
 | [Glossary](GLOSSARY.md) | the words we use |

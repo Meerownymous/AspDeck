@@ -17,6 +17,7 @@ commit.
 
 - A job may run twice if the app stops in the middle of it. A mail can arrive twice, and a payment with a single try too.
 - An app without storage has cycles alone.
+- A test takes the `RamBacklog` of the package `AspDeck.Testing`. AspDeck itself has none, so no app loses jobs by accident.
 
 ## Rejected
 

@@ -352,6 +352,8 @@ An `IBacklog` over another storage keeps these promises:
 | each of them may come twice for one job, and the second call succeeds | after a lost answer of the storage, AspDeck does no other job of this kind |
 | each of them throws if the storage is down, also after a time without an answer | AspDeck waits for it, and the log says nothing |
 
+For a test, the package `AspDeck.Testing` has [a backlog in memory](tests.md#test-a-job).
+
 `SELECT * FROM mails WHERE failed_at IS NOT NULL` shows the failed ones. This gives them all their tries again:
 
 ```sql
@@ -479,5 +481,5 @@ public sealed class MailDelivery(
 );
 ```
 
-An app then lists `new MailDelivery(mails, smtp)`. `Jobs` also take a `TimeProvider` behind their pause, so a test
-waits for no pause.
+An app then lists `new MailDelivery(mails, smtp)`. `Jobs` also take a `TimeProvider` behind their pause, so [a test
+waits for no pause](tests.md#test-a-failed-job).
