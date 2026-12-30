@@ -24,7 +24,7 @@ We do not want an app with a new version each day to miss its daily work.
 
 ## Consequences
 
-- Work with a long pause has to bear a run at each start.
+- Work with a long pause has to bear a run at each start, or [takes turns](0044-a-cycle-keeps-its-turn-for-its-pause.md).
 - Two runs of a cycle never overlap. Work that never ends keeps its next run away.
 - Only the first run has a time of day. Each run moves the next one, and so does daylight saving.
 - The app names the time zone. A time the clock skips moves on by the skip. Of one that comes twice, the next counts.

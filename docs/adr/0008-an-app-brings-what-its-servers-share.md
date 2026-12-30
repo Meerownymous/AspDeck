@@ -3,16 +3,15 @@
 ## Decision
 
 An app that runs on several servers hands its ingredients an object for what the servers share. `Cycle` and `JobWorker`
-take one that says whose turn it is. A login takes one that keeps the keys of its cookies. Each is optional in the
-constructor, and without it an ingredient works for one server. The keys are an
-[`IXmlRepository`](0036-an-interface-names-a-concept.md) of ASP.NET, and AspDeck declares the interface of the turn.
+take one that [says whose turn it is](0044-a-cycle-keeps-its-turn-for-its-pause.md). A login takes one that keeps the
+keys of its cookies. Each is optional, and without it an ingredient works for one server. The keys are an
+[`IXmlRepository`](0036-an-interface-names-a-concept.md) of ASP.NET, and AspDeck declares the interface `ITurns`.
 
 ```csharp
 new Cycle("reminders", TimeSpan.FromDays(1), () => …)
 
-new Cycle("reminders", TimeSpan.FromDays(1), () => …,
-    new SharedTurn(memory)
-)
+new Cycle("reminders", TimeSpan.FromDays(1), () => …)
+    .WithTurns(new PostgresTurns(database))
 ```
 
 ## Why
