@@ -479,7 +479,7 @@ A `JsonBody` differs from a function in three details:
 | --- | --- | --- |
 | an error speaks of the body itself, or of an item if it is a list | it says `body` or `body[1].Count` | it says the name of its parameter |
 | a value ahead of the body cannot be read | the 400 leaves out the broken rules of the body | it names them |
-| the endpoint has a filter of our own | the filter runs, and the 400 is sent once `next` returns | the filter does not run |
+| the endpoint has a filter of our own, also from an [`Intercepted`](middleware.md#a-ready-filter) | the filter runs, and the 400 is sent once `next` returns | the filter does not run |
 
 [ADR 0051](adr/0051-aspnet-validates-a-json-body.md) has the reasons.
 

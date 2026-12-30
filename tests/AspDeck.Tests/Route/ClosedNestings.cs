@@ -10,7 +10,8 @@ public sealed class ClosedNestings(int depth) : EnumerableEnvelope<string[]>(
         from count in Enumerable.Range(0, depth + 1)
         from others in new AllSequences<string>(
             count,
-            "RouteGroup", "OpenForEveryone", "OpenForAdmin", "Uncompressed", "Limited", "Intercepted"
+            "RouteGroup", "OpenForEveryone", "OpenForAdmin", "Uncompressed", "Limited", "Intercepted",
+            "Intercepted by a filter"
         )
         from place in Enumerable.Range(0, count + 1)
         from route in new[] { "Get", "Get [Authorize]", "Get [Role]", "Get [Policy]", "Get [Cookies]" }
