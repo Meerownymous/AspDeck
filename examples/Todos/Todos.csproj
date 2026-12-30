@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\AspDeck\AspDeck.csproj" />
+        <ProjectReference Include="..\..\src\AspDeck.Eluvion\AspDeck.Eluvion.csproj" />
+        <ProjectReference Include="..\Todos.UseCases\Todos.UseCases.csproj" />
+    </ItemGroup>
+
+</Project>
