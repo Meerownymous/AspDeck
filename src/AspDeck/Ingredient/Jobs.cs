@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AspDeck.Feature;
 using AspDeck.Retry;
 using Microsoft.Extensions.DependencyInjection;
@@ -131,6 +132,44 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     { }
 
     /// <summary>
+    /// Jobs whose work gives a ValueTask.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public Jobs(
+        string name,
+        IBacklog<TJob> backlog,
+        Func<TJob, ValueTask> work,
+        params IFeature<IList<RetryRule>>[] features
+    ) : this(
+        name,
+        backlog,
+        (job, _) => work(job).AsTask(),
+        features
+    )
+    { }
+
+    /// <summary>
+    /// Jobs whose work is done as the function returns.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public Jobs(
+        string name,
+        IBacklog<TJob> backlog,
+        Action<TJob> work,
+        params IFeature<IList<RetryRule>>[] features
+    ) : this(
+        name,
+        backlog,
+        (job, _) =>
+        {
+            work(job);
+            return Task.CompletedTask;
+        },
+        features
+    )
+    { }
+
+    /// <summary>
     /// Jobs done on one server at a time, with the given pause.
     /// </summary>
     public Jobs(
@@ -166,6 +205,36 @@ public sealed class Jobs<TJob> : IngredientEnvelope
         string name,
         IBacklog<TJob> backlog,
         Func<TJob, Task> work,
+        ITurns turns
+    ) : this(
+        new Jobs<TJob>(name, backlog, work),
+        new TurnTaking(turns)
+    )
+    { }
+
+    /// <summary>
+    /// Jobs done on one server at a time, whose work gives a ValueTask.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public Jobs(
+        string name,
+        IBacklog<TJob> backlog,
+        Func<TJob, ValueTask> work,
+        ITurns turns
+    ) : this(
+        new Jobs<TJob>(name, backlog, work),
+        new TurnTaking(turns)
+    )
+    { }
+
+    /// <summary>
+    /// Jobs done on one server at a time, whose work is done as the function returns.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public Jobs(
+        string name,
+        IBacklog<TJob> backlog,
+        Action<TJob> work,
         ITurns turns
     ) : this(
         new Jobs<TJob>(name, backlog, work),

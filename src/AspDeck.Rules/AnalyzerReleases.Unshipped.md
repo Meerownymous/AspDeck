@@ -7,3 +7,4 @@ Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 DECK1 | AspDeck | Warning | UnfillableRecordAnalyzer
 DECK2 | AspDeck | Warning | UnvalidatedRecordAnalyzer
+DECK3 | AspDeck | Error | DroppedTaskAnalyzer

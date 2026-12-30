@@ -6,6 +6,7 @@ using AspDeck.Testing;
 using AspDeck.Tests.Clock;
 using AspDeck.Tests.Job;
 using AspDeck.Tests.Logger;
+using AspDeck.Tests.Rules;
 using AspDeck.Tests.Turn;
 using Xunit;
 
@@ -673,6 +674,10 @@ public sealed class JobsTests
     [InlineData("task")]
     [InlineData("async task")]
     [InlineData("method with task")]
+    [InlineData("value task")]
+    [InlineData("method with value task")]
+    [InlineData("action")]
+    [InlineData("method without task")]
     public async Task TakesTurnForEachFormOfWork(string form)
     {
         var takes = new ConcurrentQueue<(string Name, TimeSpan Span, bool Ran)>();
@@ -707,8 +712,21 @@ public sealed class JobsTests
                         new Jobs<Mail>("mails", mails, _ => run.CancelAsync(), turns),
                     "async task" =>
                         new Jobs<Mail>("mails", mails, async _ => await run.CancelAsync(), turns),
+                    "method with task" =>
+                        new Jobs<Mail>("mails", mails, new Func<Mail, Task>(_ => run.CancelAsync()).Invoke, turns),
+                    "value task" =>
+                        new Jobs<Mail>("mails", mails, _ => new ValueTask(run.CancelAsync()), turns),
+                    "method with value task" =>
+                        new Jobs<Mail>(
+                            "mails",
+                            mails,
+                            new Func<Mail, ValueTask>(_ => new ValueTask(run.CancelAsync())).Invoke,
+                            turns
+                        ),
+                    "action" =>
+                        new Jobs<Mail>("mails", mails, _ => run.Cancel(), turns),
                     _ =>
-                        new Jobs<Mail>("mails", mails, new Func<Mail, Task>(_ => run.CancelAsync()).Invoke, turns)
+                        new Jobs<Mail>("mails", mails, new Action<Mail>(_ => run.Cancel()).Invoke, turns)
                 }
             );
         await app.StartAsync();
@@ -720,6 +738,111 @@ public sealed class JobsTests
             [("jobs mails", TimeSpan.FromMinutes(1), false), ("jobs mails", TimeSpan.Zero, true)],
             takes.Take(2)
         );
+    }
+
+    [Theory]
+    [InlineData("task")]
+    [InlineData("task with result")]
+    [InlineData("value task")]
+    [InlineData("async task")]
+    [InlineData("async value task")]
+    [InlineData("async value task with result")]
+    [InlineData("method with task")]
+    [InlineData("method with task with result")]
+    [InlineData("method with value task")]
+    [InlineData("action")]
+    [InlineData("action with result")]
+    [InlineData("action in block")]
+    [InlineData("method without task")]
+    [InlineData("value task and feature")]
+    [InlineData("async value task and feature")]
+    [InlineData("action and feature")]
+    [InlineData("value task and turns")]
+    [InlineData("async value task and turns")]
+    [InlineData("action and turns")]
+    public async Task EndsJobOnceEachFormOfWorkIsDone(string form)
+    {
+        var steps = new ConcurrentQueue<string>();
+        var end = new TaskCompletionSource();
+        var turns = new RamTurns();
+        var retries = new Retries(new SingleTry());
+        var mails =
+            new AsBacklog<Mail>(
+                new RamBacklog<Mail>(new Mail("ada")),
+                (_, _) =>
+                {
+                    steps.Enqueue("end");
+                    end.TrySetResult();
+                    return Task.CompletedTask;
+                }
+            );
+        var number =
+            async (Mail _) =>
+            {
+                await Task.Delay(50);
+                steps.Enqueue("sent");
+                return 1;
+            };
+        Func<Mail, Task> task = number;
+        Func<Mail, ValueTask> valueTask = mail => new ValueTask(number(mail));
+        Func<Mail, ValueTask<int>> valueTaskNumber = mail => new ValueTask<int>(number(mail));
+        Action<Mail> action = _ => steps.Enqueue("sent");
+        Func<Mail, int> count =
+            _ =>
+            {
+                steps.Enqueue("sent");
+                return 1;
+            };
+        using var app =
+            new TestedApp(
+                form switch
+                {
+                    "task" =>
+                        new Jobs<Mail>("mails", mails, mail => task(mail)),
+                    "task with result" =>
+                        new Jobs<Mail>("mails", mails, mail => number(mail)),
+                    "value task" =>
+                        new Jobs<Mail>("mails", mails, mail => valueTask(mail)),
+                    "async task" =>
+                        new Jobs<Mail>("mails", mails, async mail => await task(mail)),
+                    "async value task" =>
+                        new Jobs<Mail>("mails", mails, async mail => await valueTask(mail)),
+                    "async value task with result" =>
+                        new Jobs<Mail>("mails", mails, async mail => await valueTaskNumber(mail)),
+                    "method with task" =>
+                        new Jobs<Mail>("mails", mails, task.Invoke),
+                    "method with task with result" =>
+                        new Jobs<Mail>("mails", mails, number.Invoke),
+                    "method with value task" =>
+                        new Jobs<Mail>("mails", mails, valueTask.Invoke),
+                    "action" =>
+                        new Jobs<Mail>("mails", mails, mail => action(mail)),
+                    "action with result" =>
+                        new Jobs<Mail>("mails", mails, mail => count(mail)),
+                    "action in block" =>
+                        new Jobs<Mail>("mails", mails, mail => { action(mail); }),
+                    "method without task" =>
+                        new Jobs<Mail>("mails", mails, action.Invoke),
+                    "value task and feature" =>
+                        new Jobs<Mail>("mails", mails, mail => valueTask(mail), retries),
+                    "async value task and feature" =>
+                        new Jobs<Mail>("mails", mails, async mail => await valueTask(mail), retries),
+                    "action and feature" =>
+                        new Jobs<Mail>("mails", mails, mail => action(mail), retries),
+                    "value task and turns" =>
+                        new Jobs<Mail>("mails", mails, mail => valueTask(mail), turns),
+                    "async value task and turns" =>
+                        new Jobs<Mail>("mails", mails, async mail => await valueTask(mail), turns),
+                    _ =>
+                        new Jobs<Mail>("mails", mails, mail => action(mail), turns)
+                }
+            );
+        await app.StartAsync();
+        await end.Task.WaitAsync(
+            TimeSpan.FromSeconds(10)
+        );
+
+        Assert.Equal(["sent", "end"], steps.Take(2));
     }
 
     [Fact]
@@ -743,4 +866,17 @@ public sealed class JobsTests
             ).Message
         );
     }
+
+    [Theory]
+    [InlineData("new Jobs<string>(\"mails\", mails, smtp.PostCounted)", "CS1503")]
+    [InlineData("new Jobs<string>(\"mails\", mails, smtp.PostUntil)", "CS0407")]
+    [InlineData("new Jobs<string>(\"mails\", mails, (mail, cancel) => smtp.PostUntil(mail, cancel))", "CS0029")]
+    [InlineData("new Jobs<string>(\"mails\", mails, (mail, cancel) => smtp.Print(mail))", "CS0029")]
+    public void CompilesNoWorkOfAnotherForm(string ingredient, string error) =>
+        Assert.Contains(
+            error,
+            new CompilerErrors(
+                new IngredientCode(ingredient)
+            )
+        );
 }

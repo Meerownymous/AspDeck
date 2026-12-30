@@ -43,8 +43,8 @@ new Cycle(
 )
 ```
 
-The function gives a `Task`, or does its work before it returns. A `ValueTask` becomes one by `.AsTask()`, or the
-cycle does not wait for it.
+The function gives a `Task` or a `ValueTask`, or does its work before it returns. The page about
+jobs shows [what to write for the other forms](jobs.md#give-the-work-as-a-function), and which work stops the build.
 
 **Each start of the app runs the work**, [whatever the pause](adr/0031-a-cycle-runs-as-the-app-starts.md). A daily
 reminder notes that it was sent or [takes turns](#take-turns-on-several-servers), or a new version of the app sends it again.
