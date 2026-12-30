@@ -2,16 +2,16 @@
 
 ## Decision
 
-`AspDeck.OpenApi` describes the routes of an app at `/openapi.json`, in the format OpenAPI 3.1. One line gives it in
-development alone, open to everyone:
+`AspDeck.OpenApi` describes the routes of an app at `/openapi.json`, in OpenAPI 3.1. With one line you get it in
+development only, open to everyone:
 
 ```csharp
 new OpenApiDescription()
 ```
 
-Elsewhere an app has one or several `OpenApiRoute`. In a `RouteGroup` it describes that group alone.
+Elsewhere, an app has one or more `OpenApiRoute`. In a `RouteGroup` it only describes that group.
 
-A route its readers may not call is missing until the app names it:
+If its readers may not call a route, it is missing until the app names it:
 
 ```csharp
 new Closed(login, new Get("/staff", …).Described())
@@ -26,25 +26,25 @@ new OpenApiDescription().WithClosed()   // each closed route
 
 ## Why
 
-We want to generate the client of a frontend from the routes.
+We can generate the client of a frontend from the routes.
 
-We do not want a partner to read the paths of the staff because a line was forgotten.
+If we forget a line, a partner must not see the paths of the staff.
 
 ## Consequences
 
 - A missing route leaves no schema, tag or login behind.
-- Two `Closed` with one login count as two.
-- An access without a login has to allow both reader and stranger.
-- The paths of a login, `/health`, files and the `FallbackPage` stay out.
-- Another route at its path keeps an app [from starting](0002-an-app-put-together-wrong-does-not-start.md).
-- ASP.NET writes the description at each request, in 27 ms for 300 routes on a laptop.
-- A number is a number alone, though a request may send `"3"`.
-- OpenAPI cannot tell `/orders/{id:int}` from `/orders/{name}`. The description has one of them, and the log names both.
+- Two `Closed` with the same login count as two.
+- An access without a login must allow both the reader and a stranger.
+- The paths of a login, `/health`, files and the `FallbackPage` are missing.
+- If another route has its path, the app [doesn't start](0002-an-app-put-together-wrong-does-not-start.md).
+- ASP.NET writes the description for each request, in 27 ms for 300 routes on a laptop.
+- A number is only described as a number, though a request may send `"3"`.
+- OpenAPI can't tell `/orders/{id:int}` from `/orders/{name}`. The description has one, and the log names both.
 
 ## Rejected
 
-- Swashbuckle: ASP.NET has a package of its own.
-- The description in production by itself: it shows the inside.
-- `.WithClosed()` on an `OpenApiRoute`: it would show all to partners.
-- An access as a parameter: `Closed` and `Open` say it.
-- A new member of `ILogin`: each login of an app would have to write it.
+- Swashbuckle: ASP.NET has its own package.
+- The description in production by default: it shows the app's inside.
+- `.WithClosed()` on an `OpenApiRoute`: it would show partners everything.
+- An access as a parameter: `Closed` and `Open` already say it.
+- A new member of `ILogin`: every login of an app would need it.

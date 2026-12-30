@@ -1,16 +1,16 @@
-# Work is waited for, or it stops the build
+# AspDeck waits for the work, or the build fails
 
 ## Decision
 
-The work of a `Cycle` or of `Jobs` gives a `Task`, a `ValueTask` or nothing:
+The work of a `Cycle` or of `Jobs` returns a `Task`, a `ValueTask` or nothing:
 
 ```csharp
 new Jobs<Mail>("mails", mails, mail => smtp.Send(mail))
 new Jobs<Invoice>("invoices", invoices, invoice => printer.Print(invoice))
 ```
 
-A lambda that drops a `Task` is an `Action` for C#. There the rule `DECK1002_DroppedTask` of
-[our analyzer](0011-an-app-brings-its-analyzer.md) is an error:
+If a lambda drops a `Task`, C# takes it for an `Action`. The rule `DECK1002_DroppedTask` of
+[our analyzer](0011-an-app-brings-its-analyzer.md) reports that as an error:
 
 ```csharp
 new Jobs<Mail>("mails", mails, mail => { smtp.Send(mail); })
@@ -18,21 +18,21 @@ new Jobs<Mail>("mails", mails, mail => { smtp.Send(mail); })
 
 ## Why
 
-We do not want [a job to end](0045-a-job-ends-once-its-work-is-done.md) while its mail is still on the way. If the mail
-fails then, nobody sends it again.
+Otherwise [the job would end](0045-a-job-ends-once-its-work-is-done.md) while its email is still on the way. If the
+email fails then, nobody sends it again.
 
-We do not want to write `return Task.CompletedTask` behind a printer that prints at once.
+And if a printer prints right away, nobody wants to write `return Task.CompletedTask` after it.
 
 ## Consequences
 
-- An `async` lambda gives a `Task`, for the other two forms have a lower `OverloadResolutionPriority`.
+- An `async` lambda returns a `Task`, because the other two forms have a lower `OverloadResolutionPriority`.
 - `DECK1002_DroppedTask` reports an `async void`.
-- `DECK1002_DroppedTask` also reports a `ValueTask<int>`, for C# turns it into no `ValueTask`.
-- A `Task` in a variable or in `_` passes, and so does a function or method made elsewhere.
-- Work with `cancel` gives a `Task`. A `ValueTask` fails the build there, and `.AsTask()` helps.
+- `DECK1002_DroppedTask` also reports a `ValueTask<int>`, because C# doesn't turn it into a `ValueTask`.
+- A `Task` in a variable or in `_` is allowed, and so is a function or method that was made elsewhere.
+- Work with `cancel` returns a `Task`. If it returns a `ValueTask`, the build fails, and `.AsTask()` helps.
 
 ## Rejected
 
 - A `ValueTask` for work with `cancel`: it needs eight more constructors, and `.AsTask()` is short.
-- A function that gives an `object`, to catch every `Task`: `() => list.Remove(mail)` would no longer compile.
-- A warning: a lost mail is worse than a build that stops.
+- A function that returns an `object`, to catch every `Task`: `() => list.Remove(mail)` would no longer compile.
+- A warning: a lost email is worse than a build that fails.

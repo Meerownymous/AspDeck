@@ -2,27 +2,27 @@
 
 ## Decision
 
-ASP.NET checks a `JsonBody` by the filter it has for the parameters of a function. An invalid body gets the answer of
-that filter, and the method or use case does not run.
+ASP.NET checks a `JsonBody` with the same filter that it uses for the parameters of a function. If the body is invalid,
+that filter answers, and the method or use case does not run.
 
 This changes a consequence of [ADR 0049](0049-a-route-names-an-answer-for-each-outcome.md).
 [ADR 0055](0055-an-app-checks-every-rule.md) says which rules ASP.NET finds.
 
-`ValidationFilters` asks ASP.NET for the filter: it maps an endpoint aside, with the metadata of the route, and reads the
-filters that ASP.NET adds. `DisableValidation` therefore works as on every endpoint.
+`ValidationFilters` gets the filter from ASP.NET. It maps a separate endpoint with the metadata of the route, and reads
+the filters that ASP.NET adds to it. So `DisableValidation` works as it does on every endpoint.
 
 ## Why
 
-We do not want a route to lose its `[Range]` once it moves from a function to `.Taking(…)`.
+Otherwise a route would lose its `[Range]` when you change it from a function to `.Taking(…)`.
 
 ## Consequences
 
-- Each value of a `ParameterRequestValue` is checked, also one of our own.
-- The filter writes its answer, and an `OutcomeHttpAnswer` adds nothing.
-- The check runs as the body is read, behind the filters of the endpoint and the values ahead of the body.
-- A value with a rule builds about 0.3 ms longer.
+- Each value of a `ParameterRequestValue` is checked, even if the app wrote it.
+- The filter writes its answer, and an `OutcomeHttpAnswer` adds nothing to it.
+- The check runs when the body is read. The filters of the endpoint and the values before the body come first.
+- A value with a rule takes about 0.3 ms longer to build.
 
 ## Rejected
 
-- A check of our own by `ValidationOptions`: the answer could drift from the one of ASP.NET.
-- The filter on the endpoint of the route: it sees the parameters of our function, and the body is none.
+- Our own check with `ValidationOptions`: over time, its answer could differ from the one of ASP.NET.
+- The filter on the endpoint of the route: it sees the parameters of our function, and the body isn't one of them.

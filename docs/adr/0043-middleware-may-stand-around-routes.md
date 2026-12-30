@@ -1,8 +1,8 @@
-# Middleware may stand around routes
+# Middleware can be put around routes
 
 ## Decision
 
-An `Intercepted` runs a function for the routes inside. The function has the form of `app.Use` in ASP.NET:
+An `Intercepted` runs a function for the routes inside it. The function has the same form as in `app.Use` of ASP.NET:
 
 ```csharp
 new Intercepted(
@@ -15,33 +15,33 @@ new Intercepted(
 )
 ```
 
-It also takes a ready `IEndpointFilter` of ASP.NET, which runs right around the function of a route:
+It also takes an `IEndpointFilter` of ASP.NET, which runs right around the function of a route:
 
 ```csharp
 new Intercepted(new IdempotencyKeyRequiringFilter(), new OrderRoutes(orders))
 ```
 
-Of two around a route, the outer one runs first, but each function runs ahead of each filter. The request check, each
-limit and each login stand ahead of all, also if they stand inside.
+If a route has two around it, the outer one runs first, but every function runs before every filter. The request check,
+each limit and each login run before all of them, even if they are inside.
 
 ## Why
 
-We do not want a check for the orders to run on every other route, or to be repeated in each function. A log entry
+A check for the orders shouldn't run on every other route, and we don't want to repeat it in each function. A log entry
 needs the status of the answer. Packages bring filters, and nobody wants to rewrite one.
 
 ## Consequences
 
 - A function sees a request that the route refuses with 400. A filter [misses some](../middleware.md#a-ready-filter).
-- At a route with `.Taking(…)` a filter finds no body among its arguments.
-- An unknown path, a 405, a 415 and the paths of a login pass both by.
-- An app [does not start](0002-an-app-put-together-wrong-does-not-start.md) if a route inside hands its requests to
-  another endpoint, or could skip a filter, such as `MapControllers`.
-- With a `ShortCircuit()` ASP.NET skips those checks. Middleware around a `Closed` then runs and may answer. The route
-  itself answers 500.
-- The function has no form with [`cancel`](0032-a-call-takes-its-cancellation-token.md), for its `HttpContext` brings
-  the token along.
+- At a route with `.Taking(…)`, a filter finds no body among its arguments.
+- Neither runs for an unknown path, a 405, a 415 or the paths of a login.
+- An app [does not start](0002-an-app-put-together-wrong-does-not-start.md) if a route inside passes its requests to
+  another endpoint, or could skip a filter, as `MapControllers` could.
+- With a `ShortCircuit()`, ASP.NET skips the request check, limits and logins. Middleware around a `Closed` then still
+  runs and may answer. The route itself answers 500.
+- The function has no form with [`cancel`](0032-a-call-takes-its-cancellation-token.md), because its `HttpContext` has
+  the token.
 
 ## Rejected
 
-- A filter alone: it returns before the answer has its status.
-- An interface of our own: [one function](0036-an-interface-names-a-concept.md) does.
+- Only filters: a filter returns before the answer has its status.
+- Our own interface: [one function](0036-an-interface-names-a-concept.md) is enough.

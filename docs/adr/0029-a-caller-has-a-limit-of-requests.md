@@ -1,8 +1,8 @@
-# A caller has a limit of requests
+# Each caller has a request limit
 
 ## Decision
 
-`RequestLimit` allows each caller a number of requests in a span of time, and `Limited` does so for its
+`RequestLimit` limits how many requests each caller may send in a span of time. `Limited` does the same for its
 routes together:
 
 ```csharp
@@ -11,29 +11,29 @@ new Limited(10, TimeSpan.FromMinutes(1), new Post("/login", …), new Post("/ord
 new Get("/report", …).Limited(10, TimeSpan.FromMinutes(1))
 ```
 
-A request beyond a limit gets 429 and `Retry-After`. A span begins with the first request. The caller is the user, or
-the IP address on a route without a login. IPv6 counts by network of 64 bits.
+A request over a limit gets 429 and `Retry-After`. A span begins with the first request. The caller is the user, or the
+IP address on a route without a login. With IPv6, each network of 64 bits is one address.
 
-Both count ahead of `Login`, and ask the login of the route who sends the request.
+Both count before `Login`, and ask the login of the route who sends the request.
 
 ## Why
 
-We do not want one caller to slow the app down for everyone, or to guess passwords without end.
+One caller could slow the app down for everyone, or guess passwords forever.
 
 ## Consequences
 
-- An address that used up a limit gets 429 ahead of the login. Its users wait too.
-- `.UsersBypassAddressLimit()` lets them pass a `RequestLimit`. The address then has as many failing logins again.
-- A burst at one address waits for its running logins.
-- A request counts for every limit, also if one refuses it.
-- Around a span's end, a caller may send twice the number.
-- Files, a `Health`, redirects, preflights and a `ShortCircuit()` are free. Unknown paths count.
+- An address that has used up a limit gets 429 before the login. Its users wait too.
+- `.UsersBypassAddressLimit()` lets them pass a `RequestLimit`. The address can then fail as many logins again.
+- A burst from one address waits for its running logins.
+- A request counts for every limit, even if one refuses it.
+- Around the end of a span, a caller can send twice the number.
+- Files, a `Health`, redirects, preflights and a `ShortCircuit()` don't count. Unknown paths do.
 - Each server [counts by itself](0008-an-app-brings-what-its-servers-share.md).
-- At 100,000 callers, 60 MB at most, a limit begins anew.
-- Without its [proxy](0025-an-app-names-its-proxy.md), an app takes all visitors for one.
+- At 100,000 callers, 60 MB at most, a limit starts from zero.
+- If an app doesn't name its [proxy](0025-an-app-names-its-proxy.md), all visitors count as one.
 
 ## Rejected
 
-- The rate limiter of ASP.NET: its `Retry-After` names the whole span.
-- A count behind the login: a burst of guesses would be free.
-- Users who always get past a used-up address: a right password would show among wrong ones.
+- The rate limiter of ASP.NET: its `Retry-After` gives the whole span.
+- A count after the login: a burst of guesses would be free.
+- Users who always get past a used-up address: a correct password would stand out.

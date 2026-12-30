@@ -1,38 +1,41 @@
-# A cycle runs as the app starts
+# A cycle runs when the app starts
 
 ## Decision
 
-A `Cycle` does its work as soon as the app has started, and again after each pause. The pause begins as the work ends:
+A `Cycle` does its work as soon as the app has started, and again after each pause. The pause begins when the work ends:
 
 ```csharp
 new Cycle("old invitations", TimeSpan.FromMinutes(10), cancel => invitations.RemoveOld(cancel))
 ```
 
-A smart moves the first run. Of two, the last one counts:
+A smart moves the first run. If there are two, the last one counts:
 
 ```csharp
 new Cycle(…).FirstRunAt(new TimeOnly(3, 0), zone)
 new Cycle(…).FirstRunAfter(TimeSpan.FromMinutes(5))
 ```
 
-A run that throws is an error in the log, and the next one comes. As the app stops, the work gets a signal and a wait
-ends. The app waits by its `ShutdownTimeout`.
+If a run throws, the error is in the log, and the next run still comes. When the app stops, the work gets a signal, and
+a wait ends. The app waits up to its `ShutdownTimeout`.
 
 ## Why
 
-We do not want an app with a new version each day to miss its daily work.
+An app with a new version each day would never do its daily work if the pause came first.
 
 ## Consequences
 
-- Work with a long pause has to bear a run at each start, or [takes turns](0044-a-cycle-keeps-its-turn-for-its-pause.md).
-- Two runs of a cycle never overlap. Work that never ends keeps its next run away.
+- Work with a long pause has to cope with a run at each start, or [takes
+  turns](0044-a-cycle-keeps-its-turn-for-its-pause.md).
+- Two runs of a cycle never overlap. If the work never ends, there is no next run.
 - Only the first run has a time of day. Each run moves the next one, and so does daylight saving.
-- The app names the time zone. A time the clock skips moves on by the skip. Of one that comes twice, the next counts.
-- The work starts once the server listens, so an app whose start fails does none.
-- A pause below a millisecond or above 49 days [keeps the app from starting](0002-an-app-put-together-wrong-does-not-start.md).
+- The app names the time zone. If the clock skips the time, the run moves on by the skip. If the time comes twice, the
+  next one counts.
+- The work starts after the server listens, so if the start fails, nothing runs.
+- With a pause under a millisecond or over 49 days, the app [doesn't
+  start](0002-an-app-put-together-wrong-does-not-start.md).
 
 ## Rejected
 
-- The first run after one pause: each start would begin the wait anew.
+- The first run after one pause: each start would begin the wait again.
 - A pause between two starts of the work: slow work would overlap itself.
-- An end of the cycle after a failure: one lost connection would do that.
+- No more runs after a failure: one lost connection would be enough.

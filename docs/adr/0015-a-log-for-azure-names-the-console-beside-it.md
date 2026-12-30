@@ -1,8 +1,9 @@
-# A log for Azure names the console beside it
+# An app that logs to Azure lists the console separately
 
 ## Decision
 
-`AzureTarget` of the package `AspDeck.Azure` writes to Azure App Service alone. An app names the console beside it:
+`AzureTarget` from the package `AspDeck.Azure` only writes to Azure App Service. An app lists the console as a target of
+its own:
 
 ```csharp
 new Log(
@@ -11,26 +12,26 @@ new Log(
 )
 ```
 
-On Azure an app waits two seconds as it stops.
+On Azure, an app waits two seconds when it stops.
 
 ## Why
 
-We want to read in the list where a log goes, by [ADR 0014](0014-a-log-goes-to-named-targets.md). A target that brings
-the console along would hide it.
+The list shows where a log goes, by [ADR 0014](0014-a-log-goes-to-named-targets.md). If a target also wrote to the
+console, you would not see that in the list.
 
-We do not want to lose the lines that say why an app fails. The logger of Microsoft writes once a second and drops what
-waits as the app stops.
+If an app fails, its last lines say why, and they could get lost. The logger of Microsoft writes once a second and drops
+the waiting lines when the app stops.
 
 ## Consequences
 
-- An app with an `AzureTarget` alone does not start at our own desk, for it writes nothing there.
-- Such an app does not start on Azure either while the file log is turned off. Azure turns it off by itself after 12
-  hours on Windows.
+- An app that only has an `AzureTarget` does not start on your own machine, because it writes nothing there.
+- Such an app does not start on Azure either while the file log is turned off. On Windows, Azure turns it off by itself
+  after 12 hours.
 - The log stream may show a line twice, from the console and from the file.
-- An app on Azure stops two seconds later, with the file log turned off too.
-- An app that sets the `FlushPeriod` of Azure above two seconds loses its last lines in the file again.
+- An app on Azure stops two seconds later, even if the file log is turned off.
+- If an app sets the `FlushPeriod` of Azure above two seconds, it loses its last lines in the file again.
 
 ## Rejected
 
-- A target for the console and Azure in one: its name or its reader would miss one of them.
-- A logger of our own for the files: it would copy the one of Microsoft for one missing line.
+- One target for the console and Azure: its name would leave one of them out, or a reader would miss one.
+- Our own logger for the files: it would copy the one of Microsoft because of one missing line.
