@@ -108,7 +108,8 @@ A class without a package here lives in `AspDeck.Http`. A `Get` takes a list dir
 | --- | --- |
 | `JsonBody` | the JSON body as a record, checked by the [rules of the record](routes.md#rules-for-a-value) |
 | `RouteValue` | the value at a placeholder of the path |
-| `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a `User` |
+| `LoggedInUser` | the `User` who sent the request |
+| `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a value of the query |
 | `JoinedRequestValue` | two or three values as one |
 | `EmptyRequestValue` | nothing |
 | `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion` |

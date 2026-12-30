@@ -4,7 +4,7 @@ using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
-using AspDeck.Tests.Login;
+using AspDeck.Tests.OpenApi;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
@@ -14,42 +14,56 @@ namespace AspDeck.Tests.Http;
 
 public sealed class ParameterRequestValueTests
 {
-    [Fact]
-    public async Task HandsOverUser() =>
+    [Theory]
+    [InlineData("/orders?page=3", "3")]
+    [InlineData("/orders", "1")]
+    public async Task HandsOverValueOfQuery(string address, string body) =>
         Assert.Equal(
-            new Answer(HttpStatusCode.OK, "\"ben\""),
+            new Answer(HttpStatusCode.OK, body),
             await new HostAnswers(
                 new TestedApp(
-                    new TestLogin("ben"),
                     new Routes(
-                        new Closed(
-                            new CookieReadingLogin(),
-                            new Get("/me")
-                                .Taking(new LoggedInUserValue())
-                                .Responding(user => user.Name, new Ok200())
-                        )
+                        new Get("/orders")
+                            .Taking(new PageNumber())
+                            .Responding(page => page, new Ok200())
                     )
                 )
-            ).Answer("/me")
+            ).Answer(address)
         );
 
     [Fact]
-    public async Task RefusesUserOnOpenRouteBeforeStart()
-    {
-        using var app =
-            new TestedApp(
-                new Routes(
-                    new Get("/me")
-                        .Taking(new LoggedInUserValue())
-                        .Responding(user => user.Name, new Ok200())
-                )
-            );
-
-        Assert.Contains(
-            "/me takes a User and is open for everyone",
-            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+    public async Task RefusesUnreadableQuery() =>
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (
+                await new HostAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new Get("/orders")
+                                .Taking(new PageNumber())
+                                .Responding(page => page, new Ok200())
+                        )
+                    )
+                ).Answer("/orders?page=tea")
+            ).Status
         );
-    }
+
+    [Fact]
+    public async Task DescribesValueOfQuery() =>
+        Assert.Equal(
+            """[{"name":"page","in":"query","schema":{"type":"integer","format":"int32","default":1}}]""",
+            (
+                await new DescriptionAnswers(
+                    new Get("/orders")
+                        .Taking(new PageNumber())
+                        .Responding(page => page, new Ok200()),
+                    "paths",
+                    "/orders",
+                    "get",
+                    "parameters"
+                ).Answer("/openapi.json")
+            ).Body
+        );
 
     [Fact]
     public async Task RefusesBodyBehindJsonBodyBeforeStart()
@@ -82,7 +96,7 @@ public sealed class ParameterRequestValueTests
                     new TestedApp(
                         new Routes(
                             new Get("/me")
-                                .Taking(new UnconfiguredValue<User>(new LoggedInUserValue()))
+                                .Taking(new UnconfiguredValue<User>(new LoggedInUser()))
                                 .Responding(user => user.Name, new Ok200())
                         )
                     )

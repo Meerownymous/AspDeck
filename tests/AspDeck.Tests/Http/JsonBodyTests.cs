@@ -415,7 +415,7 @@ public sealed class JsonBodyTests
                 new Closed(
                     new CookieReadingLogin(),
                     new Post("/parcels")
-                        .Taking(new LoggedInUserValue(), new JsonBody<NewParcel>())
+                        .Taking(new LoggedInUser(), new JsonBody<NewParcel>())
                         .Responding(
                             (_, parcel) =>
                             {
