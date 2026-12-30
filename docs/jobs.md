@@ -360,6 +360,108 @@ SET failed_at = NULL, failed_tries = 0, due_at = now()
 WHERE failed_at IS NOT NULL;
 ```
 
+## Send a daily mail to many customers
+
+> **Ada:** As a user, I want the tea of the day each morning, once, also if the shop crashed at night.\
+> **Dev:** As a developer, I want a thousand mails to survive a crash in the middle.
+
+If a crash cuts off a cycle that sends the mails itself, nobody knows which mails were sent. So the cycle stores a job
+for each customer, and `Jobs` send the mails. A job ends once its mail is sent:
+
+```csharp
+// dailyMails is an object of our own.
+new Cycle(
+    "tea of the day",
+    TimeSpan.FromMinutes(10),
+    cancel => dailyMails.AddMissing(cancel)
+),
+new Jobs<Mail>(
+    "mails",
+    mails,
+    (mail, cancel) => smtp.Send(mail, cancel),
+    new PostgresTurns(database)
+)
+```
+
+**The cycle runs every ten minutes, and the database allows one mail a day for each customer.** A cycle with a pause of
+a day and [turns](cycles.md#take-turns-on-several-servers) would wait until the next day after a crash.
+
+The mails wait in [the table `mails`](#keep-the-jobs-in-a-database), and its backlog deletes a sent mail. So a second
+table notes which customer has a mail for which day:
+
+```sql
+CREATE TABLE daily_mails (
+    customer_id uuid,
+    day date,
+    PRIMARY KEY (customer_id, day)
+);
+```
+
+One statement fills both tables, so the database keeps all of its rows or none. Our table `customers` has an `id uuid`
+and an `address text NOT NULL`:
+
+```csharp
+public sealed class PostgresDailyMails(
+    NpgsqlDataSource database
+) : IDailyMails
+{
+    public async Task AddMissing(CancellationToken cancel = default)
+    {
+        await using var command =
+            database.CreateCommand(
+                """
+                WITH berlin AS (
+                    SELECT now() AT TIME ZONE 'Europe/Berlin' AS clock
+                ), missing AS (
+                    INSERT INTO daily_mails (customer_id, day)
+                    SELECT customers.id, berlin.clock::date
+                    FROM customers CROSS JOIN berlin
+                    WHERE berlin.clock::time >= '08:00'
+                    ORDER BY customers.id
+                    ON CONFLICT (customer_id, day) DO NOTHING
+                    RETURNING customer_id
+                )
+                INSERT INTO mails (id, address, content)
+                SELECT
+                    gen_random_uuid(),
+                    customers.address,
+                    'The tea of the day is ready.'
+                FROM missing
+                JOIN customers ON customers.id = missing.customer_id
+                """
+            );
+        await command.ExecuteNonQueryAsync(cancel);
+    }
+}
+```
+
+`RETURNING` gives only the customers whose row is new, so the others get no second mail. `gen_random_uuid()` needs
+Postgres 13 or later.
+
+The cycle stores the mails between 08:00 and about 08:10 in Berlin. Without the line with `08:00` it stores them right
+after midnight. `Jobs` then send them one after another, or [several at once](#do-several-jobs-at-once).
+
+| What happens | What comes of the mails |
+| --- | --- |
+| the app crashes while it stores them | the database has all of them or none. If it has none, the first run after the start stores them |
+| the app crashes while it sends them | the remaining mails go out after the start |
+| the app is off at 08:00 and starts at noon | the cycle stores them at noon |
+| the app is off from 08:00 to midnight | that day has no mails |
+| two servers run the cycle at once | the key allows one row for each customer and day, so nobody gets a second mail. The cycle needs no turns, and the `Jobs` still [take turns](#share-the-jobs-among-several-servers) |
+| a customer joins at noon | the next run stores a mail for this customer, about ten minutes later at most |
+| a mail fails at its last try | it stays stored as failed, and no run stores it again for that day |
+| the mail server is down for two days | the mails of both days go out once it is back. With [fewer tries](#choose-the-tries-of-a-failed-job) an old mail fails earlier |
+| a new order comes while they go out | its mail waits behind them. A table and `Jobs` of their own for the daily mails keep the order mails fast |
+
+**A mail may still go out twice, as [any job](#send-a-mail-for-each-order) may**: if the app crashes after the
+mail is sent and before its job ends, for example. The second mail has the same id.
+
+The notes of past days may go at any time:
+
+```sql
+DELETE FROM daily_mails WHERE day < current_date - 7;
+```
+
 ## Grow
 
 As the app grows, the jobs get a name and what they need:
