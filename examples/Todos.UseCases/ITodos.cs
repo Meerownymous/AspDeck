@@ -23,8 +23,7 @@ public interface ITodos
     Task Save(Todo todo);
 
     /// <summary>
-    /// Todo marked as done, or that it is missing.
+    /// Todo marked as done, even if it was already, or that it is missing.
     /// </summary>
-    // A todo that is done already stays done.
     Task<OneOf<Todo, NoSuchTodo>> Complete(Guid id);
 }
