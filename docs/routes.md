@@ -408,19 +408,17 @@ compiler, a `JsonSerializerContext`, leaves out the check of a `struct`.
 > **Ada:** As a user, I want to hear at once that nobody can order zero teas.\
 > **Dev:** As a developer, I want such a rule beside the value it is about.
 
-`AddValidation` of ASP.NET checks a body before our code runs. An ingredient turns it on, and the record names its rules:
+A record names its rules, and the app checks them before our code runs. Nothing else is needed:
 
 ```csharp
-new AsIngredient(app => app.Services.AddValidation())
-```
-
-```csharp
-// Without this mark no rule is checked.
-[ValidatableType]
 public sealed record NewOrder(string Item, [Range(1, 99)] int Count);
 ```
 
-A function and a `JsonBody` then refuse `{"item": "Green tea", "count": 0}` with the same 400:
+```csharp
+new Post("/orders", (NewOrder order) => orders.Add(order))
+```
+
+`{"item": "Green tea", "count": 0}` then gets 400, at a function, a `JsonBody` and a route of `app.MapPost` alike:
 
 ```json
 {
@@ -431,38 +429,33 @@ A function and a `JsonBody` then refuse `{"item": "Green tea", "count": 0}` with
 }
 ```
 
-The method or use case does not run. `[Range]` comes from `System.ComponentModel.DataAnnotations`, and `[ValidatableType]`
-from `Microsoft.Extensions.Validation`.
-
-Without the mark the app starts, and every value passes. So does a marked record that is not `public`. ASP.NET finds
-the records of `app.MapPost` by itself, and those of our routes by their mark alone.
-
-The analyzer in AspDeck warns as we type, at a `JsonBody` and at a function, also for `[AsParameters]`:
-
-```
-DECK2: ASP.NET checks no rule in 'NewOrder'. Mark it with
-[ValidatableType], as a public record or class, and call AddValidation.
-```
-
-It sees the mark alone. `AddValidation` is ours to call: without it, no rule of a marked record is checked either.
+`[Range]` comes from `System.ComponentModel.DataAnnotations`, as `[Required]`, `[MaxLength]` and `[EmailAddress]` do. The
+rules of records inside a record or a list count too: the answer says `Items[1].Count`, and `Items[0].Value.Count`
+for a dictionary.
 
 | What we have | What we do |
 | --- | --- |
-| a record inside a marked one, or in its `List<…>` or `IReadOnlyList<…>` | nothing, ASP.NET finds it |
-| an array inside a marked record, such as `Item[]` | we take a `List<…>`, for the rules inside an array can stay unchecked without a warning |
-| a record in a `Dictionary<…>`, or in a list of lists | we take a list of records, for the rules inside stay unchecked without a warning |
-| a rule at a field, at the constructor of a class, or at a property that is not `public` | we put it at a `public` property |
-| a record with a `TryParse` | we check it there, for ASP.NET passes over the rules of its values |
-| an interface with `[JsonDerivedType]` as the body | we put it into a marked record |
-| a record in a `[JsonDerivedType]` that is not `public` | we make it `public`, for its rules stay unchecked without a warning |
-| a `record struct`, or a generic record such as `Page<Item>` | we put it into a marked record, for it cannot have the mark itself |
 | a rule about several values | the record is an `IValidatableObject` |
-| a marked record in another project | that project calls `AddValidation` itself, in an ingredient of its own |
-| the build error `ASP0029` | .NET 10 calls the mark experimental, so the project adds `<NoWarn>$(NoWarn);ASP0029</NoWarn>` |
-| a warning at a service with rules of its own | `[FromServices]` ahead of it ends it |
-| a route without the check | `DisableValidation` on its endpoint or its group. `DECK2` looks at the record alone, and still warns without a mark |
-| a rule for a number or a text in a function | `([Range(1, 9)] int shelf) => …` alone, for it needs no mark |
+| a rule for a number or a text of a function | `([Range(1, 9)] int shelf) => …` |
 | a rule for a value of the path in `Taking` | a [value of our own](#a-value-or-an-answer-of-our-own) with `([FromRoute, Range(1, 9)] int shelf, HttpContext request) => …` |
+| a route without the check | `DisableValidation` on its endpoint or its group |
+| a value or record without the check | `[SkipValidation]` of `Microsoft.Extensions.Validation`, which asks for `<NoWarn>$(NoWarn);ASP0029</NoWarn>` in .NET 10 |
+| an `AddValidation` of our own | it goes, or it stays with its options and resolvers |
+
+A rule has to fit its value: `[MaxLength]` at an enum, or `[StringLength]` at a `Guid`, refuses every request.
+
+These rules stay unchecked:
+
+| Where the rule is | What we do |
+| --- | --- |
+| at a field, or at a property that is not `public` | we put it at a `public` property |
+| at a property with the name of another one in the base class, but another type | we rename it |
+| inside a value that a property computes | the property gets a rule itself, such as `[Required]` |
+| in a record that is a service of the app too, or in a `JsonBody<IEnumerable<…>>` | we take a record of its own, or a list |
+| in a type with a `BindAsync` | we check it there |
+| in a record inside a `Tuple`, or in a class named by `[MetadataType]` | we take a record, and put the rule at its property |
+| at a property with `[JsonIgnore]`, also in an `[AsParameters]` record | we leave out the `[JsonIgnore]` |
+| in a derived record that no `[JsonDerivedType]` names | we name it |
 
 A `JsonBody` differs from a function in three details:
 
@@ -472,7 +465,7 @@ A `JsonBody` differs from a function in three details:
 | a value ahead of the body cannot be read | the 400 leaves out the broken rules of the body | it names them |
 | the endpoint has a filter of our own, also from an [`Intercepted`](middleware.md#a-ready-filter) | the filter runs, and the 400 is sent once `next` returns | the filter does not run |
 
-[ADR 0051](adr/0051-aspnet-validates-a-json-body.md) has the reasons.
+[ADR 0051](adr/0051-aspnet-validates-a-json-body.md) and [ADR 0055](adr/0055-an-app-checks-every-rule.md) have the reasons.
 
 ## Groups
 

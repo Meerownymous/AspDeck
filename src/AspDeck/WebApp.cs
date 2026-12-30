@@ -9,6 +9,7 @@ namespace AspDeck;
 /// </summary>
 // Without an OnError of its own it answers 500 without details to an exception.
 // It answers 400 to JSON that lacks a value, and names the values.
+// It answers 400 to a value that breaks a rule of its record, such as a Range.
 // With a login by cookie or Basic Auth it answers 403 to a change that a browser sends for another website.
 // It does not start if its log has no target that writes. It prints a warning if a level turns the log off.
 // It logs each StartWarning as soon as it listens. Beside a StopAtWarnings it stops there instead.
@@ -20,6 +21,7 @@ public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredie
             new JoinedIngredient(
                 new FallbackOnError(),
                 new StrictJson(),
+                new ParameterValidation(),
                 new JoinedIngredient(ingredients),
                 new RouteChoice(),
                 new LimitCheck(),

@@ -24,7 +24,7 @@ We want to see every answer at the route, and a forgotten one to break the build
 - A route takes up to five values and answers up to six outcomes.
 - A method that returns nothing takes one answer, and one with a body stops the start.
 - A request that ASP.NET refuses for a function gets the same answer here, and the method does not run.
-- `AddValidation` of ASP.NET checks these values too, by [ADR 0051](0051-aspnet-validates-a-json-body.md).
+- ASP.NET checks the rules of these values, by [ADR 0051](0051-aspnet-validates-a-json-body.md).
 - No method, two answers or a `Get` with `JsonBody`
   [stop the start](0002-an-app-put-together-wrong-does-not-start.md).
 - `Ok200` has its status in its name, beside the `Ok` of ASP.NET.

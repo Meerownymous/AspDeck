@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <UserSecretsId>aspdeck-tests</UserSecretsId>
-        <!-- ValidatableType of ASP.NET is experimental in .NET 10. -->
+        <!-- A test hands resolvers and marks to the validation of ASP.NET, which is experimental in .NET 10. -->
         <NoWarn>$(NoWarn);ASP0029</NoWarn>
     </PropertyGroup>
 

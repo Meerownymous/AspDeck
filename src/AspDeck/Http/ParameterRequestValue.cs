@@ -13,7 +13,7 @@ namespace AspDeck.Http;
 /// Value that ASP.NET reads for the parameter of a function.
 /// </summary>
 // It refuses the requests that ASP.NET refuses for the function, with the same status.
-// With AddValidation, the errors of an invalid value are in the response already.
+// The errors of an invalid value are in the response already.
 // It throws as its endpoint is built if two values take the body.
 public sealed class ParameterRequestValue<T>(
     Func<Action<HttpContext, T>, Delegate> keepAsFunction,
@@ -130,7 +130,7 @@ public sealed class ParameterRequestValue<T>(
 
     private static RequestDelegate ValidatedReading(UnreadParameter parameter, EndpointBuilder endpoint)
     {
-        foreach (var filter in new ValidationFilters(endpoint))
+        foreach (var filter in new ValidationFilters(parameter.Function.Method, endpoint))
             parameter.Endpoint.FilterFactories.Add(filter);
         return
             RequestDelegateFactory.Create(
