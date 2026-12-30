@@ -230,7 +230,8 @@ new Get("/orders/{id}",
 )
 ```
 
-A `RouteValue` holds a `Guid`, a number, a date or a text. The placeholder may also stand in the path of a `RouteGroup`.
+A `RouteValue` holds a `Guid`, a number, a date or a text, and a [`RouteEnum`](routes.md#an-enum-in-the-path) holds an enum.
+The placeholder may also stand in the path of a `RouteGroup`.
 
 | What happens | What the app does |
 | --- | --- |
