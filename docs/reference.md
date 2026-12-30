@@ -44,6 +44,7 @@ All classes an app is put together from, in tables.
 | `RequiredLog` | no start without a target that writes, built in |
 | `Json` | other rules for JSON, on top of the built-in strict ones |
 | `StrictJson` | 400 to JSON with a missing or unreadable value, built in |
+| `ParameterValidation` | 400 to a value that breaks a [rule](routes.md#rules-for-a-value) such as `[Range]`, built in |
 | `RefusedValuesReport` | the names of those values in that 400, part of `StrictJson` |
 | `OnePerPurposeIngredient` | an ingredient for a purpose only one can serve, such as the error handling |
 | `JoinedIngredient` | several ingredients as one |

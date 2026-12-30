@@ -153,16 +153,14 @@ What stops the start, with an exception that says why:
 What the analyzer in the package reports:
 
 - `DECK1`, warning: a `Get` or `Delete` takes a record that only a body could fill.
-- `DECK2`, warning: a record has rules such as `[Range]` but no `[ValidatableType]`, so nothing checks them.
 - `DECK3`, error: a lambda of a `Cycle` or `Jobs` drops a `Task`. Return it or await it.
 
 What else to know:
 
 - Ingredients stand in any order. Calls of `builder` and `app` go into an `AsIngredient`.
 - A missing or unreadable JSON value, a number too, gets 400 before your code runs. A default makes it optional: `string? Note = null`.
-- Rules such as `[Range]` need three things, and then a broken one gets 400: `[ValidatableType]` of
-  `Microsoft.Extensions.Validation` at the record, `new AsIngredient(builder => builder.Services.AddValidation())`, and
-  `<NoWarn>$(NoWarn);ASP0029</NoWarn>` in the project.
+- A value that breaks a rule of its record gets 400 before your code runs: `record NewTodo([MaxLength(80)] string Title)`.
+  It needs `using System.ComponentModel.DataAnnotations;` and nothing else.
 - `settings.Value("Shop:Url")` reads a text that must be there, and `settings.Value("Orders:Limit", 5)` a number with a
   fallback.
 - Secrets go into user secrets (`Login:Secret`) or environment variables (`Login__Secret`), never into code or `wwwroot`.

@@ -5,7 +5,7 @@ A web app for ASP.NET, composed of objects.
 The words are those of version 0.7.0, as [docs/adr](docs/adr) decides them. The code has **Ingredient**, **Feature**,
 **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**, **Role**,
 **Middleware**, **Filter**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**, **Description**,
-**Personal data**, **HTTP answer**, **Request value**, **Outcome**, **Case answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job**, **Jobs**, **Backlog** and
+**Personal data**, **HTTP answer**, **Validation rule**, **Request value**, **Outcome**, **Case answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Turn**, **User**, **Start warning**, **Job**, **Jobs**, **Backlog** and
 **Retry** so far.
 
 ## Language
@@ -105,6 +105,11 @@ _Avoid_: specification, schema, documentation
 What a route sends back to a request, as an object. An app makes it of a function or writes its own, or a package
 brings it.
 _Avoid_: handler, action, responder
+
+**Validation rule**:
+What a value has to keep to, written at its property or parameter, such as `[Range(1, 99)]`. A value that breaks one gets
+400.
+_Avoid_: constraint, check, validator
 
 **Request value**:
 What a route takes from a request for a method, such as its JSON body or a value of its path. An app can write its own.

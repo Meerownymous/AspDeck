@@ -262,12 +262,12 @@ public sealed class JsonBodyTests
     {
         var routes = new Routes(new ParcelRoutes([]));
         var expected =
-            await new PostedParcelAnswers(body, new ParameterValidation(), routes)
+            await new PostedParcelAnswers(body, routes)
                 .Answer("/function");
 
         Assert.Equal(
             expected,
-            await new PostedParcelAnswers(body, new ParameterValidation(), routes)
+            await new PostedParcelAnswers(body, routes)
                 .Answer("/method")
         );
     }
@@ -284,7 +284,6 @@ public sealed class JsonBodyTests
         var ingredients =
             new IIngredient[]
             {
-                new ParameterValidation(),
                 new AsIngredient(builder =>
                     builder.Services.AddProblemDetails(options =>
                         options.CustomizeProblemDetails = problem =>
@@ -319,7 +318,6 @@ public sealed class JsonBodyTests
     {
         var notes = new List<NewParcel>();
         await new PostedParcelAnswers(
-            new ParameterValidation(),
             new Routes(new ParcelRoutes(notes))
         ).Answer(path);
 
@@ -329,24 +327,10 @@ public sealed class JsonBodyTests
     [Theory]
     [InlineData("/method")]
     [InlineData("/use-case")]
-    public async Task HandsOverInvalidBodyWithoutValidation(string path)
-    {
-        var notes = new List<NewParcel>();
-        await new PostedParcelAnswers(
-            new Routes(new ParcelRoutes(notes))
-        ).Answer(path);
-
-        Assert.Single(notes);
-    }
-
-    [Theory]
-    [InlineData("/method")]
-    [InlineData("/use-case")]
     public async Task HandsOverInvalidBodyInUnvalidatedGroup(string path)
     {
         var notes = new List<NewParcel>();
         await new PostedParcelAnswers(
-            new ParameterValidation(),
             new Routes(
                 new UnvalidatedRoute(new ParcelRoutes(notes))
             )
@@ -360,7 +344,6 @@ public sealed class JsonBodyTests
     {
         var notes = new List<NewParcel>();
         await new PostedParcelAnswers(
-            new ParameterValidation(),
             new Routes(
                 new Post("/parcels",
                     new UnvalidatedHttpAnswer(
@@ -384,7 +367,6 @@ public sealed class JsonBodyTests
                 .Taking(new JsonBody<NewParcel>())
                 .Responding(TypedResults.Ok, _ => TypedResults.NotFound());
         await new PostedParcelAnswers(
-            new ParameterValidation(),
             new Routes(
                 new Post("/parcels",
                     new AsHttpAnswer(
@@ -421,7 +403,6 @@ public sealed class JsonBodyTests
                         {"kilograms":0,"address":{"town":"Bern"},"items":[]}
                     ]
                     """,
-                    new ParameterValidation(),
                     new Routes(
                         new Post("/parcels")
                             .Taking(new JsonBody<NewParcel[]>())
@@ -440,7 +421,6 @@ public sealed class JsonBodyTests
             (
                 await new PostedParcelAnswers(
                     """{"kilograms":2,"address":{"town":"Bern"},"items":[{"count":1},{"count":0}]}""",
-                    new ParameterValidation(),
                     new Routes(new ParcelRoutes([]))
                 ).Answer("/method")
             ).Body
@@ -452,7 +432,6 @@ public sealed class JsonBodyTests
         var notes = new List<NewParcel>();
         await new PostedParcelAnswers(
             new TestLogin("ben"),
-            new ParameterValidation(),
             new Routes(
                 new Closed(
                     new CookieReadingLogin(),
@@ -478,7 +457,6 @@ public sealed class JsonBodyTests
     {
         using var app =
             new TestedApp(
-                new ParameterValidation(),
                 new Routes(new ParcelRoutes([]))
             );
         await app.StartAsync();
@@ -489,22 +467,4 @@ public sealed class JsonBodyTests
 
         Assert.Equal(expected.Content.Headers.ContentType, response.Content.Headers.ContentType);
     }
-
-    [Theory]
-    [InlineData("/function")]
-    [InlineData("/method")]
-    public async Task LeavesUnmarkedRecordUnvalidated(string path) =>
-        Assert.Equal(
-            new Answer(HttpStatusCode.OK, """{"kilograms":0}"""),
-            await new PostedParcelAnswers(
-                """{"kilograms":0}""",
-                new ParameterValidation(),
-                new Routes(
-                    new Post("/function", (UnmarkedParcel parcel) => parcel),
-                    new Post("/method")
-                        .Taking(new JsonBody<UnmarkedParcel>())
-                        .Responding(parcel => parcel, new Ok200())
-                )
-            ).Answer(path)
-        );
 }

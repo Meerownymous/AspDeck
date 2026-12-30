@@ -112,7 +112,6 @@ public sealed class ParameterRequestValueTests
         var ingredients =
             new IIngredient[]
             {
-                new ParameterValidation(),
                 new Routes(
                     new Get("/function/{shelf}", ([Range(1, 9)] int shelf) => shelf),
                     new Get("/method/{shelf}")
