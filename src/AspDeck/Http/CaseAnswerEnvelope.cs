@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Answer to one outcome that behaves as the given one.
+/// Answer to one outcome that behaves like the given one.
 /// </summary>
 public abstract class CaseAnswerEnvelope(ICaseAnswer inner) : ICaseAnswer
 {

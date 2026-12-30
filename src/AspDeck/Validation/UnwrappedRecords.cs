@@ -3,7 +3,7 @@ using System.Collections;
 namespace AspDeck.Validation;
 
 /// <summary>
-/// What a list or a nullable value holds, or the given class or record itself.
+/// Class or record inside a list or a nullable value, or the given one itself.
 /// </summary>
 public sealed class UnwrappedRecords(Type list) : IEnumerable<Type>
 {

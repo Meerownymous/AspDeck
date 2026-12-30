@@ -1,6 +1,6 @@
 namespace Shop;
 
 /// <summary>
-/// Id without an order of the user.
+/// Id that none of the user's orders has.
 /// </summary>
 public sealed record NoSuchOrder(Guid Id);

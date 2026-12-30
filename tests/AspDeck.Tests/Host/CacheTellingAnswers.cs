@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// Answers with the header Cache-Control in place of the body.
+/// Answers with the header Cache-Control instead of the body.
 /// </summary>
 public sealed class CacheTellingAnswers(IHost host) : AnswersEnvelope(async request =>
     {

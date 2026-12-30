@@ -4,7 +4,7 @@ using Microsoft.OpenApi;
 namespace AspDeck.OpenApi;
 
 /// <summary>
-/// Operations of a description, each with its method and path.
+/// Operations in a description, each with its method and path.
 /// </summary>
 public sealed class DescribedOperations(OpenApiDocument document) :
     IEnumerable<(string Path, HttpMethod Method, OpenApiOperation Operation)>

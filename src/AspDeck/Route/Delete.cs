@@ -5,7 +5,7 @@ namespace AspDeck.Route;
 /// <summary>
 /// Route that answers DELETE requests.
 /// </summary>
-// An app does not start with one that has no answer or several.
+// The app doesn't start if one of these routes has no answer or more than one.
 public sealed class Delete(string pattern, IHttpAnswer[] answers) : RouteEnvelope(
     new HttpMethodRoute("DELETE", pattern, answers)
 )
@@ -13,19 +13,19 @@ public sealed class Delete(string pattern, IHttpAnswer[] answers) : RouteEnvelop
     private readonly (string Pattern, IHttpAnswer[] Answers) patternAndAnswers = (pattern, answers);
 
     /// <summary>
-    /// Route that still lacks its answer.
+    /// Route that doesn't have an answer yet.
     /// </summary>
     public Delete(string pattern) : this(pattern, Array.Empty<IHttpAnswer>())
     { }
 
     /// <summary>
-    /// Route that gives the answer.
+    /// Route with the given answer.
     /// </summary>
     public Delete(string pattern, IHttpAnswer answer) : this(pattern, new[] { answer })
     { }
 
     /// <summary>
-    /// Given route with the answer added.
+    /// The given route with the answer added.
     /// </summary>
     public Delete(Delete route, IHttpAnswer answer) : this(
         route.patternAndAnswers.Pattern,
@@ -36,7 +36,7 @@ public sealed class Delete(string pattern, IHttpAnswer[] answers) : RouteEnvelop
     /// <summary>
     /// Route that answers with the result of a function.
     /// </summary>
-    // A parameter of the function takes the value of the same name in the path: "/orders/{id}", (Guid id) => …
+    // A parameter of the function gets the value with the same name from the path: "/orders/{id}", (Guid id) => …
     public Delete(string pattern, Delegate answer) : this(pattern, new AsHttpAnswer(answer))
     { }
 }

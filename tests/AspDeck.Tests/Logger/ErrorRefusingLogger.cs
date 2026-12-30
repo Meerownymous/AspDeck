@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace AspDeck.Tests.Logger;
 
 /// <summary>
-/// Logger that throws at each error.
+/// Logger that throws on each error.
 /// </summary>
 public sealed class ErrorRefusingLogger : ILogger
 {

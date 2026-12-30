@@ -3,9 +3,9 @@ using System.Runtime.ExceptionServices;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Several ingredients as one, in the given order at each place.
+/// Several ingredients as one, applied in the given order at each place.
 /// </summary>
-// If one fails to add its services, the others still add theirs before the exception goes on.
+// If one of them fails to add its services, the others still add theirs before the exception is thrown.
 public sealed class JoinedIngredient(params IIngredient[] ingredients) : IngredientEnvelope(
     builder =>
     {

@@ -1,6 +1,6 @@
 namespace AspDeck.Tests.Todos;
 
 /// <summary>
-/// Id without a todo.
+/// Id that no todo has.
 /// </summary>
 public sealed record NoSuchTodo(Guid Id);

@@ -6,7 +6,7 @@ using Tonga.Text;
 namespace AspDeck.Tests.OpenApi;
 
 /// <summary>
-/// Routes that a description names to a caller who may not use them.
+/// Routes that a description shows to a caller who may not use them.
 /// </summary>
 public sealed class DescriptionLeaks(
     IHost app,

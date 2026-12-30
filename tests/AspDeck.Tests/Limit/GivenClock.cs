@@ -1,12 +1,12 @@
 namespace AspDeck.Tests.Limit;
 
 /// <summary>
-/// Clock that shows the given time since its start.
+/// Clock that shows the given time since it started.
 /// </summary>
 public sealed class GivenClock(Func<TimeSpan> timeSinceStart) : TimeProvider
 {
     /// <summary>
-    /// Clock that stands still.
+    /// Clock that doesn't move.
     /// </summary>
     public GivenClock() : this(() => TimeSpan.Zero)
     { }

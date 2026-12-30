@@ -12,7 +12,7 @@ public sealed class AsRoute(
 ) : RouteEnvelope(configure, map)
 {
     /// <summary>
-    /// Route that answers no request.
+    /// Route that doesn't answer any request.
     /// </summary>
     public AsRoute(Action<WebApplicationBuilder> configure) : this(configure, _ => { })
     { }

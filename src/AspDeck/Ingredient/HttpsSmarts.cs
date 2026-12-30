@@ -8,16 +8,16 @@ namespace AspDeck.Ingredient;
 public static class HttpsSmarts
 {
     /// <summary>
-    /// Redirect whose browsers stay with HTTPS for the span of time.
+    /// Redirect that tells browsers to stay with HTTPS for the given time.
     /// </summary>
-    // A span of zero lets them go back to HTTP.
+    // A time of zero lets them go back to HTTP.
     public static Https For(this Https https, TimeSpan span) =>
         new Https(https, new HstsMaxAge(span));
 
     /// <summary>
-    /// Redirect whose browsers stay with HTTPS on each subdomain too.
+    /// Redirect that tells browsers to stay with HTTPS on every subdomain too.
     /// </summary>
-    // A subdomain without HTTPS can no longer be reached by such a browser.
+    // Such a browser can no longer reach a subdomain without HTTPS.
     public static Https WithSubdomains(this Https https) =>
         new Https(https, new Subdomains());
 }

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Feature that lets a browser ask whether a file is still the same each time it needs one.
+/// Feature that makes a browser check whether a file has changed each time it needs it.
 /// </summary>
 public sealed class RevalidatedFiles() : FeatureEnvelope<StaticFileOptions>((options, _) =>
     {

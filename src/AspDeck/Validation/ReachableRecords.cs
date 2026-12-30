@@ -7,9 +7,9 @@ using Microsoft.Extensions.Validation;
 namespace AspDeck.Validation;
 
 /// <summary>
-/// Class or record with those in its properties and lists, all the way down.
+/// Class or record, together with all those in its properties and lists, at any depth.
 /// </summary>
-// It passes over what .NET and ASP.NET bring, and over a record with SkipValidation.
+// It skips the types that come with .NET and ASP.NET, and every record with SkipValidation.
 [Experimental("ASP0029")]
 public sealed class ReachableRecords(Type record, Func<Type, bool> isService) : IEnumerable<Type>
 {

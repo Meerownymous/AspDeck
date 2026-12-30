@@ -6,7 +6,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
 
-// The tests of one collection take turns, for the error output is shared.
+// The tests of one collection run one after another, because they share the error output.
 [Collection("Error output")]
 public sealed class RequiredLogTests
 {

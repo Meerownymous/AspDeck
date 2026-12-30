@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 namespace AspDeck.OpenId;
 
 /// <summary>
-/// Feature that names the claim with the roles of a user.
+/// Feature that says which claim contains the roles of a user.
 /// </summary>
-// It throws as the app starts if the name is empty.
+// If the name is empty, it throws when the app starts.
 public sealed class RolesClaim(string name) : FeatureEnvelope<OpenIdConnectOptions>(
     (options, _) => options.TokenValidationParameters.RoleClaimType = NonEmptyOrThrow(name)
 )

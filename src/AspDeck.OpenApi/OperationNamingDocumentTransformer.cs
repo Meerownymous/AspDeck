@@ -5,9 +5,9 @@ using Microsoft.OpenApi;
 namespace AspDeck.OpenApi;
 
 /// <summary>
-/// Change that names each route by its method and path: getOrdersById for GET /orders/{id}.
+/// Change that names each route after its method and path: getOrdersById for GET /orders/{id}.
 /// </summary>
-// A route with an [EndpointName] keeps that name. A name that comes twice gets a number: getOrdersById2.
+// A route with an [EndpointName] keeps that name. If a name comes up twice, the second one gets a number: getOrdersById2.
 public sealed class OperationNamingDocumentTransformer : IOpenApiDocumentTransformer
 {
     public Task TransformAsync(

@@ -9,9 +9,9 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// App that answers GET / with the protocol, host and IP address it sees, each request sent from the given address.
+/// App that answers GET / with the protocol, host and IP address it sees, as if each request came from the given address.
 /// </summary>
-// Without a text as address, the sender has none, as at a Unix socket.
+// If the given address is not a valid IP address, the sender has none, as with a Unix socket.
 public sealed class AddressTellingApp(string senderAddress, params IIngredient[] ingredients) : HostEnvelope(
     () =>
         new TestedApp(

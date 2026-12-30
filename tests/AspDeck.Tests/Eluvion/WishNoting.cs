@@ -7,7 +7,7 @@ using OneOf.Types;
 namespace AspDeck.Tests.Eluvion;
 
 /// <summary>
-/// Notes its wish and gives it back.
+/// Notes each wish and gives it back.
 /// </summary>
 public sealed class WishNoting<T>(ICollection<T> notes) : UseCaseEnvelope<T, OneOf<T, None>>(wish =>
     wish

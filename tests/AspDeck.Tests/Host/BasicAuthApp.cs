@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// App that is closed to all but its client ada, and answers a GET request to /claims with the claims.
+/// App that only lets in its client ada and answers a GET request to /claims with the claims.
 /// </summary>
 public sealed class BasicAuthApp(
     string environment,
@@ -46,7 +46,7 @@ public sealed class BasicAuthApp(
     { }
 
     /// <summary>
-    /// App in production without further ingredients.
+    /// App in production without extra ingredients.
     /// </summary>
     public BasicAuthApp(string secret, params IRoute[] routes) : this(secret, new JoinedIngredient(), routes)
     { }

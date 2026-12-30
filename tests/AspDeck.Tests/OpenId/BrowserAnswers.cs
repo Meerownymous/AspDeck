@@ -7,10 +7,10 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Tests.OpenId;
 
 /// <summary>
-/// Answers of a browser that keeps cookies, follows redirects and sends on forms.
+/// Answers of a browser that keeps cookies, follows redirects and submits forms.
 /// </summary>
-// It follows 20 redirects in a row.
-// The app is https://shop.example, and the provider https://provider.example.
+// It follows up to 20 redirects in a row. The app is at https://shop.example, and the provider is at
+// https://provider.example.
 public sealed class BrowserAnswers(IHost app, IHost provider, CookieContainer cookies) : AnswersEnvelope(async request =>
     {
         var url = new Uri(new Uri("https://shop.example"), $"{request.RequestUri}");
@@ -41,7 +41,7 @@ public sealed class BrowserAnswers(IHost app, IHost provider, CookieContainer co
     private const int MAX_REDIRECTS = 20;
 
     /// <summary>
-    /// Answers of a browser without cookies.
+    /// Answers of a browser that has no cookies yet.
     /// </summary>
     public BrowserAnswers(IHost app, IHost provider) : this(app, provider, new CookieContainer())
     { }

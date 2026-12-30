@@ -3,7 +3,7 @@ using System.Collections;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Those of the given HTTP methods that ASP.NET expects to come without a body, such as GET.
+/// HTTP methods among the given ones that ASP.NET expects to have no body, such as GET.
 /// </summary>
 public sealed class BodilessHttpMethods(IEnumerable<string> methods) : IEnumerable<string>
 {

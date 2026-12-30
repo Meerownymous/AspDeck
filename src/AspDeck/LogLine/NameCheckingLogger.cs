@@ -6,9 +6,9 @@ namespace AspDeck.LogLine;
 /// <summary>
 /// Logger that writes only the values with a known name.
 /// </summary>
-// A line has [redacted] in place of any other value, and a scope leaves it out.
-// A line is left out without a text pattern, with one of several lines, or with a refused name.
-// An HTTP method that no standard has is [redacted] too.
+// A line shows [redacted] instead of any other value, and a scope leaves the value out. A line is left out if it has no
+// text pattern, if its pattern has several lines, or if it has a refused name. A non-standard HTTP method becomes
+// [redacted] too.
 public sealed class NameCheckingLogger(ILogger inner, string[] knownNames, string[] refusedNames) : ILogger
 {
     private const string PATTERN_NAME = "{OriginalFormat}";

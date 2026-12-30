@@ -8,7 +8,7 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// Start of an app that sends a request and then adds the address https://localhost:5002.
+/// App start that sends a request and then adds the address https://localhost:5002.
 /// </summary>
 public sealed class LateAddressLifecycle(IServiceProvider services) : IHostedLifecycleService
 {

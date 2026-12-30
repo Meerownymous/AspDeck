@@ -3,7 +3,7 @@ using AspDeck.Setting;
 namespace AspDeck.Tests.OpenId;
 
 /// <summary>
-/// Settings of the client shop at https://provider.example.
+/// Settings for the client shop at https://provider.example.
 /// </summary>
 public sealed class ShopSettings(string secret) : SettingsEnvelope(
     new GivenSettings(
@@ -14,7 +14,7 @@ public sealed class ShopSettings(string secret) : SettingsEnvelope(
 )
 {
     /// <summary>
-    /// Settings with the secret the provider knows.
+    /// Settings with the secret that the provider knows.
     /// </summary>
     public ShopSettings() : this("green tea")
     { }

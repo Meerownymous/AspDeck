@@ -5,9 +5,9 @@ using Tonga.Text;
 namespace AspDeck.Tests.Todos;
 
 /// <summary>
-/// C# code with a route for two to six outcomes each, the first one answered as given.
+/// C# code with one route for each number of outcomes from two to six, with the given answer for the first one.
 /// </summary>
-// The word "cases" in the given method stands for its outcomes.
+// The word "cases" in the given method is a placeholder for its outcomes.
 public sealed class SeveralOutcomesCode(string values, string method, string firstAnswer) : TextEnvelope(
     new TodoCode(
         $"new JoinedRoute({

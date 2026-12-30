@@ -4,9 +4,9 @@ using OneOf;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Two values of a request as one.
+/// Two values of a request combined into one.
 /// </summary>
-// The second one is left unread if the first one refuses the request.
+// If the first value refuses the request, the second one isn't read.
 public sealed class JoinedRequestValue<T0, T1>(
     IRequestValue<T0> first,
     IRequestValue<T1> second

@@ -3,7 +3,7 @@ using AspDeck.Testing;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// Answers of a running <see cref="VisitedApp"/> to a visitor at the given IP address.
+/// Answers of a running <see cref="VisitedApp"/> to a visitor with the given IP address.
 /// </summary>
 public sealed class VisitorAnswers(string address, VisitedApp app) : AnswersEnvelope(request =>
     {

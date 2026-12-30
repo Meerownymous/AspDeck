@@ -4,7 +4,7 @@ using Tonga.Enumerable;
 namespace AspDeck.Tests.OpenApi;
 
 /// <summary>
-/// Paths of a description.
+/// Paths in a description.
 /// </summary>
 public sealed class DescribedPaths(string description) : EnumerableEnvelope<string>(
     () =>

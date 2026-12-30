@@ -3,9 +3,9 @@ using System.Collections;
 namespace AspDeck.LogLine;
 
 /// <summary>
-/// Names and values that log states hold, the text pattern of a line included.
+/// Names and values in log states, including the text pattern of a line.
 /// </summary>
-// Empty for a state without names.
+// A state without names adds nothing.
 public sealed class LogStateValues(params object[] states) : IEnumerable<KeyValuePair<string, object>>
 {
     public IEnumerator<KeyValuePair<string, object>> GetEnumerator() =>

@@ -14,11 +14,10 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Login;
 
 /// <summary>
-/// Login of one client by Basic authentication.
+/// Login for one client with Basic authentication.
 /// </summary>
-// It reads the settings ClientId and Secret.
-// The app does not start if one of them is missing or empty, or if the id has a colon.
-// Two BasicAuthLogin with one client id have the same user.
+// It reads the settings ClientId and Secret. The app doesn't start if one of them is missing or empty, or if the id
+// contains a colon. Two BasicAuthLogins with the same client id have the same user.
 public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
     new SchemeLogin($"{nameof(BasicAuthLogin)} {Guid.NewGuid()}", settings)
 )

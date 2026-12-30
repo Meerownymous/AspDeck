@@ -8,7 +8,7 @@ using OneOf;
 namespace AspDeck.Tests.Eluvion;
 
 /// <summary>
-/// Routes that answer two to six outcomes of a use case, the first one by a function.
+/// Routes that answer two to six outcomes of a use case, with a function for the first one.
 /// </summary>
 public sealed class FunctionFirstRoutes() : RouteEnvelope(
     new JoinedRoute(

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Tests.OpenId;
 
 /// <summary>
-/// Web app in memory whose logins ask the given provider in memory.
+/// Web app in memory whose logins use the given provider, which is also in memory.
 /// </summary>
 public sealed class ProviderAskingApp(IHost provider, params IIngredient[] ingredients) : HostEnvelope(
     () =>

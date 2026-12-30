@@ -1,7 +1,7 @@
 namespace AspDeck.Http;
 
 /// <summary>
-/// Answer once a method that takes no value of a request is done.
+/// Answer sent after a method without request values has finished.
 /// </summary>
 public sealed class OutcomelessHttpAnswer(
     Func<CancellationToken, Task> work,
@@ -15,7 +15,7 @@ public sealed class OutcomelessHttpAnswer(
 )
 {
     /// <summary>
-    /// Answer once a method that no one can cancel is done.
+    /// Answer sent after a method that can't be cancelled has finished.
     /// </summary>
     public OutcomelessHttpAnswer(Func<Task> work, ICaseAnswer answer) : this(
         _ => work(),
@@ -24,7 +24,7 @@ public sealed class OutcomelessHttpAnswer(
     { }
 
     /// <summary>
-    /// Answer once a method that works at once is done.
+    /// Answer sent after a synchronous method has finished.
     /// </summary>
     public OutcomelessHttpAnswer(Action work, ICaseAnswer answer) : this(
         _ =>

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Routing;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Route that throws if one of its endpoints hands requests to another endpoint.
+/// Route that throws if one of its endpoints passes requests on to another endpoint.
 /// </summary>
 public sealed class DynamicEndpointRefusingRoute(string ownerName, IRoute inner) : RouteEnvelope(
     inner.Configure,

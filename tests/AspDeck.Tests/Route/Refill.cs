@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Refill of a cup, its size as a name or a number.
+/// Refill of a cup, with its size as a name or a number.
 /// </summary>
 public sealed record Refill(
     string Tea,

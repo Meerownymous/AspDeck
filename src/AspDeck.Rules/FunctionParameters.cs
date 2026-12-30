@@ -5,9 +5,9 @@ using Microsoft.CodeAnalysis.Operations;
 namespace AspDeck.Rules;
 
 /// <summary>
-/// Parameters of each lambda and method group in the operations, with their places in the code.
+/// Parameters of each lambda and method group in the operations, with their locations in the code.
 /// </summary>
-// A parameter declared elsewhere has the place of its operation.
+// If a parameter is declared elsewhere, it gets the location of its operation.
 public sealed class FunctionParameters(IEnumerable<IOperation> operations)
     : IEnumerable<(IParameterSymbol Parameter, Location Location)>
 {

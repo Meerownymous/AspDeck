@@ -9,14 +9,12 @@ using TurnFeature = AspDeck.IFeature<System.Collections.Generic.IList<AspDeck.IT
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Work an app repeats, on one server at a time if it has turns.
+/// Work that an app repeats, on one server at a time if it has turns.
 /// </summary>
-// The work gives the pause to wait behind it.
-// It gets two signals: the first at a stop or as its turn is lost, the second at a stop alone.
-// A turn lasts as long as the given time behind the work, and at least a minute while the work runs.
-// Slow work keeps its turn.
-// Without the turn it asks again after a minute, or after a shorter pause.
-// Of two features with turns the last one counts.
+// The work returns the pause that comes after it. It gets two signals: the first when the app stops or the turn is lost,
+// the second only when the app stops. A turn lasts for the given time after the work, and at least a minute while the work
+// runs. Slow work keeps its turn. If it doesn't get the turn, it asks again after a minute, or after the pause if that is
+// shorter. If there are two features with turns, the last one wins.
 public sealed class TurnTakingWork(
     (string Title, string TurnName) names,
     (TimeSpan Pause, TimeSpan TurnAfterWork, TimeProvider Clock) timing,

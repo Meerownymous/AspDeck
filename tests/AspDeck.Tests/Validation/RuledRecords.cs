@@ -3,7 +3,7 @@ using Xunit;
 namespace AspDeck.Tests.Validation;
 
 /// <summary>
-/// Records with a rule, each with a body and what a route answers to it.
+/// Records with a rule, each with a body and the answer of a route to it.
 /// </summary>
 public sealed class RuledRecords : TheoryData<string, string, string>
 {

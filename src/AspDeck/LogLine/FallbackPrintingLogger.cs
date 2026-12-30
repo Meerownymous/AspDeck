@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.LogLine;
 
 /// <summary>
-/// Logger that prints a line to the error output if the given one fails.
+/// Logger that prints a line to the error output if the given logger fails.
 /// </summary>
 public sealed class FallbackPrintingLogger(ILogger inner) : ILogger
 {

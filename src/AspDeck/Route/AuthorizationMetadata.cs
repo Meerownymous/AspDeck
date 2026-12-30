@@ -6,7 +6,7 @@ namespace AspDeck.Route;
 /// <summary>
 /// Metadata of an endpoint that says who may use it.
 /// </summary>
-// An [AllowAnonymous] does not count.
+// An [AllowAnonymous] isn't included.
 public sealed class AuthorizationMetadata(IEnumerable<object> metadata) : IEnumerable<object>
 {
     public IEnumerator<object> GetEnumerator() =>

@@ -3,10 +3,10 @@ using AspDeck.Route;
 namespace AspDeck.Login;
 
 /// <summary>
-/// Several logins as one, any of which lets a caller in.
+/// Several logins as one, where any of them lets a caller in.
 /// </summary>
-// An empty one keeps the app from starting.
-// A caller who comes in by several of them is the user of the last one.
+// The app doesn't start if there are no logins in it. If a caller is logged in with several of them, the user of the last
+// one counts.
 public sealed class JoinedLogin(params ILogin[] logins) : LoginEnvelope(
     () =>
         logins.Length > 0

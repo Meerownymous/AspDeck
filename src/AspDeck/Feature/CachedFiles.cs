@@ -4,10 +4,10 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Feature that lets a browser keep the files below a path for a span of time, without asking again.
+/// Feature that lets a browser keep the files below a path for some time without asking again.
 /// </summary>
-// Of two that fit a file, the last one counts.
-// It throws as it is configured if the path does not begin with a slash, or if the span is below zero.
+// If two of these features match a file, the last one wins. If the path doesn't begin with a slash or the span is below
+// zero, it throws during configuration.
 public sealed class CachedFiles(string path, TimeSpan span) : FeatureEnvelope<StaticFileOptions>((options, _) =>
     {
         var folder =

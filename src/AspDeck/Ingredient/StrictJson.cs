@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that answers 400 to JSON with a missing or unreadable value, and names it.
+/// Ingredient that answers 400 to JSON with a missing or unreadable value, and names that value.
 /// </summary>
 public sealed class StrictJson() : IngredientEnvelope(
     new JoinedIngredient(

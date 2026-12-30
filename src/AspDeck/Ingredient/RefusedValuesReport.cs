@@ -11,9 +11,9 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that fills an empty 400 with the missing and unreadable values of a JSON body.
+/// Ingredient that adds the missing and unreadable values of a JSON body to an empty 400 answer.
 /// </summary>
-// It names a hundred at most.
+// It names at most a hundred values.
 public sealed class RefusedValuesReport() : IngredientEnvelope(
     new AsIngredient(
         Place.BeforeRoute,

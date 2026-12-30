@@ -3,9 +3,9 @@ using Tonga.Text;
 namespace AspDeck.Tests.Todos;
 
 /// <summary>
-/// C# code with a route that names the given method.
+/// C# code with a route that calls the given method by its name.
 /// </summary>
-// The method has the name Work.
+// The method has to be called Work.
 public sealed class MethodRouteCode(string values, string method, string answers) : TextEnvelope(
     new AsText(
         $$"""

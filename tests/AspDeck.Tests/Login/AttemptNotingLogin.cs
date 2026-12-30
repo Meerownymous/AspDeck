@@ -11,10 +11,10 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Tests.Login;
 
 /// <summary>
-/// Login by the header Password that notes each password it checks in the given queue.
+/// Login with the header Password that notes each password it checks in the given queue.
 /// </summary>
-// It lets in the user ada with "tea", and fails at "crash". A password that begins with "slow" takes a while.
-// One that begins with "slow tea" lets in a user of that name.
+// The password "tea" lets in the user ada, and "crash" throws. A password that begins with "slow" takes a while. If it
+// begins with "slow tea", it lets in a user who has the password as their name.
 public sealed class AttemptNotingLogin(ConcurrentQueue<string> passwords) : LoginEnvelope(
     new MarkReadingLogin(
         nameof(AttemptNotingLogin),

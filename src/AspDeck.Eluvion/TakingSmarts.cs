@@ -18,7 +18,7 @@ public static class TakingSmarts
         new TakingUseCase<TWish, TOutcome>(useCase, wish);
 
     /// <summary>
-    /// Outcome of the use case for a wish made of one value of a request.
+    /// Outcome of the use case for a wish made of one value from a request.
     /// </summary>
     public static TakingUseCase<TWish, TOutcome> Taking<T, TWish, TOutcome>(
         this IUseCase<TWish, TOutcome> useCase,
@@ -31,7 +31,7 @@ public static class TakingSmarts
         );
 
     /// <summary>
-    /// Outcome of the use case for a wish made of two values of a request.
+    /// Outcome of the use case for a wish made of two values from a request.
     /// </summary>
     public static TakingUseCase<TWish, TOutcome> Taking<T0, T1, TWish, TOutcome>(
         this IUseCase<TWish, TOutcome> useCase,
@@ -48,7 +48,7 @@ public static class TakingSmarts
         );
 
     /// <summary>
-    /// Outcome of the use case for a wish made of three values of a request.
+    /// Outcome of the use case for a wish made of three values from a request.
     /// </summary>
     public static TakingUseCase<TWish, TOutcome> Taking<T0, T1, T2, TWish, TOutcome>(
         this IUseCase<TWish, TOutcome> useCase,
@@ -66,7 +66,7 @@ public static class TakingSmarts
         );
 
     /// <summary>
-    /// Outcome of the use case for a wish made of four values of a request.
+    /// Outcome of the use case for a wish made of four values from a request.
     /// </summary>
     public static TakingUseCase<TWish, TOutcome> Taking<T0, T1, T2, T3, TWish, TOutcome>(
         this IUseCase<TWish, TOutcome> useCase,
@@ -85,7 +85,7 @@ public static class TakingSmarts
         );
 
     /// <summary>
-    /// Outcome of the use case for a wish made of five values of a request.
+    /// Outcome of the use case for a wish made of five values from a request.
     /// </summary>
     public static TakingUseCase<TWish, TOutcome> Taking<T0, T1, T2, T3, T4, TWish, TOutcome>(
         this IUseCase<TWish, TOutcome> useCase,

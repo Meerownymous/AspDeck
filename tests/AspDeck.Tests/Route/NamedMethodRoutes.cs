@@ -5,7 +5,7 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Paths below /shelf with none to five numbers, each with a route that names a method with a Task of a text.
+/// Paths below /shelf with zero to five numbers, each with a route that names a method that returns a Task with a text.
 /// </summary>
 public sealed class NamedMethodRoutes : TheoryData<string, IRoute>
 {

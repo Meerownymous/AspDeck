@@ -6,9 +6,9 @@ using Microsoft.CodeAnalysis.Operations;
 namespace AspDeck.Rules;
 
 /// <summary>
-/// Analyzer that refuses work of a Cycle or of Jobs that drops a Task.
+/// Analyzer that reports an error if the work of a Cycle or of Jobs drops a Task.
 /// </summary>
-// A Task that the code hands to a variable or to _ passes.
+// A Task that the code assigns to a variable or to _ is allowed.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DroppedTaskRule : DiagnosticAnalyzer
 {

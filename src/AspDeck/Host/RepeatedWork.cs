@@ -3,10 +3,9 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Host;
 
 /// <summary>
-/// Work that an app repeats from its start to its stop.
+/// Work that an app repeats from when it starts until it stops.
 /// </summary>
-// The work gives the pause to wait behind it.
-// As the app stops, the work gets a signal and a wait ends.
+// The work returns how long to pause after it. When the app stops, the work gets a signal, and a pause ends early.
 public sealed class RepeatedWork(
     Func<CancellationToken, Task> waitAtFirst,
     Func<CancellationToken, Task<TimeSpan>> runAsNextPause,

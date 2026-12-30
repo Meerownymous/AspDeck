@@ -3,7 +3,7 @@ using OneOf;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Outcome of a method that takes a value of a request.
+/// Outcome of a method that takes one value from a request.
 /// </summary>
 public sealed class MethodRequestValue<T, TOutcome>(
     IRequestValue<T> value,
@@ -22,7 +22,7 @@ public sealed class MethodRequestValue<T, TOutcome>(
 )
 {
     /// <summary>
-    /// Outcome of a method that no one can cancel.
+    /// Outcome of a method that can't be cancelled.
     /// </summary>
     public MethodRequestValue(IRequestValue<T> value, Func<T, Task<TOutcome>> valueAsOutcome) : this(
         value,
@@ -31,7 +31,7 @@ public sealed class MethodRequestValue<T, TOutcome>(
     { }
 
     /// <summary>
-    /// Outcome of a method that answers at once.
+    /// Outcome of a synchronous method.
     /// </summary>
     public MethodRequestValue(IRequestValue<T> value, Func<T, TOutcome> valueAsOutcome) : this(
         value,

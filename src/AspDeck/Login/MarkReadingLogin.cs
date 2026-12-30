@@ -1,7 +1,7 @@
 namespace AspDeck.Login;
 
 /// <summary>
-/// Login that knows a caller by their <see cref="LoginMark"/>.
+/// Login that recognizes a caller by their <see cref="LoginMark"/>.
 /// </summary>
 public sealed class MarkReadingLogin(string scheme, IRoute route) : LoginEnvelope(
     () => route,

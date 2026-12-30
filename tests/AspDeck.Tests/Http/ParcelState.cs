@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace AspDeck.Tests.Http;
 
 /// <summary>
-/// Where a parcel is, with a name of its own in JSON.
+/// State of a parcel, with its own name in JSON.
 /// </summary>
 public enum ParcelState
 {

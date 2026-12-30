@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Tests.OpenApi;
 
 /// <summary>
-/// Controllers of ASP.NET as a route.
+/// ASP.NET controllers as a route.
 /// </summary>
 public sealed class ControllersRoute() : RouteEnvelope(
     builder =>

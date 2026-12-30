@@ -8,7 +8,7 @@ namespace AspDeck.Feature;
 public abstract class FeatureEnvelope<TOptions>(Action<TOptions, IHostEnvironment> configure) : IFeature<TOptions>
 {
     /// <summary>
-    /// Feature that behaves as the given object.
+    /// Feature that behaves like the given object.
     /// </summary>
     public FeatureEnvelope(IFeature<TOptions> inner) : this(inner.Configure)
     { }

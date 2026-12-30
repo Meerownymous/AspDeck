@@ -1,6 +1,6 @@
 namespace AspDeck.Tests.Eluvion;
 
 /// <summary>
-/// Id without an order.
+/// Id that belongs to no order.
 /// </summary>
 public sealed record NoSuchOrder(Guid Id);

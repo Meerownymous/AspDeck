@@ -5,7 +5,7 @@ namespace AspDeck.Retry;
 /// <summary>
 /// Pauses between a number of tries, each twice as long as the one before.
 /// </summary>
-// No pause grows beyond a day.
+// Pauses stop growing at one day.
 public sealed class GrowingPauses(TimeSpan firstPause, int tries) : IEnumerable<TimeSpan>
 {
     private const int FIRST_PAUSE_MINUTES = 1;

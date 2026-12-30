@@ -7,7 +7,7 @@ namespace AspDeck.Route;
 public static partial class RespondingSmarts
 {
     /// <summary>
-    /// Route that answers each of two outcomes of a method, the first one by a function.
+    /// Route with one answer for each of the two outcomes of a method, the first one made by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TResult>(
         this TakingRoute<T> route,
@@ -26,7 +26,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of two outcomes of an asynchronous method, the first one by a function.
+    /// Route with one answer for each of the two outcomes of an asynchronous method, the first one made by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TResult>(
         this TakingRoute<T> route,
@@ -45,7 +45,8 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of two outcomes of a method that takes a CancellationToken, the first one by a function.
+    /// Route with one answer for each of the two outcomes of a method that takes a CancellationToken, the first one made by
+    /// a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TResult>(
         this TakingRoute<T> route,
@@ -64,7 +65,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of three outcomes of a method, the first one by a function.
+    /// Route with one answer for each of the three outcomes of a method, the first one made by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TResult>(
         this TakingRoute<T> route,
@@ -85,7 +86,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of three outcomes of an asynchronous method, the first one by a function.
+    /// Route with one answer for each of the three outcomes of an asynchronous method, the first one made by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TResult>(
         this TakingRoute<T> route,
@@ -106,7 +107,8 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of three outcomes of a method that takes a CancellationToken, the first one by a function.
+    /// Route with one answer for each of the three outcomes of a method that takes a CancellationToken, the first one made
+    /// by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TResult>(
         this TakingRoute<T> route,
@@ -127,7 +129,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of four outcomes of a method, the first one by a function.
+    /// Route with one answer for each of the four outcomes of a method, the first one made by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TCase3, TResult>(
         this TakingRoute<T> route,
@@ -150,7 +152,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of four outcomes of an asynchronous method, the first one by a function.
+    /// Route with one answer for each of the four outcomes of an asynchronous method, the first one made by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TCase3, TResult>(
         this TakingRoute<T> route,
@@ -173,7 +175,8 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of four outcomes of a method that takes a CancellationToken, the first one by a function.
+    /// Route with one answer for each of the four outcomes of a method that takes a CancellationToken, the first one made by
+    /// a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TCase3, TResult>(
         this TakingRoute<T> route,
@@ -196,7 +199,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of five outcomes of a method, the first one by a function.
+    /// Route with one answer for each of the five outcomes of a method, the first one made by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TCase3, TCase4, TResult>(
         this TakingRoute<T> route,
@@ -221,7 +224,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of five outcomes of an asynchronous method, the first one by a function.
+    /// Route with one answer for each of the five outcomes of an asynchronous method, the first one made by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TCase3, TCase4, TResult>(
         this TakingRoute<T> route,
@@ -246,7 +249,8 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of five outcomes of a method that takes a CancellationToken, the first one by a function.
+    /// Route with one answer for each of the five outcomes of a method that takes a CancellationToken, the first one made by
+    /// a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TCase3, TCase4, TResult>(
         this TakingRoute<T> route,
@@ -271,7 +275,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of six outcomes of a method, the first one by a function.
+    /// Route with one answer for each of the six outcomes of a method, the first one made by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5, TResult>(
         this TakingRoute<T> route,
@@ -298,7 +302,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of six outcomes of an asynchronous method, the first one by a function.
+    /// Route with one answer for each of the six outcomes of an asynchronous method, the first one made by a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5, TResult>(
         this TakingRoute<T> route,
@@ -325,7 +329,8 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers each of six outcomes of a method that takes a CancellationToken, the first one by a function.
+    /// Route with one answer for each of the six outcomes of a method that takes a CancellationToken, the first one made by
+    /// a function.
     /// </summary>
     public static IRoute Responding<T, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5, TResult>(
         this TakingRoute<T> route,

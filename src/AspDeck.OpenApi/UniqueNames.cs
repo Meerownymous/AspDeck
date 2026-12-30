@@ -3,7 +3,7 @@ using System.Collections;
 namespace AspDeck.OpenApi;
 
 /// <summary>
-/// Names that each get a number if they came before: Shop, Shop2.
+/// Names that get a number when they repeat: Shop, Shop2.
 /// </summary>
 public sealed class UniqueNames(IEnumerable<string> names) : IEnumerable<string>
 {

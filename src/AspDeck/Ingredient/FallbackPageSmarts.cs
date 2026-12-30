@@ -9,15 +9,15 @@ namespace AspDeck.Ingredient;
 public static class FallbackPageSmarts
 {
     /// <summary>
-    /// Fallback page that leaves unknown paths below the given one at 404.
+    /// Fallback page that still answers 404 to unknown paths below the given one.
     /// </summary>
     public static FallbackPage Except(this FallbackPage page, string path) =>
         new FallbackPage(page, new ExceptedPath(path));
 
     /// <summary>
-    /// Fallback page that answers unknown paths below the given one with the result.
+    /// Fallback page that gives the result for unknown paths below the given one.
     /// </summary>
-    // The one result answers every request, so a stream does not do.
+    // The same result answers every request, so a stream doesn't work here.
     public static FallbackPage Except(this FallbackPage page, string path, IResult answer) =>
         new FallbackPage(page, new ExceptedPath(path, answer));
 }

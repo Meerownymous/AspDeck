@@ -5,9 +5,10 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Check that lets in callers of the given schemes if a function allows them.
+/// Check that lets in callers with the given login schemes if a function allows them.
 /// </summary>
-// ASP.NET can skip its authorization. The second function then decides, and a caller it refuses gets an exception.
+// ASP.NET can skip its authorization. In that case the second function decides, and the request throws if it refuses the
+// caller.
 public sealed class CallerEndpointCheck(
     IEnumerable<string> schemes,
     Func<ClaimsPrincipal, CancellationToken, Task<bool>> allows,

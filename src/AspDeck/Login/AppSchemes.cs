@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Login;
 
 /// <summary>
-/// Name in ASP.NET of the login of a whole app, or nothing.
+/// ASP.NET name of the login for the whole app, or nothing.
 /// </summary>
 public sealed class AppSchemes(IServiceProvider services) : IAsyncEnumerable<string>
 {

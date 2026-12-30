@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Check that is made of the given function.
+/// Check made of the given function.
 /// </summary>
 public abstract class EndpointCheckEnvelope(Action<EndpointBuilder> addTo) : IEndpointCheck
 {

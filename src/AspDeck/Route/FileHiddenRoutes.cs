@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Routing.Patterns;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Paths of routes for GET that a file answers too, each with that file.
+/// Paths of GET routes that a file answers too, each with that file.
 /// </summary>
 // A path with a parameter is left out.
 public sealed class FileHiddenRoutes(

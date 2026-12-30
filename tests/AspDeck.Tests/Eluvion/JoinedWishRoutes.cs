@@ -6,7 +6,7 @@ using Xunit;
 namespace AspDeck.Tests.Eluvion;
 
 /// <summary>
-/// Paths below /shelf with two to five numbers, each with a route whose use case takes all of them as one text.
+/// Paths below /shelf with two to five numbers, each with a route whose use case takes them all as one text.
 /// </summary>
 public sealed class JoinedWishRoutes : TheoryData<string, IRoute>
 {

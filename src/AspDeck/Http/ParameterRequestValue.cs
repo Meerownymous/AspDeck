@@ -10,11 +10,10 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Value that ASP.NET reads for the parameter of a function.
+/// Value that ASP.NET reads for a function's parameter.
 /// </summary>
-// It refuses the requests that ASP.NET refuses for the function, with the same status.
-// The errors of an invalid value are in the response already.
-// It throws as its endpoint is built if two values take the body.
+// It refuses the same requests that ASP.NET refuses for the function, with the same status. The errors of an invalid value
+// are already in the response. If two values take the body, it throws when its endpoint is built.
 public sealed class ParameterRequestValue<T>(
     Func<Action<HttpContext, T>, Delegate> keepAsFunction,
     Action<EndpointBuilder, IEnumerable<object>> describe
@@ -57,7 +56,7 @@ public sealed class ParameterRequestValue<T>(
 )
 {
     /// <summary>
-    /// Value described as the parameter of the function.
+    /// Value with the same description as the function's parameter.
     /// </summary>
     public ParameterRequestValue(Func<Action<HttpContext, T>, Delegate> keepAsFunction) : this(
         keepAsFunction,

@@ -6,7 +6,7 @@ using Tonga.Text;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// Answers to requests with a client id and a secret for Basic authentication.
+/// Answers to requests that send a client id and a secret with Basic authentication.
 /// </summary>
 public sealed class CredentialsSendingAnswers(string clientId, string secret, IAnswers inner) : AnswersEnvelope(request =>
     {

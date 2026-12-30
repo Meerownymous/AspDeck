@@ -3,7 +3,7 @@ using AspDeck.Check;
 namespace AspDeck.Tests.Check;
 
 /// <summary>
-/// Health check that needs a second and a half.
+/// Health check that takes a second and a half.
 /// </summary>
 public sealed class SlowHealthCheck() : HealthCheckEnvelope(async cancel =>
     {

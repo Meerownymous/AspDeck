@@ -3,12 +3,10 @@ using Microsoft.AspNetCore.HttpOverrides;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Protocol and IP address of the visitor, from the headers of any sender.
+/// Protocol and IP address of the visitor, taken from the headers of any sender.
 /// </summary>
-// Whoever reaches the app past its proxy can forge both.
-// The last entry of each header counts.
-// The host stays the one in the header Host.
-// It throws as it is configured if the app has another one, or a ReverseProxy.
+// Anyone who can reach the app without going through its proxy can forge both. The last entry of each header counts. The
+// host is still the one in the Host header. It throws during configuration if the app has another one or a ReverseProxy.
 public sealed class UncheckedReverseProxy() : IngredientEnvelope(
     new ForwardedAddress(
         nameof(UncheckedReverseProxy),

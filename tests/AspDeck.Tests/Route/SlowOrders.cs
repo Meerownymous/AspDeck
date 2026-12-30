@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Orders that take twenty seconds, and tell of their start and of a cancel.
+/// Orders that take twenty seconds and report when they start and when they are cancelled.
 /// </summary>
 public sealed class SlowOrders(TaskCompletionSource started, TaskCompletionSource cancelled) : IAsyncEnumerable<Order>
 {

@@ -4,7 +4,7 @@ using AspDeck;
 namespace Shop;
 
 /// <summary>
-/// Waiting mails in memory, the longest due first.
+/// Waiting emails in memory, the longest overdue first.
 /// </summary>
 public sealed class RamMailBacklog(
     ConcurrentDictionary<Guid, WaitingMail> mailsByOrder,

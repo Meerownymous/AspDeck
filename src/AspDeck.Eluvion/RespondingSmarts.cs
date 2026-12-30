@@ -20,7 +20,7 @@ public static class RespondingSmarts
         new RespondingHttpAnswer<TOutcome>(useCase, answer);
 
     /// <summary>
-    /// Refuses a single answer to several outcomes.
+    /// Refuses a single answer for several outcomes.
     /// </summary>
     [Obsolete("The use case has several outcomes. Name an answer for each one, in their order.", true)]
     [OverloadResolutionPriority(1)]
@@ -33,7 +33,7 @@ public static class RespondingSmarts
         new RespondingHttpAnswer<TOutcome>(useCase, answer);
 
     /// <summary>
-    /// Answer to each of two outcomes, in their order.
+    /// One answer for each of the two outcomes, in the same order.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1>> useCase,
@@ -47,7 +47,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer to each of three outcomes, in their order.
+    /// One answer for each of the three outcomes, in the same order.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2>> useCase,
@@ -63,7 +63,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer to each of four outcomes, in their order.
+    /// One answer for each of the four outcomes, in the same order.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
@@ -81,7 +81,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer to each of five outcomes, in their order.
+    /// One answer for each of the five outcomes, in the same order.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
@@ -101,7 +101,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer to each of six outcomes, in their order.
+    /// One answer for each of the six outcomes, in the same order.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
@@ -123,7 +123,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer to each of two outcomes, in their order, the first one by a function.
+    /// One answer for each of the two outcomes, in the same order, with a function for the first.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TResult>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1>> useCase,
@@ -138,7 +138,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer to each of three outcomes, in their order, the first one by a function.
+    /// One answer for each of the three outcomes, in the same order, with a function for the first.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TResult>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2>> useCase,
@@ -155,7 +155,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer to each of four outcomes, in their order, the first one by a function.
+    /// One answer for each of the four outcomes, in the same order, with a function for the first.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TResult>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
@@ -174,7 +174,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer to each of five outcomes, in their order, the first one by a function.
+    /// One answer for each of the five outcomes, in the same order, with a function for the first.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TResult>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
@@ -195,7 +195,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer to each of six outcomes, in their order, the first one by a function.
+    /// One answer for each of the six outcomes, in the same order, with a function for the first.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5, TResult>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
@@ -218,7 +218,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer with a result for the only outcome.
+    /// Result for the only outcome.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TOutcome, TResult>(
         this TakingUseCase<TWish, TOutcome> useCase,
@@ -240,7 +240,7 @@ public static class RespondingSmarts
         new RespondingResultHttpAnswer<TOutcome, IResult>(useCase, outcomeAsResult);
 
     /// <summary>
-    /// Answer with a result for each of two outcomes, in their order.
+    /// One result for each of the two outcomes, in the same order.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TResult0, TResult1>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1>> useCase,
@@ -256,7 +256,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer with a result for each of three outcomes, in their order.
+    /// One result for each of the three outcomes, in the same order.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TResult0, TResult1, TResult2>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2>> useCase,
@@ -275,7 +275,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer with a result for each of four outcomes, in their order.
+    /// One result for each of the four outcomes, in the same order.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TResult0, TResult1, TResult2, TResult3>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
@@ -297,7 +297,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer with a result for each of five outcomes, in their order.
+    /// One result for each of the five outcomes, in the same order.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TResult0, TResult1, TResult2, TResult3, TResult4>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
@@ -322,7 +322,7 @@ public static class RespondingSmarts
         );
 
     /// <summary>
-    /// Answer with a result for each of six outcomes, in their order.
+    /// One result for each of the six outcomes, in the same order.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5, TResult0, TResult1, TResult2, TResult3, TResult4, TResult5>(
         this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,

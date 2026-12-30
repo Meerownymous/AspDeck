@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Tests.Http;
 
 /// <summary>
-/// Routes that send back a value of their path, once by a function and once by a method.
+/// Routes that send back a value from their path, once with a function and once with a method.
 /// </summary>
 public sealed class EchoRoutes() : RouteEnvelope(
     new JoinedRoute(

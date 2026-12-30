@@ -8,7 +8,7 @@ namespace AspDeck.Ingredient;
 public static class RedactedLogSmarts
 {
     /// <summary>
-    /// Log that writes a value of one kind as the function shows it.
+    /// Log that writes values of one kind the way the function shows them.
     /// </summary>
     public static RedactedLog Showing<T>(this RedactedLog log, Func<T, object> valueAsShown)
         where T : notnull =>

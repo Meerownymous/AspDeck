@@ -15,14 +15,13 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Answer at a path, open to everyone: 200, or 503 while a check fails.
+/// Health answer at a path, open to everyone: 200, or 503 while a check fails.
 /// </summary>
-// A check that throws or takes longer than three seconds fails. The log names it and the reason.
-// Requests at the same time share one run. A check that hangs does not start again until it ends.
-// The checks an app adds by AddHealthChecks of ASP.NET count at each path, and may set a time limit of their own.
-// A Degraded of ASP.NET gets 200.
-// An app does not start with two at one path, with two checks of one name in one of them,
-// or with a route for GET or HEAD at the path.
+// A check fails if it throws or takes longer than three seconds. The log names the check and the reason. Requests that come
+// at the same time share one run. A check that hangs doesn't start again until it ends. Checks that an app adds with
+// AddHealthChecks of ASP.NET count at every path, and they may set their own time limit. The ASP.NET status Degraded gets
+// 200. The app doesn't start if two of these answers have the same path, if one of them has two checks with the same name,
+// or if a route answers GET or HEAD at the path.
 public sealed class Health(
     string path,
     HealthCheckRegistration[] checks,
@@ -54,19 +53,19 @@ public sealed class Health(
     private readonly IFeature<HealthCheckRegistration>[] features = features;
 
     /// <summary>
-    /// Answer at /health.
+    /// Health answer at /health.
     /// </summary>
     public Health() : this(PATH)
     { }
 
     /// <summary>
-    /// Answer whose checks have three seconds.
+    /// Health answer that gives each check three seconds.
     /// </summary>
     public Health(string path, params HealthCheckRegistration[] checks) : this(path, checks, features: [])
     { }
 
     /// <summary>
-    /// The given answer with further checks.
+    /// The given health answer with further checks.
     /// </summary>
     public Health(Health health, params HealthCheckRegistration[] checks) : this(
         health.path,
@@ -76,7 +75,7 @@ public sealed class Health(
     { }
 
     /// <summary>
-    /// The given answer with further features of each check.
+    /// The given health answer with further features for each check.
     /// </summary>
     public Health(Health health, params IFeature<HealthCheckRegistration>[] features) : this(
         health.path,

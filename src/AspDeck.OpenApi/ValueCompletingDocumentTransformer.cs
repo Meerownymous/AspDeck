@@ -5,7 +5,7 @@ using Microsoft.OpenApi;
 namespace AspDeck.OpenApi;
 
 /// <summary>
-/// Change that names each value of a path, also one the function of a route does not take.
+/// Change that lists every value in a path, even if the route's function doesn't take it.
 /// </summary>
 public sealed class ValueCompletingDocumentTransformer : IOpenApiDocumentTransformer
 {

@@ -6,10 +6,10 @@ using Microsoft.AspNetCore.Authorization;
 namespace AspDeck.OpenApi;
 
 /// <summary>
-/// Checks that a route asks of each caller, each with the login that names the caller.
+/// Checks that each caller of a route has to pass, each with the login that identifies the caller.
 /// </summary>
-// Outside a Closed that login is the one of the app, here AppSchemes.
-// The fallback policies count for a route that names no rule at all.
+// Outside a Closed, that login is the app's own, shown here as AppSchemes. The fallback policies apply to a route that has
+// no rule of its own.
 public sealed class RequiredChecks(
     IEnumerable<object> metadata,
     params AuthorizationPolicy[] fallbackPolicies

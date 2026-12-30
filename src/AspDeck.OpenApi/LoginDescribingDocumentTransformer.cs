@@ -10,10 +10,10 @@ using Microsoft.OpenApi;
 namespace AspDeck.OpenApi;
 
 /// <summary>
-/// Change that says how a caller gets in by each login the routes need.
+/// Change that explains how a caller uses each login the routes need.
 /// </summary>
-// A login that is no cookie and names no HttpAuthenticationScheme counts as a value in the header Authorization.
-// Each login gets a short name, such as BasicAuthLogin, and the second one of a kind BasicAuthLogin2.
+// A login that is not a cookie and has no HttpAuthenticationScheme is described as a value in the Authorization header.
+// Each login gets a short name, such as BasicAuthLogin, and the second one of the same kind is called BasicAuthLogin2.
 public sealed class LoginDescribingDocumentTransformer : IOpenApiDocumentTransformer
 {
     public async Task TransformAsync(

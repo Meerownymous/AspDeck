@@ -4,11 +4,10 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.LogLine;
 
 /// <summary>
-/// Logger that writes the results of the given functions in place of the values they find.
+/// Logger that replaces the values the given functions find with their results.
 /// </summary>
-// The last function that finds a value counts.
-// A function also finds an element of a list and the result of another function.
-// A scope keeps a list as it was at its begin.
+// If several functions find a value, the last one wins. A function also finds the elements of a list and the result of
+// another function. A scope keeps a list as it was when the scope began.
 public sealed class ValueReplacingLogger(
     ILogger inner,
     Func<object[], ILookup<object, object>>[] replacements

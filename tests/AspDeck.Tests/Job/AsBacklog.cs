@@ -11,7 +11,7 @@ public sealed class AsBacklog<TJob>(
 ) : IBacklog<TJob>
 {
     /// <summary>
-    /// The given backlog, where another function ends a job.
+    /// The given backlog, but with another function that ends a job.
     /// </summary>
     public AsBacklog(IBacklog<TJob> backlog, Func<TJob, CancellationToken, Task> end) : this(
         backlog.DueJobs,
@@ -22,7 +22,7 @@ public sealed class AsBacklog<TJob>(
     { }
 
     /// <summary>
-    /// The given backlog, where another function gives the due jobs.
+    /// The given backlog, but with another function that gives the due jobs.
     /// </summary>
     public AsBacklog(
         IBacklog<TJob> backlog,

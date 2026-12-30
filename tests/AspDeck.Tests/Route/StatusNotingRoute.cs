@@ -4,7 +4,7 @@ using AspDeck.Route;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Routes that note the start of each request and the status of its answer in the given queue.
+/// Routes that note in the given queue when each request starts and which status its answer has.
 /// </summary>
 public sealed class StatusNotingRoute(
     string name,

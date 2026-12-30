@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient made of functions, acting at one place.
+/// Ingredient made of functions that acts at one place.
 /// </summary>
 public sealed class AsIngredient(
     Action<WebApplicationBuilder> configureBuilder,
@@ -19,13 +19,13 @@ public sealed class AsIngredient(
 )
 {
     /// <summary>
-    /// Ingredient without services of its own.
+    /// Ingredient without its own services.
     /// </summary>
     public AsIngredient(Place place, Action<WebApplication> configureApp) : this(_ => { }, place, configureApp)
     { }
 
     /// <summary>
-    /// Ingredient that acts at no place.
+    /// Ingredient that only adds services and settings.
     /// </summary>
     public AsIngredient(Action<WebApplicationBuilder> configureBuilder) : this(configureBuilder, Place.Address, _ => { })
     { }

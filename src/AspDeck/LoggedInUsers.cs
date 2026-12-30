@@ -9,7 +9,7 @@ namespace AspDeck;
 /// <summary>
 /// Users of a request, one for each login that identifies them.
 /// </summary>
-// In a Closed, only its login counts.
+// Inside a Closed, only the login of that Closed counts.
 public sealed class LoggedInUsers(ClaimsPrincipal caller, HttpContext request) : IEnumerable<User>
 {
     private const int GUID_BYTES = 16;

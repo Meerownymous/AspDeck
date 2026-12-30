@@ -12,11 +12,11 @@ using Microsoft.Extensions.Primitives;
 namespace AspDeck.OpenApi;
 
 /// <summary>
-/// Description of the routes beside it at /openapi.json, in the format OpenAPI.
+/// Description of the routes next to it, at /openapi.json in the OpenAPI format.
 /// </summary>
-// In a RouteGroup it has the routes of that group alone.
-// A route is missing if a reader may not call it, such as one in another Closed, unless a Described names it.
-// Whoever may use this route may read it: everyone, or inside a Closed the callers of its login.
+// In a RouteGroup, it only has the routes of that group. A route is left out if a reader may not call it, such as one in
+// another Closed, unless a Described names it. Anyone who may use this route may read the description: everyone, or inside
+// a Closed only callers with its login.
 public sealed class OpenApiRoute(params IFeature<OpenApiOptions>[] features) : RouteEnvelope(
     new DescribingRoute(
         new JoinedFeature<OpenApiOptions>(features)

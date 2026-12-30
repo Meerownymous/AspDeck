@@ -3,9 +3,9 @@ using Xunit;
 namespace AspDeck.Tests.Todos;
 
 /// <summary>
-/// C# code of none to five values, each with a form of a method that takes them.
+/// C# code for zero to five values, each with one way to write a method that takes them.
 /// </summary>
-// The word "cases" stands for the outcomes of the method.
+// The word "cases" is a placeholder for the outcomes of the method.
 public sealed class OutcomeMethodForms : TheoryData<string, string>
 {
     public OutcomeMethodForms()

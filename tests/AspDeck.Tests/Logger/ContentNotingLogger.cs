@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace AspDeck.Tests.Logger;
 
 /// <summary>
-/// Logger that notes the text of each line and scope, with its values as JSON if they have one.
+/// Logger that notes the text of each line and scope, with its values as JSON if possible.
 /// </summary>
 public sealed class ContentNotingLogger(string category, ConcurrentQueue<string> notes) : ILogger
 {

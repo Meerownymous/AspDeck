@@ -3,7 +3,7 @@ using System.Collections;
 namespace AspDeck.Retry;
 
 /// <summary>
-/// No pause, as no further try follows the first one.
+/// No pauses, because there is only one try.
 /// </summary>
 public sealed class SingleTry : IEnumerable<TimeSpan>
 {

@@ -4,7 +4,7 @@ using System.Reflection;
 namespace AspDeck.Validation;
 
 /// <summary>
-/// Constructor parameters of a class or record that fill one of its properties.
+/// Constructor parameters of a class or record that fill the given property.
 /// </summary>
 // The longest constructor comes first.
 public sealed class NamesakeParameters(Type record, PropertyInfo property) : IEnumerable<ParameterInfo>

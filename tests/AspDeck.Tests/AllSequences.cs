@@ -3,7 +3,7 @@ using Tonga.Enumerable;
 namespace AspDeck.Tests;
 
 /// <summary>
-/// Every row of the given length that the items can form, repeats included.
+/// Every sequence of the given length that you can build from the items, with repeats.
 /// </summary>
 public sealed class AllSequences<T>(int length, params T[] items) : EnumerableEnvelope<T[]>(
     () =>

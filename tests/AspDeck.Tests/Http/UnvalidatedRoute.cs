@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Tests.Http;
 
 /// <summary>
-/// Given route without the validation of ASP.NET.
+/// Route that behaves like the given one, but without the validation of ASP.NET.
 /// </summary>
 public sealed class UnvalidatedRoute(IRoute inner) : RouteEnvelope(
     inner.Configure,

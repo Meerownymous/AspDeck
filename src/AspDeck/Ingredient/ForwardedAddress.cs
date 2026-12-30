@@ -9,13 +9,12 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Protocol, host and IP address of each request, from the X-Forwarded headers of a proxy.
+/// Protocol, host and IP address of each request, taken from the X-Forwarded headers of a proxy.
 /// </summary>
-// Without a change by the function, only a proxy on the same machine counts.
-// If the function empties both lists of proxies, every sender counts.
-// A host outside the setting AllowedHosts is ignored.
-// It switches ASPNETCORE_FORWARDEDHEADERS_ENABLED off, and warns as the app starts if it was on.
-// It throws as it is configured if the app has another one.
+// Unless the function changes it, only a proxy on the same machine is trusted. If the function empties both lists of
+// proxies, every sender is trusted. A host that isn't in the setting AllowedHosts is ignored. It switches
+// ASPNETCORE_FORWARDEDHEADERS_ENABLED off, and logs a warning when the app starts if it was on. It throws during
+// configuration if the app has another one.
 public sealed class ForwardedAddress(string name, Action<ForwardedHeadersOptions> configure) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "headers of a proxy",

@@ -3,7 +3,7 @@ using AspDeck.Testing;
 namespace AspDeck.Tests.Http;
 
 /// <summary>
-/// Answers of an app to a parcel sent as JSON.
+/// Answers of an app to a parcel that is sent as JSON.
 /// </summary>
 public sealed class PostedParcelAnswers(string json, params IIngredient[] ingredients) : AnswersEnvelope(request =>
     new HostAnswers(
@@ -17,7 +17,7 @@ public sealed class PostedParcelAnswers(string json, params IIngredient[] ingred
 )
 {
     /// <summary>
-    /// Answers to a parcel of zero kilograms.
+    /// Answers to a parcel that weighs zero kilograms.
     /// </summary>
     public PostedParcelAnswers(params IIngredient[] ingredients) : this(
         """{"kilograms":0,"address":{"town":"Bern"},"items":[]}""",

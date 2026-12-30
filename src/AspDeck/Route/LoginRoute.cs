@@ -11,9 +11,10 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Login that is there for the routes in a Closed alone.
+/// Login that only applies to the routes in a Closed.
 /// </summary>
-// Several of one login add it once. The Routes of the app map its own routes, outside every group.
+// If there are several for the same login, the login is only added once. The login's own routes are mapped by the Routes of
+// the app, outside of every group.
 public sealed class LoginRoute(ILogin login) : RouteEnvelope(
     builder =>
     {

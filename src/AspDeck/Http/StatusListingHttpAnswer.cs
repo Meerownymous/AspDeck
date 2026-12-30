@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http.Metadata;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Answer whose endpoint lists each fixed status of its results.
+/// Answer whose endpoint lists every fixed status of its results.
 /// </summary>
 public sealed class StatusListingHttpAnswer<TOutcome, TResults>(
     IRequestValue<TOutcome> outcome,
@@ -25,7 +25,7 @@ public sealed class StatusListingHttpAnswer<TOutcome, TResults>(
     where TResults : IEndpointMetadataProvider
 {
     /// <summary>
-    /// Lists nothing beside the results.
+    /// Lists nothing besides the results.
     /// </summary>
     public StatusListingHttpAnswer(
         IRequestValue<TOutcome> outcome,

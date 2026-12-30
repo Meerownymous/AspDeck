@@ -11,7 +11,7 @@ public abstract class HttpAnswerEnvelope(
 ) : IHttpAnswer
 {
     /// <summary>
-    /// Answer that behaves as the given object.
+    /// Answer that behaves like the given object.
     /// </summary>
     public HttpAnswerEnvelope(IHttpAnswer inner) : this(inner.Function, inner.Configure)
     { }

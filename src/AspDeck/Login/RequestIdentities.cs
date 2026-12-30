@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Login;
 
 /// <summary>
-/// Identities of a request by the logins its route asks for.
+/// Identities of a request, from the logins that its route asks for.
 /// </summary>
-// Without such a login, that of the whole app counts. The last login comes first, as in ASP.NET.
+// If the route asks for no login, the login of the whole app counts. The last login comes first, as in ASP.NET.
 public sealed class RequestIdentities(HttpContext request) : IAsyncEnumerable<ClaimsIdentity>
 {
     public async IAsyncEnumerator<ClaimsIdentity> GetAsyncEnumerator(CancellationToken cancellationToken = default)

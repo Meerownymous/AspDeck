@@ -5,7 +5,7 @@ namespace AspDeck.Route;
 /// <summary>
 /// Route that answers PUT requests.
 /// </summary>
-// An app does not start with one that has no answer or several.
+// The app doesn't start if one of these routes has no answer or more than one.
 public sealed class Put(string pattern, IHttpAnswer[] answers) : RouteEnvelope(
     new HttpMethodRoute("PUT", pattern, answers)
 )
@@ -13,19 +13,19 @@ public sealed class Put(string pattern, IHttpAnswer[] answers) : RouteEnvelope(
     private readonly (string Pattern, IHttpAnswer[] Answers) patternAndAnswers = (pattern, answers);
 
     /// <summary>
-    /// Route that still lacks its answer.
+    /// Route that doesn't have an answer yet.
     /// </summary>
     public Put(string pattern) : this(pattern, Array.Empty<IHttpAnswer>())
     { }
 
     /// <summary>
-    /// Route that gives the answer.
+    /// Route with the given answer.
     /// </summary>
     public Put(string pattern, IHttpAnswer answer) : this(pattern, new[] { answer })
     { }
 
     /// <summary>
-    /// Given route with the answer added.
+    /// The given route with the answer added.
     /// </summary>
     public Put(Put route, IHttpAnswer answer) : this(
         route.patternAndAnswers.Pattern,
@@ -36,7 +36,7 @@ public sealed class Put(string pattern, IHttpAnswer[] answers) : RouteEnvelope(
     /// <summary>
     /// Route that answers with the result of a function.
     /// </summary>
-    // A record among the parameters takes the JSON body: "/orders/{id}", (Guid id, NewOrder order) => …
+    // A parameter that is a record gets the JSON body: "/orders/{id}", (Guid id, NewOrder order) => …
     public Put(string pattern, Delegate answer) : this(pattern, new AsHttpAnswer(answer))
     { }
 }

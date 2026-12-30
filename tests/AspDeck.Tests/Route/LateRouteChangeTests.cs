@@ -17,7 +17,7 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// A change that another ingredient makes to a route counts as if the route had it from the beginning.
+/// If another ingredient changes a route, it counts as if the route had been that way from the beginning.
 /// </summary>
 public sealed class LateRouteChangeTests
 {

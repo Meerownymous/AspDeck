@@ -4,7 +4,7 @@ using AspDeck.Route;
 namespace AspDeck.Tests.Login;
 
 /// <summary>
-/// Login that brings its services and no route.
+/// Login that adds its services but no route.
 /// </summary>
 public sealed class LoginWithoutRoutes(ILogin inner) : LoginEnvelope(
     () =>

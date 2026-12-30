@@ -9,10 +9,10 @@ using Microsoft.AspNetCore.Routing;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Value at a placeholder of the path, read from what the function makes of its text.
+/// Value from a placeholder in the path, read after the function has converted its text.
 /// </summary>
-// An enum also takes a number without a name here. RouteEnum refuses it.
-// It throws as its endpoint is built if the path lacks the placeholder.
+// For an enum, this also accepts a number that has no name. RouteEnum refuses it. If the path doesn't have the placeholder,
+// it throws when its endpoint is built.
 public sealed class TextMappingRouteValue<T>(
     string name,
     Func<string, string> textAsReadableText

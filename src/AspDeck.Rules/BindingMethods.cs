@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 namespace AspDeck.Rules;
 
 /// <summary>
-/// Methods by which a class or record reads itself from a request: TryParse and BindAsync.
+/// Methods that let a class or record read itself from a request: TryParse and BindAsync.
 /// </summary>
 public sealed class BindingMethods(ITypeSymbol symbol) : IEnumerable<ISymbol>
 {

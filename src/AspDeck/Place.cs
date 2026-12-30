@@ -21,7 +21,7 @@ public enum Place
     Compression,
 
     /// <summary>
-    /// Real address of a request that a proxy hands on.
+    /// Real address of a request that comes through a proxy.
     /// </summary>
     ReverseProxy,
 
@@ -41,7 +41,7 @@ public enum Place
     AllowedOrigins,
 
     /// <summary>
-    /// Middleware that sees every request no earlier place answers.
+    /// Middleware that sees each request that no earlier place answers.
     /// </summary>
     BeforeFiles,
 
@@ -51,12 +51,12 @@ public enum Place
     Files,
 
     /// <summary>
-    /// Middleware that sees each request no file answers.
+    /// Middleware that sees each request that no file answers.
     /// </summary>
     BeforeLogin,
 
     /// <summary>
-    /// Count of the requests of each caller.
+    /// Count of each caller's requests.
     /// </summary>
     RequestLimit,
 
@@ -66,7 +66,7 @@ public enum Place
     Login,
 
     /// <summary>
-    /// Middleware that sees each request the login lets through.
+    /// Middleware that sees each request that the login lets through.
     /// </summary>
     BeforeRoute,
 

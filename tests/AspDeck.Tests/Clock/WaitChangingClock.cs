@@ -1,18 +1,18 @@
 namespace AspDeck.Tests.Clock;
 
 /// <summary>
-/// Clock that changes how long the timers of the given one wait.
+/// Clock that changes how long the timers of the given clock wait.
 /// </summary>
 public sealed class WaitChangingClock(TimeProvider inner, Func<TimeSpan, TimeSpan> dueTimeAsWait) : TimeProvider
 {
     /// <summary>
-    /// Clock of the machine that changes how long its timers wait.
+    /// System clock that changes how long its timers wait.
     /// </summary>
     public WaitChangingClock(Func<TimeSpan, TimeSpan> dueTimeAsWait) : this(TimeProvider.System, dueTimeAsWait)
     { }
 
     /// <summary>
-    /// Clock whose timers all wait the given time.
+    /// Clock whose timers all wait for the given time.
     /// </summary>
     public WaitChangingClock(TimeSpan wait) : this(_ => wait)
     { }

@@ -10,12 +10,12 @@ public static class CycleSmarts
     /// <summary>
     /// Cycle whose first run waits for a time of day.
     /// </summary>
-    // Each later run follows the pause, so its time of day moves on.
+    // Each later run starts after the pause, so its time of day shifts.
     public static Cycle FirstRunAt(this Cycle cycle, TimeOnly time, TimeZoneInfo zone) =>
         new Cycle(cycle, new FirstRunTime(time, zone));
 
     /// <summary>
-    /// Cycle whose first run waits for a span of time.
+    /// Cycle whose first run starts after a delay.
     /// </summary>
     public static Cycle FirstRunAfter(this Cycle cycle, TimeSpan span) => new Cycle(cycle, new FirstRunDelay(span));
 

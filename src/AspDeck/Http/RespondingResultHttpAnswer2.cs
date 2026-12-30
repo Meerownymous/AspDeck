@@ -5,7 +5,7 @@ using OneOf;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Answer with a result of ASP.NET for each of two outcomes.
+/// One ASP.NET result for each of the two outcomes.
 /// </summary>
 public sealed class RespondingResultHttpAnswer<TCase0, TCase1, TResult0, TResult1>(
     IRequestValue<OneOf<TCase0, TCase1>> outcome,

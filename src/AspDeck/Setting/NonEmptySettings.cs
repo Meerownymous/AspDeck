@@ -1,7 +1,7 @@
 namespace AspDeck.Setting;
 
 /// <summary>
-/// Settings that refuse an empty text, with an exception that names its reader.
+/// Settings that refuse an empty text with an exception that names who reads them.
 /// </summary>
 public sealed class NonEmptySettings(string readerName, ISettings inner) : ISettings
 {

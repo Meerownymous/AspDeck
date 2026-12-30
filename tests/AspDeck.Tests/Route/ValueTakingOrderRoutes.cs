@@ -4,7 +4,7 @@ using AspDeck.Route;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Routes that read an order and take a new one, each by its request values.
+/// Routes that read an order and take a new one, using request values.
 /// </summary>
 public sealed class ValueTakingOrderRoutes() : RouteEnvelope(
     new RouteGroup("/orders",

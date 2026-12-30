@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.DataProtection.Repositories;
 namespace AspDeck.LoginKey;
 
 /// <summary>
-/// XML repository made of functions, each element a text.
+/// XML repository made of functions that read and write each element as text.
 /// </summary>
 public abstract class XmlRepositoryEnvelope(Func<string[]> all, Action<string, string> add) : IXmlRepository
 {

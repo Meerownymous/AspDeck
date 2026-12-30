@@ -1,7 +1,7 @@
 namespace AspDeck.Http;
 
 /// <summary>
-/// Outcome of a method that takes five values of a request.
+/// Outcome of a method that takes five values from a request.
 /// </summary>
 public sealed class MethodRequestValue<T0, T1, T2, T3, T4, TOutcome>(
     IRequestValue<(T0, T1, T2, T3, T4)> values,
@@ -14,7 +14,7 @@ public sealed class MethodRequestValue<T0, T1, T2, T3, T4, TOutcome>(
 )
 {
     /// <summary>
-    /// Outcome of a method that no one can cancel.
+    /// Outcome of a method that can't be cancelled.
     /// </summary>
     public MethodRequestValue(IRequestValue<(T0, T1, T2, T3, T4)> values, Func<T0, T1, T2, T3, T4, Task<TOutcome>> valuesAsOutcome) : this(
         values,
@@ -23,7 +23,7 @@ public sealed class MethodRequestValue<T0, T1, T2, T3, T4, TOutcome>(
     { }
 
     /// <summary>
-    /// Outcome of a method that answers at once.
+    /// Outcome of a synchronous method.
     /// </summary>
     public MethodRequestValue(IRequestValue<(T0, T1, T2, T3, T4)> values, Func<T0, T1, T2, T3, T4, TOutcome> valuesAsOutcome) : this(
         values,

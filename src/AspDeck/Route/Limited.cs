@@ -5,11 +5,11 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Routes that share one number of requests that each caller may send in a span of time.
+/// Routes that share one limit on the requests each caller may send in a time span.
 /// </summary>
-// A caller is the user the login of the route knows, else the IP address. A request beyond the limit gets 429.
-// A request counts for each limit around its route and for the RequestLimit of the app, also if one of them refuses it.
-// The routes of a login stand outside, so its paths do not count here.
+// A caller is the user that the login of the route knows, otherwise the IP address. A request over the limit gets 429. A
+// request counts for each limit around its route and for the RequestLimit of the app, even if one of them refuses it. The
+// login's own routes are outside of it, so requests to them don't count here.
 public sealed class Limited(int requests, TimeSpan span, TimeProvider clock, params IRoute[] routes) : RouteEnvelope(
     builder =>
     {
@@ -31,7 +31,7 @@ public sealed class Limited(int requests, TimeSpan span, TimeProvider clock, par
     private const int NO_LOGIN_CHECKS = 0;
 
     /// <summary>
-    /// Limited routes by the clock of the machine.
+    /// Limited routes that use the system clock.
     /// </summary>
     public Limited(int requests, TimeSpan span, params IRoute[] routes) : this(
         requests,

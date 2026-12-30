@@ -7,10 +7,10 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.Host;
 
 /// <summary>
-/// Host made of an ingredient, that logs why it cannot be put together.
+/// Host made of an ingredient that logs the reason if it can't be put together.
 /// </summary>
-// It prints the reason to the error output if the log fails too.
-// It maps the routes ahead of the ingredient and checks them behind it.
+// If the log fails too, it prints the reason to the error output. It maps the routes before the ingredient and checks them
+// after it.
 public sealed class StartFailureLoggingHost(Func<WebApplicationBuilder> builder, IIngredient ingredient) : HostEnvelope(
     () =>
         ConfiguredApp(

@@ -4,7 +4,7 @@ using AspDeck.Tests.Route;
 namespace AspDeck.Tests.Login;
 
 /// <summary>
-/// Login by a cookie that everyone gets at /cookie, with the given roles.
+/// Login with a cookie that everyone can get at /cookie, with the given roles.
 /// </summary>
 public sealed class RoleGivingCookieLogin(params string[] roles) : LoginEnvelope(
     () => new CookieRoute("Cookies", roles),

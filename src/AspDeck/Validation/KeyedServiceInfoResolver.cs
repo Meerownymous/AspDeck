@@ -6,7 +6,7 @@ using Microsoft.Extensions.Validation;
 namespace AspDeck.Validation;
 
 /// <summary>
-/// Resolver that lets every keyed service of a function pass.
+/// Resolver that accepts every keyed service of a function without checking it.
 /// </summary>
 [Experimental("ASP0029")]
 public sealed class KeyedServiceInfoResolver : IValidatableInfoResolver

@@ -5,9 +5,9 @@ using Tonga.Enumerable;
 namespace AspDeck.Tests.Rules;
 
 /// <summary>
-/// Messages an analyzer reports for a piece of C#.
+/// Messages that an analyzer reports for a piece of C#.
 /// </summary>
-// Code that does not compile throws.
+// It throws if the code does not compile.
 public sealed class ReportedMessages(DiagnosticAnalyzer analyzer, IText code) : EnumerableEnvelope<string>(
     new ReportedDiagnostics(analyzer, code)
         .AsMapped(diagnostic => diagnostic.GetMessage())

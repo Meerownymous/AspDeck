@@ -10,9 +10,9 @@ using Microsoft.Extensions.Validation;
 namespace AspDeck.Validation;
 
 /// <summary>
-/// Resolver that finds the validation rules of a class, record or parameter by itself.
+/// Resolver that finds the validation rules of a class, record or parameter on its own.
 /// </summary>
-// A record without a rule, also in its lists and properties, is unknown to it.
+// It doesn't know a record that has no rule, neither on itself nor in its lists and properties.
 [Experimental("ASP0029")]
 public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValidatableInfoResolver
 {

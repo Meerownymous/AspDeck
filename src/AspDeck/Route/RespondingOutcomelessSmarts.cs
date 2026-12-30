@@ -6,7 +6,7 @@ namespace AspDeck.Route;
 public static partial class RespondingSmarts
 {
     /// <summary>
-    /// Route that answers once a method without an outcome is done.
+    /// Route that answers when a method without an outcome is done.
     /// </summary>
     public static IRoute Responding(
         this TakingRoute<ValueTuple> route,
@@ -19,7 +19,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once an asynchronous method without an outcome is done.
+    /// Route that answers when an asynchronous method without an outcome is done.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding(
@@ -33,7 +33,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome that takes a CancellationToken is done.
+    /// Route that answers when a method that takes a CancellationToken and has no outcome is done.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding(
@@ -47,7 +47,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome is done.
+    /// Route that answers when a method without an outcome is done.
     /// </summary>
     public static IRoute Responding<T>(
         this TakingRoute<T> route,
@@ -64,7 +64,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once an asynchronous method without an outcome is done.
+    /// Route that answers when an asynchronous method without an outcome is done.
     /// </summary>
     public static IRoute Responding<T>(
         this TakingRoute<T> route,
@@ -81,7 +81,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome that takes a CancellationToken is done.
+    /// Route that answers when a method that takes a CancellationToken and has no outcome is done.
     /// </summary>
     public static IRoute Responding<T>(
         this TakingRoute<T> route,
@@ -98,7 +98,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome is done.
+    /// Route that answers when a method without an outcome is done.
     /// </summary>
     public static IRoute Responding<T0, T1>(
         this TakingRoute<(T0, T1)> route,
@@ -115,7 +115,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once an asynchronous method without an outcome is done.
+    /// Route that answers when an asynchronous method without an outcome is done.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding<T0, T1>(
@@ -133,7 +133,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome that takes a CancellationToken is done.
+    /// Route that answers when a method that takes a CancellationToken and has no outcome is done.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding<T0, T1>(
@@ -151,7 +151,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome is done.
+    /// Route that answers when a method without an outcome is done.
     /// </summary>
     public static IRoute Responding<T0, T1, T2>(
         this TakingRoute<(T0, T1, T2)> route,
@@ -168,7 +168,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once an asynchronous method without an outcome is done.
+    /// Route that answers when an asynchronous method without an outcome is done.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding<T0, T1, T2>(
@@ -186,7 +186,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome that takes a CancellationToken is done.
+    /// Route that answers when a method that takes a CancellationToken and has no outcome is done.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding<T0, T1, T2>(
@@ -204,7 +204,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome is done.
+    /// Route that answers when a method without an outcome is done.
     /// </summary>
     public static IRoute Responding<T0, T1, T2, T3>(
         this TakingRoute<(T0, T1, T2, T3)> route,
@@ -221,7 +221,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once an asynchronous method without an outcome is done.
+    /// Route that answers when an asynchronous method without an outcome is done.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding<T0, T1, T2, T3>(
@@ -239,7 +239,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome that takes a CancellationToken is done.
+    /// Route that answers when a method that takes a CancellationToken and has no outcome is done.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding<T0, T1, T2, T3>(
@@ -257,7 +257,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome is done.
+    /// Route that answers when a method without an outcome is done.
     /// </summary>
     public static IRoute Responding<T0, T1, T2, T3, T4>(
         this TakingRoute<(T0, T1, T2, T3, T4)> route,
@@ -274,7 +274,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once an asynchronous method without an outcome is done.
+    /// Route that answers when an asynchronous method without an outcome is done.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding<T0, T1, T2, T3, T4>(
@@ -292,7 +292,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers once a method without an outcome that takes a CancellationToken is done.
+    /// Route that answers when a method that takes a CancellationToken and has no outcome is done.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding<T0, T1, T2, T3, T4>(
