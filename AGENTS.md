@@ -21,8 +21,9 @@ line.
 [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md).
 
 AspDeck brings `OneOf` along and works without a further library. Beside it, the README, the guide and every example outside [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md),
-[ADR 0050](docs/adr/0050-a-package-answers-with-a-use-case.md) and [docs/use-cases.md](docs/use-cases.md) use plain C#
-alone, without a call of Eluvion, Apia or Tonga.
+[ADR 0050](docs/adr/0050-a-package-answers-with-a-use-case.md), [docs/use-cases.md](docs/use-cases.md), the
+[README of AspDeck.Eluvion](src/AspDeck.Eluvion/README.md) and the projects `examples/Todos*` use plain C# alone,
+without a call of Eluvion, Apia or Tonga.
 
 ### A new feature
 

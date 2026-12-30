@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Without AspDeck and ASP.NET, so a use case that names one of them does not compile. -->
+    <ItemGroup>
+        <PackageReference Include="Eluvion" Version="0.3.0" />
+        <PackageReference Include="OneOf" Version="3.0.271" />
+    </ItemGroup>
+
+</Project>

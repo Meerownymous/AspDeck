@@ -481,6 +481,7 @@ If you are looking for something specific, one of these pages has it:
 | --- | --- |
 | [Routes](docs/routes.md) | `Put`, `Patch` and `Delete`, a list or an object as the answer, other statuses than 200, a method with several outcomes, the JSON check, groups |
 | [Use cases](docs/use-cases.md) | an answer with a use case of the library Eluvion |
+| [A todo app](src/AspDeck.Eluvion/README.md) | an app with use cases, built route by route, with its [code](examples/Todos/Program.cs) |
 | [Logins, users and roles](docs/logins.md) | both logins, keys, your own access rules, CSRF |
 | [Frontend](docs/frontend.md) | files, pages, CORS, OpenAPI |
 | [Production](docs/production.md) | HTTPS, proxies, health checks, limits, compression |

@@ -18,6 +18,9 @@ env:
     src/AspDeck.Testing/AspDeck.Testing.csproj
     tests/AspDeck.Tests/AspDeck.Tests.csproj
     tests/AspDeck.Azure.Tests/AspDeck.Azure.Tests.csproj
+    examples/Todos/Todos.csproj
+    examples/Todos.UseCases/Todos.UseCases.csproj
+    examples/Todos.Tests/Todos.Tests.csproj
 
 jobs:
   build-and-test:
