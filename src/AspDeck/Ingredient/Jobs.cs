@@ -5,22 +5,25 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RetryRule = System.Func<System.Exception, System.Collections.Generic.IEnumerable<System.TimeSpan>>;
+using ParallelFeature = AspDeck.IFeature<System.Collections.Generic.IList<int>>;
 using TurnFeature = AspDeck.IFeature<System.Collections.Generic.IList<AspDeck.ITurns>>;
 
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Waiting jobs of one kind, done one after another.
+/// Waiting jobs of one kind, done one after another or a few at once.
 /// </summary>
 // An app asks for due ones as soon as it has started, and again after the pause if there are none.
 // A job ends once its work is done, so a job that a stop or a crash cuts off runs again.
 // A job that throws gets 14 tries with growing pauses, or those a feature gives. The others go on meanwhile.
 // Of two such features the last one counts.
 // A job whose next pause is below a millisecond or above 49 days fails for good.
-// If the storage fails, the log has an error, and the next question comes after the pause.
+// With several at once, a slow job holds up no other, and the order is not kept.
+// If the storage fails, the log has an error, and the next question comes after the pause, or once a running job ends.
 // If the storage cannot take the outcome of a job, the app hands it over again after the pause, ahead of other jobs.
 // With turns, a server takes the turn named after the jobs, does the due ones and gives the turn back.
 // A pause below a millisecond or above 49 days throws as the app is configured.
+// Fewer than one job at once throws too.
 public sealed class Jobs<TJob> : IngredientEnvelope
 {
     private const int PAUSE_SECONDS = 5;
@@ -30,26 +33,30 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     private readonly string name;
     private readonly (IBacklog<TJob> Backlog, Func<TJob, CancellationToken, Task> Work) duty;
     private readonly (TimeSpan Pause, TimeProvider Clock) timing;
-    private readonly (IFeature<IList<RetryRule>>[] Retries, TurnFeature[] Turns) features;
+    private readonly (IFeature<IList<RetryRule>>[] Retries, TurnFeature[] Turns, ParallelFeature[] Parallelisms) features;
 
     private Jobs(
         string name,
         (IBacklog<TJob> Backlog, Func<TJob, CancellationToken, Task> Work) duty,
         (TimeSpan Pause, TimeProvider Clock) timing,
-        (IFeature<IList<RetryRule>>[] Retries, TurnFeature[] Turns) features
+        (IFeature<IList<RetryRule>>[] Retries, TurnFeature[] Turns, ParallelFeature[] Parallelisms) features
     ) : base(
         new JoinedIngredient(
             new VerifiedPause($"work on the jobs {name}", timing.Pause),
             new AsIngredient(builder =>
             {
                 var failureAsPauses = LastRule(features.Retries, builder.Environment);
+                var maxJobsAtOnce = LastLimitOrThrow(name, features.Parallelisms, builder.Environment);
                 new TurnTakingWork(
                     ($"work on the jobs {name}", $"jobs {name}"),
                     (timing.Pause, TimeSpan.Zero, timing.Clock),
                     features.Turns,
                     services => services.GetRequiredService<ILogger<Jobs<TJob>>>(),
                     _ => Task.CompletedTask,
-                    logger => WorkAsNextPause(name, duty, failureAsPauses, timing, logger)
+                    logger =>
+                        maxJobsAtOnce == 1
+                            ? WorkAsNextPause(name, duty, failureAsPauses, timing, logger)
+                            : ParallelRunsAsPause(name, maxJobsAtOnce, duty, failureAsPauses, timing, logger)
                 ).Configure(builder);
             })
         )
@@ -75,7 +82,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
         name,
         (backlog, work),
         (pause, clock),
-        (features, [])
+        (features, [], [])
     )
     { }
 
@@ -249,7 +256,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
         jobs.name,
         jobs.duty,
         jobs.timing,
-        ([.. jobs.features.Retries, .. features], jobs.features.Turns)
+        ([.. jobs.features.Retries, .. features], jobs.features.Turns, jobs.features.Parallelisms)
     )
     { }
 
@@ -261,7 +268,19 @@ public sealed class Jobs<TJob> : IngredientEnvelope
         jobs.name,
         jobs.duty,
         jobs.timing,
-        (jobs.features.Retries, [.. jobs.features.Turns, turns])
+        (jobs.features.Retries, [.. jobs.features.Turns, turns], jobs.features.Parallelisms)
+    )
+    { }
+
+    /// <summary>
+    /// The given jobs, done several at once.
+    /// </summary>
+    // Of two such features the last one counts.
+    public Jobs(Jobs<TJob> jobs, ParallelFeature parallelism) : this(
+        jobs.name,
+        jobs.duty,
+        jobs.timing,
+        (jobs.features.Retries, jobs.features.Turns, [.. jobs.features.Parallelisms, parallelism])
     )
     { }
 
@@ -274,6 +293,19 @@ public sealed class Jobs<TJob> : IngredientEnvelope
         new JoinedFeature<IList<RetryRule>>(features)
             .Configure(rules, environment);
         return rules[^1];
+    }
+
+    private static int LastLimitOrThrow(string name, ParallelFeature[] features, IHostEnvironment environment)
+    {
+        var limits = new List<int> { 1 };
+        new JoinedFeature<IList<int>>(features)
+            .Configure(limits, environment);
+        return
+            limits[^1] < 1
+                ? throw new InvalidOperationException(
+                    $"The work on the jobs {name} does {limits[^1]} jobs at once. It needs a number of one or more."
+                )
+                : limits[^1];
     }
 
     private static Func<CancellationToken, CancellationToken, Task<TimeSpan>> WorkAsNextPause(
@@ -293,6 +325,131 @@ public sealed class Jobs<TJob> : IngredientEnvelope
             }
             return dueJobs.Count == 0 ? timing.Pause : TimeSpan.Zero;
         };
+
+    private static Func<CancellationToken, CancellationToken, Task<TimeSpan>> ParallelRunsAsPause(
+        string name,
+        int maxJobsAtOnce,
+        (IBacklog<TJob> Backlog, Func<TJob, CancellationToken, Task> Work) duty,
+        RetryRule failureAsPauses,
+        (TimeSpan Pause, TimeProvider Clock) timing,
+        ILogger logger
+    ) =>
+        async (cancel, appStop) =>
+        {
+            var jobAsNote =
+                (DueJob<TJob> dueJob) =>
+                    Task.Run(() =>
+                        cancel.IsCancellationRequested
+                            ? Task.FromResult(() => Task.CompletedTask)
+                            : DoJob(name, duty, failureAsPauses, dueJob, logger, cancel)
+                    );
+            var runningJobs = new List<RunningJob>();
+            var waitingJobs = new Queue<DueJob<TJob>>();
+            var dueJobs = await DueJobsOrNone(name, duty.Backlog, logger, cancel);
+            AddNewJobs(dueJobs, runningJobs, waitingJobs);
+            BeginJobs(waitingJobs, runningJobs, maxJobsAtOnce, jobAsNote, cancel);
+            while (runningJobs.Count > 0)
+            {
+                await AwaitEndOrPause(
+                    runningJobs,
+                    runningJobs.Count == maxJobsAtOnce || cancel.IsCancellationRequested
+                        ? Timeout.InfiniteTimeSpan
+                        : timing.Pause,
+                    timing.Clock
+                );
+                await StoreFirstNote(runningJobs, note => StoreNote(name, note, timing, logger, appStop));
+                if (NeedsJobs(waitingJobs, runningJobs, maxJobsAtOnce, cancel))
+                    AddNewJobs(
+                        await DueJobsOrNone(name, duty.Backlog, logger, cancel),
+                        runningJobs,
+                        waitingJobs
+                    );
+                BeginJobs(waitingJobs, runningJobs, maxJobsAtOnce, jobAsNote, cancel);
+            }
+            return dueJobs.Count == 0 ? timing.Pause : TimeSpan.Zero;
+        };
+
+    private static bool NeedsJobs(
+        Queue<DueJob<TJob>> waitingJobs,
+        List<RunningJob> runningJobs,
+        int maxJobsAtOnce,
+        CancellationToken cancel
+    ) =>
+        cancel.IsCancellationRequested is false
+        && waitingJobs.Count == 0
+        && runningJobs.Count > 0
+        && runningJobs.Count < maxJobsAtOnce
+        && runningJobs.TrueForAll(run => run.Note.IsCompleted is false);
+
+    private static void AddNewJobs(
+        IReadOnlyList<DueJob<TJob>> dueJobs,
+        List<RunningJob> runningJobs,
+        Queue<DueJob<TJob>> waitingJobs
+    )
+    {
+        var begunJobs =
+            runningJobs
+                .Select(run => run.Job)
+                .ToHashSet();
+        var knowsBegunJobs =
+            dueJobs
+                .Select(dueJob => dueJob.Job)
+                .ToHashSet()
+                .IsSupersetOf(begunJobs);
+        foreach (var dueJob in dueJobs.Where(dueJob => knowsBegunJobs && begunJobs.Add(dueJob.Job)))
+            waitingJobs.Enqueue(dueJob);
+    }
+
+    private static void BeginJobs(
+        Queue<DueJob<TJob>> waitingJobs,
+        List<RunningJob> runningJobs,
+        int maxJobsAtOnce,
+        Func<DueJob<TJob>, Task<Func<Task>>> jobAsNote,
+        CancellationToken cancel
+    )
+    {
+        while (
+            runningJobs.Count < maxJobsAtOnce
+            && cancel.IsCancellationRequested is false
+            && waitingJobs.TryDequeue(out var dueJob)
+        )
+            runningJobs.Add(
+                new RunningJob(
+                    dueJob.Job,
+                    jobAsNote(dueJob)
+                )
+            );
+    }
+
+    private static async Task AwaitEndOrPause(
+        List<RunningJob> runningJobs,
+        TimeSpan longestWait,
+        TimeProvider clock
+    )
+    {
+        using var waitEnd = new CancellationTokenSource();
+        await Task.WhenAny(
+            [
+                .. runningJobs.Select(run => run.Note),
+                Task.Delay(longestWait, clock, waitEnd.Token)
+            ]
+        );
+        await waitEnd.CancelAsync();
+    }
+
+    private static async Task StoreFirstNote(
+        List<RunningJob> runningJobs,
+        Func<Func<Task>, Task> store
+    )
+    {
+        var endedIndex = runningJobs.FindIndex(run => run.Note.IsCompleted);
+        if (endedIndex >= 0)
+        {
+            var note = await runningJobs[endedIndex].Note;
+            await store(note);
+            runningJobs.RemoveAt(endedIndex);
+        }
+    }
 
     private static async Task<IReadOnlyList<DueJob<TJob>>> DueJobsOrNone(
         string name,
@@ -442,4 +599,6 @@ public sealed class Jobs<TJob> : IngredientEnvelope
         }
         return stored;
     }
+
+    private sealed record RunningJob(TJob Job, Task<Func<Task>> Note);
 }

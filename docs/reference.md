@@ -67,6 +67,7 @@ All classes an app is put together from, in tables.
 | `FirstRunTime` | `Cycle` | the first run waits for a time of day, also by `.FirstRunAt(…)` |
 | `FirstRunDelay` | `Cycle` | the first run waits for a span of time, also by `.FirstRunAfter(…)` |
 | `TurnTaking` | `Cycle`, `Jobs` | the work runs on one server at a time, by turns the app keeps, also behind the work in the constructor or by `.WithTurns(…)` |
+| `Parallelism` | `Jobs` | how many jobs run at once, in no fixed order, also by `.AtOnce(…)` |
 | `Retries` | `Jobs` | how often a failed job is tried and after which pauses, also by `.WithRetries(…)` |
 | `AddressLimitBypass` | `RequestLimit` | users with a login pass even if their IP address has used up its limit, also by `.UsersBypassAddressLimit()` |
 | `HstsMaxAge` | `Https` | how long a browser stays with HTTPS, also by `.For(…)` |
