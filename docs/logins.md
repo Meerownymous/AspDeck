@@ -216,6 +216,8 @@ A person who logs in at two providers is two users. Two `BasicAuthLogin` with th
 An app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) if a route takes a `User` and is
 open for everyone.
 
+A route with `.Taking(…)` takes the user by [`new LoggedInUser()`](routes.md#an-answer-for-each-outcome).
+
 ## Open routes
 
 > **Ada:** As a user, I want to read the help before I log in.\

@@ -159,6 +159,7 @@ value gets the [same 400](#missing-and-wrong-values) as at every other route, an
 | --- | --- |
 | the JSON body | `new JsonBody<NewTodo>()`, once in a `Post`, `Put` or `Patch` |
 | a value of the path, also from a `RouteGroup` | `new RouteValue<Guid>("id")`, for a `Guid`, a number, a date or a text |
+| the [`User`](logins.md#the-user) who is logged in | `new LoggedInUser()`, in a `Closed` |
 | two or three of them | one behind the other, in the order of the method |
 | nothing | `.Taking()` |
 
@@ -226,24 +227,26 @@ parameter.
 
 | Namespace | What we use from it |
 | --- | --- |
-| `AspDeck.Http` | `JsonBody`, `RouteValue`, `Ok200`, `NotFound404` and the other answers |
+| `AspDeck.Http` | `JsonBody`, `RouteValue`, `LoggedInUser`, `Ok200`, `NotFound404` and the other answers |
+| `Microsoft.AspNetCore.Mvc` | `FromQuery`, for a value of our own |
 | `OneOf` | `OneOf` |
 
 ### A value or an answer of our own
 
-A `ParameterRequestValue` takes what a function of a route could take, such as the `User`:
+A `ParameterRequestValue` takes what a function of a route could take, such as a value of the query:
 
 ```csharp
-public sealed class LoggedInUserValue()
-    : RequestValueEnvelope<User>(
-        new ParameterRequestValue<User>(keep =>
-            (User user, HttpContext request) => keep(request, user)
+// 3 for /todos?page=3, and 1 for /todos.
+public sealed class PageNumber()
+    : RequestValueEnvelope<int>(
+        new ParameterRequestValue<int>(keep =>
+            (HttpContext request, [FromQuery] int page = 1) =>
+                keep(request, page)
         )
     );
 ```
 
-`.Taking(new LoggedInUserValue(), new JsonBody<NewTodo>())` then hands both to the method. The route needs a login, as
-[every route with a `User`](logins.md).
+`.Taking(new PageNumber())` then gives the number to the method. A page that is no number gets a 400, as at a function.
 
 An answer of our own names its status:
 

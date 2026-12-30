@@ -12,10 +12,10 @@ public sealed class OrderRoutes(IOrders orders) : RouteEnvelope(
     new RouteGroup("/orders",
         new Get("/", (User user) => orders.Of(user)),
         new Get("/{id}")
-            .Taking(new LoggedInUserValue(), new RouteValue<Guid>("id"))
+            .Taking(new LoggedInUser(), new RouteValue<Guid>("id"))
             .Responding(orders.Search, new Ok200(), new NotFound404()),
         new Post("/")
-            .Taking(new LoggedInUserValue(), new JsonBody<NewOrder>())
+            .Taking(new LoggedInUser(), new JsonBody<NewOrder>())
             .Responding(
                 orders.Add,
                 order => TypedResults.Created($"/orders/{order.Id}", order),

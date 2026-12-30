@@ -1,12 +1,11 @@
-using AspDeck;
-using AspDeck.Http;
+using Microsoft.AspNetCore.Http;
 
-namespace Shop;
+namespace AspDeck.Http;
 
 /// <summary>
 /// User who sent the request.
 /// </summary>
-public sealed class LoggedInUserValue() : RequestValueEnvelope<User>(
+public sealed class LoggedInUser() : RequestValueEnvelope<User>(
     new ParameterRequestValue<User>(keep =>
         (User user, HttpContext request) => keep(request, user)
     )
