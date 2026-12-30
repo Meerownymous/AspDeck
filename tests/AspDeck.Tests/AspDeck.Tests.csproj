@@ -26,6 +26,7 @@
 
     <ItemGroup>
         <None Update="Setting\App\*.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\src\**\README.md" Link="Readme\%(RecursiveDir)README.md" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

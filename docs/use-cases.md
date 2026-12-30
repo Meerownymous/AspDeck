@@ -4,7 +4,7 @@ This page shows a route that answers with a use case of [Eluvion](https://github
 one thing a user wants of the app, as an object that knows nothing about HTTP. An app without Eluvion
 [names a method](routes.md#an-answer-for-each-outcome) in its place.
 
-[A todo app](../src/AspDeck.Eluvion/README.md) grows from no route to four, and
+[A todo app](todo-app.md) grows from no route to four, and
 [examples/Todos](../examples/Todos/Program.cs) has its code.
 
 ## A route answers with a use case

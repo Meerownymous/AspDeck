@@ -21,9 +21,9 @@ line.
 [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md).
 
 AspDeck brings `OneOf` along and works without a further library. Beside it, the README, the guide and every example outside [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md),
-[ADR 0050](docs/adr/0050-a-package-answers-with-a-use-case.md), [docs/use-cases.md](docs/use-cases.md), the
-[README of AspDeck.Eluvion](src/AspDeck.Eluvion/README.md) and the projects `examples/Todos*` use plain C# alone,
-without a call of Eluvion, Apia or Tonga.
+[ADR 0050](docs/adr/0050-a-package-answers-with-a-use-case.md), [docs/use-cases.md](docs/use-cases.md),
+[docs/todo-app.md](docs/todo-app.md), the [README of AspDeck.Eluvion](src/AspDeck.Eluvion/README.md) and the projects
+`examples/Todos*` use plain C# alone, without a call of Eluvion, Apia or Tonga.
 
 ### A new feature
 
@@ -32,6 +32,21 @@ A new feature serves a simple and a complex app with the same objects, by the th
 
 It gets one short step with a user story in `docs/tea-shop.md` at most. Everything else about it goes into the page of its
 topic in `docs/`. The README stays the guide for a first app.
+
+### The README of a package
+
+NuGet shows `src/<package>/README.md`, for a developer and for a language model that has the package folder alone. It has no
+story and no steps:
+
+| Part, in this order | What it holds |
+| --- | --- |
+| opening | what the package is and needs, and the install command |
+| one whole program | every `using`, so it compiles as it stands. `FirstProgramTests` holds it |
+| parts | a table with one line of code each. The most used ones, for `docs/reference.md` has all |
+| rules | short lines: namespaces, what stops the start, what the analyzer reports, where secrets go |
+| links | whole addresses, for NuGet opens no relative ones |
+
+A change to a public name, a rule or a namespace updates the package README in the same pull request.
 
 ### Exceptions of this repo
 
