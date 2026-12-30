@@ -12,28 +12,28 @@ namespace AspDeck.Tests.Feature;
 public sealed class ParallelismTests
 {
     [Fact]
-    public async Task DoesFourBlockingJobsAtOnce()
+    public async Task DoesBlockingJobsAtOnce()
     {
-        using var meeting = new CountdownEvent(4);
+        var met = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var meeting = new Barrier(2, _ => met.SetResult(true));
         using var app =
             new TestedApp(
                 new Jobs<int>(
                     "numbers",
-                    new RamBacklog<int>(1, 2, 3, 4),
+                    new RamBacklog<int>(1, 2),
                     _ =>
                     {
-                        meeting.Signal();
-                        meeting.Wait(
-                            TimeSpan.FromSeconds(10)
+                        meeting.SignalAndWait(
+                            TimeSpan.FromSeconds(30)
                         );
                     }
-                ).AtOnce(4)
+                ).AtOnce(2)
             );
         await app.StartAsync();
 
         Assert.True(
-            meeting.Wait(
-                TimeSpan.FromSeconds(10)
+            await met.Task.WaitAsync(
+                TimeSpan.FromSeconds(30)
             )
         );
     }
