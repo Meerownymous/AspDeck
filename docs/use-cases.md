@@ -246,6 +246,24 @@ The placeholder may also stand in the path of a `RouteGroup`.
 The [description of the app](frontend.md#describe-the-routes-with-openapi) lists the 400. A text arrives as a function
 gets it: `Red%20Rose` is `Red Rose`, and `tea%2Fgreen` keeps its `%2F`.
 
+### A wish made of one value
+
+If the wish is a record that holds the id, a function makes it:
+
+```csharp
+public sealed record OrderToClose(Guid Id);
+```
+
+```csharp
+new Post("/orders/{id}/close",
+    new OrderClosing(orders)
+        .Taking(new RouteValue<Guid>("id"), id => new OrderToClose(id))
+        .Responding(new Ok200(), new NotFound404())
+)
+```
+
+`OrderClosing` is a use case like `OrderSearch`.
+
 ### A wish of a path and a body
 
 A use case has one wish. If a `Put` takes an id and a body, a function makes one wish of both:
@@ -266,7 +284,7 @@ new Put("/orders/{id}",
 )
 ```
 
-`OrderEditing` is a use case like `OrderSearch`, whose one step changes the order. The function gets two to five values, in
+`OrderEditing` is a use case like `OrderSearch`, whose one step changes the order. The function gets one to five values, in
 the order of `.Taking(…)`. If one of them is refused, neither the function nor the use case runs. If they become many, a
 record of its own in the body is often clearer.
 

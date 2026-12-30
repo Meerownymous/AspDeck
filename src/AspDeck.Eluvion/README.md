@@ -77,12 +77,13 @@ public sealed class TodoAsOutcome()
 | Want | Code |
 | --- | --- |
 | a wish from the path | `new Get("/todos/{id}", new TodoSearch(todos).Taking(new RouteValue<Guid>("id")).Responding(new Ok200(), new NotFound404()))` |
+| a wish made of one value | `new TodoClosing(todos).Taking(new RouteValue<Guid>("id"), id => new TodoToClose(id))` |
 | a wish of path and body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>(), (id, content) => new TodoEdit(id, content))` |
 | 201 with the header `Location` | `.Responding(todo => TypedResults.Created($"/todos/{todo.Id}", todo), new Unprocessable422())` |
 | a single outcome | `.Responding(new Ok200())` |
 | a use case in a test | `await new TodoCreation(todos).Yield(new NewTodo("Buy tea"))` |
 
-`TodoSearch` and `TodoEditing` are use cases like `TodoCreation`, and `TodoEdit` is a record.
+`TodoSearch`, `TodoClosing` and `TodoEditing` are use cases like `TodoCreation`. `TodoToClose` and `TodoEdit` are records.
 
 ## Rules
 

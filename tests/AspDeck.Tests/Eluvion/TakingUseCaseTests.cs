@@ -364,6 +364,110 @@ public sealed class TakingUseCaseTests
             )
         );
 
+    [Fact]
+    public async Task HandsWishOfOneValue()
+    {
+        var notes = new List<OrderToClose>();
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    new Get("/orders/{id}",
+                        new WishNoting<OrderToClose>(notes)
+                            .Taking(new RouteValue<Guid>("id"), id => new OrderToClose(id))
+                            .Responding(new Ok200(), new NotFound404())
+                    )
+                )
+            )
+        ).Answer("/orders/4be1c6cd-7b8b-4e4e-9b1e-3c1f7e1a0001");
+
+        Assert.Equal(
+            ["4be1c6cd-7b8b-4e4e-9b1e-3c1f7e1a0001"],
+            notes.Select(wish => $"{wish.Id}")
+        );
+    }
+
+    [Fact]
+    public async Task HandsWishMadeByNamedMethod() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "\"4be1c6cd-7b8b-4e4e-9b1e-3c1f7e1a0001\""),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Get("/orders/{id}",
+                            new WishNoting<Guid>([])
+                                .Taking(new RouteValue<string>("id"), Guid.Parse)
+                                .Responding(new Ok200(), new NotFound404())
+                        )
+                    )
+                )
+            ).Answer("/orders/4BE1C6CD-7B8B-4E4E-9B1E-3C1F7E1A0001")
+        );
+
+    [Fact]
+    public async Task RefusesUnreadableValueOfWish() =>
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (
+                await new HostAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new Get("/orders/{id}",
+                                new WishNoting<OrderToClose>([])
+                                    .Taking(new RouteValue<Guid>("id"), id => new OrderToClose(id))
+                                    .Responding(new Ok200(), new NotFound404())
+                            )
+                        )
+                    )
+                ).Answer("/orders/tea")
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("/shelf/1", 2)]
+    [InlineData("/shelf/oops", 0)]
+    public async Task MakesWishOfReadableValueAlone(string path, int expected)
+    {
+        var notes = new List<string>();
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    new Get("/shelf/{number}",
+                        new WishNoting<string>(notes)
+                            .Taking(
+                                new RouteValue<int>("number"),
+                                number =>
+                                {
+                                    notes.Add("wish made");
+                                    return $"{number}";
+                                }
+                            ).Responding(new Ok200(), new NotFound404())
+                    )
+                )
+            )
+        ).Answer(path);
+
+        Assert.Equal(expected, notes.Count);
+    }
+
+    [Fact]
+    public async Task DescribesValueOfWish() =>
+        Assert.Equal(
+            """[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]""",
+            (
+                await new DescriptionAnswers(
+                    new Get("/orders/{id}",
+                        new WishNoting<OrderToClose>([])
+                            .Taking(new RouteValue<Guid>("id"), id => new OrderToClose(id))
+                            .Responding(new Ok200(), new NotFound404())
+                    ),
+                    "paths",
+                    "/orders/{id}",
+                    "get",
+                    "parameters"
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
     [Theory]
     [ClassData(typeof(JoinedWishRoutes))]
     public async Task HandsWishOfSeveralValues(string path, IRoute route) =>
@@ -406,6 +510,7 @@ public sealed class TakingUseCaseTests
     }
 
     [Theory]
+    [InlineData("new RouteValue<Guid>(\"id\"), a => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b, c) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b, c, d) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
@@ -419,9 +524,10 @@ public sealed class TakingUseCaseTests
 
     [Theory]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b, c, d, e, f) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))", "CS1501")]
+    [InlineData("new RouteValue<Guid>(\"id\"), a => a", "CS0411")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b) => a", "CS0411")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), a => new OrderEdit(a, new NewOrder(\"Green tea\", 2))", "CS1593")]
-    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "CS1929")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "CS1503")]
     public void RefusesWrongWishAtCompileTime(string arguments, params string[] errors) =>
         Assert.Equal(
             errors,

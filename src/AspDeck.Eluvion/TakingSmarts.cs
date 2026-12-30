@@ -18,6 +18,19 @@ public static class TakingSmarts
         new TakingUseCase<TWish, TOutcome>(useCase, wish);
 
     /// <summary>
+    /// Outcome of the use case for a wish made of one value of a request.
+    /// </summary>
+    public static TakingUseCase<TWish, TOutcome> Taking<T, TWish, TOutcome>(
+        this IUseCase<TWish, TOutcome> useCase,
+        IRequestValue<T> value,
+        Func<T, TWish> valueAsWish
+    ) =>
+        new TakingUseCase<TWish, TOutcome>(
+            useCase,
+            new MethodRequestValue<T, TWish>(value, valueAsWish)
+        );
+
+    /// <summary>
     /// Outcome of the use case for a wish made of two values of a request.
     /// </summary>
     public static TakingUseCase<TWish, TOutcome> Taking<T0, T1, TWish, TOutcome>(

@@ -10,7 +10,7 @@ new Ordering(orders)
     .Responding(new Created201(), new Unprocessable422())
 ```
 
-`.Taking(…)` takes an `IRequestValue` of the wish, or two to five with a function,
+`.Taking(…)` takes an `IRequestValue` of the wish, or one to five with a function,
 by [ADR 0049](0049-a-route-names-an-answer-for-each-outcome.md).
 `.Responding(…)` takes one `ICaseAnswer` for each of one to six outcomes. For a `Location`, a
 function answers the first:
