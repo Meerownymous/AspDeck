@@ -5,7 +5,7 @@
 AspDeck does work outside a request in two forms. A `Cycle` [repeats work](0031-a-cycle-runs-as-the-app-starts.md) after a fixed pause. A `JobWorker` does jobs that
 survive a restart. AspDeck declares the [interface `IJobs`](0045-a-job-ends-once-its-work-is-done.md), and the app keeps the jobs in its own storage.
 
-The constructor of a `JobWorker` takes an object that says how failed jobs go on. Without one, AspDeck tries again after
+The constructor of a `JobWorker` takes an object that says [how failed jobs go on](0046-a-failed-job-waits-by-a-list-of-pauses.md). Without one, AspDeck tries again after
 growing pauses. After a fixed number of tries the job counts as failed. It stays stored, and the log reports an error.
 
 ## Why
@@ -15,7 +15,7 @@ commit.
 
 ## Consequences
 
-- A job may run twice if the app stops in the middle of it. A mail can arrive twice.
+- A job may run twice if the app stops in the middle of it. A mail can arrive twice, and a payment with a single try too.
 - An app without storage has cycles alone.
 
 ## Rejected
