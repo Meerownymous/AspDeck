@@ -13,7 +13,7 @@ namespace AspDeck.Ingredient;
 /// </summary>
 // An app asks for due ones as soon as it has started, and again after the pause if there are none.
 // A job ends once its work is done, so a job that a stop or a crash cuts off runs again.
-// A job that throws gets ten tries with growing pauses, or those a feature gives. The others go on meanwhile.
+// A job that throws gets 14 tries with growing pauses, or those a feature gives. The others go on meanwhile.
 // Of two such features the last one counts.
 // A job whose next pause is below a millisecond or above 49 days fails for good.
 // If the storage fails, the log has an error, and the next question comes after the pause.

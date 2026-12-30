@@ -376,7 +376,7 @@ public sealed class JobsTests
     }
 
     [Fact]
-    public async Task LogsErrorAtTenthAndLastTry()
+    public async Task LogsErrorAtFourteenthAndLastTry()
     {
         var messages = new ConcurrentQueue<string>();
         var clock = new JumpingClock(DateTimeOffset.UnixEpoch);
@@ -408,7 +408,7 @@ public sealed class JobsTests
                         }
                     ),
                     (_, _) => throw new TimeoutException(),
-                    TimeSpan.FromSeconds(5),
+                    TimeSpan.FromMinutes(1),
                     clock
                 )
             );
@@ -424,7 +424,7 @@ public sealed class JobsTests
                         $"Warning: One of the jobs mails failed at try {index + 1}. "
                         + $"The next one comes after {pause}. System.TimeoutException"
                     ),
-                "Error: One of the jobs mails failed at try 10, its last one. System.TimeoutException"
+                "Error: One of the jobs mails failed at try 14, its last one. System.TimeoutException"
             ],
             messages
                 .Where(message => message.Contains("jobs mails"))

@@ -42,7 +42,7 @@ new Jobs<Mail>(
 | the work returns although it got the signal | the job counts as done |
 | the app crashes during the work, or before the end is stored | the job runs again after the start |
 | the work throws | the log has a warning, the others go on, and the job runs again after [a growing pause](#choose-the-tries-of-a-failed-job) |
-| the work throws at the last try, by default the tenth | the log has an error, and the job stays stored as failed |
+| the work throws at the last try, by default the 14th | the log has an error, and the job stays stored as failed |
 | the storage is down as AspDeck asks | the log has an error, and AspDeck asks again after the pause |
 | the storage is down as AspDeck ends or postpones a job | the log has an error, and AspDeck tells the storage again after the pause. No other job of this kind runs until then |
 | the app stops while the storage is down | AspDeck tells it once more. If that fails, the job runs again after the start |
@@ -67,8 +67,9 @@ new Jobs<Invoice>("invoices", invoices, invoice => printer.Print(invoice))
 > **Ada:** As a user, I want my mail an hour later if the mail server is down, but I never want to pay twice.\
 > **Dev:** As a developer, I want to say for each kind of job how often it is tried.
 
-A failed job gets ten tries. The first pause is a minute, and each one is twice as long as the one before. The last try
-comes about eight and a half hours after the first. `.WithRetries(…)` takes other pauses, from `AspDeck.Retry`:
+A failed job gets 14 tries. The first pause is a minute, and each one is twice as long as the one before, up to a day. The
+last try comes about 3.4 days after the first, so a mail server may be down over a weekend. `.WithRetries(…)` takes other
+pauses, from `AspDeck.Retry`:
 
 ```csharp
 new Jobs<Payment>("payments", payments, payment => bank.Pay(payment))
@@ -77,7 +78,8 @@ new Jobs<Payment>("payments", payments, payment => bank.Pay(payment))
 
 | The pauses | How often a job is tried |
 | --- | --- |
-| `new GrowingPauses()` | ten times, the default |
+| `new GrowingPauses()` | 14 times, the default |
+| `new GrowingPauses(TimeSpan.FromMinutes(1), 10)` | ten times, the last one about eight and a half hours after the first |
 | `new GrowingPauses(TimeSpan.FromSeconds(5), 4)` | four times, after at least 5, 10 and 20 seconds. No pause grows beyond a day |
 | `new EndlessTries()` | until it succeeds. The pauses grow to about four hours and stay there |
 | `new EndlessTries([TimeSpan.FromMinutes(5)])` | until it succeeds, every five minutes. The last pause of a list repeats |

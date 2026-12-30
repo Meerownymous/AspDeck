@@ -6,11 +6,19 @@ namespace AspDeck.Tests.Retry;
 public sealed class GrowingPausesTests
 {
     [Fact]
-    public void DoubleFromOneMinuteForTenTries() =>
+    public void DoubleFromOneMinuteUpToOneDay() =>
         Assert.Equal(
-            [1, 2, 4, 8, 16, 32, 64, 128, 256],
+            [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 1440, 1440],
             new GrowingPauses()
                 .Select(pause => pause.TotalMinutes)
+        );
+
+    [Fact]
+    public void LastOverWeekend() =>
+        Assert.Equal(
+            new TimeSpan(3, 10, 7, 0),
+            new GrowingPauses()
+                .Aggregate((sum, pause) => sum + pause)
         );
 
     [Fact]

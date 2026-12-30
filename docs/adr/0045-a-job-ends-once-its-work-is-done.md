@@ -16,7 +16,7 @@ new Jobs<Mail>("mails", mails, (mail, cancel) => smtp.Send(mail, cancel))
 | `Fail(job)` | keeps the job as failed |
 
 AspDeck asks for due jobs as the app starts, and again five seconds after it found none. A failed job gets
-[ten tries with growing pauses](0046-a-failed-job-waits-by-a-list-of-pauses.md).
+[14 tries with growing pauses](0046-a-failed-job-waits-by-a-list-of-pauses.md).
 
 ## Why
 
