@@ -2,8 +2,9 @@
 
 ## Decision
 
-`Routes` builds its endpoints as the app is configured, checks them and hands ASP.NET the same ones. The
-`CompositeEndpointDataSource` of ASP.NET keeps them, and builds them again if one of its sources reports a change.
+An app builds the endpoints of `Routes` as it is configured, [after every ingredient](0054-an-app-builds-its-routes-last.md),
+checks them and hands ASP.NET the same ones. The `CompositeEndpointDataSource` of ASP.NET keeps them, and builds them
+again if one of its sources reports a change.
 
 `HttpMethodRoute` checks the function of its [answer](0048-a-route-takes-its-answer-as-an-object.md) with `RequestDelegateFactory.InferMetadata`, which reads its parameters and compiles
 nothing.
@@ -19,8 +20,6 @@ route, nor an app in production to be away that long.
 - `InferMetadata` misses a value that JSON cannot read or write. The one build finds it. If that build fails, `Routes`
   checks each function in full, to name the route at fault.
 - Each convention runs once.
-- Once `Routes` is done, a group of ASP.NET inside it ignores a further route or convention, such as
-  `RequireAuthorization()`, without a message. So does `MapControllers()`. A single route throws. A `Closed` protects.
 - An `HttpMethodRoute` mapped without `Routes` shows such a value only as ASP.NET builds it.
 
 ## Measured
@@ -44,7 +43,6 @@ route, nor an app in production to be away that long.
 
 ## Rejected
 
-- A message at a late change to a group: only a second build finds it.
 - `InferMetadata` alone: the message for such a value would name no route.
 - One finished `RequestDelegate` for each function: the filters of a group would never run.
 - The endpoints of other ingredients kept too: `MapControllers` looks for its own source and would add a second one.

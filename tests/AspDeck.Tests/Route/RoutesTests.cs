@@ -6,6 +6,7 @@ using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.Access;
 using AspDeck.Tests.Host;
+using AspDeck.Tests.Ingredient;
 using AspDeck.Tests.Login;
 using AspDeck.Tests.OpenApi;
 using Microsoft.AspNetCore.Authentication;
@@ -15,7 +16,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -58,6 +58,23 @@ public sealed class RoutesTests
 
         Assert.Contains(
             "/orders/{id}/lines/{id}",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task NamesUnreadablePathToReader()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new RouteGroup("/{id}", new Get("/{id}", (int id) => id))
+                ),
+                new ReadEndpoints()
+            );
+
+        Assert.StartsWith(
+            "The route /{id}/{id} cannot be built.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
@@ -106,95 +123,22 @@ public sealed class RoutesTests
         Assert.Equal(1, builds);
     }
 
-    [Theory]
-    [InlineData("alone")]
-    [InlineData("in a group")]
-    public async Task RefusesLateAuthorizationOfRoute(string place)
+    [Fact]
+    public async Task DisposesSourceOfRoute()
     {
-        var keptRoutes = new List<RouteHandlerBuilder>();
-        using var app =
+        var disposals = new List<string>();
+        await new HostAnswers(
             new TestedApp(
                 new Routes(
                     new AsRoute(
                         _ => { },
-                        endpoints =>
-                            keptRoutes.Add(
-                                place == "alone"
-                                    ? endpoints.MapGet("/orders", () => "Green tea")
-                                    : endpoints
-                                        .MapGroup("/shop")
-                                        .MapGet("/orders", () => "Green tea")
-                            )
-                    )
-                ),
-                new AsIngredient(
-                    Place.Routes,
-                    _ => keptRoutes.Single().RequireAuthorization()
-                )
-            );
-
-        Assert.Contains(
-            "Conventions cannot be added",
-            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
-        );
-    }
-
-    [Fact]
-    public async Task IgnoresLateAuthorizationOfGroup()
-    {
-        var groups = new List<RouteGroupBuilder>();
-
-        Assert.Equal(
-            new Answer(HttpStatusCode.OK, "Green tea"),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(
-                        new AsRoute(
-                            _ => { },
-                            endpoints =>
-                            {
-                                groups.Add(endpoints.MapGroup("/shop"));
-                                groups[0].MapGet("/orders", () => "Green tea");
-                            }
-                        )
-                    ),
-                    new AsIngredient(
-                        Place.Routes,
-                        _ => groups[0].RequireAuthorization()
+                        endpoints => endpoints.DataSources.Add(new DisposalNotingDataSource(disposals))
                     )
                 )
-            ).Answer("/shop/orders")
-        );
-    }
+            )
+        ).Answer("/orders");
 
-    [Fact]
-    public async Task IgnoresLateRouteOfGroup()
-    {
-        var groups = new List<RouteGroupBuilder>();
-
-        Assert.Equal(
-            HttpStatusCode.NotFound,
-            (
-                await new HostAnswers(
-                    new TestedApp(
-                        new Routes(
-                            new AsRoute(
-                                _ => { },
-                                endpoints =>
-                                {
-                                    groups.Add(endpoints.MapGroup("/shop"));
-                                    groups[0].MapGet("/orders", () => "Green tea");
-                                }
-                            )
-                        ),
-                        new AsIngredient(
-                            Place.Routes,
-                            _ => groups[0].MapGet("/teas", () => "Green tea")
-                        )
-                    )
-                ).Answer("/shop/teas")
-            ).Status
-        );
+        Assert.NotEmpty(disposals);
     }
 
     [Theory]
