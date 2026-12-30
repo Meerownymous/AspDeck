@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using AspDeck.Http;
 using Microsoft.AspNetCore.Http;
 using OneOf;
 
@@ -9,6 +10,118 @@ namespace AspDeck.Eluvion;
 /// </summary>
 public static class RespondingSmarts
 {
+    /// <summary>
+    /// Answer to the only outcome.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TOutcome>(
+        this TakingUseCase<TWish, TOutcome> useCase,
+        ICaseAnswer answer
+    ) =>
+        new RespondingHttpAnswer<TOutcome>(useCase, answer);
+
+    /// <summary>
+    /// Refuses a single answer to several outcomes.
+    /// </summary>
+    [Obsolete("The use case has several outcomes. Name an answer for each one, in their order.", true)]
+    [OverloadResolutionPriority(1)]
+    public static IHttpAnswer Responding<TWish, TOutcome, TAnswer>(
+        this TakingUseCase<TWish, TOutcome> useCase,
+        TAnswer answer
+    )
+        where TOutcome : IOneOf
+        where TAnswer : ICaseAnswer =>
+        new RespondingHttpAnswer<TOutcome>(useCase, answer);
+
+    /// <summary>
+    /// Answer to each of two outcomes, in their order.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TCase0, TCase1>(
+        this TakingUseCase<TWish, OneOf<TCase0, TCase1>> useCase,
+        ICaseAnswer first,
+        ICaseAnswer second
+    ) =>
+        new RespondingHttpAnswer<TCase0, TCase1>(
+            useCase,
+            first,
+            second
+        );
+
+    /// <summary>
+    /// Answer to each of three outcomes, in their order.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2>(
+        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2>> useCase,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third
+    ) =>
+        new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
+            useCase,
+            first,
+            second,
+            third
+        );
+
+    /// <summary>
+    /// Answer to each of four outcomes, in their order.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3>(
+        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth
+    ) =>
+        new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
+            useCase,
+            first,
+            second,
+            third,
+            fourth
+        );
+
+    /// <summary>
+    /// Answer to each of five outcomes, in their order.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4>(
+        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth,
+        ICaseAnswer fifth
+    ) =>
+        new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
+            useCase,
+            first,
+            second,
+            third,
+            fourth,
+            fifth
+        );
+
+    /// <summary>
+    /// Answer to each of six outcomes, in their order.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
+        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
+        ICaseAnswer first,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth,
+        ICaseAnswer fifth,
+        ICaseAnswer sixth
+    ) =>
+        new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
+            useCase,
+            first,
+            second,
+            third,
+            fourth,
+            fifth,
+            sixth
+        );
+
     /// <summary>
     /// Answer with a result for the only outcome.
     /// </summary>
