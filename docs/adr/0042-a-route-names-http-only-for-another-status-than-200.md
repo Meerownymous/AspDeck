@@ -2,27 +2,27 @@
 
 ## Decision
 
-What a route returns says how it answers. Only the route knows HTTP:
+Only the route knows HTTP. The first form that fits is the one we take:
 
-| Case | What the route returns |
+| Case | How the route answers |
 | --- | --- |
-| always 200 | the value: `Order` |
-| always one other status | a typed result: `Created<Order>`, `NoContent` |
-| several outcomes | `Results<Ok<Order>, NotFound>` |
+| always 200 | a function returns the value: `Order` |
+| another status | the route names a method and a [ready answer](0049-a-route-names-an-answer-for-each-outcome.md): `new NoContent204()` |
+| several outcomes | the method returns a `OneOf`, and each outcome has a ready answer |
+| an answer that AspDeck does not have, such as a redirect | a function returns a typed result: `RedirectHttpResult` |
+| several of them | `Results<PhysicalFileHttpResult, ContentHttpResult>` |
 | an unexpected error | an exception, which `OnError` answers |
 
-The typed results are those of ASP.NET. The function names `Results<…>` once, ahead of its parameters:
+The typed results are those of ASP.NET. A function names `Results<…>` once, ahead of its parameters:
 
 ```csharp
-new Get("/orders/{id}", Results<Ok<Order>, NotFound> (Guid id) =>
-    orders.WithId(id) is [var order]
-        ? TypedResults.Ok(order)
-        : TypedResults.NotFound()
+new Get("/invoices/{id}",
+    Results<PhysicalFileHttpResult, ContentHttpResult> (Guid id) =>
+        invoices.Has(id)
+            ? TypedResults.PhysicalFile(invoices.Path(id))
+            : TypedResults.Text("No such invoice.", statusCode: 404)
 )
 ```
-
-A function has no helper for it. A method that returns a `OneOf` has one, by
-[ADR 0049](0049-a-route-names-an-answer-for-each-outcome.md).
 
 ## Why
 
@@ -38,10 +38,12 @@ We want the [description](0030-an-app-describes-its-routes.md) to tell a client 
 - A result that `Results<…>` does not list fails the build.
 - A `Results<…>` takes six results at most.
 - An `async` function writes `Task<Results<…>>`.
+- The README shows `Results.NotFound()` of ASP.NET, the simplest form for a first app. It gives an `IResult`, and the
+  description then names a 200.
 
 ## Rejected
 
 - A helper that spares writing `Results<…>` twice: the return type of the function names it once, and C# converts each
   result to it.
-- `Results.NotFound()` of ASP.NET: it gives an `IResult`, and the description then names a 200.
+- `Results<Ok<Order>, NotFound>` as the first choice: the function repeats the outcomes that the method names.
 - An exception for a missing order: it is an expected outcome, and the log would fill with errors.

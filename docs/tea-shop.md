@@ -25,28 +25,63 @@ public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
 The `RouteGroup` puts `/orders` in front of each path inside. `RouteEnvelope` is a base class. We give it a route, and
 then our class is a route too. (The `orders` in the first line is the parameter of the constructor.)
 
-The products get the same, in `ProductRoutes.cs`:
+In `Program.cs` it takes the place of the two order routes:
 
 ```csharp
-using Microsoft.AspNetCore.Http.HttpResults;
-
-public sealed class ProductRoutes(params Product[] products)
-    : RouteEnvelope(
-        new RouteGroup("/products",
-            new Get("/", () => products),
-            new Get("/{id}", Results<Ok<Product>, NotFound> (int id) =>
-                products.Any(tea => tea.Id == id)
-                    ? TypedResults.Ok(
-                        products.First(tea => tea.Id == id)
-                    )
-                    : TypedResults.NotFound()
-            )
-        )
-    );
+new Closed(
+    new BasicAuthLogin(settings.Section("Login")),
+    new OrderRoutes(orders)
+)
 ```
 
-A route names HTTP only if it answers with another status than 200. Here `Results<…>` lists the two answers the second
-route can give, and with `TypedResults` the compiler checks them.
+## A route names an answer for each outcome
+
+> **Ada:** As a user, I want to hear if the shop does not have a tea.\
+> **Dev:** As a developer, I want the build to fail if I forget an answer.
+
+The products get their own classes too. If we search for a tea by its number, there are two outcomes: we find it, or there
+is no such tea. A new file `Products.cs` says so, and `Product.cs` stays:
+
+```csharp
+using OneOf;
+
+public sealed record NoSuchProduct(int Id);
+
+public sealed class Products(params Product[] products)
+{
+    public Product[] All() => products;
+
+    public OneOf<Product, NoSuchProduct> Search(int id) =>
+        products.Any(tea => tea.Id == id)
+            ? products.First(tea => tea.Id == id)
+            : new NoSuchProduct(id);
+}
+```
+
+`OneOf<Product, NoSuchProduct>` means: the result is one of these two, a `Product` or a `NoSuchProduct`. `OneOf` comes with
+AspDeck. `Search` just returns one or the other, and it knows nothing about HTTP.
+
+The status codes are in the route. This is `ProductRoutes.cs`:
+
+```csharp
+using AspDeck.Http;
+
+public sealed class ProductRoutes(Products products) : RouteEnvelope(
+    new RouteGroup("/products",
+        new Get("/", () => products.All()),
+        new Get("/{id}")
+            .Taking(new RouteValue<int>("id"))
+            .Responding(products.Search, new Ok200(), new NotFound404())
+    )
+);
+```
+
+`AspDeck.Http` has `RouteValue` and the answers. The second route takes the `id` from the path and gives it to `Search`. We
+write `products.Search` without parentheses, because AspDeck calls it for us at each request.
+
+Then comes one answer for each outcome, in the same order as in the `OneOf`. `Ok200` sends the `Product`, and
+`NotFound404` answers a `NoSuchProduct`. Without the `NotFound404` the app does not compile.
+[Routes](routes.md#an-answer-for-each-outcome) shows more values and answers.
 
 `Program.cs` is short again. We also remove the greeting, because a real page takes its place later:
 
@@ -59,8 +94,10 @@ var app =
         new Url("http://localhost:5001"),
         new Routes(
             new ProductRoutes(
-                new Product(1, "Green tea", 4.50m),
-                new Product(2, "Earl Grey", 3.90m)
+                new Products(
+                    new Product(1, "Green tea", 4.50m),
+                    new Product(2, "Earl Grey", 3.90m)
+                )
             ),
             new Closed(
                 new BasicAuthLogin(settings.Section("Login")),
@@ -83,9 +120,9 @@ Everyone should see only their own orders. A route can ask for the `User`, just 
 ```csharp
 public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
     new RouteGroup("/orders",
-        new Get("/", (User user) => orders.Of(user.Id)),
+        new Get("/", (User user) => orders.Of(user)),
         new Post("/", (User user, NewOrder order) =>
-            orders.Add(user.Id, order)
+            orders.Add(user, order)
         )
     )
 );
@@ -103,21 +140,21 @@ public sealed record Order(
 );
 ```
 
-The class `Orders` gets a new `Add` and one more method, `Of`:
+In the class `Orders` this `Add` takes the place of the old one, and `Of` is new:
 
 ```csharp
-public Order Add(Guid userId, NewOrder order)
+public Order Add(User user, NewOrder order)
 {
     var added =
         new Order(
-            Guid.NewGuid(), userId, order.ProductId, order.Count
+            Guid.NewGuid(), user.Id, order.ProductId, order.Count
         );
     orders.Enqueue(added);
     return added;
 }
 
-public Order[] Of(Guid userId) =>
-    orders.Where(order => order.UserId == userId).ToArray();
+public Order[] Of(User user) =>
+    orders.Where(order => order.UserId == user.Id).ToArray();
 ```
 
 We order something as Anna, and then it is in the list:
@@ -151,8 +188,10 @@ public sealed class ShopRoutes(ILogin login, Orders orders)
     : RouteEnvelope(
         new JoinedRoute(
             new ProductRoutes(
-                new Product(1, "Green tea", 4.50m),
-                new Product(2, "Earl Grey", 3.90m)
+                new Products(
+                    new Product(1, "Green tea", 4.50m),
+                    new Product(2, "Earl Grey", 3.90m)
+                )
             ),
             new Closed(login, new OrderRoutes(orders))
         )
@@ -249,9 +288,9 @@ The people who pack the tea have to see all orders. We give them the role `staff
 ```csharp
 public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
     new RouteGroup("/orders",
-        new Get("/", (User user) => orders.Of(user.Id)),
+        new Get("/", (User user) => orders.Of(user)),
         new Post("/", (User user, NewOrder order) =>
-            orders.Add(user.Id, order)
+            orders.Add(user, order)
         ),
         // Only the staff may see the orders of everyone.
         new Open(
@@ -298,66 +337,41 @@ If one route in the `Closed` should be open for everyone, we put it into an `Ope
 > **Ada:** As a user, I want to open my new order again, and to hear if it does not exist.\
 > **Dev:** As a developer, I want to see at the route which answers it can give.
 
-The usual answer to a new order is a 201, with the address of the order. We change the `Post` in `OrderRoutes`, and we
-add a route for that address. The file needs `using Microsoft.AspNetCore.Http.HttpResults;` for it:
-
-```csharp
-// 201, and the header Location has the address of the order.
-new Post("/", (User user, NewOrder order) =>
-{
-    var added = orders.Add(user.Id, order);
-    return TypedResults.Created($"/orders/{added.Id}", added);
-}),
-// One order of this user, or a 404.
-new Get("/{id}", Results<Ok<Order>, NotFound> (User user, Guid id) =>
-    orders.Of(user.Id).Any(order => order.Id == id)
-        ? TypedResults.Ok(
-            orders.Of(user.Id).First(order => order.Id == id)
-        )
-        : TypedResults.NotFound()
-)
-```
-
-The order of another user gets a 404 too. The class `Orders` stays as it is and knows nothing about HTTP.
-[Routes](routes.md#another-status-than-200) shows more answers.
-
-## A route names an answer for each outcome
-
-> **Ada:** As a packer, I want to open an order by its number, and to hear if it is wrong.\
-> **Dev:** As a developer, I want the build to fail if I forget an answer.
-
-A `OneOf` holds one of several values, and it comes with AspDeck. We add `using OneOf;`, a record and a method to
-`Orders.cs`:
+The usual answer to a new order is a 201, with the address of the order. That address needs a route. So `Orders.cs` gets a
+`using OneOf;` and a record, and the class `Orders` gets a method:
 
 ```csharp
 public sealed record NoSuchOrder(Guid Id);
 ```
 
 ```csharp
-public OneOf<Order, NoSuchOrder> Search(Guid id) =>
-    orders.FirstOrDefault(order => order.Id == id) is { } found
-        ? found
+public OneOf<Order, NoSuchOrder> Search(User user, Guid id) =>
+    Of(user).Any(order => order.Id == id)
+        ? Of(user).First(order => order.Id == id)
         : new NoSuchOrder(id);
 ```
 
-A new file `PackingRoutes.cs` has the route. It names what it takes, the method, and one answer for each outcome:
+In `OrderRoutes.cs` we add `using AspDeck.Http;`. Then we change the `Post` and add a `Get` behind it:
 
 ```csharp
-using AspDeck.Http;
-
-public sealed class PackingRoutes(Orders orders) : RouteEnvelope(
-    new Open(
-        new RoleAccess("staff"),
-        new Get("/packing/{id}")
-            .Taking(new RouteValue<Guid>("id"))
-            .Responding(orders.Search, new Ok200(), new NotFound404())
-    )
-);
+new Post("/")
+    .Taking(new LoggedInUser(), new JsonBody<NewOrder>())
+    .Responding(
+        orders.Add,
+        // 201, and the header Location has the address of the order.
+        order => TypedResults.Created($"/orders/{order.Id}", order)
+    ),
+// One order of this user, or a 404.
+new Get("/{id}")
+    .Taking(new LoggedInUser(), new RouteValue<Guid>("id"))
+    .Responding(orders.Search, new Ok200(), new NotFound404()),
 ```
 
-In `ShopRoutes` it goes next to the `OrderRoutes`, inside the `Closed`. The order counts: `Ok200` answers the `Order`, and
-`NotFound404` the `NoSuchOrder`. Without the `NotFound404` the app does not compile.
-[Routes](routes.md#an-answer-for-each-outcome) shows this with a JSON body.
+`LoggedInUser` gives the `User`, and `JsonBody` reads the JSON of the request. They have the same order as the parameters
+of the method. AspDeck does not know the address of an order, so a small function makes the 201. `TypedResults` is like
+`Results`, but it also tells the compiler which answer it is.
+
+Order again with `curl -i`, and you see the 201 and the `Location`. The order of another user gets a 404 too.
 
 ## A page loads without a login
 
