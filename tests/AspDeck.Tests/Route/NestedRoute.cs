@@ -16,6 +16,11 @@ public sealed class NestedRoute(string[] blocks, int requests, ILogin login) : R
         "OpenForEveryone" => new Open(new EveryoneAccess(), new NestedRoute(blocks[1..], requests, login)),
         "OpenForAdmin" => new Open(new RoleAccess("admin"), new NestedRoute(blocks[1..], requests, login)),
         "Uncompressed" => new Uncompressed(new NestedRoute(blocks[1..], requests, login)),
+        "MiddlewareRoute" =>
+            new MiddlewareRoute(
+                (context, next) => next(context),
+                new NestedRoute(blocks[1..], requests, login)
+            ),
         "Described" => new Described(new NestedRoute(blocks[1..], requests, login)),
         "Limited" =>
             new Limited(

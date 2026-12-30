@@ -15,10 +15,10 @@ comes behind `Routes`. `ConsoleErrorLog` behind `Routes` logs no error. Neither 
 
 ## Consequences
 
-- Middleware of an app picks one of three places: `BeforeFiles` sees every request that
-  [`Https`](0024-a-request-over-http-goes-to-https.md) and
+- Middleware of the [whole app](0043-middleware-may-stand-around-routes.md) picks one of three places:
+  `BeforeFiles` sees every request that [`Https`](0024-a-request-over-http-goes-to-https.md) and
   [`AllowedOrigins`](0027-an-app-names-the-websites-that-may-call-it.md) let through, `BeforeLogin` those no file answers.
-  `BeforeRoute` knows the user, for access is checked at `Login`.
+  `BeforeRoute` knows the user, for `Login` checks access.
 - The error handling stands around all, at `OnError`. [Compression](0028-an-app-compresses-text-over-https.md), the
   [proxy](0025-an-app-names-its-proxy.md) and [`/health`](0026-a-hoster-asks-at-health.md) follow.
 - Files are open to all, ahead of [route and login](0022-a-file-goes-ahead-of-the-login.md).
