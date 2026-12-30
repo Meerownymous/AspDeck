@@ -124,7 +124,7 @@ public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer[]
         private Action<EndpointBuilder> RouteNamed(Action<EndpointBuilder> convention) =>
             endpoint =>
             {
-                var knownFilters = endpoint.FilterFactories.Count;
+                var filterCountSnapshot = endpoint.FilterFactories.Count;
                 try
                 {
                     convention(endpoint);
@@ -136,7 +136,7 @@ public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer[]
                         exception
                     );
                 }
-                for (var index = knownFilters; index < endpoint.FilterFactories.Count; index++)
+                for (var index = filterCountSnapshot; index < endpoint.FilterFactories.Count; index++)
                     endpoint.FilterFactories[index] =
                         RouteNamed(endpoint.FilterFactories[index], endpoint);
             };

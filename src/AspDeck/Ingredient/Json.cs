@@ -19,11 +19,11 @@ public sealed class Json(Action<JsonSerializerOptions> configure) : IngredientEn
 {
     private static void Change(JsonSerializerOptions options, Action<JsonSerializerOptions> configure)
     {
-        var earlierConverters = options.Converters.ToArray();
+        var converterSnapshot = options.Converters.ToArray();
         configure(options);
         foreach (
             var converter in
-            earlierConverters
+            converterSnapshot
                 .Where(options.Converters.Remove)
                 .ToArray()
         )

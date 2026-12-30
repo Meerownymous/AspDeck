@@ -70,12 +70,12 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     private sealed class StickyRoute(IRoute inner, CancellationToken complete) : RouteEnvelope(
         endpoints =>
         {
-            var otherSources = endpoints.DataSources.ToArray();
+            var sourceSnapshot = endpoints.DataSources.ToArray();
             inner.Map(endpoints);
             foreach (
                 var source in
                 endpoints.DataSources
-                    .Except(otherSources)
+                    .Except(sourceSnapshot)
                     .ToArray()
             )
             {

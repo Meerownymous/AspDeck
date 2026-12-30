@@ -37,14 +37,14 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
     private static void AddLogin(WebApplicationBuilder builder, ILogin login)
     {
         var route = login.Route();
-        var earlierServices = builder.Services.ToHashSet();
+        var serviceSnapshot = builder.Services.ToHashSet();
         route.Configure(builder);
         var schemes =
             new ClosedSchemes(
                 [
                     .. login.Schemes(),
                     .. AddedSchemes(
-                        builder.Services.Except(earlierServices)
+                        builder.Services.Except(serviceSnapshot)
                     )
                 ]
             );

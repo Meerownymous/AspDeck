@@ -14,11 +14,11 @@ public sealed class BodyRefusingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
 
     public void Describe<T>(EndpointBuilder endpoint)
     {
-        var knownCount = endpoint.Metadata.Count;
+        var metadataCountSnapshot = endpoint.Metadata.Count;
         inner.Describe<T>(endpoint);
         if (
             endpoint.Metadata
-                .Skip(knownCount)
+                .Skip(metadataCountSnapshot)
                 .OfType<IProducesResponseTypeMetadata>()
                 .SelectMany(answer => new[] { answer.Type }.OfType<Type>())
                 .Any(body => body != typeof(void))

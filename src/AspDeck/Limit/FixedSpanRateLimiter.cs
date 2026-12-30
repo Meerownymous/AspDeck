@@ -153,15 +153,15 @@ public sealed class FixedSpanRateLimiter(int limit, TimeSpan span, TimeProvider 
 
     private void ForgetNames(long now)
     {
-        var earlierSweep = Interlocked.Read(ref lastSweep.Value);
+        var sweepSnapshot = Interlocked.Read(ref lastSweep.Value);
         if (Interlocked.Read(ref heldNames.Value) > MAX_NAMES)
         {
             usages.Clear();
             Interlocked.Exchange(ref heldNames.Value, 0);
         }
         else if (
-            clock.GetElapsedTime(earlierSweep, now) >= span
-            && Interlocked.CompareExchange(ref lastSweep.Value, now, earlierSweep) == earlierSweep
+            clock.GetElapsedTime(sweepSnapshot, now) >= span
+            && Interlocked.CompareExchange(ref lastSweep.Value, now, sweepSnapshot) == sweepSnapshot
         )
         {
             foreach (var usage in usages.Where(usage => IsOver(usage.Value, now)))
