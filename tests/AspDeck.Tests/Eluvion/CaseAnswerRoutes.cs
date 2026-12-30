@@ -1,27 +1,28 @@
+using AspDeck.CaseAnswer;
 using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Route;
-using Microsoft.AspNetCore.Http;
+using AspDeck.Tests.CaseAnswer;
 using OneOf;
 
 namespace AspDeck.Tests.Eluvion;
 
 /// <summary>
-/// Routes that answer a use case with one to six outcomes.
+/// Routes that answer one to six outcomes of a use case, each with a case answer.
 /// </summary>
-public sealed class EveryOutcomeRoutes() : RouteEnvelope(
+public sealed class CaseAnswerRoutes() : RouteEnvelope(
     new JoinedRoute(
         new Get("/one/{position}",
             new OutcomeAtPosition<Order>(new Order(Guid.Empty, "Green tea", 2))
                 .Taking(new RouteValue<int>("position"))
-                .Responding(TypedResults.Ok)
+                .Responding(new Ok())
         ),
         new Get("/two/{position}",
-            new OutcomeAtPosition<OneOf<Order, RefusedCount>>(
+            new OutcomeAtPosition<OneOf<Order, NoSuchOrder>>(
                 new Order(Guid.Empty, "Green tea", 2),
-                new RefusedCount(0)
+                new NoSuchOrder(Guid.Empty)
             ).Taking(new RouteValue<int>("position"))
-                .Responding(TypedResults.Ok, TypedResults.UnprocessableEntity)
+                .Responding(new Ok(), new NotFound())
         ),
         new Get("/three/{position}",
             new OutcomeAtPosition<OneOf<Order, RefusedCount, SoldOut>>(
@@ -29,11 +30,7 @@ public sealed class EveryOutcomeRoutes() : RouteEnvelope(
                 new RefusedCount(0),
                 new SoldOut("Green tea")
             ).Taking(new RouteValue<int>("position"))
-                .Responding(
-                    order => TypedResults.Created($"/orders/{order.Id}", order),
-                    TypedResults.UnprocessableEntity,
-                    _ => TypedResults.Conflict()
-                )
+                .Responding(new Created(), new Unprocessable(), new Conflict())
         ),
         new Get("/four/{position}",
             new OutcomeAtPosition<OneOf<Order, RefusedCount, SoldOut, NoSuchOrder>>(
@@ -43,10 +40,10 @@ public sealed class EveryOutcomeRoutes() : RouteEnvelope(
                 new NoSuchOrder(Guid.Empty)
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
-                    TypedResults.Ok,
-                    refused => TypedResults.BadRequest(refused.Count),
-                    TypedResults.Conflict,
-                    TypedResults.NotFound
+                    new Ok(),
+                    new Unprocessable(),
+                    new Conflict(),
+                    new NotFound()
                 )
         ),
         new Get("/five/{position}",
@@ -58,11 +55,11 @@ public sealed class EveryOutcomeRoutes() : RouteEnvelope(
                 7
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
-                    TypedResults.Ok,
-                    TypedResults.UnprocessableEntity,
-                    TypedResults.Conflict,
-                    TypedResults.NotFound,
-                    _ => TypedResults.NoContent()
+                    new Created(),
+                    new Unprocessable(),
+                    new Conflict(),
+                    new NotFound(),
+                    new NoContent()
                 )
         ),
         new Get("/six/{position}",
@@ -75,12 +72,12 @@ public sealed class EveryOutcomeRoutes() : RouteEnvelope(
                 true
             ).Taking(new RouteValue<int>("position"))
                 .Responding(
-                    TypedResults.Ok,
-                    TypedResults.UnprocessableEntity,
-                    TypedResults.Conflict,
-                    TypedResults.NotFound,
-                    number => TypedResults.Accepted("/orders", number),
-                    TypedResults.BadRequest
+                    new Ok(),
+                    new Unprocessable(),
+                    new Conflict(),
+                    new NotFound(),
+                    new Created(),
+                    new Gone()
                 )
         )
     )

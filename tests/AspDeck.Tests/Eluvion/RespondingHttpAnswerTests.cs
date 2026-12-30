@@ -95,7 +95,7 @@ public sealed class RespondingHttpAnswerTests
             new Answer(status, body),
             await new HostAnswers(
                 new TestedApp(
-                    new Routes(new ReadyAnswerRoutes())
+                    new Routes(new CaseAnswerRoutes())
                 )
             ).Answer(path)
         );
@@ -111,7 +111,7 @@ public sealed class RespondingHttpAnswerTests
     {
         using var app =
             new TestedApp(
-                new Routes(new ReadyAnswerRoutes())
+                new Routes(new CaseAnswerRoutes())
             );
         await app.StartAsync();
 
@@ -169,6 +169,7 @@ public sealed class RespondingHttpAnswerTests
     [Theory]
     [InlineData("Order", 0, "CS1501")]
     [InlineData("Order", 2, "CS0411")]
+    [InlineData("OneOf<Order>", 1, "CS0619")]
     [InlineData("OneOf<Order, string>", 1, "CS0619")]
     [InlineData("OneOf<Order, string>", 3, "CS0411")]
     [InlineData("OneOf<Order, string, int>", 1, "CS0619")]
@@ -184,7 +185,7 @@ public sealed class RespondingHttpAnswerTests
     [InlineData("OneOf<Order, string, int, bool, long, char>", 5, "CS0411")]
     [InlineData("OneOf<Order, string, int, bool, long, char>", 7, "CS0411")]
     [InlineData("OneOf<Order, string, int, bool, long, char, byte>", 1, "CS0619")]
-    [InlineData("OneOf<Order, string, int, bool, long, char, byte>", 6, "CS0411")]
+    [InlineData("OneOf<Order, string, int, bool, long, char, byte>", 7, "CS0411")]
     public void RefusesOtherNumberOfAnswers(string outcome, int count, string error) =>
         Assert.Equal(
             [error],

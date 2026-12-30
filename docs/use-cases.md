@@ -26,7 +26,7 @@ public sealed record Order(Guid Id, string Item, int Count);
 public sealed record RefusedCount(int Count);
 ```
 
-The route says where the wish comes from, and which answer each outcome gets:
+The route says where the wish comes from, and names a case answer for each outcome:
 
 ```csharp
 using AspDeck.CaseAnswer;
@@ -57,6 +57,7 @@ The order of the answers counts: the first one is for the first outcome of the `
 | a step throws an exception | what [`OnError`](errors-and-logs.md) says, or the built-in 500 |
 
 The [description of the app](frontend.md#describe-the-routes-with-openapi) lists the status and the body of each answer.
+If two outcomes share a status, it shows the body of the later one.
 
 A use case of Eluvion takes no `CancellationToken`. It runs to its end, also if the user leaves.
 
@@ -113,9 +114,10 @@ new Post("/orders",
 )
 ```
 
-One `.Responding(…)` takes ready answers or functions, and a mix does not compile. Each ready answer has its function:
+One `.Responding(…)` takes case answers or functions, and a mix does not compile. Each case answer has a matching
+function, and the one of `Created` adds the address:
 
-| Ready answer | Function |
+| Case answer | Function |
 | --- | --- |
 | `new Ok()` | `TypedResults.Ok` |
 | `new Created()` | `order => TypedResults.Created($"/orders/{order.Id}", order)` |
@@ -125,6 +127,7 @@ One `.Responding(…)` takes ready answers or functions, and a mix does not comp
 | `new Conflict()` | `_ => TypedResults.Conflict()` |
 
 `TypedResults.Conflict` without the lambda sends the outcome as body, and so does `TypedResults.NotFound`.
+`TypedResults.Created` needs the lambda, for as a method it reads a text as the address.
 
 The description leaves out `TypedResults.Json(order)` and every result of `Results`, for their classes name no status.
 
@@ -241,7 +244,7 @@ new Put("/orders/{id}")
 ```
 
 `OrderEditing` is a use case like `OrderSearch`, whose one step changes the order. `Yield` runs it and comes from
-`Eluvion.UseCase`. The method stands ahead of the answers here.
+`Eluvion.UseCase`. Here the method comes first, then the answers.
 
 ## A test runs a use case without a server
 
