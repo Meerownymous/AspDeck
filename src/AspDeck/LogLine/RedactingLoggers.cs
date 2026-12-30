@@ -13,7 +13,8 @@ public sealed class RedactingLoggers(
 {
     private readonly string[] aspDeckNames =
     [
-        "AuthenticationScheme", "Caller", "Cycle", "FailureMessage", "Method", "Path", "Paths", "Route", "Seconds", "Warning"
+        "AuthenticationScheme", "Caller", "Cycle", "FailureMessage", "JobWorker", "Method", "Path", "Paths", "Pause",
+        "Route", "Seconds", "Try", "Warning", "Work"
     ];
 
     private readonly string[] aspNetNames =

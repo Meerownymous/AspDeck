@@ -46,7 +46,7 @@ new JobWorker<Mail>(
 | the storage is down as the worker asks | the log has an error, and the worker asks again after the pause |
 | the storage is down as the worker ends or postpones a job | the log has an error, and the worker tells the storage again after the pause. It does no other job until then |
 | the app stops while the storage is down | the worker tells it once more. If that fails, the job runs again after the start |
-| the app runs on two servers | both may do the same job |
+| the app runs on two servers | both may do the same job, unless they [take turns](#share-the-jobs-among-several-servers) |
 | the pause between two questions is below a millisecond or above 49 days | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
 
 **A job may run twice.** A mail can arrive twice if the app crashes, or stops without its storage, right after
@@ -118,6 +118,40 @@ new JobWorker<Mail>(
         .InDevelopment()
 )
 ```
+
+## Share the jobs among several servers
+
+> **Ada:** As a user, I want one mail for my order, however many servers the shop has.\
+> **Dev:** As a developer, I want to switch off a server, and another one goes on with the mails.
+
+```csharp
+new JobWorker<Mail>(
+    "mails",
+    mails,
+    (mail, cancel) => smtp.Send(mail, cancel)
+).WithTurns(new PostgresTurns(database))
+```
+
+The servers take turns, by [the same `ITurns` as a cycle](cycles.md#keep-the-turns-in-a-database). The server that has the
+turn asks for due jobs, does them and gives the turn back. The others ask again after five seconds. The name tells the
+turns apart, so each worker needs its own.
+
+| What happens | What the worker does |
+| --- | --- |
+| two servers ask at once | one of them does the jobs, and the other one waits |
+| a server stops | it gives the turn back, and another one goes on when it asks next. If it cannot, the turn ends within a minute |
+| a server crashes | another one does its jobs a minute later at most, when it asks next |
+| a job takes longer than a minute | the server takes its turn again each 20 seconds, and the others wait |
+| the storage of the turns is down as the worker asks | the log has an error, no job runs, and the worker asks again |
+| two questions in a row fail during a job, or another server has the turn | the job gets the signal of a stop, no try counts, and the other jobs wait for the next turn |
+| the storage of the jobs is down as the worker ends a job | it keeps the turn and tells the storage again, and the others wait |
+| the turn is lost after the work of a job | the worker still tells the storage that the job is done |
+
+**One server at a time does the mails**, so they keep their order. A second server takes over, and does not make them
+faster. Mails and invoices have a turn each, so two servers may do them side by side.
+
+**A job can still run twice**: after a crash, if its work ignores the signal, or if a server loses its turn in an outage of
+the storage. So it hands on [an id](#send-a-mail-for-each-order).
 
 ## Keep the jobs in a database
 

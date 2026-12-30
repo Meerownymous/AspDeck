@@ -5,10 +5,12 @@ using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.Host;
+using AspDeck.Tests.Job;
 using AspDeck.Tests.Logger;
 using AspDeck.Tests.Login;
 using AspDeck.Tests.LogLine;
 using AspDeck.Tests.Route;
+using AspDeck.Tests.Turn;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -494,6 +496,50 @@ public sealed class RedactedLogTests
         await app.StartAsync();
 
         Assert.Contains(notes, note => note.Contains("The disk is almost full."));
+    }
+
+    [Fact]
+    public async Task KeepsLinesOfJobWorker()
+    {
+        var notes = new ConcurrentQueue<string>();
+        var takes = new ConcurrentQueue<string>();
+        var end = new TaskCompletionSource();
+        using var app =
+            new NotingApp(
+                notes,
+                new RedactedLog(),
+                new JobWorker<Mail>(
+                    "mails",
+                    new RamJobs<Mail>(new Mail("ada")),
+                    _ => throw new TimeoutException()
+                ).WithTurns(
+                    new AsTurns((_, _, _, _) =>
+                    {
+                        takes.Enqueue("take");
+                        if (takes.Count == 3)
+                            end.TrySetResult();
+                        return takes.Count == 2 ? throw new TimeoutException() : Task.FromResult(true);
+                    })
+                )
+            );
+        await app.StartAsync();
+        await end.Task.WaitAsync(
+            TimeSpan.FromSeconds(10)
+        );
+
+        Assert.Equal(
+            [
+                "job worker mails failed at try 1. The next one comes after 00:01:00.",
+                "job worker mails could not ask for its turn."
+            ],
+            notes
+                .Where(note => note.Contains("job worker"))
+                .SelectMany(note =>
+                    note
+                        .Split(" | ")
+                        .Take(1)
+                ).Select(line => line[line.IndexOf("job worker", StringComparison.Ordinal)..])
+        );
     }
 
     [Fact]
