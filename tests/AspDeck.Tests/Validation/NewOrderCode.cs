@@ -3,7 +3,7 @@ using Tonga.Text;
 namespace AspDeck.Tests.Validation;
 
 /// <summary>
-/// C# code of a route that answers "ran", beside the given records.
+/// C# code of a route that answers "ran", with the given records.
 /// </summary>
 public sealed class NewOrderCode(string records, string routes) : TextEnvelope(
     new AsText(
@@ -35,7 +35,7 @@ public sealed class NewOrderCode(string records, string routes) : TextEnvelope(
 )
 {
     /// <summary>
-    /// Code that takes a NewOrder by a function and by a method.
+    /// Code that takes a NewOrder with a function and with a method.
     /// </summary>
     public NewOrderCode(string records) : this(
         records,

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Tests.Access;
 
 /// <summary>
-/// Policy provider that answers with the default policy after a pause.
+/// Policy provider that returns the default policy after a short delay.
 /// </summary>
 public sealed class LatePolicyProvider(IOptions<AuthorizationOptions> options) : IAuthorizationPolicyProvider
 {

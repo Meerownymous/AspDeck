@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Routing;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Routes with GET /orders in a group of ASP.NET that another ingredient changes.
+/// Routes with GET /orders in an ASP.NET group that another ingredient changes later.
 /// </summary>
 public sealed class LateChangedRoutes(
     Func<IRoute, IRoute> groupAsRoute,
@@ -16,7 +16,7 @@ public sealed class LateChangedRoutes(
 )
 {
     /// <summary>
-    /// Routes with a change of their group alone.
+    /// Routes where only the group changes.
     /// </summary>
     public LateChangedRoutes(Func<IRoute, IRoute> groupAsRoute, Action<RouteGroupBuilder> change) : this(
         groupAsRoute,

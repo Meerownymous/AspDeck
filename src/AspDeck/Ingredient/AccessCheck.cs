@@ -5,9 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that turns down a request without the login or the access it needs.
+/// Ingredient that refuses a request without the login or the access it needs.
 /// </summary>
-// It asks for no login in an app without the authentication of ASP.NET.
+// In an app without ASP.NET authentication, it doesn't ask for a login.
 public sealed class AccessCheck() : IngredientEnvelope(
     new AsIngredient(
         builder => builder.Services.AddAuthorization(),

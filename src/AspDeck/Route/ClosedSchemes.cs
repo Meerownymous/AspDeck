@@ -1,6 +1,6 @@
 namespace AspDeck.Route;
 
 /// <summary>
-/// Names of logins in ASP.NET that count inside a Closed alone.
+/// ASP.NET names of logins that only count inside a Closed.
 /// </summary>
 public sealed record ClosedSchemes(params string[] Names);

@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Role;
 
 /// <summary>
-/// Policy evaluator that gives a user the roles a function finds if the route needs a role.
+/// Policy evaluator that adds the roles a function finds to a user if the route needs a role.
 /// </summary>
 public sealed class RoleAddingPolicyEvaluator(
     Func<User, CancellationToken, Task<string[]>> userAsRoles,

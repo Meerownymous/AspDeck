@@ -23,15 +23,14 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 namespace AspDeck.OpenId;
 
 /// <summary>
-/// Login of people at a provider with OpenID Connect, kept by a cookie.
+/// Login for people through an OpenID Connect provider, remembered in a cookie.
 /// </summary>
-// It reads the settings Authority, ClientId and Secret.
-// The login path leads to the provider and back to the page in returnUrl.
-// That page is one of the app, or of a website in AllowedOrigins that may send cookies. Any other leads to /.
-// A POST to the logout path ends the login here and at the provider.
-// /login has /logout, and any other path has /logout below it.
-// The provider has to know the path /callback below both paths.
-// The app does not start if a setting is missing or empty, or if the authority of another machine lacks HTTPS.
+// It reads the settings Authority, ClientId and Secret. The login path leads to the provider and then back to the page in
+// returnUrl. That page has to belong to the app, or to a website in AllowedOrigins that may send cookies. Any other page
+// leads to /. A POST to the logout path ends the login here and at the provider. The logout path for /login is /logout, and
+// for any other path it is /logout below that path. The provider has to know the path /callback below both the login and
+// the logout path. The app doesn't start if a setting is missing or empty, or if the authority is on another machine and
+// has no HTTPS.
 public sealed class OpenIdLogin : LoginEnvelope
 {
     private readonly string loginPath;
@@ -73,7 +72,7 @@ public sealed class OpenIdLogin : LoginEnvelope
     /// <summary>
     /// Login at the given path, with keys for its cookies.
     /// </summary>
-    // An app with the same keys, path, authority and client id reads the cookies too.
+    // Another app with the same keys, path, authority and client id can read the cookies too.
     public OpenIdLogin(
         string loginPath,
         ISettings settings,
@@ -88,7 +87,7 @@ public sealed class OpenIdLogin : LoginEnvelope
     { }
 
     /// <summary>
-    /// The given login with further features.
+    /// The given login with more features.
     /// </summary>
     public OpenIdLogin(OpenIdLogin login, params IFeature<OpenIdConnectOptions>[] features) : this(
         login.loginPath,

@@ -12,11 +12,12 @@ using Microsoft.Net.Http.Headers;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that answers 403 to a change that a browser sends for another website.
+/// Ingredient that answers 403 if a browser sends a change on behalf of another website.
 /// </summary>
-// It checks an app if browsers send its login along by themselves, a cookie or Basic Auth, or if it has AllowedRequests.
-// Every GET, HEAD and OPTIONS passes, and so does a request without the headers of a browser.
-// The websites in AllowedOrigins pass. Without cookies, only their requests with no login of a browser do.
+// It checks an app if browsers send its login along on their own, as a cookie or with Basic Auth, or if the app has
+// AllowedRequests. Every GET, HEAD and OPTIONS request passes, and so does a request without browser headers. Requests from
+// the websites in AllowedOrigins pass. If those websites may not send cookies, only their requests without a browser login
+// pass.
 public sealed class RequestCheck() : IngredientEnvelope(
     new AsIngredient(
         Place.Login,

@@ -1,7 +1,7 @@
 namespace AspDeck.Setting;
 
 /// <summary>
-/// Settings below one name, each read by the rest of its name.
+/// Settings below one name, so you only ask for the rest of each name.
 /// </summary>
 public sealed class SectionSettings(string section, ISettings inner) : ISettings
 {

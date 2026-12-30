@@ -1,10 +1,10 @@
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Feature that lets the first run of repeated work wait for a time of day.
+/// Feature that delays the first run of repeated work until a time of day.
 /// </summary>
-// If the clock skips the time on that day, it moves on by the skip: 02:30 becomes 03:30.
-// If the time comes twice on that day, the next one counts.
+// If the clock skips that time on the day of the run, the run moves by the same amount: 02:30 becomes 03:30. If the time
+// comes twice on that day, the next one counts.
 public sealed class FirstRunTime(
     TimeOnly time,
     TimeZoneInfo zone

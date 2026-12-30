@@ -1,6 +1,6 @@
 namespace Shop;
 
 /// <summary>
-/// Number of pieces that a full shelf has of each product.
+/// Number of pieces of each product on a full shelf.
 /// </summary>
 public sealed record ShelfSize(int Pieces);

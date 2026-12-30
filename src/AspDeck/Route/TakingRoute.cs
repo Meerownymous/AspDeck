@@ -3,9 +3,9 @@ using AspDeck.Http;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Route that takes a value of each request for a method.
+/// Route that takes a value from each request and passes it to a method.
 /// </summary>
-// An app does not start with one that lacks its method.
+// The app doesn't start if one of these routes has no method.
 public sealed class TakingRoute<T> : RouteEnvelope
 {
     private readonly Func<IHttpAnswer, IRoute> answerAsRoute;
@@ -57,7 +57,7 @@ public sealed class TakingRoute<T> : RouteEnvelope
     { }
 
     /// <summary>
-    /// Given route with the answer added.
+    /// The given route with the answer added.
     /// </summary>
     public TakingRoute(TakingRoute<T> route, IHttpAnswer answer) : this(
         route.answerAsRoute,

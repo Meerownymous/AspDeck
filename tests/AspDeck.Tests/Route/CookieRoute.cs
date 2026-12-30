@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Route that hands everyone at /cookie a cookie to log in with.
+/// Route that gives everyone at /cookie a cookie to log in with.
 /// </summary>
 public sealed class CookieRoute(params ClaimsIdentity[] identities) : RouteEnvelope(
     new JoinedRoute(
@@ -27,7 +27,7 @@ public sealed class CookieRoute(params ClaimsIdentity[] identities) : RouteEnvel
 )
 {
     /// <summary>
-    /// Route whose cookie names this login and these roles.
+    /// Route whose cookie contains this login name and these roles.
     /// </summary>
     public CookieRoute(string loginName, params string[] roles) : this(
         new ClaimsIdentity(

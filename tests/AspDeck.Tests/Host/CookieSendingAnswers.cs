@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// Answers to requests with the cookie from /cookie.
+/// Answers to requests that send the cookie from /cookie.
 /// </summary>
 public sealed class CookieSendingAnswers(IHost host) : AnswersEnvelope(async request =>
     {

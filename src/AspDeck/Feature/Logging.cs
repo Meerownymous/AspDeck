@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Logging of an answered exception at one level.
+/// Logging of an answered exception at the given level.
 /// </summary>
 public sealed class Logging(LogLevel level) : FeatureEnvelope<ExceptionHandlerOptions>(
     new GivenLogging((context, exception) =>

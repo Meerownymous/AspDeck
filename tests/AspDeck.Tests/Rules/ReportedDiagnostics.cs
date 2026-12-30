@@ -7,9 +7,9 @@ using Tonga.Enumerable;
 namespace AspDeck.Tests.Rules;
 
 /// <summary>
-/// Diagnostics an analyzer reports for a piece of C#.
+/// Diagnostics that an analyzer reports for a piece of C#.
 /// </summary>
-// Code that does not compile throws.
+// It throws if the code does not compile.
 public sealed class ReportedDiagnostics(DiagnosticAnalyzer analyzer, IText code) : EnumerableEnvelope<Diagnostic>(() =>
 {
     var compilation =

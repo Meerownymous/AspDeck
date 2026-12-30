@@ -4,7 +4,7 @@ using OneOf;
 namespace Todos.UseCases;
 
 /// <summary>
-/// Blank title, refused.
+/// Check that refuses a blank title.
 /// </summary>
 public sealed class BlankTitle()
     : CaseEnvelope<NewTodo, OneOf<Todo, RefusedTitle>>(

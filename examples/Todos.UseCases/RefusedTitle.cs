@@ -1,6 +1,6 @@
 namespace Todos.UseCases;
 
 /// <summary>
-/// Refusal of a title that says nothing.
+/// Refusal of a blank title.
 /// </summary>
 public sealed record RefusedTitle(string Title);

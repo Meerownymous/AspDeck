@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace AspDeck.Rules;
 
 /// <summary>
-/// Analyzer that warns of a record or a JsonBody that a Get or a Delete cannot fill.
+/// Analyzer that warns about a record or a JsonBody that a Get or a Delete can't fill.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnfillableRecordRule : DiagnosticAnalyzer

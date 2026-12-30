@@ -5,9 +5,9 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// Answers that a browser shows to a page of the given origin.
+/// Answers that a browser would show to a page from the given origin.
 /// </summary>
-// It asks ahead of each request, and throws if a browser would block the answer.
+// Before each request it asks the app for permission, as a browser does, and it throws if a browser would block the answer.
 public sealed class CorsCheckingAnswers(string origin, IHost host) : AnswersEnvelope(async request =>
     {
         using (host)

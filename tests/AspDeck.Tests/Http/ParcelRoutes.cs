@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Tests.Http;
 
 /// <summary>
-/// Routes that note a new parcel by a function, a method and a use case.
+/// Routes that note a new parcel with a function, a method or a use case.
 /// </summary>
 public sealed class ParcelRoutes(List<NewParcel> notes) : RouteEnvelope(
     new JoinedRoute(

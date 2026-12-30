@@ -5,7 +5,7 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Paths below /shelf with none to five numbers, each with a route for a form of a method.
+/// Paths below /shelf with zero to five numbers, each with a route for one way to write a method.
 /// </summary>
 public sealed class ShelfRoutes : TheoryData<string, IRoute>
 {

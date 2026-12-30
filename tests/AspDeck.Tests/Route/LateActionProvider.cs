@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Abstractions;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Actions of controllers that ASP.NET finds only once the token is cancelled.
+/// Controller actions that ASP.NET only finds after the token is cancelled.
 /// </summary>
 public sealed class LateActionProvider(CancellationToken arrival) : IActionDescriptorProvider
 {

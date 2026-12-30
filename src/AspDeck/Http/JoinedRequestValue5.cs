@@ -1,7 +1,7 @@
 namespace AspDeck.Http;
 
 /// <summary>
-/// Five values of a request as one.
+/// Five values of a request combined into one.
 /// </summary>
 public sealed class JoinedRequestValue<T0, T1, T2, T3, T4>(
     IRequestValue<T0> first,

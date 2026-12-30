@@ -13,8 +13,8 @@ namespace AspDeck.OpenApi;
 /// <summary>
 /// Routes that the caller of a description may read about.
 /// </summary>
-// Those of its route group that ask for no more than the description itself, and those in a Described.
-// A route with a further check is missing, even if the caller would pass it.
+// These are the routes of its group that ask for no more than the description itself, and the ones in a Described. A route
+// with an additional check is left out, even if the caller would pass it.
 public sealed class ReadableRoutes(HttpContext request) : IAsyncEnumerable<ApiDescription>
 {
     public async IAsyncEnumerator<ApiDescription> GetAsyncEnumerator(CancellationToken cancellationToken = default)

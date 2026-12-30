@@ -13,7 +13,7 @@ public abstract class RequestValueEnvelope<T>(
 ) : IRequestValue<T>
 {
     /// <summary>
-    /// Value that needs nothing of its endpoint.
+    /// Value that needs nothing from its endpoint.
     /// </summary>
     public RequestValueEnvelope(Func<HttpContext, OneOf<T, RefusedRequest>> requestAsValue) : this(
         request =>
@@ -25,7 +25,7 @@ public abstract class RequestValueEnvelope<T>(
     { }
 
     /// <summary>
-    /// Value that behaves as the given object.
+    /// Value that behaves like the given object.
     /// </summary>
     public RequestValueEnvelope(IRequestValue<T> inner) : this(inner.Value, inner.Configure)
     { }

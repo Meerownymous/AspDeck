@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Tests.Http;
 
 /// <summary>
-/// Answer that throws at the named moment.
+/// Answer that throws at the given moment.
 /// </summary>
 public sealed class FailingHttpAnswer(string moment) : HttpAnswerEnvelope(
     () =>

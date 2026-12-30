@@ -12,7 +12,7 @@ public abstract class AccessEnvelope(
 ) : IAccess
 {
     /// <summary>
-    /// Access that asks for no role.
+    /// Access that doesn't ask for a role.
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, CancellationToken, Task<bool>> allows, Func<bool> needsLogin) : this(
         allows,
@@ -22,13 +22,13 @@ public abstract class AccessEnvelope(
     { }
 
     /// <summary>
-    /// Access that needs a login and asks for no role.
+    /// Access that needs a login but no role.
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, CancellationToken, Task<bool>> allows) : this(allows, () => true)
     { }
 
     /// <summary>
-    /// Access that cannot be cancelled.
+    /// Access that can't be cancelled.
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, Task<bool>> allows, Func<bool> needsLogin, Func<bool> needsRole) : this(
         (caller, _) => allows(caller),
@@ -38,7 +38,7 @@ public abstract class AccessEnvelope(
     { }
 
     /// <summary>
-    /// Access that cannot be cancelled and asks for no role.
+    /// Access that can't be cancelled and doesn't ask for a role.
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, Task<bool>> allows, Func<bool> needsLogin) : this(
         allows,
@@ -48,13 +48,13 @@ public abstract class AccessEnvelope(
     { }
 
     /// <summary>
-    /// Access that cannot be cancelled, needs a login and asks for no role.
+    /// Access that can't be cancelled and needs a login but no role.
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, Task<bool>> allows) : this(allows, () => true)
     { }
 
     /// <summary>
-    /// Access that answers at once.
+    /// Access that answers synchronously.
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, bool> allows, Func<bool> needsLogin, Func<bool> needsRole) : this(
         caller =>
@@ -67,7 +67,7 @@ public abstract class AccessEnvelope(
     { }
 
     /// <summary>
-    /// Access that answers at once and asks for no role.
+    /// Access that answers synchronously and doesn't ask for a role.
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, bool> allows, Func<bool> needsLogin) : this(
         allows,
@@ -77,13 +77,13 @@ public abstract class AccessEnvelope(
     { }
 
     /// <summary>
-    /// Access that answers at once, needs a login and asks for no role.
+    /// Access that answers synchronously and needs a login but no role.
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, bool> allows) : this(allows, () => true)
     { }
 
     /// <summary>
-    /// Access that behaves as the given object.
+    /// Access that behaves like the given object.
     /// </summary>
     public AccessEnvelope(IAccess inner) : this(inner.Allows, inner.NeedsLogin, inner.NeedsRole)
     { }

@@ -1,10 +1,9 @@
 namespace AspDeck.Testing;
 
 /// <summary>
-/// Jobs in memory, due by the given clock.
+/// Jobs in memory that become due according to the given clock.
 /// </summary>
-// It reads the given jobs anew at each call, so one that joins them later is due too.
-// Equal jobs count as one.
+// It reads the given jobs again on each call, so a job that is added later becomes due too. Equal jobs count as one.
 public sealed class RamBacklog<TJob>(TimeProvider clock, params IEnumerable<TJob> jobs) : IBacklog<TJob>
     where TJob : notnull
 {
@@ -12,7 +11,7 @@ public sealed class RamBacklog<TJob>(TimeProvider clock, params IEnumerable<TJob
     private readonly Lock gate = new();
 
     /// <summary>
-    /// Jobs in memory, due by the clock of the machine.
+    /// Jobs in memory that become due according to the system clock.
     /// </summary>
     public RamBacklog(params IEnumerable<TJob> jobs) : this(TimeProvider.System, jobs)
     { }

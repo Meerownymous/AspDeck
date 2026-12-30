@@ -5,7 +5,7 @@ using Microsoft.Extensions.Primitives;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// One change to the actions of controllers, as the token is cancelled.
+/// Change provider that reports one change to the controller actions when the token is cancelled.
 /// </summary>
 public sealed class OneChangeProvider(CancellationToken change) : IActionDescriptorChangeProvider
 {

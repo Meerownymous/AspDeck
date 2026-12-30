@@ -4,9 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Feature that writes a value of one kind to the log as the function shows it.
+/// Feature that logs values of one kind the way the function shows them.
 /// </summary>
-// The log has [redacted] if the function throws.
+// If the function throws, the log shows [redacted].
 public sealed class ShownFields<T>(Func<T, object> valueAsShown) : FeatureEnvelope<IServiceCollection>(
     (services, _) =>
         services.AddKeyedSingleton<Func<object[], ILookup<object, object>>>(

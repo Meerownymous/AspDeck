@@ -3,7 +3,7 @@ using AspDeck.Testing;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// Answers to the last of several equal requests, sent one after another.
+/// Answers to the last of several identical requests, sent one after another.
 /// </summary>
 // The requests have no body.
 public sealed class RepeatingAnswers(int count, IAnswers inner) : AnswersEnvelope(async request =>

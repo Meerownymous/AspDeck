@@ -8,17 +8,17 @@ namespace Shop;
 public interface IShelf
 {
     /// <summary>
-    /// Every product, read anew each time.
+    /// All products, read again each time.
     /// </summary>
     IAsyncEnumerable<Product> Products();
 
     /// <summary>
-    /// Takes pieces of a product, or says why not.
+    /// Takes pieces of a product, or says why it can't.
     /// </summary>
     OneOf<Product, NoSuchProduct, RefusedCount> Take(int productId, int count);
 
     /// <summary>
-    /// Fills up each product to the size of the shelf.
+    /// Refills each product up to the size of the shelf.
     /// </summary>
     void Refill();
 

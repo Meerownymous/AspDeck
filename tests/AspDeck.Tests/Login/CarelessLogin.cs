@@ -8,9 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Tests.Login;
 
 /// <summary>
-/// Login that knows everyone with any login, and names one of its two cookies alone.
+/// Login that recognizes everyone who used any login, but only names one of its two cookies.
 /// </summary>
-// A caller gets the unnamed cookie at /cookie.
+// A caller gets the other cookie at /cookie.
 public sealed class CarelessLogin() : LoginEnvelope(
     () =>
         new JoinedRoute(

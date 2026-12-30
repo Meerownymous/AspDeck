@@ -4,7 +4,7 @@ using AspDeck.Testing;
 namespace AspDeck.Azure.Tests;
 
 /// <summary>
-/// Web app that runs as if in Azure App Service, with the given log settings.
+/// Web app that runs as if it were in Azure App Service, with the given log settings.
 /// </summary>
 public sealed class AzureApp(string logSettingsJson, params IIngredient[] ingredients) : HostEnvelope(
     () =>

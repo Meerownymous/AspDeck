@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Tests.Login;
 
 /// <summary>
-/// Login that sets its default scheme by a service.
+/// Login that uses a service to set its default scheme.
 /// </summary>
 public sealed class HiddenSchemeLogin() : LoginEnvelope(
     () =>

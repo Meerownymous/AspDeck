@@ -6,7 +6,7 @@ using Microsoft.Extensions.Primitives;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// No endpoints, with a note of each disposal.
+/// Data source without endpoints that notes each time it is disposed.
 /// </summary>
 public sealed class DisposalNotingDataSource(ICollection<string> disposals) : EndpointDataSource, IDisposable
 {

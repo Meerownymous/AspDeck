@@ -6,10 +6,11 @@ using Microsoft.AspNetCore.Routing;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Routes with middleware of their own.
+/// Routes with their own middleware.
 /// </summary>
-// It runs behind each login and limit, wherever they stand. With a ShortCircuit, ASP.NET skips those and it still runs.
-// Of several around a route, the outer one runs first. Yet each function runs ahead of each filter.
+// It runs after every login and limit, no matter where they are. With a ShortCircuit, ASP.NET skips the logins and limits,
+// but this still runs. If there are several around a route, the outer one runs first. But every function runs before every
+// filter.
 public sealed class Intercepted : RouteEnvelope
 {
     private Intercepted(Action<IEndpointConventionBuilder> intercept, IRoute[] routes) : base(
@@ -36,9 +37,9 @@ public sealed class Intercepted : RouteEnvelope
     { }
 
     /// <summary>
-    /// Routes with a filter of ASP.NET.
+    /// Routes with an ASP.NET filter.
     /// </summary>
-    // An app does not start with a route inside that may miss the filter, such as a file of MapStaticAssets.
+    // The app doesn't start if a route inside could skip the filter, such as a file from MapStaticAssets.
     public Intercepted(IEndpointFilter filter, params IRoute[] routes) : this(
         group =>
         {

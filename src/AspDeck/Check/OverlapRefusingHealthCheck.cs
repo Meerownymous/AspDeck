@@ -4,13 +4,13 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace AspDeck.Check;
 
 /// <summary>
-/// Health check that fails at once while an earlier run still hangs.
+/// Health check that fails right away while an earlier run is still hanging.
 /// </summary>
-// A caller who cancels waits no longer, also if the run ignores the signal or blocks its thread.
+// If a caller cancels, they stop waiting right away, even if the run ignores the signal or blocks its thread.
 public sealed class OverlapRefusingHealthCheck : HealthCheckEnvelope
 {
     /// <summary>
-    /// Health check that does not overlap itself.
+    /// Health check that never runs twice at the same time.
     /// </summary>
     public OverlapRefusingHealthCheck(IHealthCheck inner) : this(inner, new StrongBox<int>())
     { }

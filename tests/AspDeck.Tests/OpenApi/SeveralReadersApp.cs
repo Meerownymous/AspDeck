@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Tests.OpenApi;
 
 /// <summary>
-/// App with an editor behind each request and a description for each kind of reader.
+/// App that treats each caller as an editor and has a description for each kind of reader.
 /// </summary>
 public sealed class SeveralReadersApp(ILogin login) : HostEnvelope(
     () =>
@@ -75,7 +75,7 @@ public sealed class SeveralReadersApp(ILogin login) : HostEnvelope(
 )
 {
     /// <summary>
-    /// App whose routes in a Closed all have one login.
+    /// App that uses the same login for all its closed routes.
     /// </summary>
     public SeveralReadersApp() : this(new ShopTokenLogin())
     { }

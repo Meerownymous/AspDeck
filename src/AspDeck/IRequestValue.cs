@@ -5,7 +5,7 @@ using OneOf;
 namespace AspDeck;
 
 /// <summary>
-/// Value made of a request.
+/// Value taken from a request.
 /// </summary>
 public interface IRequestValue<T>
 {

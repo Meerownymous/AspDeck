@@ -3,7 +3,7 @@ using Tonga.Text;
 namespace AspDeck.Tests.Rules;
 
 /// <summary>
-/// C# code that builds a route, beside the given records and those of a shop.
+/// C# code that builds a route, with the given records and those of a shop.
 /// </summary>
 public sealed class RouteCode(string route, string records) : TextEnvelope(
     new AsText(
@@ -58,7 +58,7 @@ public sealed class RouteCode(string route, string records) : TextEnvelope(
 )
 {
     /// <summary>
-    /// Code with the records of the shop alone.
+    /// Code with only the records of the shop.
     /// </summary>
     public RouteCode(string route) : this(route, string.Empty)
     { }

@@ -9,15 +9,13 @@ using TurnFeature = AspDeck.IFeature<System.Collections.Generic.IList<AspDeck.IT
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Work an app repeats after a fixed pause.
+/// Work that an app repeats after a fixed pause.
 /// </summary>
-// The first run comes as soon as the app has started, or when a feature says. Of two such features the last one counts.
-// The pause begins as the work ends.
-// A run that throws is an error in the log, and the next one comes.
-// As the app stops, the work gets a signal and a wait ends.
-// The app waits for the work by its ShutdownTimeout.
-// It throws as it is configured with a pause below a millisecond or above 49 days.
-// With turns, it works while it has the turn of its name, and keeps the turn for the pause behind its work.
+// The first run starts as soon as the app has started, or at the time that a feature sets. If there are two of these
+// features, the last one wins. The pause begins when the work ends. If a run throws, the error is logged, and the next run
+// still happens. When the app stops, the work gets a signal and any wait ends. The app waits for the work as long as its
+// ShutdownTimeout allows. It throws during configuration if the pause is below a millisecond or above 49 days. With turns,
+// it only works while it has the turn of its name, and it keeps the turn during the pause after its work.
 public sealed class Cycle : IngredientEnvelope
 {
     private readonly string name;
@@ -60,7 +58,7 @@ public sealed class Cycle : IngredientEnvelope
     }
 
     /// <summary>
-    /// Cycle by the given clock.
+    /// Cycle that uses the given clock.
     /// </summary>
     public Cycle(
         string name,
@@ -77,7 +75,7 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Cycle by the clock of the machine.
+    /// Cycle that uses the system clock.
     /// </summary>
     public Cycle(
         string name,
@@ -94,7 +92,7 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Cycle whose work gets no signal of a stop.
+    /// Cycle whose work gets no cancellation signal.
     /// </summary>
     public Cycle(string name, TimeSpan pause, Func<Task> work, params IFeature<FirstRuns>[] features) : this(
         name,
@@ -105,7 +103,7 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Cycle whose work gives a ValueTask.
+    /// Cycle whose work returns a ValueTask.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public Cycle(string name, TimeSpan pause, Func<ValueTask> work, params IFeature<FirstRuns>[] features) : this(
@@ -117,7 +115,7 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Cycle whose work is done as the function returns.
+    /// Cycle whose work is done when the function returns.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public Cycle(string name, TimeSpan pause, Action work, params IFeature<FirstRuns>[] features) : this(
@@ -142,7 +140,7 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Cycle on one server at a time, whose work gets no signal of a stop.
+    /// Cycle that runs on one server at a time and whose work gets no cancellation signal.
     /// </summary>
     public Cycle(string name, TimeSpan pause, Func<Task> work, ITurns turns) : this(
         new Cycle(name, pause, work),
@@ -151,7 +149,7 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Cycle on one server at a time, whose work gives a ValueTask.
+    /// Cycle that runs on one server at a time and whose work returns a ValueTask.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public Cycle(string name, TimeSpan pause, Func<ValueTask> work, ITurns turns) : this(
@@ -161,7 +159,7 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Cycle on one server at a time, whose work is done as the function returns.
+    /// Cycle that runs on one server at a time and whose work is done when the function returns.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public Cycle(string name, TimeSpan pause, Action work, ITurns turns) : this(
@@ -171,7 +169,7 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
-    /// The given cycle with further features.
+    /// The given cycle with more features.
     /// </summary>
     public Cycle(Cycle cycle, params IFeature<FirstRuns>[] features) : this(
         cycle.name,
@@ -182,9 +180,9 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
-    /// The given cycle, on one server at a time.
+    /// The given cycle, running on one server at a time.
     /// </summary>
-    // Of two such features the last one counts.
+    // If there are two of these features, the last one wins.
     public Cycle(Cycle cycle, TurnFeature turns) : this(
         cycle.name,
         cycle.work,

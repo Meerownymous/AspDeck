@@ -7,9 +7,9 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// App that takes the IP address of a visitor from the header Visitor.
+/// App that reads the IP address of a visitor from the header Visitor.
 /// </summary>
-// Without the header, the sender has no address, as at a Unix socket.
+// Without the header, the sender has no address, as with a Unix socket.
 public sealed class VisitedApp(params IIngredient[] ingredients) : HostEnvelope(
     () =>
         new TestedApp(

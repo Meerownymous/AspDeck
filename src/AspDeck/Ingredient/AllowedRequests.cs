@@ -4,10 +4,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Requests that an app answers although another website sends them.
+/// Requests that an app answers even though another website sends them.
 /// </summary>
-// It asks the function only about a request that the built-in check would refuse, and turns that check on in any app.
-// An app does not start with a second one.
+// It only asks the function about a request that the built-in check would refuse, and it turns that check on in every app.
+// The app doesn't start if it has a second AllowedRequests.
 public sealed class AllowedRequests(Func<HttpContext, Task<bool>> allowed) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "allowed requests",
@@ -19,7 +19,7 @@ public sealed class AllowedRequests(Func<HttpContext, Task<bool>> allowed) : Ing
 )
 {
     /// <summary>
-    /// Requests that a function allows at once.
+    /// Requests that a synchronous function allows.
     /// </summary>
     public AllowedRequests(Func<HttpContext, bool> allowed) : this(request =>
         Task.FromResult(

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that is made of the given functions.
+/// Ingredient made of the given functions.
 /// </summary>
 public abstract class IngredientEnvelope(
     Action<WebApplicationBuilder> configureBuilder,
@@ -11,7 +11,7 @@ public abstract class IngredientEnvelope(
 ) : IIngredient
 {
     /// <summary>
-    /// Ingredient that behaves as the given object.
+    /// Ingredient that behaves like the given one.
     /// </summary>
     public IngredientEnvelope(IIngredient inner) : this(inner.Configure, inner.Configure)
     { }

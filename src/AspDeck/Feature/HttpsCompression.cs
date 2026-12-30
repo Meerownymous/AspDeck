@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.ResponseCompression;
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Feature that compresses answers over HTTPS too.
+/// Feature that also compresses answers over HTTPS.
 /// </summary>
-// A compressed answer that also repeats text of its request gives its secrets away by its length.
+// If a compressed answer also repeats text from its request, its length can give away its secrets.
 public sealed class HttpsCompression() : FeatureEnvelope<ResponseCompressionOptions>(
     (options, _) => options.EnableForHttps = true
 );

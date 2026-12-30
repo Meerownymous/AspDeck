@@ -1,10 +1,10 @@
 namespace AspDeck.Http;
 
 /// <summary>
-/// Value of a request at a placeholder of its path.
+/// Value from a placeholder in the path of a request.
 /// </summary>
-// A value that cannot be read refuses the request with 400, as it does for a function that takes the same value.
-// It throws as its endpoint is built if the path lacks the placeholder.
+// If the value can't be read, the request is refused with 400, just like for a function that takes the same value. If the
+// path doesn't have the placeholder, it throws when its endpoint is built.
 public sealed class RouteValue<T>(string name) : RequestValueEnvelope<T>(
     new TextMappingRouteValue<T>(name, text => text)
 )

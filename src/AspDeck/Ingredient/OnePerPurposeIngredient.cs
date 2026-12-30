@@ -3,9 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that refuses to share its purpose with another one in the same app.
+/// Ingredient that throws if another one in the same app has the same purpose.
 /// </summary>
-// It throws as the app is configured, and names every ingredient of the purpose.
+// It throws during configuration, and the exception names every ingredient with that purpose.
 public sealed class OnePerPurposeIngredient(string purpose, string name, IIngredient inner) : IngredientEnvelope(
     new JoinedIngredient(
         new AsIngredient(

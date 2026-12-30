@@ -5,7 +5,7 @@ using Tonga.Text;
 namespace AspDeck.Tests;
 
 /// <summary>
-/// Local URL with a port nobody listens on.
+/// Local URL with a port that nobody listens on.
 /// </summary>
 public sealed class UnusedUrl() : TextEnvelope(
     new Sticky(() =>

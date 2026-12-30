@@ -1,6 +1,6 @@
 namespace Shop;
 
 /// <summary>
-/// Id without a product.
+/// Id that no product has.
 /// </summary>
 public sealed record NoSuchProduct(int Id);

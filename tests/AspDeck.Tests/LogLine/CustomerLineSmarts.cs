@@ -8,7 +8,7 @@ namespace AspDeck.Tests.LogLine;
 public static partial class CustomerLineSmarts
 {
     /// <summary>
-    /// Writes a line whose values have another order than its text.
+    /// Writes a line whose values come in a different order than in its text.
     /// </summary>
     [LoggerMessage(Level = LogLevel.Information, Message = "{Count} teas for {Customer}")]
     public static partial void LogTeas(this ILogger log, Customer customer, int count);

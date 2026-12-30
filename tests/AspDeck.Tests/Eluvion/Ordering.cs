@@ -5,7 +5,7 @@ using OneOf;
 namespace AspDeck.Tests.Eluvion;
 
 /// <summary>
-/// Saves a new order, or refuses its count.
+/// Saves a new order, or refuses it because of its count.
 /// </summary>
 public sealed class Ordering(IOrders orders) : UseCaseEnvelope<NewOrder, OneOf<Order, RefusedCount>>(wish =>
     wish

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Converter that throws a FormatException at each size it reads.
+/// Converter that throws a FormatException for each size it reads.
 /// </summary>
 public sealed class FailingSizeConverter : JsonConverter<CupSize>
 {

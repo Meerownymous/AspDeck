@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// App whose requests a token aborts, and that notes its log.
+/// App that notes its log and whose requests are aborted by a token.
 /// </summary>
 public sealed class AbortableApp(
     CancellationToken abort,
@@ -33,7 +33,7 @@ public sealed class AbortableApp(
 )
 {
     /// <summary>
-    /// App that notes no log.
+    /// App that doesn't note its log.
     /// </summary>
     public AbortableApp(CancellationToken abort, params IIngredient[] ingredients) : this(
         abort,

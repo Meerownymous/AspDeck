@@ -5,7 +5,7 @@ namespace AspDeck.Feature;
 /// <summary>
 /// Feature that says how long a health check may take.
 /// </summary>
-// An app does not start with a span of zero, below zero or above 49 days.
+// The app doesn't start if the span is zero, below zero or above 49 days.
 public sealed class HealthCheckTimeout(TimeSpan span) : FeatureEnvelope<HealthCheckRegistration>(
     (check, _) => check.Timeout = SpanOrThrow(span)
 )

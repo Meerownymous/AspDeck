@@ -1,7 +1,7 @@
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Several features as one.
+/// Several features combined into one.
 /// </summary>
 public sealed class JoinedFeature<TOptions>(params IFeature<TOptions>[] features) : FeatureEnvelope<TOptions>(
     (options, environment) =>

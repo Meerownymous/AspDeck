@@ -6,9 +6,10 @@ using Limits = (
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Feature that lets users with a valid login pass even if their IP address has used up its limit.
+/// Feature that lets users with a valid login through, even if their IP address has used up its limit.
 /// </summary>
-// Such an address has as many login checks that let nobody pass as it has requests. Then its users wait too.
+// Such an address gets as many login checks that let nobody through as it gets requests. After that, its users have to wait
+// too.
 public sealed class AddressLimitBypass() : FeatureEnvelope<Limits>((limits, _) =>
     limits.LoginChecks.PermitLimit = limits.Requests.PermitLimit
 );

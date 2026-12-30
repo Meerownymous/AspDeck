@@ -5,7 +5,7 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Routes that each call a method with a ValueTask.
+/// Routes that each call a method that returns a ValueTask.
 /// </summary>
 public sealed class ValueTaskRoutes : TheoryData<IRoute>
 {

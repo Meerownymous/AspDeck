@@ -3,9 +3,9 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.LogLine;
 
 /// <summary>
-/// Logger factory that keeps values of a request out of the lines of AspDeck and ASP.NET.
+/// Logger factory that keeps request values out of the log lines of AspDeck and ASP.NET.
 /// </summary>
-// The given functions replace values in every other line.
+// In all other lines, the given functions replace values.
 public sealed class RedactingLoggers(
     ILoggerFactory inner,
     Func<object[], ILookup<object, object>>[] replacements

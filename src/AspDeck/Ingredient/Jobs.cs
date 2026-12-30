@@ -11,18 +11,16 @@ using TurnFeature = AspDeck.IFeature<System.Collections.Generic.IList<AspDeck.IT
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Waiting jobs of one kind, done one after another or a few at once.
+/// Waiting jobs of one kind, done one after another or several at once.
 /// </summary>
-// An app asks for due ones as soon as it has started, and again after the pause if there are none.
-// A job ends once its work is done, so a job that a stop or a crash cuts off runs again.
-// A job that throws gets 14 tries with growing pauses, or those a feature gives. The others go on meanwhile.
-// Of two such features the last one counts.
-// A job whose next pause is below a millisecond or above 49 days fails for good.
-// With several at once, a slow job holds up no other, and the order is not kept.
-// If the storage fails, the log has an error, and the next question comes after the pause, or once a running job ends.
-// If the storage cannot take the outcome of a job, the app hands it over again after the pause, ahead of other jobs.
-// With turns, a server takes the turn named after the jobs, does the due ones and gives the turn back.
-// A pause below a millisecond or above 49 days throws as the app is configured.
+// An app asks for due jobs as soon as it has started, and again after the pause if there are none. A job only ends when its
+// work is done, so a job that is cut off by a stop or a crash runs again. A job that throws gets 14 tries with growing
+// pauses, or the tries that a feature sets. The other jobs go on in the meantime. If there are two of these features, the
+// last one wins. A job fails for good if its next pause is below a millisecond or above 49 days. If several jobs run at
+// once, a slow job doesn't hold up the others, and the order isn't kept. If the storage fails, the error is logged, and the
+// app asks again after the pause or when a running job ends. If the storage can't save the outcome of a job, the app tries
+// to save it again after the pause, before it does other jobs. With turns, a server takes the turn named after the jobs,
+// does the due jobs and gives the turn back. A pause below a millisecond or above 49 days throws during configuration.
 // Fewer than one job at once throws too.
 public sealed class Jobs<TJob> : IngredientEnvelope
 {
@@ -69,7 +67,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     }
 
     /// <summary>
-    /// Jobs timed by the given clock.
+    /// Jobs that use the given clock.
     /// </summary>
     public Jobs(
         string name,
@@ -87,7 +85,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Jobs timed by the clock of the machine.
+    /// Jobs that use the system clock.
     /// </summary>
     public Jobs(
         string name,
@@ -123,7 +121,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Jobs whose work gets no signal of a stop.
+    /// Jobs whose work gets no cancellation signal.
     /// </summary>
     public Jobs(
         string name,
@@ -139,7 +137,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Jobs whose work gives a ValueTask.
+    /// Jobs whose work returns a ValueTask.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public Jobs(
@@ -156,7 +154,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Jobs whose work is done as the function returns.
+    /// Jobs whose work is done when the function returns.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public Jobs(
@@ -206,7 +204,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Jobs done on one server at a time, whose work gets no signal of a stop.
+    /// Jobs that are done on one server at a time and whose work gets no cancellation signal.
     /// </summary>
     public Jobs(
         string name,
@@ -220,7 +218,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Jobs done on one server at a time, whose work gives a ValueTask.
+    /// Jobs that are done on one server at a time and whose work returns a ValueTask.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public Jobs(
@@ -235,7 +233,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     { }
 
     /// <summary>
-    /// Jobs done on one server at a time, whose work is done as the function returns.
+    /// Jobs that are done on one server at a time and whose work is done when the function returns.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public Jobs(
@@ -250,7 +248,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     { }
 
     /// <summary>
-    /// The given jobs with further features.
+    /// The given jobs with more features.
     /// </summary>
     public Jobs(Jobs<TJob> jobs, params IFeature<IList<RetryRule>>[] features) : this(
         jobs.name,
@@ -263,7 +261,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     /// <summary>
     /// The given jobs, done on one server at a time.
     /// </summary>
-    // Of two such features the last one counts.
+    // If there are two of these features, the last one wins.
     public Jobs(Jobs<TJob> jobs, TurnFeature turns) : this(
         jobs.name,
         jobs.duty,
@@ -275,7 +273,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     /// <summary>
     /// The given jobs, done several at once.
     /// </summary>
-    // Of two such features the last one counts.
+    // If there are two of these features, the last one wins.
     public Jobs(Jobs<TJob> jobs, ParallelFeature parallelism) : this(
         jobs.name,
         jobs.duty,

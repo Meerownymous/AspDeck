@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 namespace AspDeck.Tests.Access;
 
 /// <summary>
-/// Claims transformation that gives each caller with a login this role.
+/// Claims transformation that gives this role to every caller who is logged in.
 /// </summary>
 public sealed class RoleGivingTransformation(string role) : IClaimsTransformation
 {

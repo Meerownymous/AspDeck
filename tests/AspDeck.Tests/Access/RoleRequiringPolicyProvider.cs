@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Tests.Access;
 
 /// <summary>
-/// Policy provider that asks for a role by default.
+/// Policy provider that requires a role by default.
 /// </summary>
 public sealed class RoleRequiringPolicyProvider(string role) : DefaultAuthorizationPolicyProvider(
     Options.Create(

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace AspDeck.Azure;
 
 /// <summary>
-/// Logger provider that writes nothing and waits as it is disposed.
+/// Logger provider that writes nothing and waits when it is disposed.
 /// </summary>
 public sealed class DisposeDelayingLoggerProvider(TimeSpan delay) : ILoggerProvider
 {

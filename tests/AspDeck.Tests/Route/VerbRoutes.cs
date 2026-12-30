@@ -4,7 +4,7 @@ using AspDeck.Route;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Routes of each verb that answer with the verb and up to five numbers of the path, such as /two/1/2.
+/// Routes for each verb that answer with the verb and up to five numbers from the path, such as /two/1/2.
 /// </summary>
 public sealed class VerbRoutes() : RouteEnvelope(
     new JoinedRoute(

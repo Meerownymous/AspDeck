@@ -13,13 +13,12 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Files of the folder wwwroot, open to everyone.
+/// Files in the folder wwwroot, open to everyone.
 /// </summary>
-// A browser asks at each use whether a file is still the same, unless CachedFiles let it keep the file.
-// A name that begins with a dot stays closed, except for the folder .well-known.
-// It looks where the app runs, beside its program, and in the project it was built from.
-// It throws as it is configured if there is no such folder, or if the app has a second StaticFiles.
-// An app does not start if a file answers the fixed path of a route for GET.
+// Each time a browser uses a file, it asks whether the file is still the same, unless CachedFiles let it keep the file. A
+// name that begins with a dot isn't served, except for the folder .well-known. It looks for the folder where the app runs,
+// next to its program, and in the project it was built from. It throws during configuration if there is no such folder, or
+// if the app has a second StaticFiles. The app doesn't start if a file answers the path of a GET route without parameters.
 public sealed class StaticFiles(params IFeature<StaticFileOptions>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "files of wwwroot",

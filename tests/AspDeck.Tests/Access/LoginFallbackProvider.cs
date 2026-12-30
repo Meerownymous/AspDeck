@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Tests.Access;
 
 /// <summary>
-/// Policy provider that asks for a login on each route without a rule.
+/// Policy provider that requires a login on each route without a rule.
 /// </summary>
 public sealed class LoginFallbackProvider(IOptions<AuthorizationOptions> options) : IAuthorizationPolicyProvider
 {

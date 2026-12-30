@@ -1,7 +1,7 @@
 namespace AspDeck.Tests.Job;
 
 /// <summary>
-/// One due job whose first outcome is noted as a text.
+/// Backlog with one due job that notes the job's first outcome as a text.
 /// </summary>
 public sealed class OutcomeNotingBacklog<TJob>(
     DueJob<TJob> dueJob,

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Validation;
 namespace AspDeck.Tests.Validation;
 
 /// <summary>
-/// Resolver whose rules every value keeps.
+/// Resolver with rules that every value passes.
 /// </summary>
 public sealed class LenientInfoResolver : IValidatableInfoResolver
 {

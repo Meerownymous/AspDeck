@@ -6,9 +6,9 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Paths below /shelf with none to five numbers, each with a route for a form of a method that returns nothing.
+/// Paths below /shelf with zero to five numbers, each with a route for one way to write a method that returns nothing.
 /// </summary>
-// Each method notes its path as it runs.
+// Each method notes its path when it runs.
 public sealed class OutcomelessShelfRoutes : TheoryData<string, Func<ConcurrentQueue<string>, IRoute>>
 {
     public OutcomelessShelfRoutes()

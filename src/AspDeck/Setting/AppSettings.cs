@@ -4,9 +4,9 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Setting;
 
 /// <summary>
-/// Settings from environment variables, user secrets and the appsettings files, the first that has the value.
+/// Settings from environment variables, user secrets and the appsettings files, using the first one that has the value.
 /// </summary>
-// User secrets count in development alone.
+// User secrets only count in development.
 public sealed class AppSettings(Lazy<IHostApplicationBuilder> builder) : SettingsEnvelope(
     new ConfigurationSettings(
         () => builder.Value.Configuration,
@@ -15,13 +15,13 @@ public sealed class AppSettings(Lazy<IHostApplicationBuilder> builder) : Setting
 )
 {
     /// <summary>
-    /// Settings of an app without a builder of its own.
+    /// Settings of an app that doesn't have its own builder.
     /// </summary>
     public AppSettings() : this(new Lazy<IHostApplicationBuilder>(() => WebApplication.CreateBuilder([])))
     { }
 
     /// <summary>
-    /// Settings of an app on the given builder.
+    /// Settings of an app that uses the given builder.
     /// </summary>
     public AppSettings(IHostApplicationBuilder builder) : this(new Lazy<IHostApplicationBuilder>(builder))
     { }

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that logs each StartWarning of an app, or throws them as one exception beside a StopAtWarnings.
+/// Ingredient that logs each StartWarning of an app, or throws them all as one exception if there is a StopAtWarnings.
 /// </summary>
 public sealed class StartWarningsReport() : IngredientEnvelope(
     new AsIngredient(builder =>

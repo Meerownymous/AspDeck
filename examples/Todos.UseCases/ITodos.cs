@@ -13,7 +13,7 @@ public interface ITodos
     Task<Todo[]> All();
 
     /// <summary>
-    /// Todo with this id, or that it is missing.
+    /// Todo with this id, or NoSuchTodo if there is none.
     /// </summary>
     Task<OneOf<Todo, NoSuchTodo>> Search(Guid id);
 
@@ -23,7 +23,7 @@ public interface ITodos
     Task Save(Todo todo);
 
     /// <summary>
-    /// Todo marked as done, even if it was already, or that it is missing.
+    /// Todo marked as done, even if it already was, or NoSuchTodo if there is none.
     /// </summary>
     Task<OneOf<Todo, NoSuchTodo>> Complete(Guid id);
 }

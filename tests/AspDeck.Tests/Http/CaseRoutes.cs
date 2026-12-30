@@ -6,9 +6,9 @@ using Xunit;
 namespace AspDeck.Tests.Http;
 
 /// <summary>
-/// Routes at /cases/{number} that answer the case with this number, each with its count of cases.
+/// Routes at /cases/{number} that answer the case with this number, each with how many cases it has.
 /// </summary>
-// The first case is 0 with status 230, the next one 1 with 231, and so on.
+// The first case is number 0 with status 230, the next one is number 1 with status 231, and so on.
 public sealed class CaseRoutes : TheoryData<int, IRoute>
 {
     public CaseRoutes()

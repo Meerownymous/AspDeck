@@ -8,7 +8,7 @@ namespace AspDeck;
 public interface IHttpAnswer
 {
     /// <summary>
-    /// Function that makes the response from values of the request.
+    /// Function that creates the response from values of the request.
     /// </summary>
     Delegate Function();
 

@@ -4,7 +4,7 @@ using AspDeck.Testing;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// Answers with the part of a JSON that the given names lead to, or an empty text.
+/// Answers with only the part of the JSON at the given names, or an empty text.
 /// </summary>
 public sealed class JsonPartAnswers(IAnswers inner, params string[] names) : AnswersEnvelope(async request =>
     {

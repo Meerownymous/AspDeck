@@ -11,7 +11,7 @@ public sealed class AsHttpAnswer(
 ) : HttpAnswerEnvelope(() => function, configure)
 {
     /// <summary>
-    /// Answer that needs nothing of its endpoint.
+    /// Answer that needs nothing from its endpoint.
     /// </summary>
     public AsHttpAnswer(Delegate function) : this(function, _ => { })
     { }

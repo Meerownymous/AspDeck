@@ -6,10 +6,10 @@ using System.Runtime.CompilerServices;
 namespace AspDeck.Validation;
 
 /// <summary>
-/// Properties that a class or record declares, and whose values can be validated.
+/// Properties that a class or record declares and whose values can be validated.
 /// </summary>
-// One that computes its value is among them if it has a rule of its own.
-// Two that share a name are not, such as one that hides another of its base class.
+// A property that computes its value is included if it has its own rule. Two properties with the same name are left out,
+// for example when one hides another from its base class.
 [Experimental("ASP0029")]
 public sealed class ValidatedProperties(Type record, Func<Type, bool> isService) : IEnumerable<PropertyInfo>
 {

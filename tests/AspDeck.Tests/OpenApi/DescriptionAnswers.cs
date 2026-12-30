@@ -6,7 +6,7 @@ using AspDeck.Tests.Host;
 namespace AspDeck.Tests.OpenApi;
 
 /// <summary>
-/// Answers with the part of an app's description that the given names lead to.
+/// Answers with only the part of an app's description at the given names.
 /// </summary>
 public sealed class DescriptionAnswers(IRoute route, params string[] names) : AnswersEnvelope(
     new JsonPartAnswers(

@@ -10,7 +10,7 @@ namespace AspDeck.OpenApi;
 /// <summary>
 /// Change that says which login a route needs, by its name in ASP.NET.
 /// </summary>
-// Such a route also answers 401, and 403 if it asks for more than the login.
+// Such a route can also answer 401, and 403 if it asks for more than the login.
 public sealed class LoginNamingOperationTransformer : IOpenApiOperationTransformer
 {
     public async Task TransformAsync(

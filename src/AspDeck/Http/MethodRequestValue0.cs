@@ -1,7 +1,7 @@
 namespace AspDeck.Http;
 
 /// <summary>
-/// Outcome of a method that takes no value of a request.
+/// Outcome of a method that takes no value from a request.
 /// </summary>
 public sealed class MethodRequestValue<TOutcome>(
     Func<CancellationToken, Task<TOutcome>> outcome
@@ -13,7 +13,7 @@ public sealed class MethodRequestValue<TOutcome>(
 )
 {
     /// <summary>
-    /// Outcome of a method that no one can cancel.
+    /// Outcome of a method that can't be cancelled.
     /// </summary>
     public MethodRequestValue(Func<Task<TOutcome>> outcome) : this(
         _ => outcome()
@@ -21,7 +21,7 @@ public sealed class MethodRequestValue<TOutcome>(
     { }
 
     /// <summary>
-    /// Outcome of a method that answers at once.
+    /// Outcome of a synchronous method.
     /// </summary>
     public MethodRequestValue(Func<TOutcome> outcome) : this(
         _ => Task.FromResult(outcome())

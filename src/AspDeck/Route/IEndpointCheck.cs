@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Check that an endpoint makes of each request.
+/// Check that an endpoint runs on each request.
 /// </summary>
 public interface IEndpointCheck
 {

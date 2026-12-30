@@ -3,9 +3,9 @@ using Microsoft.Extensions.Hosting;
 namespace AspDeck.Host;
 
 /// <summary>
-/// Host that behaves as the given one.
+/// Host that behaves like the given one.
 /// </summary>
-// The function runs once, on first use.
+// The function runs only once, on first use.
 public abstract class HostEnvelope(Func<IHost> inner) : IHost
 {
     private readonly Lazy<IHost> host = new(inner);

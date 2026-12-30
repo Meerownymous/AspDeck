@@ -1,7 +1,7 @@
 namespace AspDeck.Http;
 
 /// <summary>
-/// Answer once a method that takes a value of a request is done.
+/// Answer sent after a method with one request value has finished.
 /// </summary>
 public sealed class OutcomelessHttpAnswer<T>(
     IRequestValue<T> value,
@@ -22,7 +22,7 @@ public sealed class OutcomelessHttpAnswer<T>(
 )
 {
     /// <summary>
-    /// Answer once a method that no one can cancel is done.
+    /// Answer sent after a method that can't be cancelled has finished.
     /// </summary>
     public OutcomelessHttpAnswer(IRequestValue<T> value, Func<T, Task> work, ICaseAnswer answer) : this(
         value,
@@ -32,7 +32,7 @@ public sealed class OutcomelessHttpAnswer<T>(
     { }
 
     /// <summary>
-    /// Answer once a method that works at once is done.
+    /// Answer sent after a synchronous method has finished.
     /// </summary>
     public OutcomelessHttpAnswer(IRequestValue<T> value, Action<T> work, ICaseAnswer answer) : this(
         value,

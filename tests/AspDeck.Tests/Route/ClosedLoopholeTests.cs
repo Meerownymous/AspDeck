@@ -18,7 +18,7 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Ways of ASP.NET around a login, none of which opens a Closed.
+/// None of the ways around a login in ASP.NET opens a Closed.
 /// </summary>
 public sealed class ClosedLoopholeTests
 {

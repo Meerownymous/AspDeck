@@ -6,10 +6,10 @@ using Microsoft.AspNetCore.Routing;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Route that gives one answer to one HTTP method.
+/// Route with one answer for one HTTP method.
 /// </summary>
-// It throws as it is mapped if the answer fails, or if ASP.NET cannot fill the parameters of its function.
-// It throws too if it has no answer or several.
+// It throws when it is mapped if the answer fails, or if ASP.NET can't fill the parameters of its function. It also throws
+// if it has no answer or more than one.
 public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer[] answers) : RouteEnvelope(
     endpoints =>
     {
@@ -28,7 +28,7 @@ public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer[]
 )
 {
     /// <summary>
-    /// Route that gives the answer.
+    /// Route with the given answer.
     /// </summary>
     public HttpMethodRoute(string method, string pattern, IHttpAnswer answer) : this(
         method,

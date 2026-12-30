@@ -7,7 +7,7 @@ using Tonga.Scalar;
 namespace AspDeck.Tests.Rules;
 
 /// <summary>
-/// Compilation of a piece of C#, with everything these tests reference.
+/// Compilation of a piece of C#, with all references these tests have.
 /// </summary>
 public sealed class CodeCompilationScalar(IText code) : ScalarEnvelope<CSharpCompilation>(() =>
     CSharpCompilation.Create(

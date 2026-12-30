@@ -11,14 +11,13 @@ using LimitFeature = AspDeck.IFeature<(
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Number of requests that each caller may send in a span of time.
+/// Number of requests that each caller may send in a time span.
 /// </summary>
-// A caller is the user the login of the route knows, else the IP address. An IPv6 network of 64 bits is one address.
-// A request beyond the limit gets 429, and its header Retry-After has the seconds until the next span.
-// Once an address has used up its limit, nobody there gets to the login before the next span,
-// unless an AddressLimitBypass lets its users pass.
-// Files, the path of a Health and what AllowedOrigins or Https answer count for nobody.
-// It throws as it is configured without a number and a span above zero, or if the app has another one.
+// A caller is the user that the login of the route knows, otherwise the IP address. A 64-bit IPv6 network counts as one
+// address. A request over the limit gets 429, and its Retry-After header gives the seconds until the next time span. When
+// an address has used up its limit, nobody there reaches the login before the next time span, unless an AddressLimitBypass
+// lets its users pass. Files, the path of a Health, and requests that AllowedOrigins or Https answer don't count for
+// anyone. It throws during configuration if the number or the time span isn't above zero, or if the app has another one.
 public sealed class RequestLimit(
     int requests,
     TimeSpan span,
@@ -46,7 +45,7 @@ public sealed class RequestLimit(
     private readonly LimitFeature[] features = features;
 
     /// <summary>
-    /// Limit by the clock of the machine.
+    /// Limit that uses the system clock.
     /// </summary>
     public RequestLimit(int requests, TimeSpan span, params LimitFeature[] features) : this(
         requests,
@@ -57,7 +56,7 @@ public sealed class RequestLimit(
     { }
 
     /// <summary>
-    /// The given limit with further features.
+    /// The given limit with more features.
     /// </summary>
     public RequestLimit(RequestLimit limit, params LimitFeature[] features) : this(
         limit.requests,

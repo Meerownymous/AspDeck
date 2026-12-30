@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// App that throws at every GET request to /orders and notes its log in the given queue.
+/// App that throws on every GET request to /orders and notes its log in the given queue.
 /// </summary>
 public sealed class FailingApp(
     string environment,

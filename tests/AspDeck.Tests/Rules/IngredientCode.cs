@@ -3,7 +3,7 @@ using Tonga.Text;
 namespace AspDeck.Tests.Rules;
 
 /// <summary>
-/// C# code that makes an ingredient, beside a mail server and a backlog.
+/// C# code that creates an ingredient, with a mail server and a backlog to use.
 /// </summary>
 public sealed class IngredientCode(string ingredient) : TextEnvelope(
     new AsText(

@@ -1,6 +1,6 @@
 namespace Todos.UseCases;
 
 /// <summary>
-/// Something left to do, or done.
+/// Something to do, or already done.
 /// </summary>
 public sealed record Todo(Guid Id, string Title, bool Done);

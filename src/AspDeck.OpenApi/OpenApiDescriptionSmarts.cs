@@ -6,7 +6,7 @@ namespace AspDeck.OpenApi;
 public static class OpenApiDescriptionSmarts
 {
     /// <summary>
-    /// Description that has each closed route too.
+    /// Description that also includes every closed route.
     /// </summary>
     public static OpenApiDescription WithClosed(this OpenApiDescription description) =>
         new OpenApiDescription(description, new ShownClosedRoutes());

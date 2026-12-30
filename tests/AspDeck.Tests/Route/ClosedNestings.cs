@@ -3,7 +3,7 @@ using Tonga.Enumerable;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Names of the blocks around a route, for every nesting of one Closed in up to the given number of others.
+/// Names of the blocks around a route, for every way to nest one Closed in up to the given number of other blocks.
 /// </summary>
 public sealed class ClosedNestings(int depth) : EnumerableEnvelope<string[]>(
     () =>

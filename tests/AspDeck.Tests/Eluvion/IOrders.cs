@@ -3,7 +3,7 @@ using OneOf;
 namespace AspDeck.Tests.Eluvion;
 
 /// <summary>
-/// Orders that an app keeps.
+/// Orders of an app.
 /// </summary>
 public interface IOrders
 {
@@ -18,12 +18,12 @@ public interface IOrders
     Task<Order[]> All();
 
     /// <summary>
-    /// Order with this id, or that it is missing.
+    /// Order with this id, or NoSuchOrder if it doesn't exist.
     /// </summary>
     Task<OneOf<Order, NoSuchOrder>> Search(Guid id);
 
     /// <summary>
-    /// Order with its new content, or that it is missing.
+    /// Order with its new content, or NoSuchOrder if it doesn't exist.
     /// </summary>
     Task<OneOf<Order, NoSuchOrder>> Edit(OrderEdit edit);
 }

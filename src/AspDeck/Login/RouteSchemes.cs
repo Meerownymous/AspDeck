@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Login;
 
 /// <summary>
-/// Names in ASP.NET of the logins that the route of a request asks for.
+/// ASP.NET names of the logins that the route of a request asks for.
 /// </summary>
 public sealed class RouteSchemes(HttpContext request) : IAsyncEnumerable<string>
 {

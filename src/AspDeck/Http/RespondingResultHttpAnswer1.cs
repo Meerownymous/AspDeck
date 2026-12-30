@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Answer with a result of ASP.NET for the only outcome.
+/// ASP.NET result for the only outcome.
 /// </summary>
 public sealed class RespondingResultHttpAnswer<TOutcome, TResult>(
     IRequestValue<TOutcome> outcome,

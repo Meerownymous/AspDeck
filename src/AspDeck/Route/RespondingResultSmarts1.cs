@@ -8,7 +8,7 @@ namespace AspDeck.Route;
 public static partial class RespondingSmarts
 {
     /// <summary>
-    /// Route that answers by a function with the only outcome of a method.
+    /// Route whose answer a function makes from the only outcome of a method.
     /// </summary>
     public static IRoute Responding<T, TOutcome, TResult>(
         this TakingRoute<T> route,
@@ -25,7 +25,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Refuses a single function for several outcomes of a method.
+    /// Refuses a single function if a method has several outcomes.
     /// </summary>
     [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
     [OverloadResolutionPriority(3)]
@@ -41,7 +41,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Refuses a function for one of several outcomes of a method.
+    /// Refuses a function for just one outcome if a method has several.
     /// </summary>
     [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
     [OverloadResolutionPriority(2)]
@@ -57,7 +57,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers by a function with the only outcome of an asynchronous method.
+    /// Route whose answer a function makes from the only outcome of an asynchronous method.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding<T, TOutcome, TResult>(
@@ -75,7 +75,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Refuses a single function for several outcomes of an asynchronous method.
+    /// Refuses a single function if an asynchronous method has several outcomes.
     /// </summary>
     [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
     [OverloadResolutionPriority(3)]
@@ -91,7 +91,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Refuses a function for one of several outcomes of an asynchronous method.
+    /// Refuses a function for just one outcome if an asynchronous method has several.
     /// </summary>
     [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
     [OverloadResolutionPriority(2)]
@@ -107,7 +107,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Route that answers by a function with the only outcome of a method that takes a CancellationToken.
+    /// Route whose answer a function makes from the only outcome of a method that takes a CancellationToken.
     /// </summary>
     [OverloadResolutionPriority(1)]
     public static IRoute Responding<T, TOutcome, TResult>(
@@ -125,7 +125,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Refuses a single function for several outcomes of a method that takes a CancellationToken.
+    /// Refuses a single function if a method that takes a CancellationToken has several outcomes.
     /// </summary>
     [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
     [OverloadResolutionPriority(3)]
@@ -141,7 +141,7 @@ public static partial class RespondingSmarts
         );
 
     /// <summary>
-    /// Refuses a function for one of several outcomes of a method that takes a CancellationToken.
+    /// Refuses a function for just one outcome if a method that takes a CancellationToken has several.
     /// </summary>
     [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
     [OverloadResolutionPriority(2)]

@@ -1,9 +1,9 @@
 namespace AspDeck.Route;
 
 /// <summary>
-/// Routes that a description names to each of its readers.
+/// Routes that every reader of an description can see.
 /// </summary>
-// It opens no route.
+// It doesn't open any route.
 public sealed class Described(params IRoute[] routes) : RouteEnvelope(
     new MarkedRoute(new DescriptionRule(IsForEachReader: true), routes)
 );

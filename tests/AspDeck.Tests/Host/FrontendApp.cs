@@ -7,7 +7,7 @@ using Tonga;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// App that runs in a directory with the given texts as files.
+/// App that runs in a directory with the given texts as its files.
 /// </summary>
 public sealed class FrontendApp(
     IScalar<DirectoryInfo> directory,

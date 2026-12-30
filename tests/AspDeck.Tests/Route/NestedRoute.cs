@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Route in the named blocks, the first one on the outside.
+/// Route inside the given blocks, with the first one on the outside.
 /// </summary>
 public sealed class NestedRoute(string[] blocks, int requests, ILogin login) : RouteEnvelope(
     blocks[0] switch
@@ -44,7 +44,7 @@ public sealed class NestedRoute(string[] blocks, int requests, ILogin login) : R
 )
 {
     /// <summary>
-    /// Route whose limits nobody reaches.
+    /// Route whose limits are never reached.
     /// </summary>
     public NestedRoute(string[] blocks, ILogin login) : this(blocks, int.MaxValue, login)
     { }

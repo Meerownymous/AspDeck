@@ -8,7 +8,7 @@ using Microsoft.Extensions.Validation;
 namespace AspDeck.Validation;
 
 /// <summary>
-/// Attributes that exempt a value from validation: SkipValidation, JsonIgnore, or one for a service.
+/// Attributes that exempt a value from validation: SkipValidation, JsonIgnore, or one that marks a service.
 /// </summary>
 [Experimental("ASP0029")]
 public sealed class ExemptingAttributes(IEnumerable<Attribute> attributes) : IEnumerable<object>

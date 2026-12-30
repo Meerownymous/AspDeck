@@ -10,7 +10,7 @@ public static class ResponseCompressionSmarts
     /// <summary>
     /// Compression that works over HTTPS too.
     /// </summary>
-    // A compressed answer that also repeats text of its request gives its secrets away by its length.
+    // If a compressed answer also repeats text from its request, its length can give away its secrets.
     public static ResponseCompression AlsoOverHttps(this ResponseCompression compression) =>
         new ResponseCompression(compression, new HttpsCompression());
 }

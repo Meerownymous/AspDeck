@@ -10,16 +10,16 @@ public interface IAccess
     /// <summary>
     /// Whether this caller may use the route.
     /// </summary>
-    // A caller without a login has no claims.
+    // A caller who isn't logged in has no claims.
     Task<bool> Allows(ClaimsPrincipal caller, CancellationToken cancel = default);
 
     /// <summary>
-    /// Whether it allows only callers with a login.
+    /// Whether the caller needs a login.
     /// </summary>
     bool NeedsLogin();
 
     /// <summary>
-    /// Whether it asks for a role of the caller.
+    /// Whether the caller needs a role.
     /// </summary>
     bool NeedsRole();
 }

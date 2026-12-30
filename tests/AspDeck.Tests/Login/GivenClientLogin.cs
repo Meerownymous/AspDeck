@@ -4,7 +4,7 @@ using AspDeck.Setting;
 namespace AspDeck.Tests.Login;
 
 /// <summary>
-/// Login of one client with the given id and secret.
+/// Login for a single client with the given id and secret.
 /// </summary>
 public sealed class GivenClientLogin(string clientId, string secret) : LoginEnvelope(
     new BasicAuthLogin(

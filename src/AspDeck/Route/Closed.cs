@@ -9,10 +9,10 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Routes for callers of the given login alone.
+/// Routes that only callers with the given login can use.
 /// </summary>
-// An Open inside decides by itself who may use its routes.
-// An app does not start with a Closed inside another one, or with a route inside that ASP.NET would open.
+// An Open inside it decides on its own who may use its routes. The app doesn't start if a Closed is inside another one, or
+// if ASP.NET would open a route inside it.
 public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope(
     new JoinedRoute(
         new LoginRoute(login),

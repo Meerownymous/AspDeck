@@ -8,7 +8,7 @@ using Xunit;
 namespace AspDeck.Tests.Http;
 
 /// <summary>
-/// Routes that take a JSON body by an HTTP method without one, each with its method and path.
+/// Routes that take a JSON body with an HTTP method that normally has none, each with its method and path.
 /// </summary>
 public sealed class BodyTakingRoutes : TheoryData<string, IRoute>
 {

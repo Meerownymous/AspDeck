@@ -7,7 +7,7 @@ using Tonga.Text;
 namespace AspDeck.Tests.Host;
 
 /// <summary>
-/// Answers of a running host that name how each one is compressed, such as "br: Green tea".
+/// Answers of a running host that say how they are compressed, such as "br: Green tea".
 /// </summary>
 public sealed class EncodingTellingAnswers(string acceptedEncodings, IHost host) : AnswersEnvelope(async request =>
     {

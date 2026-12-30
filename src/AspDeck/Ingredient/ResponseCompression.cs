@@ -15,9 +15,8 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that compresses text and JSON over HTTP for browsers that ask for it.
 /// </summary>
-// Over HTTPS every answer stays plain, files too, unless it has an HttpsCompression.
-// Routes in an Uncompressed and the answer of an OnError always stay plain.
-// It throws as it is configured if the app has another one.
+// Without an HttpsCompression, no answer is compressed over HTTPS, not even a file. Routes in an Uncompressed and the
+// answer of an OnError are never compressed. It throws during configuration if the app has another one.
 public sealed class ResponseCompression(params IFeature<ResponseCompressionOptions>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "compression",
@@ -37,7 +36,7 @@ public sealed class ResponseCompression(params IFeature<ResponseCompressionOptio
     private readonly IFeature<ResponseCompressionOptions>[] features = features;
 
     /// <summary>
-    /// The given compression with further features.
+    /// The given compression with more features.
     /// </summary>
     public ResponseCompression(
         ResponseCompression compression,

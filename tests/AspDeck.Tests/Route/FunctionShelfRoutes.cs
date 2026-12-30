@@ -6,7 +6,7 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Paths below /shelf with none to five numbers, each with a route whose only outcome a function answers.
+/// Paths below /shelf with zero to five numbers, each with a route that answers its only outcome with a function.
 /// </summary>
 public sealed class FunctionShelfRoutes : TheoryData<string, IRoute>
 {

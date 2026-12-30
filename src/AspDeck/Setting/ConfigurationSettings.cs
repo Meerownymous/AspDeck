@@ -5,14 +5,14 @@ using Microsoft.Extensions.Configuration;
 namespace AspDeck.Setting;
 
 /// <summary>
-/// Settings that a configuration of .NET holds.
+/// Settings from a .NET configuration.
 /// </summary>
 public sealed class ConfigurationSettings(Func<IConfiguration> configuration, Func<string> source) : ISettings
 {
     private readonly Lazy<IConfiguration> configuration = new(configuration);
 
     /// <summary>
-    /// Settings of a configuration that is there already.
+    /// Settings from a configuration that already exists.
     /// </summary>
     public ConfigurationSettings(IConfiguration configuration) : this(() => configuration, () => "the configuration")
     { }

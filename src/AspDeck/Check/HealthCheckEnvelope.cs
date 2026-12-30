@@ -10,7 +10,7 @@ public abstract class HealthCheckEnvelope(
 ) : IHealthCheck
 {
     /// <summary>
-    /// Health check that fails if the function answers false.
+    /// Health check that fails if the function returns false.
     /// </summary>
     public HealthCheckEnvelope(Func<CancellationToken, Task<bool>> isHealthy) : this(async (context, cancel) =>
         await isHealthy(cancel)
@@ -20,19 +20,19 @@ public abstract class HealthCheckEnvelope(
     { }
 
     /// <summary>
-    /// Health check that gets no signal of a stop.
+    /// Health check that gets no cancellation signal.
     /// </summary>
     public HealthCheckEnvelope(Func<Task<bool>> isHealthy) : this(_ => isHealthy())
     { }
 
     /// <summary>
-    /// Health check that answers at once.
+    /// Health check that answers synchronously.
     /// </summary>
     public HealthCheckEnvelope(Func<bool> isHealthy) : this(_ => Task.FromResult(isHealthy()))
     { }
 
     /// <summary>
-    /// Health check that behaves as the given object.
+    /// Health check that behaves like the given object.
     /// </summary>
     public HealthCheckEnvelope(IHealthCheck inner) : this(inner.CheckHealthAsync)
     { }

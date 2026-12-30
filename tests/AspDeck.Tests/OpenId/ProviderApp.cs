@@ -12,10 +12,10 @@ using Microsoft.IdentityModel.Tokens;
 namespace AspDeck.Tests.OpenId;
 
 /// <summary>
-/// Provider for OpenID Connect that logs in everyone as one user with roles in the named claim.
+/// OpenID Connect provider that logs everyone in as the same user, with the roles in the given claim.
 /// </summary>
-// A cookie "session" stands for its own session, which ends at a request with an ID token.
-// It is https://provider.example, and its client is shop with the secret "green tea".
+// The cookie "session" represents the provider's own session, which ends when a logout request brings a valid ID token. The
+// provider is at https://provider.example, and its client is shop with the secret "green tea".
 public sealed class ProviderApp(string userName, string rolesClaim, string[] roles) : HostEnvelope(
     () =>
     {
@@ -54,7 +54,7 @@ public sealed class ProviderApp(string userName, string rolesClaim, string[] rol
     private const string ISSUER = "https://provider.example";
 
     /// <summary>
-    /// Provider that sends the given roles in the claim roles.
+    /// Provider that sends the given roles in the claim "roles".
     /// </summary>
     public ProviderApp(string userName, params string[] roles) : this(userName, "roles", roles)
     { }

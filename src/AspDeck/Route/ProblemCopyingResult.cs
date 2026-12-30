@@ -9,9 +9,9 @@ using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Result that writes problem details as a copy of their own for each request.
+/// Result that writes a fresh copy of its problem details for each request.
 /// </summary>
-// Any other result is the same object for all requests, so a stream answers the first one alone.
+// Any other result is the same object for all requests, so a stream only answers the first one.
 public sealed class ProblemCopyingResult(IResult inner) : IResult
 {
     public Task ExecuteAsync(HttpContext httpContext) =>

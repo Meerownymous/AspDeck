@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Tests.Eluvion;
 
 /// <summary>
-/// Routes that send back a value of their path by a use case.
+/// Routes that use a use case to send back a value from their path.
 /// </summary>
 public sealed class UseCaseEchoRoutes() : RouteEnvelope(
     new JoinedRoute(

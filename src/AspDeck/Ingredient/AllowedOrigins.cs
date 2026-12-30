@@ -11,10 +11,10 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Websites whose pages may call the app from a browser.
 /// </summary>
-// A name is an origin, such as https://shop.example. A subdomain or another port needs a name of its own.
-// Such a page may use every method and header, and acts for the user who is logged in.
-// With NoCookies it calls without the cookie of a login.
-// It throws as it is configured without a name, if a name is no origin, or if the app has a second AllowedOrigins.
+// Each name is an origin, such as https://shop.example. A subdomain or another port needs its own name. A page of such a
+// website may use every method and header, and acts for the user who is logged in. With NoCookies, it calls without the
+// login cookie. It throws during configuration if there is no name, if a name isn't an origin, or if the app has a second
+// AllowedOrigins.
 public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "calls from other websites",
@@ -50,7 +50,7 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
     { }
 
     /// <summary>
-    /// The given allowed origins with further features.
+    /// The given allowed origins with more features.
     /// </summary>
     public AllowedOrigins(AllowedOrigins allowedOrigins, params IFeature<CorsPolicy>[] features) : this(
         allowedOrigins.origins,

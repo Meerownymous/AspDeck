@@ -5,7 +5,7 @@ using Microsoft.Extensions.Configuration;
 namespace AspDeck.Tests.Setting;
 
 /// <summary>
-/// Settings of the given JSON.
+/// Settings from the given JSON.
 /// </summary>
 public sealed class JsonSettings(string json) : SettingsEnvelope(
     new ConfigurationSettings(

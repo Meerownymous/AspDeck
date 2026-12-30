@@ -5,9 +5,9 @@ using System.Reflection;
 namespace AspDeck.Validation;
 
 /// <summary>
-/// Validation rules at a property and at the constructor parameter that fills it.
+/// Validation rules on a property and on the constructor parameter that fills it.
 /// </summary>
-// A rule that a base class has at the same property is not among them.
+// Rules that a base class puts on the same property are not included.
 public sealed class PropertyRules(Type record, PropertyInfo property) : IEnumerable<ValidationAttribute>
 {
     public IEnumerator<ValidationAttribute> GetEnumerator() =>

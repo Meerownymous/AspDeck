@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that hands the routes of an app to ASP.NET.
+/// Ingredient that adds the routes of an app to ASP.NET.
 /// </summary>
 public sealed class RouteMap() : IngredientEnvelope(
     new AsIngredient(

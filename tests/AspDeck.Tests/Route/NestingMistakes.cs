@@ -6,9 +6,9 @@ using Tonga.Text;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Nestings of an app that let in a caller they should refuse, or refuse one they should let in.
+/// Nested routes of an app that let in a caller they should refuse, or refuse one they should let in.
 /// </summary>
-// The app has each nesting below its index, such as /0.
+// The path of each nested route starts with its index, such as /0.
 public sealed class NestingMistakes(
     IHost app,
     string[][] nestings,

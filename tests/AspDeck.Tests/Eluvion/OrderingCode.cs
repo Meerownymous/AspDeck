@@ -3,7 +3,7 @@ using Tonga.Text;
 namespace AspDeck.Tests.Eluvion;
 
 /// <summary>
-/// C# code that builds the given answer with the orders of an app.
+/// C# code that builds the given answer from the orders of an app.
 /// </summary>
 public sealed class OrderingCode(string answer) : TextEnvelope(
     new AsText(

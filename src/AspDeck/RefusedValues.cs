@@ -6,9 +6,9 @@ using AspDeck.Null;
 namespace AspDeck;
 
 /// <summary>
-/// Values that are missing in a JSON or cannot be read.
+/// Values that are missing in a JSON document or can't be read.
 /// </summary>
-// A member with a converter or a number handling of its own counts as readable.
+// A member with its own converter or number handling counts as readable.
 public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnumerable<RefusedValue>
 {
     private const string MISSING = "The value is missing.";

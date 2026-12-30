@@ -5,10 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that gives users the roles a function finds, beside those of their login.
+/// Ingredient that gives users the roles a function finds, in addition to those from their login.
 /// </summary>
-// It asks the function at each request to a route that needs a role.
-// An app does not start with a second one.
+// It asks the function on every request to a route that needs a role. The app doesn't start if it has a second one.
 public sealed class Roles(Func<User, CancellationToken, Task<string[]>> userAsRoles) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "roles of users",
@@ -31,7 +30,7 @@ public sealed class Roles(Func<User, CancellationToken, Task<string[]>> userAsRo
     { }
 
     /// <summary>
-    /// Roles that a function finds at once.
+    /// Roles that a synchronous function finds.
     /// </summary>
     public Roles(Func<User, string[]> userAsRoles) : this(user =>
         Task.FromResult(

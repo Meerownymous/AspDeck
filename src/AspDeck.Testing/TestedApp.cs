@@ -18,13 +18,13 @@ public sealed class TestedApp(Func<WebApplicationBuilder> builder, params IIngre
 )
 {
     /// <summary>
-    /// Web app on a standard builder.
+    /// Web app with a standard builder.
     /// </summary>
     public TestedApp(params IIngredient[] ingredients) : this(() => WebApplication.CreateBuilder([]), ingredients)
     { }
 
     /// <summary>
-    /// Web app on the given builder.
+    /// Web app with the given builder.
     /// </summary>
     public TestedApp(WebApplicationBuilder builder, params IIngredient[] ingredients) : this(() => builder, ingredients)
     { }

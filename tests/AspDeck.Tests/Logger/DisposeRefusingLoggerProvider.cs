@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 namespace AspDeck.Tests.Logger;
 
 /// <summary>
-/// Logger provider that throws as it is disposed.
+/// Logger provider that throws when it is disposed.
 /// </summary>
 public sealed class DisposeRefusingLoggerProvider : ILoggerProvider
 {

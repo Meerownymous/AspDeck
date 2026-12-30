@@ -1,9 +1,9 @@
 namespace AspDeck.Null;
 
 /// <summary>
-/// Result made of a value, or the fallback for null.
+/// Result made from a value, or the fallback if the value is null.
 /// </summary>
-// A third-party API answers null.
+// A third-party API can return null.
 #pragma warning disable SNIP1026_NullableSignature
 public sealed class NullFallback<T, TResult>(T? value, Func<T, TResult> valueAsResult, Func<TResult> fallback) : INonNull<TResult>
 #pragma warning restore SNIP1026_NullableSignature
@@ -15,9 +15,9 @@ public sealed class NullFallback<T, TResult>(T? value, Func<T, TResult> valueAsR
 }
 
 /// <summary>
-/// Given value, or the fallback for null.
+/// Given value, or the fallback if it is null.
 /// </summary>
-// A third-party API answers null.
+// A third-party API can return null.
 #pragma warning disable SNIP1026_NullableSignature
 public sealed class NullFallback<T>(T? value, Func<T> fallback) : INonNull<T>
 #pragma warning restore SNIP1026_NullableSignature

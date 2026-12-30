@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.HttpsPolicy;
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Feature that keeps a browser with HTTPS on each subdomain too.
+/// Feature that makes a browser stick to HTTPS on every subdomain too.
 /// </summary>
-// A subdomain without HTTPS can no longer be reached by such a browser.
+// Such a browser can no longer reach a subdomain without HTTPS.
 public sealed class Subdomains() : FeatureEnvelope<HstsOptions>(
     (options, _) => options.IncludeSubDomains = true
 );

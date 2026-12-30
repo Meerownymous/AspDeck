@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Tests.Login;
 
 /// <summary>
-/// Login that says it reads a bearer token.
+/// Login that claims to read a bearer token.
 /// </summary>
 public sealed class BearerLogin(ILogin inner) : LoginEnvelope(
     () =>

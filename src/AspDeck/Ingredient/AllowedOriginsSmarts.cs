@@ -8,7 +8,7 @@ namespace AspDeck.Ingredient;
 public static class AllowedOriginsSmarts
 {
     /// <summary>
-    /// Allowed origins whose pages call without the cookie of a login.
+    /// Allowed origins whose pages call without the login cookie.
     /// </summary>
     public static AllowedOrigins WithoutCookies(this AllowedOrigins origins) =>
         new AllowedOrigins(origins, new NoCookies());

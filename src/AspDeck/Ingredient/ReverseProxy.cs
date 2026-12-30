@@ -5,12 +5,11 @@ using IPNetwork = System.Net.IPNetwork;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Protocol, host and IP address of the visitor, from the headers of the named proxies.
+/// Protocol, host and IP address of the visitor, taken from the headers of the given proxies.
 /// </summary>
-// A name is an IP address or a network, such as 10.0.0.4 or 10.0.0.0/24.
-// Behind a chain of named proxies, the address ahead of them all counts.
-// A host outside the setting AllowedHosts is ignored.
-// It throws as it is configured without a readable name, or if the app has another one or an UncheckedReverseProxy.
+// You name a proxy by its IP address or its network, such as 10.0.0.4 or 10.0.0.0/24. Behind a chain of named proxies, the
+// address in front of all of them counts. A host that isn't in the setting AllowedHosts is ignored. It throws during
+// configuration if no proxy is named or a name can't be read, or if the app has another one or an UncheckedReverseProxy.
 public sealed class ReverseProxy(params string[] proxies) : IngredientEnvelope(
     new ForwardedAddress(
         nameof(ReverseProxy),

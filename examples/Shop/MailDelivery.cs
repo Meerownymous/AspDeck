@@ -5,7 +5,7 @@ using AspDeck.Retry;
 namespace Shop;
 
 /// <summary>
-/// Delivery of waiting mails, with four tries for each.
+/// Delivery of waiting emails, with four tries for each.
 /// </summary>
 public sealed class MailDelivery(
     IBacklog<Mail> mails,

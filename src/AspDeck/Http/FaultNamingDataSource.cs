@@ -9,7 +9,7 @@ using Microsoft.Extensions.Primitives;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Endpoints that name the route at fault if ASP.NET cannot build one.
+/// Endpoints that name the faulty route if ASP.NET can't build one.
 /// </summary>
 public sealed class FaultNamingDataSource(
     EndpointDataSource inner,

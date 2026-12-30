@@ -6,7 +6,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that changes how an app reads and writes JSON.
 /// </summary>
-// It throws as it is configured if the app has another one.
+// It throws during configuration if the app has another one.
 public sealed class Json(Action<JsonSerializerOptions> configure) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "JSON rules",

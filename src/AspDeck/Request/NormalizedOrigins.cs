@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Cors.Infrastructure;
 namespace AspDeck.Request;
 
 /// <summary>
-/// Origins as a browser writes them, made from names such as https://Shop.example:443/.
+/// Origins the way a browser writes them, made from names such as https://Shop.example:443/.
 /// </summary>
-// It throws if a name is no origin, such as one with a path, without http or https, or with a *.
+// It throws if a name isn't an origin, for example because it has a path or a *, or lacks http or https.
 public sealed class NormalizedOrigins(params string[] names) : IEnumerable<string>
 {
     public IEnumerator<string> GetEnumerator() =>

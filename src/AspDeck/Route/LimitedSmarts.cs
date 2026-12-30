@@ -6,7 +6,7 @@ namespace AspDeck.Route;
 public static class LimitedSmarts
 {
     /// <summary>
-    /// Route to which each caller may send a number of requests in a span of time.
+    /// Route that limits how many requests each caller may send in a time span.
     /// </summary>
     public static IRoute Limited(this IRoute route, int requests, TimeSpan span) =>
         new Limited(requests, span, route);

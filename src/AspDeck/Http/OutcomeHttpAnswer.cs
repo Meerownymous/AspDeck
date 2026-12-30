@@ -4,9 +4,10 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Http;
 
 /// <summary>
-/// Answer that turns the outcome made of a request into a result.
+/// Answer that turns the outcome of a request into a result.
 /// </summary>
-// It throws as its route is mapped if the outcome is an IResult, or is still to be awaited, such as a Task or a ValueTask.
+// If the outcome is an IResult, or still has to be awaited, such as a Task or a ValueTask, it throws when its route is
+// mapped.
 public sealed class OutcomeHttpAnswer<TOutcome>(
     IRequestValue<TOutcome> outcome,
     Func<TOutcome, IResult> outcomeAsResult,

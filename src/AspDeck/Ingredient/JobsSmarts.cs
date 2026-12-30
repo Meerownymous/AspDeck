@@ -8,7 +8,7 @@ namespace AspDeck.Ingredient;
 public static class JobsSmarts
 {
     /// <summary>
-    /// Jobs that are tried again behind each pause if they fail.
+    /// Jobs that are tried again after each pause if they fail.
     /// </summary>
     public static Jobs<TJob> WithRetries<TJob>(this Jobs<TJob> jobs, IEnumerable<TimeSpan> pauses) =>
         new Jobs<TJob>(jobs, new Retries(pauses));
@@ -29,7 +29,7 @@ public static class JobsSmarts
         new Jobs<TJob>(jobs, new TurnTaking(turns));
 
     /// <summary>
-    /// Jobs done up to the given number at once, in no fixed order.
+    /// Jobs that run at the same time, up to the given number and in no fixed order.
     /// </summary>
     public static Jobs<TJob> AtOnce<TJob>(this Jobs<TJob> jobs, int maxJobsAtOnce) =>
         new Jobs<TJob>(jobs, new Parallelism(maxJobsAtOnce));

@@ -13,12 +13,11 @@ using AnswersByPath = System.Collections.Generic.IList<(
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Page index.html for each GET of a path without a route, open to everyone.
+/// Page index.html for every GET request to a path without a route, open to everyone.
 /// </summary>
-// A path of a file, such as /app.js, and a name that begins with a dot still get 404.
-// Below an ExceptedPath each method gets the result of that path. Of two that fit, the last one counts.
-// It throws as it is configured if the app has no StaticFiles, if their folder has no index.html,
-// or if the app has a second FallbackPage.
+// The path of a file, such as /app.js, and a name that begins with a dot still get 404. Below an ExceptedPath, every HTTP
+// method gets the result of that path. If two of them fit, the last one wins. It throws during configuration if the app has
+// no StaticFiles, if their folder has no index.html, or if the app has a second FallbackPage.
 public sealed class FallbackPage : IngredientEnvelope
 {
     private const string PAGE = "index.html";
@@ -26,7 +25,7 @@ public sealed class FallbackPage : IngredientEnvelope
     private readonly IFeature<AnswersByPath>[] features;
 
     /// <summary>
-    /// Page of the folder that StaticFiles serve.
+    /// Page from the folder that StaticFiles serve.
     /// </summary>
     public FallbackPage(params IFeature<AnswersByPath>[] features) : this(
         new Endpoint(default, new EndpointMetadataCollection(new AllowAnonymousAttribute()), PAGE),
@@ -35,7 +34,7 @@ public sealed class FallbackPage : IngredientEnvelope
     { }
 
     /// <summary>
-    /// The given page with further features.
+    /// The given page with more features.
     /// </summary>
     public FallbackPage(FallbackPage page, params IFeature<AnswersByPath>[] features) : this(
         [.. page.features, .. features]

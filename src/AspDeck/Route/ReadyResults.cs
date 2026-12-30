@@ -3,9 +3,9 @@ using System.Collections;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Results of tasks that are finished already.
+/// Results of tasks that have already finished.
 /// </summary>
-// It throws if a task still runs.
+// It throws if a task is still running.
 public sealed class ReadyResults<T>(params Task<T>[] tasks) : IEnumerable<T>
 {
     public IEnumerator<T> GetEnumerator() =>

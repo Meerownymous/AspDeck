@@ -6,9 +6,9 @@ using Microsoft.AspNetCore.Http;
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Logging of an answered exception by the given function.
+/// Logging of an answered exception with the given function.
 /// </summary>
-// It throws as it is configured if another logging is there already.
+// If there is already another logging, it throws during configuration.
 public sealed class GivenLogging(Action<HttpContext, Exception> log) : FeatureEnvelope<ExceptionHandlerOptions>(
     (options, environment) =>
     {

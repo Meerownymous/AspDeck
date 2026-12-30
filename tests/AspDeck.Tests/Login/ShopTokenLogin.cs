@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace AspDeck.Tests.Login;
 
 /// <summary>
-/// Login that lets nobody in and says nothing about how to try.
+/// Login that lets nobody in and doesn't say how to log in.
 /// </summary>
 public sealed class ShopTokenLogin() : LoginEnvelope(
     () =>

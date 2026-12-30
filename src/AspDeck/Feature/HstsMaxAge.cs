@@ -3,10 +3,9 @@ using Microsoft.AspNetCore.HttpsPolicy;
 namespace AspDeck.Feature;
 
 /// <summary>
-/// Feature that says how long a browser stays with HTTPS.
+/// Feature that says how long a browser sticks to HTTPS.
 /// </summary>
-// A span of zero lets a browser go back to HTTP.
-// An app does not start with another span below a second.
+// A span of zero lets a browser go back to HTTP. The app doesn't start with any other span below one second.
 public sealed class HstsMaxAge(TimeSpan span) : FeatureEnvelope<HstsOptions>(
     (options, _) => options.MaxAge = SpanOrThrow(span)
 )
