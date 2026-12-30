@@ -5,5 +5,5 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
-DECK1 | AspDeck | Warning | UnfillableRecordAnalyzer
-DECK3 | AspDeck | Error | DroppedTaskAnalyzer
+DECK1001_UnfillableRecord | AspDeck | Warning | UnfillableRecordRule
+DECK1002_DroppedTask | AspDeck | Error | DroppedTaskRule

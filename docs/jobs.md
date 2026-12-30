@@ -78,7 +78,7 @@ new Jobs<Mail>("mails", mails, mail => { smtp.Send(mail); })
 ```
 
 ```
-DECK3: Nobody waits for this 'Task', so the work counts as done too early.
+DECK1002_DroppedTask: Nobody waits for this 'Task', so the work counts as done too early.
 Await it in an async function.
 ```
 

@@ -9,7 +9,7 @@ new Jobs<Mail>("mails", mails, mail => smtp.Send(mail))
 new Jobs<Invoice>("invoices", invoices, invoice => printer.Print(invoice))
 ```
 
-A lambda that drops a `Task` is an `Action` for C#. There the rule `DECK3` of
+A lambda that drops a `Task` is an `Action` for C#. There the rule `DECK1002_DroppedTask` of
 [our analyzer](0011-an-app-brings-its-analyzer.md) is an error:
 
 ```csharp
@@ -25,9 +25,9 @@ We do not want to write `return Task.CompletedTask` behind a printer that prints
 
 ## Consequences
 
-- An `async` lambda gives a `Task`, for the other two forms have a lower `OverloadResolutionPriority`. `DECK3` reports an
-  `async void`.
-- `DECK3` also reports a `ValueTask<int>`, for C# turns it into no `ValueTask`.
+- An `async` lambda gives a `Task`, for the other two forms have a lower `OverloadResolutionPriority`.
+- `DECK1002_DroppedTask` reports an `async void`.
+- `DECK1002_DroppedTask` also reports a `ValueTask<int>`, for C# turns it into no `ValueTask`.
 - A `Task` in a variable or in `_` passes, and so does a function or method made elsewhere.
 - Work with `cancel` gives a `Task`. A `ValueTask` fails the build there, and `.AsTask()` helps.
 

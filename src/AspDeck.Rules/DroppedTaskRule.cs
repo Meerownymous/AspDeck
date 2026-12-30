@@ -10,11 +10,11 @@ namespace AspDeck.Rules;
 /// </summary>
 // A Task that the code hands to a variable or to _ passes.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class DroppedTaskAnalyzer : DiagnosticAnalyzer
+public sealed class DroppedTaskRule : DiagnosticAnalyzer
 {
-    private readonly DiagnosticDescriptor deck3 =
+    private readonly DiagnosticDescriptor descriptor =
         new DiagnosticDescriptor(
-            id: "DECK3",
+            id: "DECK1002_DroppedTask",
             title: "Work ends ahead of its Task",
             messageFormat:
             "Nobody waits for this '{0}', so the work counts as done too early. "
@@ -26,7 +26,7 @@ public sealed class DroppedTaskAnalyzer : DiagnosticAnalyzer
             helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0052-work-is-waited-for-or-stops-the-build.md"
         );
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(deck3);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(descriptor);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -47,7 +47,7 @@ public sealed class DroppedTaskAnalyzer : DiagnosticAnalyzer
         from step in work.DescendantsAndSelf()
         from dropped in DroppedTasks(step)
             .Concat(AsyncVoids(step))
-        select Diagnostic.Create(deck3, step.Syntax.GetLocation(), dropped);
+        select Diagnostic.Create(descriptor, step.Syntax.GetLocation(), dropped);
 
     private static IEnumerable<IOperation> Works(IOperation creation) =>
         new[] { creation }

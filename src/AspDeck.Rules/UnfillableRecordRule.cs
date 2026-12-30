@@ -9,11 +9,11 @@ namespace AspDeck.Rules;
 /// Analyzer that warns of a record or a JsonBody that a Get or a Delete cannot fill.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
+public sealed class UnfillableRecordRule : DiagnosticAnalyzer
 {
-    private readonly DiagnosticDescriptor deck1 =
+    private readonly DiagnosticDescriptor descriptor =
         new DiagnosticDescriptor(
-            id: "DECK1",
+            id: "DECK1001_UnfillableRecord",
             title: "Get and Delete read no body",
             messageFormat:
             "{0} reads no body, so nothing fills '{1}'. "
@@ -25,7 +25,7 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
             helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0011-an-app-brings-its-analyzer.md"
         );
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(deck1);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(descriptor);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -50,7 +50,7 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
         from handed in new FunctionParameters(creation.ChildOperations)
         where IsUnfillable(handed.Parameter)
         select Diagnostic.Create(
-            deck1,
+            descriptor,
             handed.Location,
             route.Name.ToUpperInvariant(),
             handed.Parameter.Name
@@ -64,7 +64,7 @@ public sealed class UnfillableRecordAnalyzer : DiagnosticAnalyzer
             .SelectMany(BodilessRoutes)
             .Take(1)
         select Diagnostic.Create(
-            deck1,
+            descriptor,
             creation.Syntax.GetLocation(),
             route.Name.ToUpperInvariant(),
             body.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)

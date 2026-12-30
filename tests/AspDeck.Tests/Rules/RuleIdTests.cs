@@ -1,0 +1,20 @@
+using AspDeck.Rules;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Xunit;
+
+namespace AspDeck.Tests.Rules;
+
+public sealed class RuleIdTests
+{
+    [Fact]
+    public void EndsWithNameOfRule() =>
+        Assert.Equal(
+            [
+                $"DECK1001_{nameof(UnfillableRecordRule)}",
+                $"DECK1002_{nameof(DroppedTaskRule)}"
+            ],
+            new DiagnosticAnalyzer[] { new UnfillableRecordRule(), new DroppedTaskRule() }
+                .SelectMany(rule => rule.SupportedDiagnostics)
+                .Select(diagnostic => $"{diagnostic.Id}Rule")
+        );
+}

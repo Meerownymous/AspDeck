@@ -3,7 +3,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Rules;
 
-public sealed class UnfillableRecordAnalyzerTests
+public sealed class UnfillableRecordRuleTests
 {
     [Theory]
     [InlineData("new Get(\"/orders\", (NewOrder order) => order.Item)", "GET")]
@@ -19,7 +19,7 @@ public sealed class UnfillableRecordAnalyzerTests
                 + "Take values of the path or the query, or use Post, Put or Patch."
             ],
             new ReportedMessages(
-                new UnfillableRecordAnalyzer(),
+                new UnfillableRecordRule(),
                 new RouteCode(route)
             )
         );
@@ -41,7 +41,7 @@ public sealed class UnfillableRecordAnalyzerTests
                 + "Take values of the path or the query, or use Post, Put or Patch."
             ],
             new ReportedMessages(
-                new UnfillableRecordAnalyzer(),
+                new UnfillableRecordRule(),
                 new RouteCode(route)
             )
         );
@@ -52,7 +52,7 @@ public sealed class UnfillableRecordAnalyzerTests
         Assert.Equal(
             ["new JsonBody<NewOrder>()"],
             new ReportedDiagnostics(
-                new UnfillableRecordAnalyzer(),
+                new UnfillableRecordRule(),
                 new RouteCode(
                     "new Get(\"/orders\").Taking(new JsonBody<NewOrder>()).Responding(Orders.Item, new Ok200())"
                 )
@@ -75,7 +75,7 @@ public sealed class UnfillableRecordAnalyzerTests
     {
         Assert.Empty(
             new ReportedMessages(
-                new UnfillableRecordAnalyzer(),
+                new UnfillableRecordRule(),
                 new RouteCode(route)
             )
         );
@@ -96,7 +96,7 @@ public sealed class UnfillableRecordAnalyzerTests
     {
         Assert.Empty(
             new ReportedMessages(
-                new UnfillableRecordAnalyzer(),
+                new UnfillableRecordRule(),
                 new RouteCode(route)
             )
         );
