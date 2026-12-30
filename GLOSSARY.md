@@ -107,7 +107,7 @@ _Avoid_: input, argument, binding, source
 
 **Outcome**:
 One thing that can come of a method, such as the new order or a duplicate. A method with several outcomes returns a
-`OneOf`, and the route names a case answer for each.
+`OneOf`, and the route names an answer for each.
 _Avoid_: response, union
 
 **Case answer**:

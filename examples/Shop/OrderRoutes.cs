@@ -2,6 +2,7 @@ using AspDeck;
 using AspDeck.CaseAnswer;
 using AspDeck.Http;
 using AspDeck.Route;
+using Microsoft.AspNetCore.Http;
 
 namespace Shop;
 
@@ -16,6 +17,11 @@ public sealed class OrderRoutes(IOrders orders) : RouteEnvelope(
             .Responding(orders.Search, new Ok(), new NotFound()),
         new Post("/")
             .Taking(new LoggedInUserValue(), new JsonBody<NewOrder>())
-            .Responding(orders.Add, new Created(), new NotFound(), new Unprocessable())
+            .Responding(
+                orders.Add,
+                order => TypedResults.Created($"/orders/{order.Id}", order),
+                new NotFound(),
+                new Unprocessable()
+            )
     )
 );

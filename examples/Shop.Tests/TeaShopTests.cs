@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using AspDeck.Testing;
 using AspDeck.Tests.Host;
@@ -58,6 +59,30 @@ public sealed class TeaShopTests
                 )
             ).Status
         );
+
+    [Fact]
+    public async Task SendsAddressOfOrder()
+    {
+        using var app = new ShopApp();
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue(
+                "Basic",
+                Convert.ToBase64String("ada:example-only"u8)
+            );
+        using var response =
+            await client.PostAsync(
+                "/orders",
+                new StringContent("""{"productId":1,"count":2}""", null, "application/json")
+            );
+        var order = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(
+            order,
+            await client.GetStringAsync(response.Headers.Location)
+        );
+    }
 
     [Theory]
     [InlineData("""{"productId":7,"count":1}""", HttpStatusCode.NotFound, "")]

@@ -96,10 +96,10 @@ the wrong order: `.Responding(new NotFound(), new Ok())` compiles, and an order 
 > **Ada:** As a user, I want to open my new order right after I sent it.\
 > **Dev:** As a developer, I want its address in the header `Location`.
 
-`Created` sends no `Location`, for it does not know our paths. Here `.Responding(…)` takes a function for each outcome,
-a lambda or a method of `TypedResults`:
+`Created` sends no `Location`, for it does not know our paths. A function in its place does, and the other answers stay:
 
 ```csharp
+using AspDeck.CaseAnswer;
 using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Route;
@@ -112,13 +112,32 @@ new Post("/orders",
             // 201 with the order and its address.
             order => TypedResults.Created($"/orders/{order.Id}", order),
             // 422 with the RefusedCount.
-            TypedResults.UnprocessableEntity
+            new Unprocessable()
         )
 )
 ```
 
-One `.Responding(…)` takes case answers or functions, and a mix does not compile. Each case answer has a matching
-function, and the one of `Created` adds the address:
+The function gets the first outcome. A use case with a single outcome takes the function alone.
+
+### A function for each outcome
+
+`.Responding(…)` takes a function for every outcome too, a lambda or a method of `TypedResults`:
+
+```csharp
+.Responding(
+    order => TypedResults.Created($"/orders/{order.Id}", order),
+    TypedResults.UnprocessableEntity
+)
+```
+
+| What `.Responding(…)` takes | Does it compile? |
+| --- | --- |
+| a case answer for each outcome | yes |
+| a function for the first outcome, a case answer for each other one | yes |
+| a function for each outcome | yes |
+| any other combination | no |
+
+Each case answer has a matching function, and the one of `Created` adds the address:
 
 | Case answer | Function |
 | --- | --- |

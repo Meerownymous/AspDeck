@@ -123,6 +123,101 @@ public static class RespondingSmarts
         );
 
     /// <summary>
+    /// Answer to each of two outcomes, in their order, the first one by a function.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TCase0, TCase1, TResult>(
+        this TakingUseCase<TWish, OneOf<TCase0, TCase1>> useCase,
+        Func<TCase0, TResult> firstOutcomeAsResult,
+        ICaseAnswer second
+    )
+        where TResult : IResult =>
+        new RespondingMixedHttpAnswer<TCase0, TCase1, TResult>(
+            useCase,
+            firstOutcomeAsResult,
+            second
+        );
+
+    /// <summary>
+    /// Answer to each of three outcomes, in their order, the first one by a function.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TResult>(
+        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2>> useCase,
+        Func<TCase0, TResult> firstOutcomeAsResult,
+        ICaseAnswer second,
+        ICaseAnswer third
+    )
+        where TResult : IResult =>
+        new RespondingMixedHttpAnswer<TCase0, TCase1, TCase2, TResult>(
+            useCase,
+            firstOutcomeAsResult,
+            second,
+            third
+        );
+
+    /// <summary>
+    /// Answer to each of four outcomes, in their order, the first one by a function.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TResult>(
+        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
+        Func<TCase0, TResult> firstOutcomeAsResult,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth
+    )
+        where TResult : IResult =>
+        new RespondingMixedHttpAnswer<TCase0, TCase1, TCase2, TCase3, TResult>(
+            useCase,
+            firstOutcomeAsResult,
+            second,
+            third,
+            fourth
+        );
+
+    /// <summary>
+    /// Answer to each of five outcomes, in their order, the first one by a function.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TResult>(
+        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
+        Func<TCase0, TResult> firstOutcomeAsResult,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth,
+        ICaseAnswer fifth
+    )
+        where TResult : IResult =>
+        new RespondingMixedHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TResult>(
+            useCase,
+            firstOutcomeAsResult,
+            second,
+            third,
+            fourth,
+            fifth
+        );
+
+    /// <summary>
+    /// Answer to each of six outcomes, in their order, the first one by a function.
+    /// </summary>
+    public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5, TResult>(
+        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
+        Func<TCase0, TResult> firstOutcomeAsResult,
+        ICaseAnswer second,
+        ICaseAnswer third,
+        ICaseAnswer fourth,
+        ICaseAnswer fifth,
+        ICaseAnswer sixth
+    )
+        where TResult : IResult =>
+        new RespondingMixedHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5, TResult>(
+            useCase,
+            firstOutcomeAsResult,
+            second,
+            third,
+            fourth,
+            fifth,
+            sixth
+        );
+
+    /// <summary>
     /// Answer with a result for the only outcome.
     /// </summary>
     public static IHttpAnswer Responding<TWish, TOutcome, TResult>(
