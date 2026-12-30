@@ -108,6 +108,71 @@ public sealed class OrderAsOutcome()
     );
 ```
 
+## A wish comes from the path
+
+> **Ada:** As a user, I want to open one order by its link.\
+> **Dev:** As a developer, I want the use case to get the id, and only a valid one.
+
+Here the wish is the `Guid` of an order, and `Search` of our `IOrders` gives a `OneOf<Order, NoSuchOrder>`:
+
+```csharp
+public sealed record NoSuchOrder(Guid Id);
+
+public sealed class OrderSearch(IOrders orders)
+    : UseCaseEnvelope<Guid, OneOf<Order, NoSuchOrder>>(id =>
+        id.Craft(new FoundOrder(orders))
+    );
+
+public sealed class FoundOrder(IOrders orders)
+    : CraftEnvelope<Guid, OneOf<Order, NoSuchOrder>>(orders.Search);
+```
+
+The route names the placeholder that holds the wish:
+
+```csharp
+new Get("/orders/{id}",
+    new OrderSearch(orders)
+        .Taking(new RouteValue<Guid>("id"))
+        // 200 with the Order, or 404 with the NoSuchOrder.
+        .Responding(TypedResults.Ok, TypedResults.NotFound)
+)
+```
+
+A `RouteValue` holds a `Guid`, a number, a date or a text. The placeholder may also stand in the path of a `RouteGroup`.
+
+| What happens | What the app does |
+| --- | --- |
+| the value cannot be read, such as `/orders/tea` | it answers 400, and the use case does not run |
+| the path has no placeholder `{id}` | it does not start, and the message names the route and `{id}` |
+| the use case takes another kind of value | it does not compile |
+| no text can become the value, such as a `NewOrder` | it does not compile |
+
+The [description of the app](frontend.md#describe-the-routes-with-openapi) lists the 400. A text arrives as a function
+gets it: `Red%20Rose` is `Red Rose`, and `tea%2Fgreen` keeps its `%2F`.
+
+### A wish of a path and a body
+
+A use case has one wish. If a `Put` takes an id and a body, the route [names a method](routes.md#an-answer-for-each-outcome)
+that makes one wish of both:
+
+```csharp
+public sealed record OrderEdit(Guid Id, NewOrder Content);
+```
+
+```csharp
+new Put("/orders/{id}")
+    .Taking(new RouteValue<Guid>("id"), new JsonBody<NewOrder>())
+    .Responding(
+        (id, content) =>
+            new OrderEditing(orders)
+                .Yield(new OrderEdit(id, content)),
+        new Ok(),
+        new NotFound()
+    )
+```
+
+`OrderEditing` is a use case like `OrderSearch`, whose one step changes the order. `Ok` and `NotFound` come from `AspDeck.CaseAnswer`.
+
 ## A test runs a use case without a server
 
 > **Ada:** As a user, I want the rules for my orders to hold in each new version.\
