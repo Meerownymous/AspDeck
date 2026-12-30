@@ -73,7 +73,7 @@ public sealed class RespondingResultHttpAnswerTests
             new Answer(status, body),
             await new HostAnswers(
                 new TestedApp(
-                    new Routes(new EveryOutcomeRoutes())
+                    new Routes(new TypedResultRoutes())
                 )
             ).Answer(path)
         );
@@ -89,7 +89,7 @@ public sealed class RespondingResultHttpAnswerTests
     {
         using var app =
             new TestedApp(
-                new Routes(new EveryOutcomeRoutes())
+                new Routes(new TypedResultRoutes())
             );
         await app.StartAsync();
 
