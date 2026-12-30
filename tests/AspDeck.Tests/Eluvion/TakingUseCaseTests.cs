@@ -4,8 +4,13 @@ using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using AspDeck.Tests.Http;
+using AspDeck.Tests.OpenApi;
 using AspDeck.Tests.Rules;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
@@ -126,6 +131,224 @@ public sealed class TakingUseCaseTests
                 {
                     Content = new StringContent("""{"item":"Green tea","count":2}""", null, "application/json")
                 }
+            )
+        );
+
+    [Theory]
+    [InlineData("4be1c6cd-7b8b-4e4e-9b1e-3c1f7e1a0001", HttpStatusCode.OK)]
+    [InlineData("4be1c6cd-7b8b-4e4e-9b1e-3c1f7e1a0002", HttpStatusCode.NotFound)]
+    [InlineData("tea", HttpStatusCode.BadRequest)]
+    public async Task AnswersByIdOfPath(string id, HttpStatusCode expected) =>
+        Assert.Equal(
+            expected,
+            (
+                await new HostAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new Get("/orders/{id}",
+                                new OrderSearch(
+                                    new RamOrders(
+                                        new Order(
+                                            Guid.Parse("4be1c6cd-7b8b-4e4e-9b1e-3c1f7e1a0001"),
+                                            "Green tea",
+                                            2
+                                        )
+                                    )
+                                ).Taking(new RouteValue<Guid>("id"))
+                                    .Responding(TypedResults.Ok, TypedResults.NotFound)
+                            )
+                        )
+                    )
+                ).Answer($"/orders/{id}")
+            ).Status
+        );
+
+    [Theory]
+    [InlineData("id", "4be1c6cd-7b8b-4e4e-9b1e-3c1f7e1a0001", "\"4be1c6cd-7b8b-4e4e-9b1e-3c1f7e1a0001\"")]
+    [InlineData("count", "7", "7")]
+    [InlineData("price", "1.5", "1.5")]
+    [InlineData("day", "2026-12-29", "\"2026-12-29\"")]
+    [InlineData("name", "tea", "\"tea\"")]
+    [InlineData("name", "Red%20Rose", "\"Red Rose\"")]
+    [InlineData("name", "tea%2Fgreen", "\"tea%2Fgreen\"")]
+    public async Task HandsValueToUseCase(string kind, string text, string expected) =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, expected),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(new UseCaseEchoRoutes())
+                )
+            ).Answer($"/use-case/{kind}/{text}")
+        );
+
+    [Theory]
+    [InlineData("name", "Red%20Rose")]
+    [InlineData("name", "tea%2Fgreen")]
+    [InlineData("name", "tea%2fgreen")]
+    [InlineData("name", "50%25")]
+    [InlineData("name", "tea%252Fgreen")]
+    [InlineData("name", "a+b")]
+    [InlineData("name", "%20")]
+    [InlineData("name", "%E2%82%AC")]
+    [InlineData("id", "7")]
+    [InlineData("count", "%207")]
+    [InlineData("count", "99999999999")]
+    [InlineData("price", "1,5")]
+    [InlineData("day", "29.12.2026")]
+    public async Task AnswersAsFunctionWithParameter(string kind, string text)
+    {
+        var expected =
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(new EchoRoutes())
+                )
+            ).Answer($"/function/{kind}/{text}");
+
+        Assert.Equal(
+            expected,
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(new UseCaseEchoRoutes())
+                )
+            ).Answer($"/use-case/{kind}/{text}")
+        );
+    }
+
+    [Theory]
+    [InlineData("7", 1)]
+    [InlineData("tea", 0)]
+    public async Task RunsForReadableValueAlone(string count, int expected)
+    {
+        var notes = new List<int>();
+        await new HostAnswers(
+            new TestedApp(
+                new Routes(
+                    new Get("/orders/{count}",
+                        new WishNoting<int>(notes)
+                            .Taking(new RouteValue<int>("count"))
+                            .Responding(TypedResults.Ok, _ => TypedResults.NotFound())
+                    )
+                )
+            )
+        ).Answer($"/orders/{count}");
+
+        Assert.Equal(expected, notes.Count);
+    }
+
+    [Fact]
+    public async Task ListsRefusalOfValue()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new Get("/orders/{id}",
+                        new OrderSearch(new RamOrders())
+                            .Taking(new RouteValue<Guid>("id"))
+                            .Responding(TypedResults.Ok, TypedResults.NotFound)
+                    )
+                )
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            ["200 Order", "400 Void", "404 NoSuchOrder"],
+            app.Services
+                .GetRequiredService<EndpointDataSource>()
+                .Endpoints
+                .SelectMany(endpoint => endpoint.Metadata.OfType<IProducesResponseTypeMetadata>())
+                .Select(answer => $"{answer.StatusCode} {answer.Type?.Name}")
+                .Order()
+        );
+    }
+
+    [Fact]
+    public async Task RefusesPathWithoutPlaceholderBeforeStart()
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new RouteGroup("/shops/{shop}",
+                        new Get("/orders",
+                            new OrderSearch(new RamOrders())
+                                .Taking(new RouteValue<Guid>("id"))
+                                .Responding(TypedResults.Ok, TypedResults.NotFound)
+                        )
+                    )
+                )
+            );
+
+        Assert.Equal(
+            "The route GET /shops/{shop}/orders cannot be built. Its path has no placeholder {id}.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task TakesPlaceholderOfGroup() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "7"),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new RouteGroup("/shops/{shop}",
+                            new Get("/orders",
+                                new WishNoting<int>([])
+                                    .Taking(new RouteValue<int>("shop"))
+                                    .Responding(TypedResults.Ok, _ => TypedResults.NotFound())
+                            )
+                        )
+                    )
+                )
+            ).Answer("/shops/7/orders")
+        );
+
+    [Fact]
+    public async Task DescribesRefusalOfValue() =>
+        Assert.Equal(
+            """{"description":"Bad Request"}""",
+            (
+                await new DescriptionAnswers(
+                    new Get("/orders/{id}",
+                        new OrderSearch(new RamOrders())
+                            .Taking(new RouteValue<Guid>("id"))
+                            .Responding(TypedResults.Ok, TypedResults.NotFound)
+                    ),
+                    "paths",
+                    "/orders/{id}",
+                    "get",
+                    "responses",
+                    "400"
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Fact]
+    public void RefusesRecordAsValue() =>
+        Assert.Equal(
+            ["CS0311"],
+            new CompilerErrors(
+                new OrderingCode(
+                    """
+                    new Ordering(orders)
+                        .Taking(new RouteValue<NewOrder>("id"))
+                        .Responding(TypedResults.Ok, TypedResults.UnprocessableEntity)
+                    """
+                )
+            )
+        );
+
+    [Fact]
+    public void RefusesNumberForId() =>
+        Assert.Equal(
+            ["CS1929"],
+            new CompilerErrors(
+                new OrderingCode(
+                    """
+                    new OrderSearch(orders)
+                        .Taking(new RouteValue<int>("id"))
+                        .Responding(TypedResults.Ok, TypedResults.NotFound)
+                    """
+                )
             )
         );
 
