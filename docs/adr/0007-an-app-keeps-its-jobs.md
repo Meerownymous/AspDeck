@@ -3,7 +3,7 @@
 ## Decision
 
 AspDeck does work outside a request in two forms. A `Cycle` [repeats work](0031-a-cycle-runs-as-the-app-starts.md) after a fixed pause. A `JobWorker` does jobs that
-survive a restart. AspDeck declares the interface that gives the next job, and the app keeps the jobs in its own storage.
+survive a restart. AspDeck declares the [interface `IJobs`](0045-a-job-ends-once-its-work-is-done.md), and the app keeps the jobs in its own storage.
 
 The constructor of a `JobWorker` takes an object that says how failed jobs go on. Without one, AspDeck tries again after
 growing pauses. After a fixed number of tries the job counts as failed. It stays stored, and the log reports an error.

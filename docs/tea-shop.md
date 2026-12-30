@@ -489,6 +489,21 @@ exception, we find it in the log, and the next run still comes. Be careful if th
 again each time the app starts, so also with each new version. [Long work](cycles.md) should stop when the app
 stops.
 
+## A job survives a restart
+
+> **Ada:** As a user, I want a mail for my order, also if the shop restarts right after it.\
+> **Dev:** As a developer, I want to store the mail together with the order, so none is without the other.
+
+A mail for an order is work outside the request. If the shop has a database, it can store the order and a job for the
+mail together. A `JobWorker` then does each waiting job, also after a restart:
+
+```csharp
+new JobWorker<Mail>("mails", mails, mail => smtp.Send(mail))
+```
+
+`mails` and `smtp` are objects of our own. The page about [jobs](jobs.md) shows the table behind `mails`. After a
+crash a job can run twice, so a customer may get the same mail again.
+
 ## An error shows no details to the user
 
 > **Ada:** As a user, I want a clear answer if something fails.\

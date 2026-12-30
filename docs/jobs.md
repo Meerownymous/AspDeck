@@ -1,0 +1,228 @@
+# Jobs
+
+This page has the details of work that survives a restart. A [cycle](cycles.md) repeats work, and a job is done once.
+
+## Send a mail for each order
+
+> **Ada:** As a user, I want a mail for my order, also if the shop restarts right after it.\
+> **Dev:** As a developer, I want to store the order and its mail together, so none is without the other.
+
+A route that sends the mail itself loses it if the app stops in between. We store a job beside the order, and a
+`JobWorker` does it:
+
+```csharp
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(new Post("/orders", (Order order) => orders.Add(order))),
+    // mails is an IJobs<Mail> and smtp an object of our own.
+    new JobWorker<Mail>(
+        "mails",
+        mails,
+        (mail, cancel) => smtp.Send(mail, cancel)
+    )
+)
+```
+
+The worker asks for due jobs as soon as the app has started. It does them one after another. If there are none, it asks
+again after five seconds. A function with `cancel` may have another pause behind it:
+
+```csharp
+new JobWorker<Mail>(
+    "mails",
+    mails,
+    (mail, cancel) => smtp.Send(mail, cancel),
+    TimeSpan.FromSeconds(1)
+)
+```
+
+| What happens | What the worker does |
+| --- | --- |
+| the work is done | the job ends, and it never runs again |
+| the app stops during the work | the work gets a signal, and the app waits for it by its `ShutdownTimeout`. If it throws, the job runs again after the start, and no try counts |
+| the work returns although it got the signal | the job counts as done |
+| the app crashes during the work, or before the end is stored | the job runs again after the start |
+| the work throws | the log has a warning, the others go on, and the job runs again after a minute |
+| the work throws at the tenth try | the log has an error, and the job stays stored as failed |
+| the storage is down as the worker asks | the log has an error, and the worker asks again after the pause |
+| the storage is down as the worker ends or postpones a job | the log has an error, and the worker tells the storage again after the pause. It does no other job until then |
+| the app stops while the storage is down | the worker tells it once more. If that fails, the job runs again after the start |
+| the app runs on two servers | both may do the same job |
+| the pause is below a millisecond or above 49 days | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
+
+**A job may run twice.** A mail can arrive twice if the app crashes, or stops without its storage, right after
+the work. Work that must happen once hands an id of the job on, so the other side knows it again. Payment services call it an idempotency key.
+
+The log names the worker and has the exception. It leaves the job out, for a mail has an address in it. An
+exception of ours should leave it out too.
+
+An app may have several workers. Each has jobs of one kind, and slow invoices hold up no mail:
+
+```csharp
+new JobWorker<Mail>("mails", mails, mail => smtp.Send(mail)),
+new JobWorker<Invoice>("invoices", invoices, invoice => printer.Print(invoice))
+```
+
+## Keep the jobs in a database
+
+AspDeck has the interface `IJobs`, and the app has the storage. In Postgres it is one table:
+
+```sql
+CREATE TABLE mails (
+    id uuid PRIMARY KEY,
+    address text NOT NULL,
+    content text NOT NULL,
+    failed_tries integer NOT NULL DEFAULT 0,
+    due_at timestamptz NOT NULL DEFAULT now(),
+    failed_at timestamptz
+);
+
+CREATE INDEX due_mails ON mails (due_at) WHERE failed_at IS NULL;
+```
+
+The order and its mail go into one transaction, so the database keeps both or none:
+
+```csharp
+public sealed record Order(Guid Id, string Address, string Product);
+
+public sealed class PostgresOrders(NpgsqlDataSource database) : IOrders
+{
+    public async Task Add(Order order, CancellationToken cancel = default)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancel);
+        await using var transaction = await connection.BeginTransactionAsync(cancel);
+        await using var command =
+            new NpgsqlCommand(
+                """
+                INSERT INTO orders (id, address, product)
+                VALUES (@id, @address, @product);
+
+                INSERT INTO mails (id, address, content)
+                VALUES (@id, @address, 'Thank you for: ' || @product)
+                """,
+                connection,
+                transaction
+            );
+        command.Parameters.AddWithValue("id", order.Id);
+        command.Parameters.AddWithValue("address", order.Address);
+        command.Parameters.AddWithValue("product", order.Product);
+        await command.ExecuteNonQueryAsync(cancel);
+        await transaction.CommitAsync(cancel);
+    }
+}
+```
+
+The worker reads and changes the same table:
+
+```csharp
+public sealed record Mail(Guid Id, string Address, string Content);
+
+public sealed class PostgresMails(NpgsqlDataSource database) : IJobs<Mail>
+{
+    public async Task<IReadOnlyList<DueJob<Mail>>> DueJobs(
+        CancellationToken cancel = default
+    )
+    {
+        await using var command =
+            database.CreateCommand(
+                """
+                SELECT id, address, content, failed_tries
+                FROM mails
+                WHERE failed_at IS NULL AND due_at <= now()
+                ORDER BY due_at
+                LIMIT 20
+                """
+            );
+        await using var reader = await command.ExecuteReaderAsync(cancel);
+        var mails = new List<DueJob<Mail>>();
+        while (await reader.ReadAsync(cancel))
+            mails.Add(
+                new DueJob<Mail>(
+                    new Mail(
+                        reader.GetGuid(0),
+                        reader.GetString(1),
+                        reader.GetString(2)
+                    ),
+                    reader.GetInt32(3)
+                )
+            );
+        return mails;
+    }
+
+    public async Task End(Mail mail, CancellationToken cancel = default)
+    {
+        await using var command =
+            database.CreateCommand("DELETE FROM mails WHERE id = @id");
+        command.Parameters.AddWithValue("id", mail.Id);
+        await command.ExecuteNonQueryAsync(cancel);
+    }
+
+    public async Task Postpone(
+        Mail mail,
+        int failedTries,
+        TimeSpan pause,
+        CancellationToken cancel = default
+    )
+    {
+        await using var command =
+            database.CreateCommand(
+                """
+                UPDATE mails
+                SET failed_tries = @tries, due_at = now() + @pause
+                WHERE id = @id
+                """
+            );
+        command.Parameters.AddWithValue("id", mail.Id);
+        command.Parameters.AddWithValue("tries", failedTries);
+        command.Parameters.AddWithValue("pause", pause);
+        await command.ExecuteNonQueryAsync(cancel);
+    }
+
+    public async Task Fail(Mail mail, CancellationToken cancel = default)
+    {
+        await using var command =
+            database.CreateCommand(
+                "UPDATE mails SET failed_at = now() WHERE id = @id"
+            );
+        command.Parameters.AddWithValue("id", mail.Id);
+        await command.ExecuteNonQueryAsync(cancel);
+    }
+}
+```
+
+An `IJobs` over another storage keeps these promises:
+
+| Promise | Without it |
+| --- | --- |
+| `DueJobs` gives no job that ended, failed or waits for its next try | the worker does it again at once, without end |
+| it gives a few jobs at a time, the longest waiting first | the memory holds all of them, and an old job waits for new ones |
+| `End`, `Postpone` and `Fail` return once the change is stored | a restart does a finished job again |
+| each of them may come twice for one job, and the second call succeeds | after a lost answer of the storage, the worker does no other job |
+| each of them throws if the storage is down, also after a time without an answer | the worker waits for it, and the log says nothing |
+
+`SELECT * FROM mails WHERE failed_at IS NOT NULL` shows the failed ones. This gives them ten new tries:
+
+```sql
+UPDATE mails
+SET failed_at = NULL, failed_tries = 0, due_at = now()
+WHERE failed_at IS NOT NULL;
+```
+
+## Grow
+
+As the app grows, the worker gets a name and what it needs:
+
+```csharp
+public sealed class MailDelivery(
+    IJobs<Mail> mails,
+    ISmtp smtp
+) : IngredientEnvelope(
+    new JobWorker<Mail>(
+        "mails",
+        mails,
+        (mail, cancel) => smtp.Send(mail, cancel)
+    )
+);
+```
+
+An app then lists `new MailDelivery(mails, smtp)`. A `JobWorker` also takes a `TimeProvider` behind its pause, so a test
+waits for no pause.

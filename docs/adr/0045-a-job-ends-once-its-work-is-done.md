@@ -1,0 +1,39 @@
+# A job ends once its work is done
+
+## Decision
+
+A `JobWorker` does the due jobs of one kind, one after another. The app keeps them in an `IJobs`:
+
+```csharp
+new JobWorker<Mail>("mails", mails, (mail, cancel) => smtp.Send(mail, cancel))
+```
+
+| `IJobs<TJob>` | What it does |
+| --- | --- |
+| `DueJobs()` | gives the jobs to do now, each with its failed tries |
+| `End(job)` | ends a job that is done |
+| `Postpone(job, failedTries, pause)` | stores the count, and the job is due after the pause |
+| `Fail(job)` | keeps the job as failed |
+
+The worker asks as the app starts, and again five seconds after it found none. A failed job gets ten tries, a minute
+apart.
+
+## Why
+
+We want [no order without its mail](0007-an-app-keeps-its-jobs.md) if the app stops while it sends one.
+
+## Consequences
+
+- A job runs twice if the app ends between its work and a stored `End`.
+- If `End`, `Postpone` or `Fail` throws, the worker calls it again after the pause. Other jobs of this kind wait.
+- The last three may come twice for one job.
+- Work that returns after the signal of a stop counts as done. If it throws then, the job runs again, and no try counts.
+- The storage counts the pause by its own clock.
+- Work gives a `Task`. A function that gives a `ValueTask` fails the build, for nobody would wait for it.
+
+## Rejected
+
+- `End` ahead of the work: a crash would lose the mail.
+- [Functions](0036-an-interface-names-a-concept.md) in place of `IJobs`: four of them share one storage.
+- One job for each question: a list says "none" without null, and saves questions.
+- Several jobs of one kind at once: a mail could overtake an older one.
