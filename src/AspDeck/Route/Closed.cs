@@ -34,6 +34,7 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
             var group = endpoints.MapGroup("");
             Guard(
                 group,
+                endpoints.ServiceProvider,
                 endpoints.ServiceProvider
                     .GetKeyedServices<ILogin>(typeof(Closed))
                     .LastOrDefault(login)
@@ -42,11 +43,12 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
         }
     )
     {
-        private static void Guard(IEndpointConventionBuilder group, ILogin login)
+        private static void Guard(IEndpointConventionBuilder group, IServiceProvider services, ILogin login)
         {
             group.WithMetadata(new DistinctLogin(login));
             group.Finally(endpoint =>
             {
+                RefuseLoginInPolicies(services);
                 RefuseSecondLogin(endpoint);
                 RefuseAllowAnonymous(endpoint);
                 if (IsOpened(endpoint.Metadata) is false)

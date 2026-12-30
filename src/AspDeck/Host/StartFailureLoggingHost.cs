@@ -1,3 +1,4 @@
+using AspDeck.Ingredient;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -9,8 +10,17 @@ namespace AspDeck.Host;
 /// Host made of an ingredient, that logs why it cannot be put together.
 /// </summary>
 // It prints the reason to the error output if the log fails too.
+// It maps the routes ahead of the ingredient and checks them behind it.
 public sealed class StartFailureLoggingHost(Func<WebApplicationBuilder> builder, IIngredient ingredient) : HostEnvelope(
-    () => ConfiguredApp(builder(), ingredient)
+    () =>
+        ConfiguredApp(
+            builder(),
+            new JoinedIngredient(
+                new RouteMap(),
+                ingredient,
+                new RouteCheck()
+            )
+        )
 )
 {
     private static WebApplication ConfiguredApp(WebApplicationBuilder builder, IIngredient ingredient)

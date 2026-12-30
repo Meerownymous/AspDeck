@@ -1,4 +1,3 @@
-using System.Reflection;
 using AspDeck.Http;
 using AspDeck.Ingredient;
 using Microsoft.AspNetCore.Authorization;
@@ -6,48 +5,49 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
 
 namespace AspDeck.Route;
 
 /// <summary>
 /// All routes of an app.
 /// </summary>
-// It throws as it is configured if ASP.NET cannot build one of them, or if an app has a second Routes.
-// It throws too if a route takes a User and is open for everyone.
-// Another route with the path of a login, or of any PathOwner, makes it throw as well.
+// It throws as it is configured if an app has a second Routes.
+// Its endpoints throw as they are read if ASP.NET cannot build one, or if a route takes a User and is open for everyone.
 public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "routes",
         nameof(Routes),
-        new AsIngredient(
-            builder =>
+        new AsIngredient(builder =>
             {
-                builder.Services.AddKeyedSingleton<string>(typeof(Routes), nameof(Routes));
+                builder.Services
+                    .AddKeyedSingleton<string>(typeof(Routes), nameof(Routes))
+                    .AddKeyedSingleton(typeof(RouteCheck), (_, _) => new CancellationTokenSource())
+                    .AddKeyedSingleton<IRoute>(typeof(RouteMap), (services, _) => AllRoutes(services, routes));
                 AddUser(builder.Services);
                 new JoinedRoute(routes)
                     .Configure(builder);
-            },
-            Place.Routes,
-            app =>
-            {
-                new StickyRoute(
-                    new UserLoginVerifyingRoute(
-                        new JoinedRoute(
-                            [
-                                .. app.Services.GetKeyedServices<IRoute>(typeof(Routes)),
-                                .. routes
-                            ]
-                        )
-                    )
-                ).Map(app);
-                VerifyPaths(app);
             }
         )
     )
 )
 {
+    private static StickyRoute AllRoutes(IServiceProvider services, IRoute[] routes) =>
+        new(
+            new UserLoginVerifyingRoute(
+                new JoinedRoute(
+                    [
+                        .. services.GetKeyedServices<IRoute>(typeof(Routes)),
+                        .. routes
+                    ]
+                )
+            ),
+            services
+                .GetRequiredKeyedService<CancellationTokenSource>(typeof(RouteCheck))
+                .Token
+        );
+
     private static void AddUser(IServiceCollection services)
     {
         services.AddHttpContextAccessor();
@@ -67,157 +67,47 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
                     "The request has no user. Its login has to bring a claim NameIdentifier or \"sub\"."
                 );
 
-    private static void VerifyPaths(IEndpointRouteBuilder endpoints) =>
-        RefuseUnreadablePath(() =>
-            RefuseOwnedPath(
-                endpoints.DataSources
-                    .SelectMany(source => source.Endpoints)
-                    .OfType<RouteEndpoint>()
-                    .ToArray()
-            )
-        );
-
-    private static void RefuseUnreadablePath(Action readEndpoints)
-    {
-        try
-        {
-            readEndpoints();
-        }
-        catch (RoutePatternException exception)
-        {
-            throw new InvalidOperationException(
-                $"The route {exception.Pattern} cannot be built. {exception.Message}",
-                exception
-            );
-        }
-    }
-
-    private sealed record Call(string Method, string Path, int Order);
-
-    private static void RefuseOwnedPath(RouteEndpoint[] endpoints)
-    {
-        var ownersByCall =
-            endpoints
-                .SelectMany(endpoint =>
-                    endpoint.Metadata
-                        .OfType<PathOwner>()
-                        .SelectMany(_ => Calls(endpoint), (owner, call) => (Call: call, Owner: owner))
-                ).GroupBy(owned => owned.Call, owned => owned.Owner)
-                .ToDictionary(owners => owners.Key, owners => owners.First());
-        foreach (
-            var call in
-            endpoints
-                .SelectMany(Calls)
-                .Where(ownersByCall.ContainsKey)
-                .GroupBy(call => call)
-                .Where(calls => calls.Count() > 1)
-                .Select(calls => calls.Key)
-        )
-            throw new InvalidOperationException(
-                $"The route {call.Method} {call.Path} belongs to {ownersByCall[call].Name}, "
-                + "and another route has the same path. Name another path for one of them."
-            );
-    }
-
-    private static IEnumerable<Call> Calls(RouteEndpoint endpoint) =>
-        endpoint.Metadata
-            .OfType<IHttpMethodMetadata>()
-            .Where(_ => IsForEveryHost(endpoint.Metadata))
-            .SelectMany(metadata => metadata.HttpMethods)
-            .Select(method =>
-                new Call(
-                    method,
-                    $"/{endpoint.RoutePattern.RawText}"
-                        .Replace("//", "/")
-                        .TrimEnd('/')
-                        .ToLowerInvariant(),
-                    endpoint.Order
-                )
-            );
-
-    private static bool IsForEveryHost(IEnumerable<object> metadata) =>
-        metadata
-            .OfType<IHostMetadata>()
-            .All(host => host.Hosts.Count == 0);
-
-    private sealed class StickyRoute(IRoute inner) : RouteEnvelope(
+    private sealed class StickyRoute(IRoute inner, CancellationToken complete) : RouteEnvelope(
         endpoints =>
         {
             var otherSources = endpoints.DataSources.ToArray();
-            var group = endpoints.MapGroup("");
-            inner.Map(group);
-            var addedSources =
+            inner.Map(endpoints);
+            foreach (
+                var source in
                 endpoints.DataSources
                     .Except(otherSources)
-                    .ToArray();
-            var keptSource = new CompositeEndpointDataSource(addedSources);
-            RefuseUnreadablePath(() => BuildEndpoints(keptSource, group, endpoints.ServiceProvider));
-            foreach (var source in addedSources)
+                    .ToArray()
+            )
+            {
                 endpoints.DataSources.Remove(source);
-            endpoints.DataSources.Add(keptSource);
-        }
-    )
-    {
-        private static void BuildEndpoints(
-            EndpointDataSource source,
-            IEndpointConventionBuilder group,
-            IServiceProvider services
-        )
-        {
-            try
-            {
-                _ = source.Endpoints;
-            }
-            catch
-            {
-                group.Add(endpoint => RefuseBrokenFunction(endpoint, services));
-                _ = source.Endpoints;
-                throw;
-            }
-        }
-
-        private static void RefuseBrokenFunction(EndpointBuilder endpoint, IServiceProvider services)
-        {
-            try
-            {
-                foreach (var function in endpoint.Metadata.OfType<MethodInfo>())
-                    RequestDelegateFactory.Create(
-                        function,
-                        context => context,
-                        new RequestDelegateFactoryOptions
-                        {
-                            ServiceProvider = services,
-                            DisableInferBodyFromParameters =
-                                new BodilessHttpMethods(
-                                    Methods(endpoint)
-                                ).Any()
-                        }
-                    );
-            }
-            catch (Exception exception)
-            {
-                throw new InvalidOperationException(
-                    $"The route {MethodsAndPath(endpoint)} cannot be built. {exception.Message}",
-                    exception
+                endpoints.DataSources.Add(
+                    new StickyDataSource(
+                        new FaultNamingDataSource(source, endpoints.ServiceProvider),
+                        complete
+                    )
                 );
             }
         }
+    );
 
-        private static string MethodsAndPath(EndpointBuilder endpoint) =>
-            string.Join(
-                " ",
-                Methods(endpoint)
-                    .Concat(
-                        new[] { endpoint }
-                            .OfType<RouteEndpointBuilder>()
-                            .Select(route => $"{route.RoutePattern.RawText}")
-                    )
-            );
+    private sealed class StickyDataSource(
+        EndpointDataSource inner,
+        CancellationToken complete
+    ) : EndpointDataSource, IDisposable
+    {
+        private readonly CompositeEndpointDataSource builtOnce = new([inner]);
 
-        private static IEnumerable<string> Methods(EndpointBuilder endpoint) =>
-            endpoint.Metadata
-                .OfType<IHttpMethodMetadata>()
-                .SelectMany(metadata => metadata.HttpMethods);
+        public override IReadOnlyList<Endpoint> Endpoints =>
+            complete.IsCancellationRequested
+                ? builtOnce.Endpoints
+                : inner.Endpoints;
+
+        public override IChangeToken GetChangeToken() =>
+            complete.IsCancellationRequested
+                ? builtOnce.GetChangeToken()
+                : new CancellationChangeToken(complete);
+
+        public void Dispose() => builtOnce.Dispose();
     }
 
     private sealed class UserLoginVerifyingRoute(IRoute inner) : RouteEnvelope(

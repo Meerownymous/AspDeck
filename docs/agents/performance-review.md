@@ -16,7 +16,7 @@ A fix lands in one of these interfaces: `IIngredient`, `IRoute`, `ILogin`, `IAcc
 
 | Source | Cost | Bound |
 | --- | --- | --- |
-| [ADR 0041](../adr/0041-an-app-builds-each-route-once.md), Decision | "`Routes` builds its endpoints as the app is configured" | one build for each route, about 0.5 ms |
+| [ADR 0041](../adr/0041-an-app-builds-each-route-once.md), Decision | "An app builds the endpoints of `Routes` as it is configured" | one build for each route, about 0.5 ms |
 | [ADR 0005](../adr/0005-an-app-adds-roles-at-each-request.md), Consequences | "A request on such a route costs one more read in the app." | one read |
 | [ADR 0015](../adr/0015-a-log-for-azure-names-the-console-beside-it.md), Consequences | "An app on Azure stops two seconds later" | two seconds, on Azure alone |
 | pull request #76 | a closed route checks its caller twice | about 5 µs a request |

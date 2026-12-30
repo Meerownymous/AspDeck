@@ -518,17 +518,36 @@ new Closed(
 )
 ```
 
-> **Warning:** A `RequireAuthorization()` that reaches a group later, such as in another ingredient, has no effect.
-> The app starts without a message, and the routes of the group stay open.
+Another ingredient may still change such a route or group, if it acts at `Place.Routes`. The order of the two ingredients
+has no meaning:
 
-| What comes once `Routes` is done | What happens |
+```csharp
+var groups = new List<RouteGroupBuilder>();
+new WebApp(
+    new Routes(
+        new AsRoute(
+            _ => { },
+            endpoints =>
+            {
+                groups.Add(endpoints.MapGroup("/admin"));
+                groups[0].MapGet("/users", () => "Ada");
+            }
+        )
+    ),
+    // GET /admin/users asks for the login of the app.
+    new AsIngredient(Place.Routes, _ => groups[0].RequireAuthorization())
+)
+```
+
+| What another ingredient adds | What happens |
 | --- | --- |
-| a `RequireAuthorization()` on a group, or on `MapControllers()` | nothing, without a message |
-| a further route in a group | the app does not have it, without a message |
-| a `RequireAuthorization()` on a single route, such as that of `MapGet` | ASP.NET throws, and the app does not start |
+| a `RequireAuthorization()` on a route, on a group or on `MapControllers()` | the routes ask for the login |
+| a further route in a group | it has the path, the login and the access of the group |
+| an `AllowAnonymous()` inside a `Closed` | the app [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
+| an `AllowAnonymous()` inside an `Open` without a `Closed` | the routes are open for everyone, as with an `[AllowAnonymous]` |
 
-We add every route and every `RequireAuthorization()` inside the function of the `AsRoute`.
-[ADR 0041](adr/0041-an-app-builds-each-route-once.md) has the reasons.
+Once the app starts, such as in a hosted service, a change of a group has no effect, and one of a single route throws.
+[ADR 0054](adr/0054-an-app-builds-its-routes-last.md) has the reasons.
 
 ## A class for several routes
 

@@ -22,7 +22,7 @@ comes behind `Routes`. `ConsoleErrorLog` behind `Routes` logs no error. Neither 
 - The error handling stands around all, at `OnError`. [Compression](0028-an-app-compresses-text-over-https.md), the
   [proxy](0025-an-app-names-its-proxy.md) and [`/health`](0026-a-hoster-asks-at-health.md) follow.
 - Files are open to all, ahead of [route and login](0022-a-file-goes-ahead-of-the-login.md).
-- AspDeck promises no order for two ingredients at one place.
+- Ingredients at one place have no order. [Routes go first](0054-an-app-builds-its-routes-last.md).
 - The order counts for ASP.NET targets added by hand: [ADR 0014](0014-a-log-goes-to-named-targets.md).
 
 ## Rejected

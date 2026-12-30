@@ -32,6 +32,8 @@ All classes an app is put together from, in tables.
 | `LogRedaction` | the work of a `RedactedLog` ahead of every target, built in |
 | `FallbackOnError` | the built-in 500, also if an `OnError` fails |
 | `RouteChoice` | an answer by `OnError` if the choice of a route fails, built in |
+| `RouteMap` | the routes of `Routes`, handed to ASP.NET ahead of every other ingredient at `Place.Routes`, built in |
+| `RouteCheck` | no start with a route that ASP.NET cannot build, or with a second one at the path of a login, built in |
 | `LimitCheck` | 429 to a caller beyond a `RequestLimit` or a `Limited`, built in |
 | `VerifiedLimit` | no start with a limit without a number, part of both |
 | `AccessCheck` | 401 without a login and 403 without access, inside the error handling, built in |

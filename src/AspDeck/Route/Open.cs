@@ -25,11 +25,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             endpoints
                 .MapGroup("")
                 .WithMetadata(new DistinctAccess(access));
-        AddAccess(
-            group,
-            access,
-            DefaultPolicy(endpoints.ServiceProvider)
-        );
+        AddAccess(group, access, endpoints.ServiceProvider);
         new LoginVerifyingRoute(
             access,
             new JoinedRoute(routes)
@@ -37,12 +33,12 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
     }
 )
 {
-    private static void AddAccess(IEndpointConventionBuilder group, IAccess access, AuthorizationPolicy defaultPolicy) =>
+    private static void AddAccess(IEndpointConventionBuilder group, IAccess access, IServiceProvider services) =>
         group.Finally(endpoint =>
         {
             var needsLogin = access.NeedsLogin() || HasRuleWithLogin(endpoint.Metadata);
             if (AllowsAnonymous(endpoint.Metadata) is false)
-                AddPolicies(endpoint, access, needsLogin, defaultPolicy);
+                AddPolicies(endpoint, access, needsLogin, DefaultPolicy(services));
             endpoint.Metadata.Add(new Opened(needsLogin, access.NeedsRole()));
         });
 
@@ -153,12 +149,8 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         endpoints =>
         {
             var group = endpoints.MapGroup("");
-            if (access.NeedsLogin() && HasAppLogin(endpoints.ServiceProvider) is false)
-                VerifyOwnLogins(
-                    group,
-                    endpoints.ServiceProvider
-                        .GetRequiredService<IAuthorizationPolicyProvider>()
-                );
+            if (access.NeedsLogin())
+                VerifyLogins(group, endpoints.ServiceProvider);
             inner.Map(group);
         }
     )
@@ -180,10 +172,17 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                 .GetServices<ClosedSchemes>()
                 .SelectMany(schemes => schemes.Names);
 
-        private static void VerifyOwnLogins(IEndpointConventionBuilder group, IAuthorizationPolicyProvider policies) =>
+        private static void VerifyLogins(IEndpointConventionBuilder group, IServiceProvider services) =>
             group.Finally(endpoint =>
             {
-                if (AllowsAnonymous(endpoint.Metadata) is false && HasOwnLogin(endpoint.Metadata, policies) is false)
+                if (
+                    AllowsAnonymous(endpoint.Metadata) is false
+                    && HasOwnLogin(
+                        endpoint.Metadata,
+                        services.GetRequiredService<IAuthorizationPolicyProvider>()
+                    ) is false
+                    && HasAppLogin(services) is false
+                )
                     throw new InvalidOperationException(
                         $"The route {endpoint.DisplayName} needs a login, and no login covers it. "
                         + "Put a Closed with a login around it, name a default among several, "
