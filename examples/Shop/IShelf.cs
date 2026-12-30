@@ -1,0 +1,34 @@
+using OneOf;
+
+namespace Shop;
+
+/// <summary>
+/// Shelf with products to sell.
+/// </summary>
+public interface IShelf
+{
+    /// <summary>
+    /// Every product, read anew each time.
+    /// </summary>
+    IAsyncEnumerable<Product> Products();
+
+    /// <summary>
+    /// Takes pieces of a product, or says why not.
+    /// </summary>
+    OneOf<Product, NoSuchProduct, RefusedCount> Take(int productId, int count);
+
+    /// <summary>
+    /// Fills up each product to the size of the shelf.
+    /// </summary>
+    void Refill();
+
+    /// <summary>
+    /// Size that the next refill uses.
+    /// </summary>
+    ShelfSize Size();
+
+    /// <summary>
+    /// Changes the size, or refuses one below zero.
+    /// </summary>
+    OneOf<ShelfSize, RefusedSize> Resize(ShelfSize size);
+}

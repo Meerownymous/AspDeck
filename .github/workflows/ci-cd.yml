@@ -21,6 +21,8 @@ env:
     examples/Todos/Todos.csproj
     examples/Todos.UseCases/Todos.UseCases.csproj
     examples/Todos.Tests/Todos.Tests.csproj
+    examples/Shop/Shop.csproj
+    examples/Shop.Tests/Shop.Tests.csproj
 
 jobs:
   build-and-test:
