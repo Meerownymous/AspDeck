@@ -6,7 +6,7 @@ namespace AspDeck.Http;
 /// <summary>
 /// Answer that turns the outcome made of a request into a result.
 /// </summary>
-// It throws as its route is mapped if the outcome is an IResult, or is still to be awaited, such as a ValueTask.
+// It throws as its route is mapped if the outcome is an IResult, or is still to be awaited, such as a Task or a ValueTask.
 public sealed class OutcomeHttpAnswer<TOutcome>(
     IRequestValue<TOutcome> outcome,
     Func<TOutcome, IResult> outcomeAsResult,
@@ -36,6 +36,10 @@ public sealed class OutcomeHttpAnswer<TOutcome>(
 {
     private static void RefuseUnreadableOutcome()
     {
+        if (typeof(TOutcome).IsAssignableTo(typeof(Task)))
+            throw new InvalidOperationException(
+                "Its outcome is itself a Task. If the method returns nothing, name an answer without a body, such as NoContent204."
+            );
         if (
             typeof(TOutcome).GetMethods()
                 .Any(method => method.Name == "GetAwaiter")

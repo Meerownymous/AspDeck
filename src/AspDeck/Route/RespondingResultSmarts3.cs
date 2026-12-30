@@ -1,0 +1,159 @@
+using System.Runtime.CompilerServices;
+using AspDeck.Http;
+using Microsoft.AspNetCore.Http;
+using OneOf;
+
+namespace AspDeck.Route;
+
+public static partial class RespondingSmarts
+{
+    /// <summary>
+    /// Route that answers by a function with the only outcome of a method.
+    /// </summary>
+    [OverloadResolutionPriority(1)]
+    public static IRoute Responding<T0, T1, T2, TOutcome, TResult>(
+        this TakingRoute<(T0, T1, T2)> route,
+        Func<T0, T1, T2, TOutcome> valuesAsOutcome,
+        Func<TOutcome, TResult> outcomeAsResult
+    )
+        where TResult : IResult =>
+        new RespondingRoute<(T0, T1, T2)>(
+            route,
+            new RespondingResultHttpAnswer<TOutcome, TResult>(
+                new MethodRequestValue<T0, T1, T2, TOutcome>(new TakingRoute<(T0, T1, T2)>.TakenValue(route), valuesAsOutcome),
+                outcomeAsResult
+            )
+        );
+
+    /// <summary>
+    /// Refuses a single function for several outcomes of a method.
+    /// </summary>
+    [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
+    [OverloadResolutionPriority(4)]
+    public static IRoute Responding<T0, T1, T2, TOutcome>(
+        this TakingRoute<(T0, T1, T2)> route,
+        Func<T0, T1, T2, TOutcome> valuesAsOutcome,
+        Func<TOutcome, IResult> outcomeAsResult
+    )
+        where TOutcome : IOneOf =>
+        new RespondingRoute<(T0, T1, T2)>(
+            route,
+            new MissingHttpAnswer("Its method has several outcomes. Name an answer for each one, in their order.")
+        );
+
+    /// <summary>
+    /// Refuses a function for one of several outcomes of a method.
+    /// </summary>
+    [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
+    [OverloadResolutionPriority(3)]
+    public static IRoute Responding<T0, T1, T2, TOutcome>(
+        this TakingRoute<(T0, T1, T2)> route,
+        Func<T0, T1, T2, TOutcome> valuesAsOutcome,
+        Func<dynamic, IResult> outcomeAsResult
+    )
+        where TOutcome : IOneOf =>
+        new RespondingRoute<(T0, T1, T2)>(
+            route,
+            new MissingHttpAnswer("Its method has several outcomes. Name an answer for each one, in their order.")
+        );
+
+    /// <summary>
+    /// Route that answers by a function with the only outcome of an asynchronous method.
+    /// </summary>
+    [OverloadResolutionPriority(2)]
+    public static IRoute Responding<T0, T1, T2, TOutcome, TResult>(
+        this TakingRoute<(T0, T1, T2)> route,
+        Func<T0, T1, T2, Task<TOutcome>> valuesAsOutcome,
+        Func<TOutcome, TResult> outcomeAsResult
+    )
+        where TResult : IResult =>
+        new RespondingRoute<(T0, T1, T2)>(
+            route,
+            new RespondingResultHttpAnswer<TOutcome, TResult>(
+                new MethodRequestValue<T0, T1, T2, TOutcome>(new TakingRoute<(T0, T1, T2)>.TakenValue(route), valuesAsOutcome),
+                outcomeAsResult
+            )
+        );
+
+    /// <summary>
+    /// Refuses a single function for several outcomes of an asynchronous method.
+    /// </summary>
+    [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
+    [OverloadResolutionPriority(4)]
+    public static IRoute Responding<T0, T1, T2, TOutcome>(
+        this TakingRoute<(T0, T1, T2)> route,
+        Func<T0, T1, T2, Task<TOutcome>> valuesAsOutcome,
+        Func<TOutcome, IResult> outcomeAsResult
+    )
+        where TOutcome : IOneOf =>
+        new RespondingRoute<(T0, T1, T2)>(
+            route,
+            new MissingHttpAnswer("Its method has several outcomes. Name an answer for each one, in their order.")
+        );
+
+    /// <summary>
+    /// Refuses a function for one of several outcomes of an asynchronous method.
+    /// </summary>
+    [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
+    [OverloadResolutionPriority(3)]
+    public static IRoute Responding<T0, T1, T2, TOutcome>(
+        this TakingRoute<(T0, T1, T2)> route,
+        Func<T0, T1, T2, Task<TOutcome>> valuesAsOutcome,
+        Func<dynamic, IResult> outcomeAsResult
+    )
+        where TOutcome : IOneOf =>
+        new RespondingRoute<(T0, T1, T2)>(
+            route,
+            new MissingHttpAnswer("Its method has several outcomes. Name an answer for each one, in their order.")
+        );
+
+    /// <summary>
+    /// Route that answers by a function with the only outcome of a method that takes a CancellationToken.
+    /// </summary>
+    [OverloadResolutionPriority(2)]
+    public static IRoute Responding<T0, T1, T2, TOutcome, TResult>(
+        this TakingRoute<(T0, T1, T2)> route,
+        Func<T0, T1, T2, CancellationToken, Task<TOutcome>> valuesAsOutcome,
+        Func<TOutcome, TResult> outcomeAsResult
+    )
+        where TResult : IResult =>
+        new RespondingRoute<(T0, T1, T2)>(
+            route,
+            new RespondingResultHttpAnswer<TOutcome, TResult>(
+                new MethodRequestValue<T0, T1, T2, TOutcome>(new TakingRoute<(T0, T1, T2)>.TakenValue(route), valuesAsOutcome),
+                outcomeAsResult
+            )
+        );
+
+    /// <summary>
+    /// Refuses a single function for several outcomes of a method that takes a CancellationToken.
+    /// </summary>
+    [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
+    [OverloadResolutionPriority(4)]
+    public static IRoute Responding<T0, T1, T2, TOutcome>(
+        this TakingRoute<(T0, T1, T2)> route,
+        Func<T0, T1, T2, CancellationToken, Task<TOutcome>> valuesAsOutcome,
+        Func<TOutcome, IResult> outcomeAsResult
+    )
+        where TOutcome : IOneOf =>
+        new RespondingRoute<(T0, T1, T2)>(
+            route,
+            new MissingHttpAnswer("Its method has several outcomes. Name an answer for each one, in their order.")
+        );
+
+    /// <summary>
+    /// Refuses a function for one of several outcomes of a method that takes a CancellationToken.
+    /// </summary>
+    [Obsolete("The method has several outcomes. Name an answer for each one, in their order.", true)]
+    [OverloadResolutionPriority(3)]
+    public static IRoute Responding<T0, T1, T2, TOutcome>(
+        this TakingRoute<(T0, T1, T2)> route,
+        Func<T0, T1, T2, CancellationToken, Task<TOutcome>> valuesAsOutcome,
+        Func<dynamic, IResult> outcomeAsResult
+    )
+        where TOutcome : IOneOf =>
+        new RespondingRoute<(T0, T1, T2)>(
+            route,
+            new MissingHttpAnswer("Its method has several outcomes. Name an answer for each one, in their order.")
+        );
+}
