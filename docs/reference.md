@@ -87,8 +87,9 @@ All classes an app is put together from, in tables.
 | `RamTurns` | the turns of a `Cycle` or of `Jobs`, as an `ITurns` |
 | `RamBacklog` | the jobs we name, or those of a queue of ours, as an `IBacklog` |
 
-They live in `AspDeck.Testing`. The page about tests shows [a job](tests.md#test-a-job) and
-[a turn](tests.md#test-work-that-several-servers-share).
+They live in `AspDeck.Testing`, beside `JumpingClock`, a `TimeProvider` that jumps to the end of each wait. The page about
+tests shows [a job](tests.md#test-a-job), [a turn](tests.md#test-work-that-several-servers-share) and
+[the clock](tests.md#test-a-failed-job).
 
 ## Pauses between tries
 

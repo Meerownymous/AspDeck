@@ -1,6 +1,5 @@
 using System.Threading.Channels;
 using AspDeck.Testing;
-using AspDeck.Tests.Clock;
 using Xunit;
 
 namespace Shop.Tests;

@@ -52,6 +52,7 @@ public sealed class DraftTests
 | a user with roles | `new TestLogin("ada", "editor", "admin")` |
 | jobs in memory, for `Jobs` | `new RamBacklog<Mail>(mail, otherMail)` |
 | turns in memory, as several servers share them | `new Jobs<Mail>("mails", new RamBacklog<Mail>(mail), (job, cancel) => smtp.Send(job, cancel), new RamTurns())` |
+| a retry without its wait | `var clock = new JumpingClock(start); new Jobs<Mail>("mails", new RamBacklog<Mail>(clock, mail), (job, cancel) => smtp.Send(job, cancel), TimeSpan.FromSeconds(5), clock)` |
 | settings | `new GivenSettings(("Login:ClientId", "ada"), ("Login:Secret", "tea"))` |
 
 `app` is a `TestedApp`, an `IHost` to put into a `using`. `GetTestClient` is in `Microsoft.AspNetCore.TestHost`, `GivenSettings` in `AspDeck.Setting`.
@@ -64,6 +65,7 @@ public sealed class DraftTests
   request without a user.
 - The test client follows no redirect and keeps no cookie. An app with `Https` needs `https://localhost/hello`.
 - To wait for a job, let its work set a `TaskCompletionSource`, and await that with a time limit.
+- `JumpingClock` jumps to the end of each wait. It fits one `Cycle` or one `Jobs`, without turns and without `.AtOnce(…)`.
 - `RamBacklog` and `RamTurns` forget everything with the process, so they fit no app in production.
 - `StaticFiles` finds the `wwwroot` of the app's project only if the test names that project.
 

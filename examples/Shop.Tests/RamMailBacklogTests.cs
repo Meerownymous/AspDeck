@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using AspDeck;
-using AspDeck.Tests.Clock;
+using AspDeck.Testing;
 using Xunit;
 
 namespace Shop.Tests;
