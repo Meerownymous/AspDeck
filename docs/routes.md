@@ -161,8 +161,10 @@ value gets the [same 400](#missing-and-wrong-values) as at every other route, an
 | a value of the path, also from a `RouteGroup` | `new RouteValue<Guid>("id")`, for a `Guid`, a number, a date or a text |
 | an [enum of the path](#an-enum-in-the-path) | `new RouteEnum<OrderState>("state")` |
 | the [`User`](logins.md#the-user) who is logged in | `new LoggedInUser()`, in a `Closed` |
-| two or three of them | one behind the other, in the order of the method |
+| two to five of them | one behind the other, in the order of the method |
 | nothing | `.Taking()` |
+
+If a method takes many values, a record of its own is often clearer.
 
 | Answer | What it sends |
 | --- | --- |

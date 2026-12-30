@@ -4,7 +4,7 @@ using AspDeck.Route;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Routes of each verb at /none, /one/1, /two/1/2 and /three/1/2/3 that answer with the verb and the numbers.
+/// Routes of each verb that answer with the verb and up to five numbers of the path, such as /two/1/2.
 /// </summary>
 public sealed class VerbRoutes() : RouteEnvelope(
     new JoinedRoute(
@@ -23,6 +23,21 @@ public sealed class VerbRoutes() : RouteEnvelope(
                 new RouteValue<int>("second"),
                 new RouteValue<int>("third")
             ).Responding((first, second, third) => $"GET {first} {second} {third}", new Ok200()),
+        new Get("/four/{first}/{second}/{third}/{fourth}")
+            .Taking(
+                new RouteValue<int>("first"),
+                new RouteValue<int>("second"),
+                new RouteValue<int>("third"),
+                new RouteValue<int>("fourth")
+            ).Responding((first, second, third, fourth) => $"GET {first} {second} {third} {fourth}", new Ok200()),
+        new Get("/five/{first}/{second}/{third}/{fourth}/{fifth}")
+            .Taking(
+                new RouteValue<int>("first"),
+                new RouteValue<int>("second"),
+                new RouteValue<int>("third"),
+                new RouteValue<int>("fourth"),
+                new RouteValue<int>("fifth")
+            ).Responding((first, second, third, fourth, fifth) => $"GET {first} {second} {third} {fourth} {fifth}", new Ok200()),
         new Post("/none")
             .Taking()
             .Responding(() => "POST", new Ok200()),
@@ -38,6 +53,21 @@ public sealed class VerbRoutes() : RouteEnvelope(
                 new RouteValue<int>("second"),
                 new RouteValue<int>("third")
             ).Responding((first, second, third) => $"POST {first} {second} {third}", new Ok200()),
+        new Post("/four/{first}/{second}/{third}/{fourth}")
+            .Taking(
+                new RouteValue<int>("first"),
+                new RouteValue<int>("second"),
+                new RouteValue<int>("third"),
+                new RouteValue<int>("fourth")
+            ).Responding((first, second, third, fourth) => $"POST {first} {second} {third} {fourth}", new Ok200()),
+        new Post("/five/{first}/{second}/{third}/{fourth}/{fifth}")
+            .Taking(
+                new RouteValue<int>("first"),
+                new RouteValue<int>("second"),
+                new RouteValue<int>("third"),
+                new RouteValue<int>("fourth"),
+                new RouteValue<int>("fifth")
+            ).Responding((first, second, third, fourth, fifth) => $"POST {first} {second} {third} {fourth} {fifth}", new Ok200()),
         new Put("/none")
             .Taking()
             .Responding(() => "PUT", new Ok200()),
@@ -53,6 +83,21 @@ public sealed class VerbRoutes() : RouteEnvelope(
                 new RouteValue<int>("second"),
                 new RouteValue<int>("third")
             ).Responding((first, second, third) => $"PUT {first} {second} {third}", new Ok200()),
+        new Put("/four/{first}/{second}/{third}/{fourth}")
+            .Taking(
+                new RouteValue<int>("first"),
+                new RouteValue<int>("second"),
+                new RouteValue<int>("third"),
+                new RouteValue<int>("fourth")
+            ).Responding((first, second, third, fourth) => $"PUT {first} {second} {third} {fourth}", new Ok200()),
+        new Put("/five/{first}/{second}/{third}/{fourth}/{fifth}")
+            .Taking(
+                new RouteValue<int>("first"),
+                new RouteValue<int>("second"),
+                new RouteValue<int>("third"),
+                new RouteValue<int>("fourth"),
+                new RouteValue<int>("fifth")
+            ).Responding((first, second, third, fourth, fifth) => $"PUT {first} {second} {third} {fourth} {fifth}", new Ok200()),
         new Patch("/none")
             .Taking()
             .Responding(() => "PATCH", new Ok200()),
@@ -68,6 +113,21 @@ public sealed class VerbRoutes() : RouteEnvelope(
                 new RouteValue<int>("second"),
                 new RouteValue<int>("third")
             ).Responding((first, second, third) => $"PATCH {first} {second} {third}", new Ok200()),
+        new Patch("/four/{first}/{second}/{third}/{fourth}")
+            .Taking(
+                new RouteValue<int>("first"),
+                new RouteValue<int>("second"),
+                new RouteValue<int>("third"),
+                new RouteValue<int>("fourth")
+            ).Responding((first, second, third, fourth) => $"PATCH {first} {second} {third} {fourth}", new Ok200()),
+        new Patch("/five/{first}/{second}/{third}/{fourth}/{fifth}")
+            .Taking(
+                new RouteValue<int>("first"),
+                new RouteValue<int>("second"),
+                new RouteValue<int>("third"),
+                new RouteValue<int>("fourth"),
+                new RouteValue<int>("fifth")
+            ).Responding((first, second, third, fourth, fifth) => $"PATCH {first} {second} {third} {fourth} {fifth}", new Ok200()),
         new Delete("/none")
             .Taking()
             .Responding(() => "DELETE", new Ok200()),
@@ -82,6 +142,21 @@ public sealed class VerbRoutes() : RouteEnvelope(
                 new RouteValue<int>("first"),
                 new RouteValue<int>("second"),
                 new RouteValue<int>("third")
-            ).Responding((first, second, third) => $"DELETE {first} {second} {third}", new Ok200())
+            ).Responding((first, second, third) => $"DELETE {first} {second} {third}", new Ok200()),
+        new Delete("/four/{first}/{second}/{third}/{fourth}")
+            .Taking(
+                new RouteValue<int>("first"),
+                new RouteValue<int>("second"),
+                new RouteValue<int>("third"),
+                new RouteValue<int>("fourth")
+            ).Responding((first, second, third, fourth) => $"DELETE {first} {second} {third} {fourth}", new Ok200()),
+        new Delete("/five/{first}/{second}/{third}/{fourth}/{fifth}")
+            .Taking(
+                new RouteValue<int>("first"),
+                new RouteValue<int>("second"),
+                new RouteValue<int>("third"),
+                new RouteValue<int>("fourth"),
+                new RouteValue<int>("fifth")
+            ).Responding((first, second, third, fourth, fifth) => $"DELETE {first} {second} {third} {fourth} {fifth}", new Ok200())
     )
 );

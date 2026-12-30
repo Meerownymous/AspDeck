@@ -47,6 +47,31 @@ public sealed class ValueTaskRoutes : TheoryData<IRoute>
                 )
         );
         Add(
+            new Delete("/shelf/{first}/{second}/{third}/{fourth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth")
+                ).Responding(
+                    (_, _, _, _) => ValueTask.CompletedTask,
+                    new NoContent204()
+                )
+        );
+        Add(
+            new Delete("/shelf/{first}/{second}/{third}/{fourth}/{fifth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth"),
+                    new RouteValue<int>("fifth")
+                ).Responding(
+                    (_, _, _, _, _) => ValueTask.CompletedTask,
+                    new NoContent204()
+                )
+        );
+        Add(
             new Delete("/shelf")
                 .Taking()
                 .Responding(new MemoryStream().DisposeAsync, new NoContent204())

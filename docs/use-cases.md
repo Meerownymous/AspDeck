@@ -245,27 +245,27 @@ gets it: `Red%20Rose` is `Red Rose`, and `tea%2Fgreen` keeps its `%2F`.
 
 ### A wish of a path and a body
 
-A use case has one wish. If a `Put` takes an id and a body, the route [names a method](routes.md#an-answer-for-each-outcome)
-that makes one wish of both:
+A use case has one wish. If a `Put` takes an id and a body, a function makes one wish of both:
 
 ```csharp
 public sealed record OrderEdit(Guid Id, NewOrder Content);
 ```
 
 ```csharp
-new Put("/orders/{id}")
-    .Taking(new RouteValue<Guid>("id"), new JsonBody<NewOrder>())
-    .Responding(
-        (id, content) =>
-            new OrderEditing(orders)
-                .Yield(new OrderEdit(id, content)),
-        new Ok200(),
-        new NotFound404()
-    )
+new Put("/orders/{id}",
+    new OrderEditing(orders)
+        .Taking(
+            new RouteValue<Guid>("id"),
+            new JsonBody<NewOrder>(),
+            // The id and the body make one wish.
+            (id, content) => new OrderEdit(id, content)
+        ).Responding(new Ok200(), new NotFound404())
+)
 ```
 
-`OrderEditing` is a use case like `OrderSearch`, whose one step changes the order. `Yield` runs it and comes from
-`Eluvion.UseCase`. Here the method comes first, then the answers.
+`OrderEditing` is a use case like `OrderSearch`, whose one step changes the order. The function gets two to five values, in
+the order of `.Taking(…)`. If one of them is refused, neither the function nor the use case runs. If they become many, a
+record of its own in the body is often clearer.
 
 ## A test runs a use case without a server
 

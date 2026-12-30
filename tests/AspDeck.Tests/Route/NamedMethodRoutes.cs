@@ -5,7 +5,7 @@ using Xunit;
 namespace AspDeck.Tests.Route;
 
 /// <summary>
-/// Paths below /shelf with none to three numbers, each with a route that names a method with a Task of a text.
+/// Paths below /shelf with none to five numbers, each with a route that names a method with a Task of a text.
 /// </summary>
 public sealed class NamedMethodRoutes : TheoryData<string, IRoute>
 {
@@ -65,6 +65,48 @@ public sealed class NamedMethodRoutes : TheoryData<string, IRoute>
                     new RouteValue<int>("third")
                 ).Responding(ShelfOfThreeCancellable, new Ok200())
         );
+        Add(
+            "/shelf/1/2/3/4",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth")
+                ).Responding(ShelfOfFour, new Ok200())
+        );
+        Add(
+            "/shelf/1/2/3/4",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth")
+                ).Responding(ShelfOfFourCancellable, new Ok200())
+        );
+        Add(
+            "/shelf/1/2/3/4/5",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}/{fifth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth"),
+                    new RouteValue<int>("fifth")
+                ).Responding(ShelfOfFive, new Ok200())
+        );
+        Add(
+            "/shelf/1/2/3/4/5",
+            new Get("/shelf/{first}/{second}/{third}/{fourth}/{fifth}")
+                .Taking(
+                    new RouteValue<int>("first"),
+                    new RouteValue<int>("second"),
+                    new RouteValue<int>("third"),
+                    new RouteValue<int>("fourth"),
+                    new RouteValue<int>("fifth")
+                ).Responding(ShelfOfFiveCancellable, new Ok200())
+        );
 
         static Task<string> Shelf() =>
             Task.FromResult("shelf");
@@ -89,5 +131,17 @@ public sealed class NamedMethodRoutes : TheoryData<string, IRoute>
 
         static Task<string> ShelfOfThreeCancellable(int first, int second, int third, CancellationToken cancel) =>
             Task.FromResult(cancel.CanBeCanceled ? $"shelf {first} {second} {third}" : "no token");
+
+        static Task<string> ShelfOfFour(int first, int second, int third, int fourth) =>
+            Task.FromResult($"shelf {first} {second} {third} {fourth}");
+
+        static Task<string> ShelfOfFourCancellable(int first, int second, int third, int fourth, CancellationToken cancel) =>
+            Task.FromResult(cancel.CanBeCanceled ? $"shelf {first} {second} {third} {fourth}" : "no token");
+
+        static Task<string> ShelfOfFive(int first, int second, int third, int fourth, int fifth) =>
+            Task.FromResult($"shelf {first} {second} {third} {fourth} {fifth}");
+
+        static Task<string> ShelfOfFiveCancellable(int first, int second, int third, int fourth, int fifth, CancellationToken cancel) =>
+            Task.FromResult(cancel.CanBeCanceled ? $"shelf {first} {second} {third} {fourth} {fifth}" : "no token");
     }
 }

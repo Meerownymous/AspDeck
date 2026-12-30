@@ -5,10 +5,10 @@ using Tonga.Text;
 namespace AspDeck.Tests.Todos;
 
 /// <summary>
-/// C# code with a route for two to six outcomes each, the first one answered by a function.
+/// C# code with a route for two to six outcomes each, the first one answered as given.
 /// </summary>
 // The word "cases" in the given method stands for its outcomes.
-public sealed class FunctionFirstCode(string values, string method) : TextEnvelope(
+public sealed class SeveralOutcomesCode(string values, string method, string firstAnswer) : TextEnvelope(
     new TodoCode(
         $"new JoinedRoute({
             new Joined(
@@ -20,7 +20,7 @@ public sealed class FunctionFirstCode(string values, string method) : TextEnvelo
                             .Taking({values})
                             .Responding(
                                 {method.Replace("cases", $"default(OneOf<Todo, {others}>)")},
-                                todo => TypedResults.Ok(todo.Title),
+                                {firstAnswer},
                                 {new Joined(", ", others.Split(", ").AsMapped(_ => "new Ok200()")).Str()}
                             )
                         """
