@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Tea shop</title>
+<h1>Tea shop</h1>
+<ul id="products"></ul>
+<p id="message"></p>
+
+<h2>My orders</h2>
+<button id="show-orders">Show my orders</button>
+<ul id="orders"></ul>
+
+<h2>Settings</h2>
+<form id="settings">
+    <label>Pieces on a full shelf <input id="pieces" type="number" required></label>
+    <button>Save</button>
+    <button id="show-size" type="button">Show the size</button>
+</form>
+
+<p><a href="/openapi.json">Description of the routes</a></p>
+
+<script>
+    const element = id => document.getElementById(id);
+    const say = text => element("message").textContent = text;
+
+    async function ask(path, show, method = "GET", body) {
+        const answer = await fetch(path, {
+            method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        if (answer.ok)
+            await show(await answer.json());
+        else
+            say(`The shop answers ${answer.status}.`);
+    }
+
+    function item(...children) {
+        const line = document.createElement("li");
+        line.append(...children);
+        return line;
+    }
+
+    function orderButton(product) {
+        const button = document.createElement("button");
+        button.textContent = "Order one";
+        button.onclick = () =>
+            ask(
+                "/orders",
+                order => {
+                    say(`Ordered: ${order.productName}`);
+                    return ask("/products", showProducts);
+                },
+                "POST",
+                { productId: product.id, count: 1 }
+            );
+        return button;
+    }
+
+    const showProducts = products =>
+        element("products").replaceChildren(
+            ...products.map(product =>
+                item(`${product.name}, ${product.price.toFixed(2)} €, ${product.stock} left `, orderButton(product))
+            )
+        );
+
+    const showOrders = orders =>
+        element("orders").replaceChildren(
+            ...orders.map(order => item(`${order.count} x ${order.productName}, ${order.total.toFixed(2)} €`))
+        );
+
+    const showSize = size => element("pieces").value = size.pieces;
+
+    element("show-orders").onclick = () => ask("/orders", showOrders);
+    element("show-size").onclick = () => ask("/settings/shelf", showSize);
+    element("settings").onsubmit = event => {
+        event.preventDefault();
+        ask(
+            "/settings/shelf",
+            () => say("Saved. The next refill uses it."),
+            "PUT",
+            { pieces: element("pieces").valueAsNumber }
+        );
+    };
+
+    ask("/products", showProducts);
+</script>
+</html>
