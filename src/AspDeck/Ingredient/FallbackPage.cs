@@ -137,7 +137,7 @@ public sealed class FallbackPage : IngredientEnvelope
     {
         files.Use(async (HttpContext request, RequestDelegate next) =>
             {
-                var askedPath = request.Request.Path;
+                var pathSnapshot = request.Request.Path;
                 request.Request.Path = $"/{PAGE}";
                 try
                 {
@@ -145,7 +145,7 @@ public sealed class FallbackPage : IngredientEnvelope
                 }
                 finally
                 {
-                    request.Request.Path = askedPath;
+                    request.Request.Path = pathSnapshot;
                 }
             }
         );

@@ -63,11 +63,11 @@ public sealed class Intercepted : RouteEnvelope
     private static void AddFilter(IEndpointConventionBuilder group, IEndpointFilter filter, object unfiltered) =>
         group.Add(endpoint =>
         {
-            var answer = endpoint.RequestDelegate;
+            var answerSnapshot = endpoint.RequestDelegate;
             endpoint.Metadata.Add(unfiltered);
             endpoint.FilterFactories.Add((_, next) =>
             {
-                if (endpoint.RequestDelegate == answer)
+                if (endpoint.RequestDelegate == answerSnapshot)
                     endpoint.Metadata.Remove(unfiltered);
                 return call => filter.InvokeAsync(call, next);
             });

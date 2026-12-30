@@ -168,7 +168,7 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
 
         public override async Task ValidateAsync(object? value, ValidateContext context, CancellationToken cancel)
         {
-            var path = context.CurrentValidationPath;
+            var pathSnapshot = context.CurrentValidationPath;
             if (!replacedProperties.GetOrAdd(context.ValidationContext.ObjectType, IsReplaced))
                 try
                 {
@@ -177,7 +177,7 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
                 catch (TargetInvocationException)
                 {
                     if (rules.Length > 0)
-                        Refuse(context, $"{path}.{property.Name}".TrimStart('.'), "The value cannot be read.");
+                        Refuse(context, $"{pathSnapshot}.{property.Name}".TrimStart('.'), "The value cannot be read.");
                 }
         }
 
@@ -219,7 +219,7 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
 
         public override async Task ValidateAsync(object? value, ValidateContext context, CancellationToken cancel)
         {
-            var outerContext = context.ValidationContext;
+            var contextSnapshot = context.ValidationContext;
             foreach (
                 var found in
                 new[] { value }
@@ -232,15 +232,20 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
                     try
                     {
                         context.ValidationContext =
-                            new ValidationContext(found, outerContext.DisplayName, outerContext, outerContext.Items)
+                            new ValidationContext(
+                                found,
+                                contextSnapshot.DisplayName,
+                                contextSnapshot,
+                                contextSnapshot.Items
+                            )
                             {
-                                MemberName = outerContext.MemberName
+                                MemberName = contextSnapshot.MemberName
                             };
                         await base.ValidateAsync(found, context, cancel);
                     }
                     finally
                     {
-                        context.ValidationContext = outerContext;
+                        context.ValidationContext = contextSnapshot;
                     }
         }
 
@@ -255,12 +260,12 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
     {
         public async Task ValidateAsync(object? value, ValidateContext context, CancellationToken cancel)
         {
-            var path = context.CurrentValidationPath;
+            var pathSnapshot = context.CurrentValidationPath;
             context.CurrentValidationPath = "";
             if (!new[] { value }.OfType<object>().Any(IsDefault))
-                await new RuledParameterInfo(list, path, path, [])
+                await new RuledParameterInfo(list, pathSnapshot, pathSnapshot, [])
                     .ValidateAsync(value, context, cancel);
-            context.CurrentValidationPath = path;
+            context.CurrentValidationPath = pathSnapshot;
         }
 
         private bool IsDefault(object value) =>
