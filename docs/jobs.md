@@ -62,6 +62,28 @@ new Jobs<Mail>("mails", mails, mail => smtp.Send(mail)),
 new Jobs<Invoice>("invoices", invoices, invoice => printer.Print(invoice))
 ```
 
+### Give the work as a function
+
+The function gives a `Task` or a `ValueTask`, or does its work before it returns, as `printer.Print` may above.
+
+| The function | What we write |
+| --- | --- |
+| gives a `ValueTask` with a result | `async mail => await smtp.Send(mail)` |
+| takes `cancel` and gives a `ValueTask` | `(mail, cancel) => smtp.Send(mail, cancel).AsTask()` |
+
+A lambda that drops a `Task` stops the build, for a mail that fails after its job has ended would be lost:
+
+```csharp
+new Jobs<Mail>("mails", mails, mail => { smtp.Send(mail); })
+```
+
+```
+DECK3: Nobody waits for this 'Task', so the work counts as done too early.
+Await it in an async function.
+```
+
+Work that nobody should wait for says so: `_ = smtp.Send(mail);`.
+
 ## Choose the tries of a failed job
 
 > **Ada:** As a user, I want my mail an hour later if the mail server is down, but I never want to pay twice.\

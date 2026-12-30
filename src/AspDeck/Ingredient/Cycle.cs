@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AspDeck.Feature;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -104,8 +105,21 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
+    /// Cycle whose work gives a ValueTask.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public Cycle(string name, TimeSpan pause, Func<ValueTask> work, params IFeature<FirstRuns>[] features) : this(
+        name,
+        pause,
+        _ => work().AsTask(),
+        features
+    )
+    { }
+
+    /// <summary>
     /// Cycle whose work is done as the function returns.
     /// </summary>
+    [OverloadResolutionPriority(-1)]
     public Cycle(string name, TimeSpan pause, Action work, params IFeature<FirstRuns>[] features) : this(
         name,
         pause,
@@ -137,8 +151,19 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
+    /// Cycle on one server at a time, whose work gives a ValueTask.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public Cycle(string name, TimeSpan pause, Func<ValueTask> work, ITurns turns) : this(
+        new Cycle(name, pause, work),
+        new TurnTaking(turns)
+    )
+    { }
+
+    /// <summary>
     /// Cycle on one server at a time, whose work is done as the function returns.
     /// </summary>
+    [OverloadResolutionPriority(-1)]
     public Cycle(string name, TimeSpan pause, Action work, ITurns turns) : this(
         new Cycle(name, pause, work),
         new TurnTaking(turns)

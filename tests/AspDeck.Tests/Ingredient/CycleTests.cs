@@ -4,6 +4,7 @@ using AspDeck.Ingredient;
 using AspDeck.Testing;
 using AspDeck.Tests.Clock;
 using AspDeck.Tests.Logger;
+using AspDeck.Tests.Rules;
 using AspDeck.Tests.Turn;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -804,6 +805,8 @@ public sealed class CycleTests
     [InlineData("method with task")]
     [InlineData("action")]
     [InlineData("method without task")]
+    [InlineData("value task")]
+    [InlineData("method with value task")]
     public async Task TakesTurnForEachFormOfWork(string form)
     {
         var takes = new ConcurrentQueue<(string Name, TimeSpan Span, bool Ran)>();
@@ -841,8 +844,17 @@ public sealed class CycleTests
                         new Cycle("reminders", day, run.CancelAsync, turns),
                     "action" =>
                         new Cycle("reminders", day, () => run.Cancel(), turns),
+                    "method without task" =>
+                        new Cycle("reminders", day, run.Cancel, turns),
+                    "value task" =>
+                        new Cycle("reminders", day, () => new ValueTask(run.CancelAsync()), turns),
                     _ =>
-                        new Cycle("reminders", day, run.Cancel, turns)
+                        new Cycle(
+                            "reminders",
+                            day,
+                            new Func<ValueTask>(() => new ValueTask(run.CancelAsync())).Invoke,
+                            turns
+                        )
                 }
             );
         await app.StartAsync();
@@ -855,4 +867,82 @@ public sealed class CycleTests
             takes.Take(2)
         );
     }
+
+    [Theory]
+    [InlineData("task")]
+    [InlineData("task with result")]
+    [InlineData("value task")]
+    [InlineData("async value task")]
+    [InlineData("async value task with result")]
+    [InlineData("method with task")]
+    [InlineData("method with value task")]
+    [InlineData("value task and feature")]
+    [InlineData("value task and turns")]
+    [InlineData("async value task and turns")]
+    public async Task WaitsAtStopForEachFormOfWork(string form)
+    {
+        var beginning = new TaskCompletionSource();
+        var end = new TaskCompletionSource();
+        var day = TimeSpan.FromDays(1);
+        var turns = new RamTurns();
+        var number =
+            async () =>
+            {
+                beginning.TrySetResult();
+                await Task.Delay(50);
+                end.TrySetResult();
+                return 1;
+            };
+        Func<Task> task = number;
+        Func<ValueTask> valueTask = () => new ValueTask(number());
+        Func<ValueTask<int>> valueTaskNumber = () => new ValueTask<int>(number());
+        using var app =
+            new TestedApp(
+                form switch
+                {
+                    "task" =>
+                        new Cycle("reminders", day, () => task()),
+                    "task with result" =>
+                        new Cycle("reminders", day, () => number()),
+                    "value task" =>
+                        new Cycle("reminders", day, () => valueTask()),
+                    "async value task" =>
+                        new Cycle("reminders", day, async () => await valueTask()),
+                    "async value task with result" =>
+                        new Cycle("reminders", day, async () => await valueTaskNumber()),
+                    "method with task" =>
+                        new Cycle("reminders", day, task.Invoke),
+                    "method with value task" =>
+                        new Cycle("reminders", day, valueTask.Invoke),
+                    "value task and feature" =>
+                        new Cycle(
+                            "reminders",
+                            day,
+                            () => valueTask(),
+                            new FirstRunDelay(TimeSpan.Zero)
+                        ),
+                    "value task and turns" =>
+                        new Cycle("reminders", day, () => valueTask(), turns),
+                    _ =>
+                        new Cycle("reminders", day, async () => await valueTask(), turns)
+                }
+            );
+        await app.StartAsync();
+        await beginning.Task.WaitAsync(
+            TimeSpan.FromSeconds(10)
+        );
+        await app.StopAsync();
+
+        Assert.True(end.Task.IsCompleted);
+    }
+
+    [Theory]
+    [InlineData("new Cycle(\"mails\", pause, cancel => smtp.PostUntil(\"ada\", cancel))", "CS0029")]
+    public void CompilesNoWorkOfAnotherForm(string ingredient, string error) =>
+        Assert.Contains(
+            error,
+            new CompilerErrors(
+                new IngredientCode(ingredient)
+            )
+        );
 }
