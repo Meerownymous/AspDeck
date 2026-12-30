@@ -6,21 +6,12 @@ using AspDeck.Route;
 using Todos;
 using Todos.UseCases;
 
+var todos = new RamTodos();
+
 await new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
-        new TodoRoutes(new RamTodos())
-    )
-).RunAsync();
-
-/// <summary>
-/// Routes that read and change todos.
-/// </summary>
-public sealed class TodoRoutes(ITodos todos) : RouteEnvelope(
-    new JoinedRoute(
-        new Get("/todos",
-            new TodoListing(todos)
-        ),
+        new Get("/todos", () => todos.All()),
         new Get("/todos/{id}",
             new TodoSearch(todos)
                 .Taking(new RouteValue<Guid>("id"))
@@ -37,4 +28,4 @@ public sealed class TodoRoutes(ITodos todos) : RouteEnvelope(
                 .Responding(new Ok200(), new NotFound404())
         )
     )
-);
+).RunAsync();
