@@ -74,54 +74,14 @@ new Routes(
 [does not start](adr/0002-an-app-put-together-wrong-does-not-start.md) with one. If a client of ours has to send a body
 there, a function takes it by `([FromBody] NewOrder order) => …`.
 
-## Another status than 200
-
-> **Ada:** As a user, I want to hear if an order does not exist.\
-> **Dev:** As a developer, I want to see at the route which answers it can give.
-
-A route that answers 200 returns the value and says nothing about HTTP. For another status it returns a typed result of
-ASP.NET, and for several outcomes a `Results<…>`. [ADR 0042](adr/0042-a-route-names-http-only-for-another-status-than-200.md)
-has each case.
-
-```csharp
-new Routes(
-    // GET /orders/{id} answers 200 with the order, or 404.
-    new Get("/orders/{id}", Results<Ok<Order>, NotFound> (Guid id) =>
-        orders.WithId(id) is [var order]
-            ? TypedResults.Ok(order)
-            : TypedResults.NotFound()
-    ),
-    // POST /orders answers 201 with the order
-    // and its address in the header Location.
-    new Post("/orders", (NewOrder order) =>
-    {
-        var added = orders.Add(order);
-        return TypedResults.Created($"/orders/{added.Id}", added);
-    }),
-    // DELETE /orders/{id} answers 204 without a body.
-    new Delete("/orders/{id}", (Guid id) =>
-    {
-        orders.Remove(id);
-        return TypedResults.NoContent();
-    })
-)
-```
-
-`orders.WithId(id)` gives a list with the order, or an empty one. The route alone makes a status of it, so `orders`
-stays free of HTTP. An unexpected error stays an exception, and [`OnError`](errors-and-logs.md) answers it.
-
-`Results<…>` is ahead of the parameters and takes two to six results. A result it does not list fails the build. In
-an `async` function it is `async Task<Results<Ok<Order>, NotFound>> (Guid id) => …`.
-
-The [description of the app](frontend.md#describe-the-routes-with-openapi) names each of these statuses. `Results` and
-`Ok` come from `Microsoft.AspNetCore.Http.HttpResults`, and `TypedResults` from `Microsoft.AspNetCore.Http`.
-
 ## An answer for each outcome
 
 > **Ada:** As a user, I want to hear if my list has this todo already.\
 > **Dev:** As a developer, I want the build to fail if a route forgets an answer.
 
-`OneOf` holds one of several values. It comes with AspDeck. A method of ours returns one and knows nothing about HTTP:
+A route that always answers 200 returns the value and says nothing about HTTP. If a method has several outcomes, it
+returns a `OneOf`, which holds one of several values and comes with AspDeck. The method knows nothing about HTTP either.
+An unexpected error stays an exception, and [`OnError`](errors-and-logs.md) answers it.
 
 ```csharp
 public sealed record NewTodo(string Title);
@@ -220,7 +180,7 @@ new Post("/todos")
     )
 ```
 
-The function gets the first outcome and gives a typed result, as in [another status than 200](#another-status-than-200).
+The function gets the first outcome and gives a typed result, such as [a redirect or a file](#a-redirect-a-file-or-a-text-with-a-status).
 The [description](frontend.md#describe-the-routes-with-openapi) leaves out `TypedResults.Json(todo)` and every result of
 `Results`, for their classes name no status.
 
@@ -303,6 +263,37 @@ public sealed class Gone() : CaseAnswerEnvelope(new EmptyCaseAnswer(410));
 ```
 
 [ADR 0049](adr/0049-a-route-names-an-answer-for-each-outcome.md) has the reasons.
+
+## A redirect, a file or a text with a status
+
+> **Ada:** As a user, I want to download my invoice.\
+> **Dev:** As a developer, I want to send every answer that ASP.NET has.
+
+If no [answer of AspDeck](#an-answer-for-each-outcome) fits, a function returns a typed result of ASP.NET, made by
+`TypedResults`. If it has several, it names them once in a `Results<…>`, ahead of its parameters:
+
+```csharp
+new Routes(
+    // 302 to the products.
+    new Get("/teas", () => TypedResults.Redirect("/products")),
+    // The invoice as a file, or 404 with a text.
+    new Get("/invoices/{id}",
+        Results<PhysicalFileHttpResult, ContentHttpResult> (Guid id) =>
+            invoices.Has(id)
+                ? TypedResults.PhysicalFile(invoices.Path(id))
+                : TypedResults.Text("No such invoice.", statusCode: 404)
+    )
+)
+```
+
+`invoices` is an object of our own. `Results<…>` takes two to six results, and one it does not list fails the build. In an `async` function it is
+`async Task<Results<…>> (Guid id) => …`. If the first outcome alone needs this, a
+[function beside the other answers](#the-address-of-a-new-todo) is shorter.
+
+`Results<…>` and the results come from `Microsoft.AspNetCore.Http.HttpResults`, and `TypedResults` from
+`Microsoft.AspNetCore.Http`. The
+[description](frontend.md#describe-the-routes-with-openapi) names a 200 for a redirect, a file or a text, whatever the status is.
+[ADR 0042](adr/0042-a-route-names-http-only-for-another-status-than-200.md) says which form fits which case.
 
 ## A list without a function
 
@@ -547,22 +538,20 @@ We add every route and every `RequireAuthorization()` inside the function of the
 We give the part a name. `IOrders` is an interface of our own that finds the orders:
 
 ```csharp
+public sealed record NoSuchOrder(Guid Id);
+
 public interface IOrders
 {
     Task<Order[]> All();
-    // The order with this id, or an empty list.
-    Task<Order[]> WithId(Guid id);
+    Task<OneOf<Order, NoSuchOrder>> Search(Guid id);
 }
 
 public sealed class OrderRoutes(IOrders orders) : RouteEnvelope(
     new RouteGroup("/orders",
         new Get("/", () => orders.All()),
-        new Get("/{id}",
-            async Task<Results<Ok<Order>, NotFound>> (Guid id) =>
-                await orders.WithId(id) is [var order]
-                    ? TypedResults.Ok(order)
-                    : TypedResults.NotFound()
-        )
+        new Get("/{id}")
+            .Taking(new RouteValue<Guid>("id"))
+            .Responding(orders.Search, new Ok200(), new NotFound404())
     )
 );
 ```
