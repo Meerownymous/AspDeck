@@ -159,6 +159,7 @@ value gets the [same 400](#missing-and-wrong-values) as at every other route, an
 | --- | --- |
 | the JSON body | `new JsonBody<NewTodo>()`, once in a `Post`, `Put` or `Patch` |
 | a value of the path, also from a `RouteGroup` | `new RouteValue<Guid>("id")`, for a `Guid`, a number, a date or a text |
+| an [enum of the path](#an-enum-in-the-path) | `new RouteEnum<OrderState>("state")` |
 | the [`User`](logins.md#the-user) who is logged in | `new LoggedInUser()`, in a `Closed` |
 | two or three of them | one behind the other, in the order of the method |
 | nothing | `.Taking()` |
@@ -167,6 +168,36 @@ value gets the [same 400](#missing-and-wrong-values) as at every other route, an
 | --- | --- |
 | `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the value as JSON |
 | `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
+
+### An enum in the path
+
+A list of all open orders has the address `/orders/Open`. A `RouteEnum` reads the state by its name:
+
+```csharp
+public enum OrderState { Open, Paid, Sent }
+```
+
+```csharp
+// Order[] InState(OrderState state)
+new Get("/orders/{state}")
+    .Taking(new RouteEnum<OrderState>("state"))
+    .Responding(orders.InState, new Ok200())
+```
+
+The method gets only states that we named. The [description](frontend.md#describe-the-routes-with-openapi) lists them. A
+function reads more:
+
+| Path | `RouteEnum` | Function `(OrderState state) => …` |
+| --- | --- | --- |
+| `/orders/Paid` | `Paid` | `Paid` |
+| `/orders/paid`, `/orders/Lost` | 400 | 400 |
+| `/orders/1` | 400 | `Paid` |
+| `/orders/99` | 400 | a state that does not exist |
+| `/orders/Open,Paid` | 400 | both numbers as one, here `Paid` |
+
+A `[Flags]` enum takes one name too. A `RouteValue` with an enum, or a `RouteEnum` without one, does not compile.
+If a `JsonStringEnumMemberName` renames a state, the description lists the new name. The path still takes the one of C#, as
+it does for a function.
 
 ### The address of a new todo
 
@@ -240,7 +271,7 @@ parameter.
 
 | Namespace | What we use from it |
 | --- | --- |
-| `AspDeck.Http` | `JsonBody`, `RouteValue`, `LoggedInUser`, `Ok200`, `NotFound404` and the other answers |
+| `AspDeck.Http` | `JsonBody`, `RouteValue`, `RouteEnum`, `LoggedInUser`, `Ok200`, `NotFound404` and the other answers |
 | `Microsoft.AspNetCore.Mvc` | `FromQuery`, for a value of our own |
 | `OneOf` | `OneOf` |
 

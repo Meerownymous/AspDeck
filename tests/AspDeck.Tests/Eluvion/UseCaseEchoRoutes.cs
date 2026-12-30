@@ -1,6 +1,7 @@
 using AspDeck.Eluvion;
 using AspDeck.Http;
 using AspDeck.Route;
+using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Http;
 
 namespace AspDeck.Tests.Eluvion;
@@ -28,6 +29,11 @@ public sealed class UseCaseEchoRoutes() : RouteEnvelope(
         new Get("/use-case/day/{day}",
             new WishNoting<DateOnly>([])
                 .Taking(new RouteValue<DateOnly>("day"))
+                .Responding(TypedResults.Ok, _ => TypedResults.NotFound())
+        ),
+        new Get("/use-case/size/{size}",
+            new WishNoting<CupSize>([])
+                .Taking(new RouteEnum<CupSize>("size"))
                 .Responding(TypedResults.Ok, _ => TypedResults.NotFound())
         ),
         new Get("/use-case/name/{name}",

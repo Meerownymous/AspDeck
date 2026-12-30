@@ -1,5 +1,6 @@
 using AspDeck.Http;
 using AspDeck.Route;
+using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Http;
 
 namespace AspDeck.Tests.Http;
@@ -33,6 +34,10 @@ public sealed class EchoRoutes() : RouteEnvelope(
         new Get("/method/moment/{moment}")
             .Taking(new RouteValue<DateTimeOffset>("moment"))
             .Responding(moment => moment, new Ok200()),
+        new Get("/function/size/{size}", (CupSize size) => Results.Json(size)),
+        new Get("/method/size/{size}")
+            .Taking(new RouteEnum<CupSize>("size"))
+            .Responding(size => size, new Ok200()),
         new Get("/function/name/{name?}", (string name) => Results.Json(name)),
         new Get("/method/name/{name?}")
             .Taking(new RouteValue<string>("name"))
