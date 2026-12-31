@@ -123,7 +123,7 @@ other route, and the method doesn't run.
 | What the route takes | How you write it |
 | --- | --- |
 | the JSON body | `new JsonBody<NewTodo>()`, once per route, in a `Post`, `Put` or `Patch` |
-| a text that the client sends as Base64, with any content type. A body that isn't Base64 gets a 400. | `new Base64Body()`, once per route, in a `Post`, `Put` or `Patch` |
+| a text that the client sends as Base64, with any content type. A body that isn't Base64 of UTF-8 gets a 400. | `new Base64Body()`, once per route, in a `Post`, `Put` or `Patch` |
 | a value from the path, including the path of a `RouteGroup` | `new RouteValue<Guid>("id")`, for a `Guid`, a number, a date or a text |
 | an [enum in the path](#an-enum-in-the-path) | `new RouteEnum<OrderState>("state")` |
 | the [`User`](logins.md#the-user) who is logged in | `new LoggedInUser()`, inside a `Closed` |
