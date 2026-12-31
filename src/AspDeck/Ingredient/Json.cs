@@ -1,7 +1,6 @@
 using System.Text.Json;
 using AspDeck.Feature;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace AspDeck.Ingredient;
 
@@ -29,17 +28,10 @@ public sealed class Json(params IFeature<JsonSerializerOptions>[] features) : In
     private sealed class ConverterPreferringFeature(
         IFeature<JsonSerializerOptions> inner
     ) : FeatureEnvelope<JsonSerializerOptions>(
-        (options, environment) => PutConvertersFirst(inner, options, environment)
-    )
-    {
-        private static void PutConvertersFirst(
-            IFeature<JsonSerializerOptions> feature,
-            JsonSerializerOptions options,
-            IHostEnvironment environment
-        )
+        (options, environment) =>
         {
             var converterSnapshot = options.Converters.ToArray();
-            feature.Configure(options, environment);
+            inner.Configure(options, environment);
             foreach (
                 var converter in
                 converterSnapshot
@@ -48,5 +40,5 @@ public sealed class Json(params IFeature<JsonSerializerOptions>[] features) : In
             )
                 options.Converters.Add(converter);
         }
-    }
+    );
 }
