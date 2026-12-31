@@ -65,7 +65,8 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
     private static JsonTypeInfo Shape(HttpContext context, Type record) =>
         context.RequestServices
             .GetRequiredService<IOptions<JsonOptions>>()
-            .Value.SerializerOptions.GetTypeInfo(record);
+            .Value.SerializerOptions
+            .GetTypeInfo(record);
 
     private static IEnumerable<Type> AcceptedBodies(HttpContext context) =>
         new NullFallback<Endpoint, IEnumerable<Type>>(
