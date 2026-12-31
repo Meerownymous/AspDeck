@@ -73,6 +73,7 @@ public sealed class OpenApiRoute(params IFeature<OpenApiOptions>[] features) : R
             options
                 .AddSchemaTransformer(new TextOmittingSchemaTransformer())
                 .AddOperationTransformer(new LoginNamingOperationTransformer())
+                .AddOperationTransformer(new EnumNamingOperationTransformer())
                 .AddDocumentTransformer((document, _, _) =>
                     {
                         document.Info.Title = title;
