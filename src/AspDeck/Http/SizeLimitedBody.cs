@@ -45,3 +45,15 @@ public sealed class SizeLimitedBody<T>(int maxBytes, IRequestValue<T> inner) : R
             );
     }
 }
+
+/// <summary>
+/// Smarts for a value of a request.
+/// </summary>
+public static partial class RequestValueSmarts
+{
+    /// <summary>
+    /// JSON body with at most the given number of bytes.
+    /// </summary>
+    public static IRequestValue<T> SizeLimited<T>(this JsonBody<T> body, int maxBytes) where T : notnull =>
+        new SizeLimitedBody<T>(maxBytes, body);
+}
