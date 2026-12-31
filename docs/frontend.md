@@ -186,13 +186,13 @@ Which login works depends on the address of your frontend. In this example, the 
 
 | Login | Page at `https://www.shop.example` | Page on another domain |
 | --- | --- | --- |
-| `BasicAuthLogin` | works if the page sends the header `Authorization`. With `WithoutCookies`, a `POST` has to send JSON | the same |
+| `BasicAuthLogin`, `ApiKeyLogin` | works if the page sends the header `Authorization`. With `WithoutCookies`, a `POST` has to send JSON | the same |
 | `OpenIdLogin` | works if the page calls `fetch` with `credentials: "include"` | 401, because the browser doesn't send the cookie |
 
 | What to watch out for | Why |
 | --- | --- |
 | Use the same scheme for the page and the app, such as `http://localhost:3000` and `http://localhost:5001`. | Otherwise the browser may not send the cookie. |
-| Let a person type in the secret of a `BasicAuthLogin`. | Everyone can read a script. |
+| Let a person type in the secret of a `BasicAuthLogin` or an `ApiKeyLogin`. | Everyone can read a script. |
 | Two apps below a shared domain of a hoster, such as `azurewebsites.net`, count as different domains. | The browser doesn't send the cookie from one to the other. |
 | Log out with a form that posts to `https://api.shop.example/logout`. | A `fetch` can't follow the redirect to the provider. |
 
@@ -330,7 +330,7 @@ let in a caller without claims? If one answer is no, the description leaves out 
 | which values a request [must have](routes.md#missing-and-wrong-values) | `item` and `count` are required, and `note` can be missing |
 | a name for each route, made from its method and path | `getOrdersById` for `GET /orders/{id}` |
 | the [other statuses of a route](routes.md#an-answer-for-each-outcome) | 200 and 404 for `new Ok200(), new NotFound404()`, 201 for `Created201` |
-| the login that a route needs, with 401 and 403 as possible answers | `BasicAuthLogin`, or the cookie of an `OpenIdLogin` |
+| the login that a route needs, with 401 and 403 as possible answers | `BasicAuthLogin`, `ApiKeyLogin`, or the cookie of an `OpenIdLogin` |
 
 The description leaves out a `User`, because no caller sends one. It also leaves out `/login`, `/logout`, `/health` and
 files, because a browser or a hoster asks for them. If a function returns a plain `IResult`, for example from

@@ -37,7 +37,7 @@ public sealed class AuthorizationHeaderLogin(
 )
 {
     /// <summary>
-    /// Authentication scheme of HTTP, with the text of its challenge and the reason that the log gives for wrong credentials.
+    /// HTTP authentication scheme, with its challenge and the reason that the log gives for wrong credentials.
     /// </summary>
     public sealed record HttpScheme(string Name, string Challenge, string Refusal);
 
@@ -87,7 +87,10 @@ public sealed class AuthorizationHeaderLogin(
                 .Where(service => service.ServiceType == typeof(KnownClient))
                 .Select(service => service.ImplementationInstance)
                 .OfType<KnownClient>()
-                .Where(known => known.Identity != added.Identity && HasCredentials(known, added.Scheme, added.CredentialsHash))
+                .Where(known =>
+                    known.Identity != added.Identity
+                    && HasCredentials(known, added.Scheme, added.CredentialsHash)
+                )
         )
             throw new InvalidOperationException(
                 $"The clients \"{other.Identity.Id}\" and \"{added.Identity.Id}\" have the same credentials. "

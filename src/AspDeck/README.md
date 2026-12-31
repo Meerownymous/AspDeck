@@ -113,6 +113,7 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | open a route to everyone, inside a `Closed` | `new Open(new EveryoneAccess(), new Get("/help", () => "Ask us"))` |
 | limit the requests to one route | `new Get("/report", () => todos.Report()).Limited(10, TimeSpan.FromMinutes(1))` |
 | let several clients log in, each with its own secret | `new Closed(new JoinedLogin(new BasicAuthLogin(settings.Section("Shop")), new BasicAuthLogin(settings.Section("Admin"))), new Get("/me", (User user) => user.Name))` |
+| let a program log in with an API key, here from the setting `Keys:Warehouse` | `new Closed(new ApiKeyLogin("Warehouse", settings.Section("Keys")), new Get("/stock", () => shop.Stock()))` |
 | put some routes into your own class | `public sealed class TodoRoutes(RamTodos todos) : RouteEnvelope(new Get("/todos", () => todos.All()));` |
 
 You can give one or several routes to `Closed`, `Open`, `RouteGroup` and `Limited`.
@@ -143,7 +144,7 @@ Namespaces:
 - `AspDeck.Ingredient`: every ingredient of this package except `Routes`
 - `AspDeck.Route`: `Routes`, `Get` and the other verbs, `Closed`, `Open`, `RouteGroup`, `RouteEnvelope`
 - `AspDeck.Http`: the classes for `.Taking(…)` and `.Responding(…)`
-- `AspDeck.Login`: `BasicAuthLogin`, `JoinedLogin`. `AspDeck.Access`: `RoleAccess`, `EveryoneAccess`. `AspDeck.Setting`:
+- `AspDeck.Login`: `BasicAuthLogin`, `ApiKeyLogin`, `JoinedLogin`. `AspDeck.Access`: `RoleAccess`, `EveryoneAccess`. `AspDeck.Setting`:
   `AppSettings`
 - `Microsoft.Extensions.Hosting`: `RunAsync`. `OneOf`: `OneOf<…>`, whose package comes with AspDeck
 
@@ -151,6 +152,7 @@ The app doesn't start in these cases, and the exception tells you why:
 
 - A setting is missing and has no fallback.
 - A `Get` or `Delete` takes a record or a `JsonBody`.
+- Two `ApiKeyLogin` with different names have the same key.
 - A `Closed` is inside another `Closed`.
 - A route takes a `User` and is open to everyone.
 - A `RouteValue` asks for a placeholder that the path doesn't have.
@@ -175,7 +177,7 @@ What else you should know:
   hides this one.
 - `BasicAuthLogin` only knows one client. The id of the client is the `Name` of the `User`. The login has no roles, but
   you can add them with `Roles`.
-- With `BasicAuthLogin`, the client sends the secret with each request. So you need HTTPS in production.
+- With `BasicAuthLogin` and `ApiKeyLogin`, the client sends the secret with each request. So you need HTTPS in production.
 - If your proxy handles HTTPS and talks to the app over HTTP, add a `ReverseProxy`. Otherwise `Https` redirects forever.
 - If you have several servers, each one runs every `Cycle` and all `Jobs`. To let the servers take turns, add
   `.WithTurns(…)` with your own `ITurns`.

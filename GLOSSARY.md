@@ -3,8 +3,8 @@
 AspDeck lets you build a web app for ASP.NET from objects.
 
 These are the words of version 0.7.0. We decided on them in [docs/adr](docs/adr). The code already uses **Ingredient**,
-**Feature**, **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **Provider**, **Access**,
-**Role**, **Middleware**, **Filter**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**,
+**Feature**, **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **API key**, **Provider**,
+**Access**, **Role**, **Middleware**, **Filter**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**,
 **Description**, **Personal data**, **HTTP answer**, **Validation rule**, **Request value**, **Outcome**,
 **Case answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Fixed times**, **Turn**, **User**, **Start warning**, **Job**,
 **Jobs**, **Backlog** and **Retry**.
@@ -52,6 +52,10 @@ _Avoid_: auth, sign-in
 Secret that encrypts and decrypts the cookies of a **Login**. ASP.NET makes a new one every 90 days and keeps the old
 ones.
 _Avoid_: certificate, password, token
+
+**API key**:
+Secret that a program sends with each request to log in. The setting with the name of the program has it.
+_Avoid_: token, access key, login key
 
 **Provider**:
 Service that knows people and confirms who they are, such as Microsoft or Keycloak. An `OpenIdLogin` sends you there to
