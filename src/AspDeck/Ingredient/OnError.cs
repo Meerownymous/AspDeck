@@ -38,10 +38,15 @@ public sealed class OnError(
 )
 {
     /// <summary>
-    /// Answers 500 without details.
+    /// Answers 500 without details, or the status of a body that ASP.NET refuses, such as 413.
     /// </summary>
     public OnError(params IFeature<ExceptionHandlerOptions>[] features) : this(
-        _ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError),
+        exception =>
+            Results.Problem(
+                statusCode: exception is BadHttpRequestException refusal
+                    ? refusal.StatusCode
+                    : StatusCodes.Status500InternalServerError
+            ),
         features
     )
     { }

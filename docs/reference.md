@@ -27,7 +27,7 @@ These tables list all the classes that you can build an app from.
 | `AllowedOrigins` | Lists the websites whose pages may call the app. |
 | `RequestLimit` | Returns 429 to a caller who sends more requests than the app allows. |
 | `AllowedRequests` | Lets more requests from other websites pass the `RequestCheck`. A function decides which ones. |
-| `OnError` | Returns your own answer to an exception. It replaces the built-in 500. |
+| `OnError` | Returns your own answer to an exception. It replaces the built-in 500, and the 413 for a body that is too large. |
 | `Log` | Writes the log to the targets you choose. They replace those of ASP.NET. |
 | `RedactedLog` | Keeps the path, query, user and IP address of a request out of the log. If you list a type, the log only shows the fields you choose. |
 | `LogRedaction` | Does the work of a `RedactedLog` before a line reaches any target. Built in. |

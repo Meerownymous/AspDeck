@@ -15,6 +15,9 @@ logs the exception and returns 500:
 }
 ```
 
+If ASP.NET refuses a body, for example because it is [too large](files.md#take-an-upload-as-a-stream), the client gets the
+status for it, here 413.
+
 If you want a different answer, add an `OnError`. Its function gets the exception and returns the answer. The app still
 logs the exception:
 

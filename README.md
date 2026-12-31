@@ -484,6 +484,7 @@ If you are looking for something specific, one of these pages has it:
 | [A todo app](docs/todo-app.md) | an app with use cases, built route by route, with its [code](examples/Todos/Program.cs) |
 | [Logins, users and roles](docs/logins.md) | all logins, several logins for the same routes, keys, your own access rules, CSRF |
 | [Frontend](docs/frontend.md) | files, pages, CORS, OpenAPI |
+| [Large files](docs/files.md) | uploads and downloads as a stream, a larger body, parts of a file |
 | [Production](docs/production.md) | HTTPS, proxies, health checks, limits, compression |
 | [Errors and logs](docs/errors-and-logs.md) | your own error answers, where the log goes, Azure, personal data |
 | [Settings](docs/settings.md) | files, environment variables, user secrets |

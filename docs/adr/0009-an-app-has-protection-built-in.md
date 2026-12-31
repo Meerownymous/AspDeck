@@ -4,7 +4,7 @@
 
 An app has four ingredients that you don't have to add:
 
-- Error handling logs an exception and answers 500 without details.
+- Error handling logs an exception and answers 500 without details, or 413.
 - Strict JSON answers 400 if a request lacks a value, and names it.
 - A value that breaks a [rule of its record](0055-an-app-checks-every-rule.md) gets 400.
 - With a login by cookie or Basic Auth, a check refuses requests that another website sends in the name of a user.
@@ -24,7 +24,7 @@ If the smallest app had a gap, nobody would notice until someone uses it.
 - AspDeck finds the missing values itself, because .NET only names some. ASP.NET keeps each JSON body for this, a large
   one on disk.
 - The constructor of an app doesn't mention these four.
-- If any other ingredient is missing, [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md) applies. For these
+- If another ingredient is missing, [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md) applies. For these
   four, one setting fits every app. For a login, none does.
 
 ## Rejected
