@@ -135,6 +135,7 @@ another answer. Classes without a package here are in `AspDeck.Http`. You can al
 | `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a value of the query |
 | `JoinedRequestValue` | two to five values as one |
 | `EmptyRequestValue` | nothing |
+| `BodyExpectingValue` | another value. The app doesn't start if the HTTP method has no body. |
 | `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion`. Its wish is a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
 
 A `MethodRequestValue` is the outcome of a method that takes such values. You give a route its values with `.Taking(…)`,
