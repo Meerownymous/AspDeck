@@ -134,6 +134,7 @@ another answer. Classes without a package here are in `AspDeck.Http`. You can al
 | `LoggedInUser` | the `User` who sent the request |
 | `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a value of the query |
 | `JoinedRequestValue` | two to five values as one |
+| `SizeLimitedBody` | another value, from a body of limited size. You also get it with `.SizeLimited(bytes)`. |
 | `EmptyRequestValue` | nothing |
 | `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion`. Its wish is a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
 
