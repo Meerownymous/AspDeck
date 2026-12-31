@@ -48,20 +48,19 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
             : [];
 
     private static IEnumerable<(Stream Json, JsonTypeInfo Shape)> TextJsons(HttpContext context) =>
-        new[]
-            {
-                context.Features
-                    .Get<TextJson>()
-            }
-            .OfType<TextJson>()
-            .Select<TextJson, (Stream, JsonTypeInfo)>(text =>
+        new NullFallback<TextJson, IEnumerable<(Stream, JsonTypeInfo)>>(
+            context.Features.Get<TextJson>(),
+            text =>
+            [
                 (
                     new MemoryStream(
                         Encoding.UTF8.GetBytes(text.Json)
                     ),
                     Shape(context, text.Record)
                 )
-            );
+            ],
+            () => []
+        ).Value();
 
     private static JsonTypeInfo Shape(HttpContext context, Type record) =>
         context.RequestServices
