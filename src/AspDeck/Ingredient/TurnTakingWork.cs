@@ -5,6 +5,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using TurnFeature = AspDeck.IFeature<System.Collections.Generic.IList<AspDeck.ITurns>>;
+using WorkInTurn = System.Func<
+    (System.TimeSpan TurnSpan, System.Func<System.TimeSpan> TurnAfterWork, System.TimeSpan PauseAfterRefusal, System.TimeSpan PauseWithoutAnswer),
+    System.Func<System.Threading.CancellationToken, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.TimeSpan>>,
+    System.Threading.CancellationToken,
+    System.Threading.Tasks.Task<System.TimeSpan>
+>;
 
 namespace AspDeck.Ingredient;
 
@@ -13,15 +19,14 @@ namespace AspDeck.Ingredient;
 /// </summary>
 // The work returns the pause that comes after it. It gets two signals: the first when the app stops or the turn is lost,
 // the second only when the app stops. A turn lasts for the given time after the work, and at least a minute while the work
-// runs. Slow work keeps its turn. If it doesn't get the turn, it asks again after a minute, or after the pause if that is
-// shorter. If there are two features with turns, the last one wins.
+// runs. Slow work keeps its turn. If there are two features with turns, the last one wins.
 public sealed class TurnTakingWork(
     (string Title, string TurnName) names,
-    (TimeSpan Pause, TimeSpan TurnAfterWork, TimeProvider Clock) timing,
+    TimeProvider clock,
     TurnFeature[] turnFeatures,
     Func<IServiceProvider, ILogger> servicesAsLogger,
     Func<CancellationToken, Task> waitAtFirst,
-    Func<ILogger, Func<CancellationToken, CancellationToken, Task<TimeSpan>>> loggerAsWork
+    Func<ILogger, WorkInTurn, Func<CancellationToken, Task<TimeSpan>>> turnWorkAsRun
 ) : IngredientEnvelope(
     new AsIngredient(builder =>
     {
@@ -37,14 +42,11 @@ public sealed class TurnTakingWork(
             return
                 new RepeatedWork(
                     waitAtFirst,
-                    WorkAsNextPause(
-                        names,
-                        loggerAsWork(logger),
-                        timing,
-                        allTurns,
-                        logger
+                    turnWorkAsRun(
+                        logger,
+                        InTurn(names, clock, allTurns, logger)
                     ),
-                    timing.Clock,
+                    clock,
                     services.GetRequiredService<IHostApplicationLifetime>()
                 );
         });
@@ -52,13 +54,46 @@ public sealed class TurnTakingWork(
 )
 {
     private const int MIN_TURN_MINUTES = 1;
+    private const int MAX_QUESTION_PAUSE_MINUTES = 1;
     private const int TAKES_PER_TURN = 3;
     private const int MAX_ANSWER_SECONDS = 10;
 
-    private static Func<CancellationToken, Task<TimeSpan>> WorkAsNextPause(
+    /// <summary>
+    /// Work that an app repeats after a pause.
+    /// </summary>
+    // If it doesn't get the turn, it asks again after a minute, or after the pause if that is shorter.
+    public TurnTakingWork(
         (string Title, string TurnName) names,
-        Func<CancellationToken, CancellationToken, Task<TimeSpan>> work,
         (TimeSpan Pause, TimeSpan TurnAfterWork, TimeProvider Clock) timing,
+        TurnFeature[] turnFeatures,
+        Func<IServiceProvider, ILogger> servicesAsLogger,
+        Func<CancellationToken, Task> waitAtFirst,
+        Func<ILogger, Func<CancellationToken, CancellationToken, Task<TimeSpan>>> loggerAsWork
+    ) : this(
+        names,
+        timing.Clock,
+        turnFeatures,
+        servicesAsLogger,
+        waitAtFirst,
+        (logger, workInTurn) =>
+        {
+            var work = loggerAsWork(logger);
+            var longestPause = TimeSpan.FromMinutes(MAX_QUESTION_PAUSE_MINUTES);
+            var questionPause = timing.Pause < longestPause ? timing.Pause : longestPause;
+            return
+                cancel =>
+                    workInTurn(
+                        (timing.TurnAfterWork, () => timing.TurnAfterWork, questionPause, questionPause),
+                        work,
+                        cancel
+                    );
+        }
+    )
+    { }
+
+    private static WorkInTurn InTurn(
+        (string Title, string TurnName) names,
+        TimeProvider clock,
         IReadOnlyList<ITurns> allTurns,
         ILogger logger
     )
@@ -66,8 +101,8 @@ public sealed class TurnTakingWork(
         var holder = Guid.NewGuid();
         return
             allTurns is [.., var turns]
-                ? cancel =>
-                    WorkInTurn(
+                ? (timing, work, cancel) =>
+                    TakeTurnAndWork(
                         names.Title,
                         work,
                         timing,
@@ -75,43 +110,45 @@ public sealed class TurnTakingWork(
                             TakeTurn(
                                 names.Title,
                                 cancelTake => turns.Take(names.TurnName, holder, span, cancelTake),
-                                timing.Clock,
+                                clock,
                                 logger,
                                 stop
                             ),
+                        clock,
                         logger,
                         cancel
                     )
-                : cancel => work(cancel, cancel);
+                : (_, work, cancel) => work(cancel, cancel);
     }
 
-    private static async Task<TimeSpan> WorkInTurn(
+    private static async Task<TimeSpan> TakeTurnAndWork(
         string title,
         Func<CancellationToken, CancellationToken, Task<TimeSpan>> work,
-        (TimeSpan Pause, TimeSpan TurnAfterWork, TimeProvider Clock) timing,
+        (TimeSpan TurnSpan, Func<TimeSpan> TurnAfterWork, TimeSpan PauseAfterRefusal, TimeSpan PauseWithoutAnswer) timing,
         Func<TimeSpan, CancellationToken, Task<TurnAnswer>> take,
+        TimeProvider clock,
         ILogger logger,
         CancellationToken cancel
     )
     {
         var shortestTurn = TimeSpan.FromMinutes(MIN_TURN_MINUTES);
-        var span = timing.TurnAfterWork > shortestTurn ? timing.TurnAfterWork : shortestTurn;
-        var nextPause = timing.Pause < shortestTurn ? timing.Pause : shortestTurn;
-        var taken = await take(span, cancel) == TurnAnswer.Taken;
+        var span = timing.TurnSpan > shortestTurn ? timing.TurnSpan : shortestTurn;
+        var answer = await take(span, cancel);
+        var nextPause = answer == TurnAnswer.Unknown ? timing.PauseWithoutAnswer : timing.PauseAfterRefusal;
         if (cancel.IsCancellationRequested)
             await take(TimeSpan.Zero, CancellationToken.None);
-        else if (taken)
+        else if (answer == TurnAnswer.Taken)
         {
             nextPause =
                 await WorkAndKeepTurn(
                     title,
                     work,
-                    stop => Task.Delay(span / TAKES_PER_TURN, timing.Clock, stop),
+                    stop => Task.Delay(span / TAKES_PER_TURN, clock, stop),
                     stop => take(span, stop),
                     logger,
                     cancel
                 );
-            await take(timing.TurnAfterWork, CancellationToken.None);
+            await take(timing.TurnAfterWork(), CancellationToken.None);
         }
         return nextPause;
     }

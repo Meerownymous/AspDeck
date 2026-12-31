@@ -93,6 +93,7 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | add a health check. If you leave out the path, it is at `/health` | `new Health("/ready").Check("database", cancel => database.Answers(cancel))` |
 | choose what the app sends after an exception, instead of a 500 | `new OnError(exception => Results.Text("Try again.", statusCode: 503))` |
 | do some work when the app starts, and again after each pause | `new Cycle("cleanup", TimeSpan.FromMinutes(10), cancel => todos.CleanUp(cancel))` |
+| do some work every night at three, in your time zone | `new Cycle("cleanup", cancel => todos.CleanUp(cancel)).DailyAt(new TimeOnly(3, 0), zone)` |
 | do stored jobs. The app looks for new ones every 5 s and tries each job up to 14 times | `new Jobs<Mail>("mails", mails, (mail, cancel) => smtp.Send(mail, cancel))` |
 | allow other websites to call the app (CORS) | `new AllowedOrigins("https://www.shop.example")` |
 | limit the requests of each user or IP address | `new RequestLimit(100, TimeSpan.FromMinutes(1))` |

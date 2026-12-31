@@ -26,13 +26,13 @@ second one asks.
 
 ## Consequences
 
-- A new version that starts within the pause sends nothing twice.
+- A version that starts within the pause sends nothing twice.
 - The turn of a crashed server ends by itself. Its work waits.
-- If `Take` throws, the cycle logs it, starts no work and asks again.
+- If `Take` throws, the cycle logs it and asks again.
 - Work that lost its turn, or got no answer twice in a row, gets the signal to stop.
 - The first run of `.FirstRunAt(…)` waits for the turn of an earlier run.
 - The storage's clock counts.
-- With a clock, only `.WithTurns(…)` adds turns.
+- With a clock or [fixed times](0056-a-cycle-may-run-at-fixed-times.md), only `.WithTurns(…)` adds turns.
 - An app that stops while it asks gives the turn back with a span of zero.
 
 ## Rejected

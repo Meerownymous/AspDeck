@@ -2,7 +2,7 @@
 
 ## Decision
 
-A `Cycle` does its work as soon as the app has started, and again after each pause. The pause begins when the work ends:
+A `Cycle` with a pause does its work as soon as the app has started, and again after each pause. The pause begins when the work ends:
 
 ```csharp
 new Cycle("old invitations", TimeSpan.FromMinutes(10), cancel => invitations.RemoveOld(cancel))
@@ -27,7 +27,8 @@ An app with a new version each day would never do its daily work if the pause ca
 - Work with a long pause has to cope with a run at each start, or [takes
   turns](0044-a-cycle-keeps-its-turn-for-its-pause.md).
 - Two runs of a cycle never overlap. If the work never ends, there is no next run.
-- Only the first run has a time of day. Each run moves the next one, and so does daylight saving.
+- Only the first run has a time of day, unless the cycle has [fixed
+  times](0056-a-cycle-may-run-at-fixed-times.md).
 - The app names the time zone. If the clock skips the time, the run moves on by the skip. If the time comes twice, the
   next one counts.
 - The work starts after the server listens, so if the start fails, nothing runs.

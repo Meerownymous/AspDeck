@@ -4,51 +4,73 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using FirstRuns = System.Collections.Generic.IList<System.Func<System.DateTimeOffset, System.DateTimeOffset>>;
+using RunTimes = System.Collections.Generic.IList<System.Func<System.DateTimeOffset, System.Collections.Generic.IEnumerable<System.DateTimeOffset>>>;
 using TurnFeature = AspDeck.IFeature<System.Collections.Generic.IList<AspDeck.ITurns>>;
 
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Work that an app repeats after a fixed pause.
+/// Work that an app repeats after a fixed pause or at fixed times.
 /// </summary>
-// The first run starts as soon as the app has started, or at the time that a feature sets. If there are two of these
-// features, the last one wins. The pause begins when the work ends. If a run throws, the error is logged, and the next run
-// still happens. When the app stops, the work gets a signal and any wait ends. The app waits for the work as long as its
-// ShutdownTimeout allows. It throws during configuration if the pause is below a millisecond or above 49 days. With turns,
-// it only works while it has the turn of its name, and it keeps the turn during the pause after its work.
+// With a pause, the first run starts as soon as the app has started, or at the time that a feature sets. The pause begins
+// when the work ends. With fixed times, a time that passes while the work runs is left out. If there are two features of
+// a kind, the last one wins. If a run throws, the error is logged, and the next run still happens. When the app stops, the
+// work gets a signal and any wait ends. The app waits for the work as long as its ShutdownTimeout allows. It throws during
+// configuration if the pause is below a millisecond or above 49 days, or if it needs either a pause or fixed times. With
+// turns, it only works while it has the turn of its name, and it keeps the turn for a while after its work.
 public sealed class Cycle : IngredientEnvelope
 {
+    private const int MAX_WAIT_HOURS = 1;
+
     private readonly string name;
     private readonly Func<CancellationToken, Task> work;
-    private readonly (TimeSpan Pause, TimeProvider Clock) timing;
-    private readonly (IFeature<FirstRuns>[] FirstRuns, TurnFeature[] Turns) features;
+    private readonly (TimeSpan[] Pauses, TimeProvider Clock) timing;
+    private readonly (IFeature<FirstRuns>[] FirstRuns, IFeature<RunTimes>[] RunTimes, TurnFeature[] Turns) features;
 
     private Cycle(
         string name,
         Func<CancellationToken, Task> work,
-        (TimeSpan Pause, TimeProvider Clock) timing,
-        (IFeature<FirstRuns>[] FirstRuns, TurnFeature[] Turns) features
+        (TimeSpan[] Pauses, TimeProvider Clock) timing,
+        (IFeature<FirstRuns>[] FirstRuns, IFeature<RunTimes>[] RunTimes, TurnFeature[] Turns) features
     ) : base(
-        new JoinedIngredient(
-            new VerifiedPause($"cycle {name}", timing.Pause),
-            new AsIngredient(builder =>
-            {
-                var startAsFirstRun = FirstRun(features.FirstRuns, builder.Environment);
-                new TurnTakingWork(
-                    ($"cycle {name}", name),
-                    (timing.Pause, timing.Pause, timing.Clock),
-                    features.Turns,
-                    services => services.GetRequiredService<ILogger<Cycle>>(),
-                    cancel => WaitForFirstRun(startAsFirstRun, timing.Clock, cancel),
-                    logger =>
-                        async (cancel, _) =>
-                        {
-                            await RunOrLogFailure(name, work, logger, cancel);
-                            return timing.Pause;
-                        }
-                ).Configure(builder);
-            })
-        )
+        new AsIngredient(builder =>
+        {
+            var startAsFirstRun = FirstRun(features.FirstRuns, builder.Environment);
+            var waitAtFirst =
+                (CancellationToken cancel) =>
+                    WaitUntil(
+                        startAsFirstRun(timing.Clock.GetUtcNow()),
+                        timing.Clock,
+                        cancel
+                    );
+            (
+                (timing.Pauses, RunTimesOrThrow(name, features.RunTimes, builder.Environment)) switch
+                {
+                    ([var pause], []) =>
+                        PausingWork(name, work, (pause, timing.Clock), features.Turns, waitAtFirst),
+                    ([], [.., var startAsTimes]) =>
+                        new FixedTimesWork(
+                            ($"cycle {name}", name),
+                            startAsTimes,
+                            timing.Clock,
+                            features.Turns,
+                            services => services.GetRequiredService<ILogger<Cycle>>(),
+                            startAsFirstRun,
+                            (moment, cancel) => WaitUntil(moment, timing.Clock, cancel),
+                            logger => cancel => RunOrLogFailure(name, work, logger, cancel)
+                        ),
+                    ([], []) =>
+                        throw new InvalidOperationException(
+                            $"The cycle {name} has no pause and no fixed times. "
+                            + $"Give it a pause, or add times such as .{nameof(CycleSmarts.DailyAt)}(…)."
+                        ),
+                    _ =>
+                        throw new InvalidOperationException(
+                            $"The cycle {name} has a pause and fixed times. Remove one of them."
+                        )
+                }
+            ).Configure(builder);
+        })
     )
     {
         this.name = name;
@@ -69,8 +91,8 @@ public sealed class Cycle : IngredientEnvelope
     ) : this(
         name,
         work,
-        (pause, clock),
-        (features, [])
+        ([pause], clock),
+        (features, [], [])
     )
     { }
 
@@ -169,13 +191,60 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
+    /// Cycle that uses the given clock and needs fixed times.
+    /// </summary>
+    public Cycle(string name, Func<CancellationToken, Task> work, TimeProvider clock) : this(
+        name,
+        work,
+        ([], clock),
+        ([], [], [])
+    )
+    { }
+
+    /// <summary>
+    /// Cycle that needs fixed times.
+    /// </summary>
+    public Cycle(string name, Func<CancellationToken, Task> work) : this(name, work, TimeProvider.System)
+    { }
+
+    /// <summary>
+    /// Cycle that needs fixed times and whose work gets no cancellation signal.
+    /// </summary>
+    public Cycle(string name, Func<Task> work) : this(name, _ => work())
+    { }
+
+    /// <summary>
+    /// Cycle that needs fixed times and whose work returns a ValueTask.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public Cycle(string name, Func<ValueTask> work) : this(
+        name,
+        _ => work().AsTask()
+    )
+    { }
+
+    /// <summary>
+    /// Cycle that needs fixed times and whose work is done when the function returns.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public Cycle(string name, Action work) : this(
+        name,
+        _ =>
+        {
+            work();
+            return Task.CompletedTask;
+        }
+    )
+    { }
+
+    /// <summary>
     /// The given cycle with more features.
     /// </summary>
     public Cycle(Cycle cycle, params IFeature<FirstRuns>[] features) : this(
         cycle.name,
         cycle.work,
         cycle.timing,
-        ([.. cycle.features.FirstRuns, .. features], cycle.features.Turns)
+        ([.. cycle.features.FirstRuns, .. features], cycle.features.RunTimes, cycle.features.Turns)
     )
     { }
 
@@ -187,9 +256,67 @@ public sealed class Cycle : IngredientEnvelope
         cycle.name,
         cycle.work,
         cycle.timing,
-        (cycle.features.FirstRuns, [.. cycle.features.Turns, turns])
+        (cycle.features.FirstRuns, cycle.features.RunTimes, [.. cycle.features.Turns, turns])
     )
     { }
+
+    /// <summary>
+    /// The given cycle, running at fixed times.
+    /// </summary>
+    // If there are two of these features, the last one wins.
+    public Cycle(Cycle cycle, IFeature<RunTimes> runTimes) : this(
+        cycle.name,
+        cycle.work,
+        cycle.timing,
+        (cycle.features.FirstRuns, [.. cycle.features.RunTimes, runTimes], cycle.features.Turns)
+    )
+    { }
+
+    private static IIngredient PausingWork(
+        string name,
+        Func<CancellationToken, Task> work,
+        (TimeSpan Pause, TimeProvider Clock) timing,
+        TurnFeature[] turns,
+        Func<CancellationToken, Task> waitAtFirst
+    ) =>
+        new JoinedIngredient(
+            new VerifiedPause($"cycle {name}", timing.Pause),
+            new TurnTakingWork(
+                ($"cycle {name}", name),
+                (timing.Pause, timing.Pause, timing.Clock),
+                turns,
+                services => services.GetRequiredService<ILogger<Cycle>>(),
+                waitAtFirst,
+                logger =>
+                    async (cancel, _) =>
+                    {
+                        await RunOrLogFailure(name, work, logger, cancel);
+                        return timing.Pause;
+                    }
+            )
+        );
+
+    private static IReadOnlyList<Func<DateTimeOffset, IEnumerable<DateTimeOffset>>> RunTimesOrThrow(
+        string name,
+        IFeature<RunTimes>[] features,
+        IHostEnvironment environment
+    )
+    {
+        var runTimes = new List<Func<DateTimeOffset, IEnumerable<DateTimeOffset>>>();
+        try
+        {
+            new JoinedFeature<RunTimes>(features)
+                .Configure(runTimes, environment);
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new InvalidOperationException(
+                $"The cycle {name} has no valid times. {exception.Message}",
+                exception
+            );
+        }
+        return runTimes;
+    }
 
     private static Func<DateTimeOffset, DateTimeOffset> FirstRun(
         IFeature<FirstRuns>[] features,
@@ -202,25 +329,17 @@ public sealed class Cycle : IngredientEnvelope
         return firstRuns[^1];
     }
 
-    private static async Task WaitForFirstRun(
-        Func<DateTimeOffset, DateTimeOffset> startAsFirstRun,
-        TimeProvider clock,
-        CancellationToken cancel
-    )
+    private static async Task WaitUntil(DateTimeOffset moment, TimeProvider clock, CancellationToken cancel)
     {
-        var moment = startAsFirstRun(clock.GetUtcNow());
+        var longestWait = TimeSpan.FromHours(MAX_WAIT_HOURS);
         do
             await Task.Delay(
-                TimeUntil(moment, clock),
+                TimeUntil(moment, clock) < longestWait ? TimeUntil(moment, clock) : longestWait,
                 clock,
                 cancel
             );
-        while (IsJustAhead(moment, clock));
+        while (TimeUntil(moment, clock) > TimeSpan.Zero);
     }
-
-    private static bool IsJustAhead(DateTimeOffset moment, TimeProvider clock) =>
-        TimeUntil(moment, clock) > TimeSpan.Zero
-        && TimeUntil(moment, clock) <= TimeSpan.FromSeconds(1);
 
     private static TimeSpan TimeUntil(DateTimeOffset moment, TimeProvider clock) =>
         TimeSpan.FromMilliseconds(

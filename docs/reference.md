@@ -17,9 +17,10 @@ These tables list all the classes that you can build an app from.
 | `UncheckedReverseProxy` | Reads protocol and IP address of the visitor from the headers of any sender. |
 | `ForwardedAddress` | Reads protocol, host and IP address of the visitor. You set it up with options of ASP.NET. The two above use it. |
 | `Health` | Returns 200 or 503 at `/health` or at a path you choose, open to everyone. An app can have several. |
-| `Cycle` | Repeats some work after a fixed pause. An app can have several. |
+| `Cycle` | Repeats some work after a fixed pause or at [fixed times](cycles.md#run-at-fixed-times). An app can have several. |
 | `Jobs` | Does each waiting job of one kind, even after a restart. The app keeps the jobs in an `IBacklog`. |
-| `TurnTakingWork` | Repeats some work. If it has turns, only one server works at a time. `Cycle` and `Jobs` use it. |
+| `TurnTakingWork` | Repeats some work. If it has turns, only one server works at a time. `Cycle`, `Jobs` and `FixedTimesWork` use it. |
+| `FixedTimesWork` | Does some work at fixed times. If it has turns, only one server works at a time. `Cycle` uses it. |
 | `VerifiedPause` | Stops the app from starting if a pause is below a millisecond or above 49 days. `Cycle` and `Jobs` use it. |
 | `Roles` | Gives users your own roles in addition to those from the login. The app asks for them at each request. |
 | `TestLogin` | Runs every request of a test as one user with the roles you choose. It is in `AspDeck.Testing`. |
@@ -69,6 +70,11 @@ These tables list all the classes that you can build an app from.
 | `HealthCheckTimeout` | `Health` | Sets how long a check may take. Short form: `.Within(…)` |
 | `FirstRunTime` | `Cycle` | The first run waits for a time of day. Short form: `.FirstRunAt(…)` |
 | `FirstRunDelay` | `Cycle` | The first run waits for a span of time. Short form: `.FirstRunAfter(…)` |
+| `DailyRunTime` | `Cycle` | The work runs every day at the same time. Short form: `.DailyAt(…)` |
+| `WeeklyRunTime` | `Cycle` | The work runs every week on the same day. Short form: `.WeeklyAt(…)` |
+| `MonthlyRunTime` | `Cycle` | The work runs every month on the same day. Short form: `.MonthlyAt(…)` |
+| `CronRunTimes` | `Cycle` | The work runs at the times of a cron pattern. Short form: `.At(…)` |
+| `DayPickingRunTimes` | `Cycle` | The work runs at times you list, on the days that a function picks. The four above use it. |
 | `TurnTaking` | `Cycle`, `Jobs` | The work runs on one server at a time, and the app keeps the turns. You can also pass the turns after the work in the constructor, or use `.WithTurns(…)`. |
 | `Parallelism` | `Jobs` | Sets how many jobs run at once, in no fixed order. Short form: `.AtOnce(…)` |
 | `Retries` | `Jobs` | Sets how often a failed job is tried, and how long the pauses are. Short form: `.WithRetries(…)` |

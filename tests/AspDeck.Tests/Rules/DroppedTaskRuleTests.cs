@@ -32,6 +32,7 @@ public sealed class DroppedTaskRuleTests
     [InlineData("new Jobs<string>(\"mails\", mails, mail => { smtp.Sending(mail); })", "Sending")]
     [InlineData("new Cycle(\"mails\", pause, () => smtp.PostCounted(\"ada\"))", "ValueTask<int>")]
     [InlineData("new Cycle(\"mails\", pause, () => { smtp.Send(\"ada\"); }, turns)", "Task")]
+    [InlineData("new Cycle(\"mails\", () => { smtp.Send(\"ada\"); })", "Task")]
     public void ReportsDroppedTask(string ingredient, string task) =>
         Assert.Equal(
             [$"Nobody waits for this '{task}', so the work counts as done too early. Await it in an async function."],

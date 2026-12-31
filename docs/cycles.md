@@ -64,7 +64,8 @@ new Cycle("reminders", TimeSpan.FromDays(1), () => reminders.Send())
     )
 ```
 
-With `.FirstRunAfter(TimeSpan.FromMinutes(5))`, the cycle waits for five minutes instead, so the app can answer its
+If every run should come at the same time, [use fixed times](#run-at-fixed-times). With
+`.FirstRunAfter(TimeSpan.FromMinutes(5))`, the cycle waits for five minutes instead, so the app can answer its
 first visitors in peace. If a cycle has two of these smarts, the last one counts.
 
 **You only set the time of day for the first run.** Each later run comes after the pause, so the time shifts:
@@ -87,6 +88,73 @@ change:
 
 The features behind these smarts are `new FirstRunTime(…)` and `new FirstRunDelay(…)`, in `AspDeck.Feature`. If the
 cycle should only wait in production, write `new Cycle(cycle, new FirstRunDelay(span).InProduction())`.
+
+## Run at fixed times
+
+> **Ada:** As a user, I want my reminder every day at the same time.\
+> **Dev:** As a developer, I want to choose that time without calculating a pause.
+
+Leave out the pause, and say when the work runs:
+
+```csharp
+var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+var night = new TimeOnly(3, 0);
+
+// Every day at 03:00.
+new Cycle("reminders", () => reminders.Send())
+    .DailyAt(night, berlin)
+
+// Every Monday at 03:00.
+new Cycle("reminders", () => reminders.Send())
+    .WeeklyAt(DayOfWeek.Monday, night, berlin)
+
+// On the first of each month at 03:00.
+new Cycle("reminders", () => reminders.Send())
+    .MonthlyAt(1, night, berlin)
+```
+
+For everything else, there is `.At(…)` with a cron pattern:
+
+```csharp
+// Every 15 minutes from 08:00 to 17:45, from Monday to Friday.
+new Cycle("reminders", () => reminders.Send())
+    .At("*/15 8-17 * * MON-FRI", berlin)
+```
+
+A pattern has five fields, with spaces between them:
+
+| Field | Values |
+| --- | --- |
+| minute | 0 to 59 |
+| hour | 0 to 23 |
+| day of the month | 1 to 31 |
+| month | 1 to 12, or `JAN` to `DEC` |
+| weekday | 0 to 7, or `SUN` to `SAT`. Both 0 and 7 are Sunday |
+
+In each field, you can write `*` for every value, `1-5` for a range, `1,15` for a list and `*/10` for every tenth value.
+A step also works for a range, such as `8-17/2`.
+The two fields for days work together as in cron:
+
+| The two days | When the work runs |
+| --- | --- |
+| both are set, such as `0 3 1 * MON` | on every first of the month and on every Monday |
+| one of them begins with `*`, such as `0 3 */2 * MON` | on days that fit both, here every Monday with an odd date |
+
+The work only runs at its times, so a start of the app changes nothing. If a cycle has two of these smarts, the last one
+counts.
+
+| What happens | What the cycle does |
+| --- | --- |
+| the app is off or its server sleeps at 03:00 | it leaves this run out, and the next one comes at the next time |
+| the work still runs when the next time comes | it leaves that time out |
+| the clock skips the time, such as 02:30 in Berlin in March | it runs at 03:30 on that day |
+| the time comes twice, such as 02:30 in Berlin in October | it runs at the first one. If the work runs in every hour of the day, it runs in both |
+| a month has no 31st | `.MonthlyAt(31, …)` runs on the last day. A pattern leaves out this month |
+| the pattern is invalid, or the cycle also has a pause | the app doesn't start, and the error names the cycle |
+| you add `.FirstRunAfter(…)` or `.FirstRunAt(…)` | it leaves out all times before that moment |
+
+The features behind these smarts are `DailyRunTime`, `WeeklyRunTime`, `MonthlyRunTime` and `CronRunTimes`, in
+`AspDeck.Feature`. [ADR 0056](adr/0056-a-cycle-may-run-at-fixed-times.md) explains the reasons.
 
 ## Take turns on several servers
 
@@ -124,6 +192,24 @@ different one. [`Jobs`](jobs.md#share-the-jobs-among-several-servers) with the s
 | the app stops while the cycle asks for its turn | it gives the turn back, so another server can work |
 
 If your work ignores the signal, it keeps running while the other server works too.
+
+A cycle with [fixed times](#run-at-fixed-times) takes turns with `.WithTurns(…)`:
+
+```csharp
+new Cycle("reminders", cancel => reminders.Send(cancel))
+    .DailyAt(new TimeOnly(3, 0), berlin)
+    .WithTurns(new PostgresTurns(database))
+```
+
+It asks differently from a cycle with a pause:
+
+| What happens | What the cycle does |
+| --- | --- |
+| it is 03:00 | each server asks once, and the one that gets the turn does the work |
+| the work is done | the server keeps the turn for 90 minutes, or for three quarters of the time until the next run if that is shorter. So the clocks of your servers may differ a little |
+| the storage is down at 03:00 | the server asks again every minute, for up to an hour. If the next run comes sooner, it asks more often and stops halfway |
+| the server crashes or stops during the work | no other server does the rest. The next run comes at the next time |
+| an earlier version of the cycle still has a turn, for example for a pause of a day | the work misses its first run. If you give the cycle a new name, it doesn't wait for the old turn |
 
 **A crash or an outage can interrupt a daily run.** The next run comes up to a day later, and it doesn't know which
 emails were sent. If you send emails to many customers, let the cycle run often and [store a job for each
