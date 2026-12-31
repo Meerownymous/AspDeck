@@ -43,7 +43,7 @@ var limit =
     settings.Ranged(1, 100).Value("Orders:Limit", 5);
 ```
 
-Both ends belong to the range. The exception says `The setting "Orders:Limit" is outside of 1 to 100.`
+`Ranged` is only for numbers, and both ends belong to the range. The exception says `The setting "Orders:Limit" is outside of 1 to 100.`
 
 A setting can also have several values:
 

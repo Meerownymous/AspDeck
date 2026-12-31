@@ -90,4 +90,17 @@ public sealed class RangedSettingsTests
                     .Value("Limit", 5)
             ).Message
         );
+
+    [Theory]
+    [InlineData("5")]
+    [InlineData("")]
+    public void RefuseSwappedRange(string number) =>
+        Assert.Equal(
+            "The range 10 to 1 of the setting \"Limit\" has no number. Put the smaller one first.",
+            Assert.Throws<InvalidOperationException>(() =>
+                new GivenSettings((number.Length > 0 ? "Limit" : "Other", number))
+                    .Ranged(10, 1)
+                    .Value("Limit", 5)
+            ).Message
+        );
 }

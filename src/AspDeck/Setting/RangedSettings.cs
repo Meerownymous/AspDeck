@@ -3,7 +3,7 @@ namespace AspDeck.Setting;
 /// <summary>
 /// Settings that refuse a number outside of a range with an exception that names the setting.
 /// </summary>
-// Both ends belong to the range. A fallback isn't checked.
+// It only reads numbers. Both ends belong to the range. A fallback isn't checked.
 public sealed class RangedSettings(double min, double max, ISettings inner) : ISettings
 {
     public string Value(string name) => Value<string>(name);
@@ -47,6 +47,10 @@ public sealed class RangedSettings(double min, double max, ISettings inner) : IS
         number >= min && number <= max
             ? value
             : throw new InvalidOperationException(
-                FormattableString.Invariant($"The setting \"{name}\" is outside of {min} to {max}.")
+                min <= max
+                    ? FormattableString.Invariant($"The setting \"{name}\" is outside of {min} to {max}.")
+                    : FormattableString.Invariant(
+                        $"The range {min} to {max} of the setting \"{name}\" has no number. Put the smaller one first."
+                    )
             );
 }
