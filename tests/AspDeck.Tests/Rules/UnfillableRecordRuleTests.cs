@@ -47,6 +47,21 @@ public sealed class UnfillableRecordRuleTests
         );
     }
 
+    [Theory]
+    [InlineData("new Get(\"/notes\").Taking(new Base64Body()).Responding(note => note, new Ok200())", "GET")]
+    [InlineData("new Delete(\"/notes\").Taking(new Base64Body()).Responding(note => note, new Ok200())", "DELETE")]
+    public void WarnsOfBase64Body(string route, string method) =>
+        Assert.Equal(
+            [
+                $"{method} reads no body, so nothing fills 'Base64Body'. "
+                + "Take values of the path or the query, or use Post, Put or Patch."
+            ],
+            new ReportedMessages(
+                new UnfillableRecordRule(),
+                new RouteCode(route)
+            )
+        );
+
     [Fact]
     public void WarnsAtJsonBody() =>
         Assert.Equal(
@@ -63,6 +78,7 @@ public sealed class UnfillableRecordRuleTests
         );
 
     [Theory]
+    [InlineData("new Post(\"/notes\").Taking(new Base64Body()).Responding(note => note, new Ok200())")]
     [InlineData("new Post(\"/orders\").Taking(new JsonBody<NewOrder>()).Responding(Orders.Item, new Ok200())")]
     [InlineData("new Put(\"/orders/{id}\").Taking(new RouteValue<Guid>(\"id\"), new JsonBody<NewOrder>()).Responding(Orders.Change, new Ok200())")]
     [InlineData("new Patch(\"/orders\").Taking(new JsonBody<NewOrder>()).Responding(Orders.Item, new Ok200())")]
