@@ -186,7 +186,8 @@ Which login works depends on the address of your frontend. In this example, the 
 
 | Login | Page at `https://www.shop.example` | Page on another domain |
 | --- | --- | --- |
-| `BasicAuthLogin`, `ApiKeyLogin` | works if the page sends the header `Authorization`. With `WithoutCookies`, a `POST` has to send JSON | the same |
+| `BasicAuthLogin` | works if the page sends the header `Authorization`. With `WithoutCookies`, a `POST` has to send JSON | the same |
+| `ApiKeyLogin` | works if the page sends the header `Authorization`. With `WithoutCookies`, a `POST` only has to send JSON if the app also has a `BasicAuthLogin` or an `OpenIdLogin` | the same |
 | `OpenIdLogin` | works if the page calls `fetch` with `credentials: "include"` | 401, because the browser doesn't send the cookie |
 
 | What to watch out for | Why |

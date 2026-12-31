@@ -80,7 +80,7 @@ curl http://localhost:5001/prices \
 
 | What happens | When |
 | --- | --- |
-| the app doesn't start | a key is missing or empty, or two programs have the same key |
+| the app doesn't start | a key is missing or empty, begins or ends with whitespace, or belongs to two programs |
 | the caller gets 401 | the key is missing or wrong, or it belongs to another `Closed` |
 | both programs can use the routes | you put their logins into a [`JoinedLogin`](#several-logins-for-the-same-routes) |
 
@@ -237,6 +237,7 @@ new Routes(
 | --- | --- |
 | the app doesn't start | the `JoinedLogin` has no login |
 | the log lists each `BasicAuthLogin` that refused the caller | none of them knows the client id and the secret |
+| the log lists each `ApiKeyLogin` that refused the caller | none of them knows the API key |
 | the app takes the user of the last login, with the roles from all of these logins | someone uses two logins at once |
 | the browser asks for a name and a password when a route returns 401 | one of the logins is a `BasicAuthLogin`, even if there is an `OpenIdLogin` too |
 

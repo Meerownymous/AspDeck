@@ -180,8 +180,10 @@ public sealed class ApiKeyLoginTests
 
     [Theory]
     [InlineData("Till", "", "The setting \"Till\" of the ApiKeyLogin is empty.")]
+    [InlineData("Till", "  ", "The setting \"Till\" of the ApiKeyLogin begins or ends with whitespace, which gets lost in a request.")]
+    [InlineData("Till", "green-tea\n", "The setting \"Till\" of the ApiKeyLogin begins or ends with whitespace, which gets lost in a request.")]
     [InlineData("Shop", "green-tea", "The setting \"Till\" is missing in the given settings.")]
-    public async Task RefusesMissingKeyBeforeStart(string name, string key, string message)
+    public async Task RefusesUnusableKeyBeforeStart(string name, string key, string message)
     {
         using var app =
             new TestedApp(
