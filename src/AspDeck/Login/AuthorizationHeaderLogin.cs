@@ -25,14 +25,24 @@ public sealed class AuthorizationHeaderLogin(
     new MarkReadingLogin(
         loginName,
         new AsRoute(builder =>
-            AddLogin(
-                builder.Services,
-                loginName,
-                scheme,
-                headerAsCredentials,
-                client()
-            )
-        )
+        {
+            var given = client();
+            var known =
+                new KnownClient(
+                    loginName,
+                    scheme,
+                    headerAsCredentials,
+                    (given.Id, given.Issuer),
+                    SHA256.HashData(given.Credentials)
+                );
+            RefuseSharedCredentials(builder.Services, known);
+            builder.Services
+                .AddSingleton(known)
+                .AddSingleton(new HttpAuthenticationScheme(loginName, scheme.Name.ToLowerInvariant()))
+                .Configure<AuthenticationOptions>(options =>
+                    options.AddScheme(loginName, added => added.HandlerType = typeof(HeaderAuthentication))
+                ).AddAuthentication();
+        })
     )
 )
 {
@@ -53,31 +63,6 @@ public sealed class AuthorizationHeaderLogin(
         (string Id, string Issuer) Identity,
         byte[] CredentialsHash
     );
-
-    private static void AddLogin(
-        IServiceCollection services,
-        string loginName,
-        HttpScheme scheme,
-        Func<string, OneOf<byte[], AuthenticateResult>> headerAsCredentials,
-        Client client
-    )
-    {
-        var known =
-            new KnownClient(
-                loginName,
-                scheme,
-                headerAsCredentials,
-                (client.Id, client.Issuer),
-                SHA256.HashData(client.Credentials)
-            );
-        RefuseSharedCredentials(services, known);
-        services
-            .AddSingleton(known)
-            .AddSingleton(new HttpAuthenticationScheme(loginName, scheme.Name.ToLowerInvariant()))
-            .Configure<AuthenticationOptions>(options =>
-                options.AddScheme(loginName, added => added.HandlerType = typeof(HeaderAuthentication))
-            ).AddAuthentication();
-    }
 
     private static void RefuseSharedCredentials(IServiceCollection services, KnownClient added)
     {
