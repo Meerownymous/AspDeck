@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AspDeck.Http;
@@ -7,20 +8,35 @@ namespace AspDeck.Http;
 /// <summary>
 /// Value of a request whose body has at most the given number of bytes.
 /// </summary>
-// A larger body gets a 413. The server also counts the bytes between the chunks of a body that arrives in chunks. If
-// the limit isn't above zero, it throws when its route is added to the app.
+// A larger body gets a 413. If the route has several limits, the smallest one counts. The server also counts the bytes
+// between the chunks of a body that arrives in chunks. If the limit isn't above zero, it throws when its route is added
+// to the app.
 public sealed class SizeLimitedBody<T>(int maxBytes, IRequestValue<T> inner) : RequestValueEnvelope<T>(
     inner.Value,
     endpoint =>
     {
         RefuseUselessLimit(maxBytes);
         inner.Configure(endpoint);
-        endpoint
-            .WithMetadata(new RequestSizeLimitAttribute(maxBytes))
-            .Produces(StatusCodes.Status413PayloadTooLarge);
+        IEndpointConventionBuilder conventions = endpoint;
+        conventions.Add(builder =>
+            builder.Metadata.Add(
+                new RequestSizeLimitAttribute(
+                    SmallestLimit(maxBytes, builder.Metadata)
+                )
+            )
+        );
+        endpoint.Produces(StatusCodes.Status413PayloadTooLarge);
     }
 )
 {
+    private static long SmallestLimit(int maxBytes, IEnumerable<object> metadata) =>
+        metadata
+            .OfType<IRequestSizeLimitMetadata>()
+            .Select(limit => limit.MaxRequestBodySize)
+            .OfType<long>()
+            .Append(maxBytes)
+            .Min();
+
     private static void RefuseUselessLimit(int maxBytes)
     {
         if (maxBytes < 1)

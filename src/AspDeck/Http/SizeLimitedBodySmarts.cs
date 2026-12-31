@@ -1,13 +1,13 @@
 namespace AspDeck.Http;
 
 /// <summary>
-/// Smarts that limit the size of a request body.
+/// Smarts that limit the size of a JSON body.
 /// </summary>
 public static class SizeLimitedBodySmarts
 {
     /// <summary>
-    /// Value of a request whose body has at most the given number of bytes.
+    /// JSON body with at most the given number of bytes.
     /// </summary>
-    public static IRequestValue<T> SizeLimited<T>(this IRequestValue<T> value, int maxBytes) =>
-        new SizeLimitedBody<T>(maxBytes, value);
+    public static IRequestValue<T> SizeLimited<T>(this JsonBody<T> body, int maxBytes) where T : notnull =>
+        new SizeLimitedBody<T>(maxBytes, body);
 }

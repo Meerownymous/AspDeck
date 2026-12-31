@@ -5,6 +5,7 @@ using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.OpenApi;
+using AspDeck.Tests.Rules;
 using AspDeck.Tests.Todos;
 using Xunit;
 
@@ -41,6 +42,33 @@ public sealed class SizeLimitedBodyTests
             ).Status
         );
     }
+
+    [Theory]
+    [InlineData(14, 100)]
+    [InlineData(100, 14)]
+    public async Task CountsSmallestLimit(int innerBytes, int outerBytes) =>
+        Assert.Equal(
+            HttpStatusCode.RequestEntityTooLarge,
+            (
+                await new ServerAnswers(
+                    new Routes(
+                        new Post("/todos")
+                            .Taking(
+                                new SizeLimitedBody<NewTodo>(
+                                    outerBytes,
+                                    new JsonBody<NewTodo>()
+                                        .SizeLimited(innerBytes)
+                                )
+                            ).Responding(todo => todo, new Ok200())
+                    )
+                ).Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/todos")
+                    {
+                        Content = new StringContent("""{"title":"Tea"}""", null, "application/json")
+                    }
+                )
+            ).Status
+        );
 
     [Fact]
     public async Task LeavesOtherRouteUnlimited() =>
@@ -110,4 +138,18 @@ public sealed class SizeLimitedBodyTests
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
+
+    [Theory]
+    [InlineData("new JsonBody<int>().SizeLimited(5)", "")]
+    [InlineData("new RouteValue<int>(\"id\").SizeLimited(5)", "CS1061")]
+    public void LimitOnlyBodyAtCompileTime(string value, string error) =>
+        Assert.Equal(
+            error,
+            string.Join(
+                ',',
+                new CompilerErrors(
+                    new MethodRouteCode(value, "int Work(int count)", "new Ok200()")
+                )
+            )
+        );
 }

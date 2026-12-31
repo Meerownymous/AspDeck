@@ -97,11 +97,12 @@ new Post("/orders")
 | Question | Answer |
 | --- | --- |
 | What does a client get for a larger body? | a 413, and your method doesn't run |
-| Which values can have a limit? | every value that a route [takes from the body](routes.md#an-answer-for-each-outcome) |
+| What about my own value that reads the body? | put it into a `SizeLimitedBody`: `new SizeLimitedBody<Csv>(10_000, new CsvBody())` |
+| What if a route has several limits? | the smallest one counts |
 | What if the body arrives in chunks? | the server also counts the few bytes between them |
 | How do I test the 413? | start a `WebApp` and send the request to its `Url`, because a `TestedApp` has no limit |
 
-`SizeLimited` is in the namespace `AspDeck.Http`.
+`SizeLimited` and `SizeLimitedBody` are in the namespace `AspDeck.Http`.
 
 ## Send a file as a stream
 
