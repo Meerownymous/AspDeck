@@ -36,9 +36,13 @@ public sealed class JsonText<T>(IRequestValue<string> json) : RequestValueEnvelo
             return
                 await read.Match(
                     text =>
-                        body.Value(
-                            WithBody(text, request)
-                        ),
+                    {
+                        request.Features.Set(new TextJson(text, typeof(T)));
+                        return
+                            body.Value(
+                                WithBody(text, request)
+                            );
+                    },
                     refused => Task.FromResult<OneOf<T, RefusedRequest>>(refused)
                 );
         },

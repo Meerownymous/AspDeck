@@ -3,6 +3,7 @@ using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using AspDeck.Tests.Host;
 using AspDeck.Tests.OpenApi;
 using AspDeck.Tests.Route;
 using AspDeck.Tests.Todos;
@@ -42,7 +43,9 @@ public sealed class JsonTextTests
                     Content = new StringContent(json, null, "application/json")
                 }
             );
-        var textAnswer =
+
+        Assert.Equal(
+            bodyAnswer,
             await new HostAnswers(
                 new TestedApp(
                     new Routes(
@@ -60,11 +63,7 @@ public sealed class JsonTextTests
                                 .Str()
                         )
                 }
-            );
-
-        Assert.Equal(
-            (bodyAnswer.Status, bodyAnswer.Status == HttpStatusCode.OK ? bodyAnswer.Body : ""),
-            (textAnswer.Status, textAnswer.Status == HttpStatusCode.OK ? textAnswer.Body : "")
+            )
         );
     }
 
@@ -112,6 +111,32 @@ public sealed class JsonTextTests
                     )
                 ).Answer(
                     new HttpRequestMessage(HttpMethod.Post, "/cups") { Content = new StringContent("No Base64!") }
+                )
+            ).Status
+        );
+
+    [Fact]
+    public async Task RefusesTooLargeBodyWithoutError() =>
+        Assert.Equal(
+            HttpStatusCode.RequestEntityTooLarge,
+            (
+                await new ServerAnswers(
+                    new OnError(_ => Results.StatusCode(StatusCodes.Status503ServiceUnavailable)),
+                    new AsIngredient(
+                        Place.BeforeRoute,
+                        app => app.Use((request, next) =>
+                        {
+                            request.Features.GetRequiredFeature<IHttpMaxRequestBodySizeFeature>().MaxRequestBodySize = 3;
+                            return next(request);
+                        })
+                    ),
+                    new Routes(
+                        new Post("/cups")
+                            .Taking(new JsonText<Cup>(new Base64Body()))
+                            .Responding(cup => cup, new Ok200())
+                    )
+                ).Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/cups") { Content = new StringContent("VGVh") }
                 )
             ).Status
         );
