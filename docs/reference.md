@@ -50,6 +50,7 @@ These tables list all the classes that you can build an app from.
 | `OnePerPurposeIngredient` | Makes sure that only one ingredient does a certain task, such as the error handling. |
 | `JoinedIngredient` | Combines several ingredients into one. |
 | `AsIngredient` | Makes an ingredient from functions. |
+| `LazyIngredient` | Makes an ingredient when the app starts, for example with [a number from the settings](settings.md#read-a-value). |
 
 ## Features
 

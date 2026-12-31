@@ -98,6 +98,7 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | allow other websites to call the app (CORS) | `new AllowedOrigins("https://www.shop.example")` |
 | limit the requests of each user or IP address | `new RequestLimit(100, TimeSpan.FromMinutes(1))` |
 | add roles from your own data to those of the login | `new Roles((user, cancel) => team.Roles(user.Id, cancel))` |
+| read a setting for an ingredient when the app starts, so that the log gets an error | `new LazyIngredient(() => new RequestLimit(settings.Value("Limit", 100), TimeSpan.FromMinutes(1)))` |
 | add a service of ASP.NET | `new AsIngredient(builder => builder.Services.AddHttpClient())` |
 | add middleware | `new AsIngredient(Place.BeforeRoute, app => app.UseRequestTimeouts())` |
 
