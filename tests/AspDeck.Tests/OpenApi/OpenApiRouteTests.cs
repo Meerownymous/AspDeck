@@ -10,6 +10,7 @@ using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
 using AspDeck.Tests.Access;
+using AspDeck.Tests.Feature;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Logger;
 using AspDeck.Tests.Login;
@@ -357,7 +358,9 @@ public sealed class OpenApiRouteTests
                                 new OpenApiRoute(),
                                 new Post("/tallies", (Tally tally) => tally)
                             ),
-                            new Json(options => options.NumberHandling = JsonNumberHandling.WriteAsString)
+                            new Json(
+                                new GivenJsonRules(options => options.NumberHandling = JsonNumberHandling.WriteAsString)
+                            )
                         )
                     ),
                     "components",

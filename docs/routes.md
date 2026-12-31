@@ -403,12 +403,37 @@ If a client sends `{"item": null, "size": "Huge"}`, it gets a 400, and the answe
 If a value has a default, such as `Note`, the client can leave it out. Enums are read and written by their names. The answer
 lists at most a hundred values.
 
-If you want other rules, add a `Json`. It starts with the strict rules, and you change the ones you want:
+If you want other rules, add a `Json`. It starts with the strict rules, and each [feature](errors-and-logs.md#features)
+changes one of them:
 
 ```csharp
-// Now a text can be null.
-new Json(options => options.RespectNullableAnnotations = false)
+new WebApp(
+    new Url("http://localhost:5001"),
+    // "small" instead of "Small", in requests and answers.
+    new Json(new CamelCaseEnums()),
+    new Routes(new OrderRoutes(orders))
+)
 ```
+
+| Feature | What it changes |
+| --- | --- |
+| `CamelCaseEnums` | The app writes the names of enums in camelCase, and reads them in any case. A number still gets a 400. In a path, a [`RouteEnum`](#an-enum-in-the-path) keeps the C# name. |
+| `UncheckedNulls` | `{"item": null}` reaches your route, although `Item` is a `string`. A missing value still gets a 400. |
+
+If you need another rule of `System.Text.Json`, write your own feature and pass it in the same way:
+
+```csharp
+public sealed class KebabCaseNames()
+    : FeatureEnvelope<JsonSerializerOptions>(
+        (options, _) =>
+            options.PropertyNamingPolicy =
+                JsonNamingPolicy.KebabCaseLower
+    );
+```
+
+An app has one `Json` with all its features. If you add a second one, the app
+[doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md). The features and `FeatureEnvelope` are in
+`AspDeck.Feature`.
 
 .NET doesn't check the items of a list, so `["Green tea", null]` still reaches your route as a `string[]`. The same rules
 apply to what you return: if a `string` in your result is null, the client gets a 500. If you use a

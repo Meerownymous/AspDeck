@@ -17,7 +17,7 @@ new OnError(
 ## Why
 
 You may want to silence the log on your own machine and keep it in production. Without features, we would need an
-ingredient for each case. A value of a feature, such as a level, stays with that feature.
+ingredient for each case.
 
 ## Consequences
 
@@ -35,4 +35,5 @@ ingredient for each case. A value of a feature, such as a level, stays with that
 
 - A `bool` or a level in the constructor: each new wish would add a parameter.
 - `new InDevelopment(new NoLogging())`: C# asks for the options as a type argument there.
+- A function over the options: raw settings in the app.
 - An interface for the features of each ingredient: we would have to write `InDevelopment` once for each.

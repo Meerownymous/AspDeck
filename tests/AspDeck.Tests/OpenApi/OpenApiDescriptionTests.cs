@@ -5,6 +5,7 @@ using AspDeck.OpenApi;
 using AspDeck.OpenId;
 using AspDeck.Route;
 using AspDeck.Testing;
+using AspDeck.Tests.Feature;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Login;
 using AspDeck.Tests.OpenId;
@@ -176,7 +177,7 @@ public sealed class OpenApiDescriptionTests
             new AllPermutations<IIngredient>(
                 new OpenApiDescription(new ShopTitleFeature()),
                 new Routes(new Get("/tea", () => "Green tea")),
-                new Json(options => options.WriteIndented = true),
+                new Json(new GivenJsonRules(options => options.WriteIndented = true)),
                 new Health()
             )
         )

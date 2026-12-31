@@ -91,6 +91,7 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | redirect to HTTPS, and turn on HSTS | `new Https()` |
 | trust the forwarded headers of this proxy | `new ReverseProxy("10.0.0.4")` |
 | add a health check. If you leave out the path, it is at `/health` | `new Health("/ready").Check("database", cancel => database.Answers(cancel))` |
+| write enums in camelCase in the JSON | `new Json(new CamelCaseEnums())` |
 | choose what the app sends after an exception, instead of a 500 | `new OnError(exception => Results.Text("Try again.", statusCode: 503))` |
 | do some work when the app starts, and again after each pause | `new Cycle("cleanup", TimeSpan.FromMinutes(10), cancel => todos.CleanUp(cancel))` |
 | do some work every night at three, in your time zone | `new Cycle("cleanup", cancel => todos.CleanUp(cancel)).DailyAt(new TimeOnly(3, 0), zone)` |
@@ -145,6 +146,7 @@ Namespaces:
 - `AspDeck.Http`: the classes for `.Taking(…)` and `.Responding(…)`
 - `AspDeck.Login`: `BasicAuthLogin`, `JoinedLogin`. `AspDeck.Access`: `RoleAccess`, `EveryoneAccess`. `AspDeck.Setting`:
   `AppSettings`
+- `AspDeck.Feature`: `CamelCaseEnums`, `NoLogging` and the other features
 - `Microsoft.Extensions.Hosting`: `RunAsync`. `OneOf`: `OneOf<…>`, whose package comes with AspDeck
 
 The app doesn't start in these cases, and the exception tells you why:
