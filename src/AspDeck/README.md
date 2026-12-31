@@ -168,7 +168,7 @@ What else you should know:
 - You can write rules into a record: `record NewTodo([MaxLength(80)] string Title)`. If a value breaks a rule, the
   client gets 400 before your code runs. All you need is `using System.ComponentModel.DataAnnotations;`.
 - `settings.Value("Shop:Url")` reads a text, and the setting has to exist. `settings.Value("Orders:Limit", 5)` reads a
-  number and returns 5 if the setting is missing. `settings.Ranged(1, 100).Value("Orders:Limit", 5)` only takes a
+  number and returns 5 if the setting is missing. `settings.Value("Orders:Limit", 5).Ranged(1, 100)` only takes a
   number from 1 to 100.
 - Put secrets into user secrets (`Login:Secret`) or environment variables (`Login__Secret`). Never put them into your
   code or into `wwwroot`.
