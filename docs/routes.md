@@ -163,8 +163,8 @@ Your method only gets states that are defined in the enum. The
 | `/orders/Open,Paid` | 400 | both numbers combined into one, here `Paid` |
 
 Even if the enum has `[Flags]`, the path can only contain one name. A `RouteValue` with an enum doesn't compile, and neither
-does a `RouteEnum` with any other type. If you rename a state with `JsonStringEnumMemberName`, the description lists the
-new name. In the path, clients still have to use the C# name, as they do with a function.
+does a `RouteEnum` with any other type. If you rename a state with `JsonStringEnumMemberName`, clients still have to use the
+C# name in the path, as they do with a function. The description lists the C# name there.
 
 ### The address of a new todo
 
@@ -417,8 +417,8 @@ new WebApp(
 
 | Feature | What it changes |
 | --- | --- |
-| `CamelCaseEnums` | The app writes the names of enums in camelCase, and reads them in any case. A number still gets a 400. In a path, a [`RouteEnum`](#an-enum-in-the-path) keeps the C# name. |
-| `UncheckedNulls` | `{"item": null}` reaches your route, although `Item` is a `string`. A missing value still gets a 400. |
+| `CamelCaseEnums` | The app writes the names of enums in camelCase, and reads them in any case. A number still gets a 400. Outside of JSON, as in a [path](#an-enum-in-the-path), a query or a header, clients still have to use the C# name. |
+| `UncheckedNulls` | `{"item": null}` reaches your route, although `Item` is a `string`. A missing value still gets a 400. An answer can contain such a null too, and no longer gets a 500. |
 
 If you need another rule of `System.Text.Json`, write your own feature and pass it in the same way:
 

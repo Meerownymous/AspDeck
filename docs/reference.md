@@ -82,7 +82,7 @@ These tables list all the classes that you can build an app from.
 | `HstsMaxAge` | `Https` | Sets how long a browser stays with HTTPS. Short form: `.For(…)` |
 | `Subdomains` | `Https` | A browser stays with HTTPS on each subdomain too. Short form: `.WithSubdomains()` |
 | `CamelCaseEnums` | `Json` | The app writes the names of enums in camelCase, and reads them in any case. |
-| `UncheckedNulls` | `Json` | A value in the JSON can be null, even if it isn't nullable, such as a `string`. |
+| `UncheckedNulls` | `Json` | A value in the JSON of requests and answers can be null, even if it isn't nullable, such as a `string`. |
 | `RolesClaim` | `OpenIdLogin` | Sets the claim that has the roles. It is in `AspDeck.OpenId`. Short form: `.RolesFrom(…)` |
 | `JoinedFeature` | every ingredient with features | Combines several features into one. |
 

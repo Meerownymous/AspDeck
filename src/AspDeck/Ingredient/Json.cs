@@ -8,8 +8,8 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that changes how an app reads and writes JSON.
 /// </summary>
-// Rules that no feature changes stay strict. If two features change the same rule, the last one counts. It throws
-// during configuration if the app has another one.
+// Rules that no feature changes stay strict. If two of the given features change the same rule, the last one counts. It
+// throws during configuration if the app has another one.
 public sealed class Json(params IFeature<JsonSerializerOptions>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "JSON rules",

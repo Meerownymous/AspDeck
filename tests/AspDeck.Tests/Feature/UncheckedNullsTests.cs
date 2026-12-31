@@ -4,6 +4,7 @@ using AspDeck.Feature;
 using AspDeck.Ingredient;
 using AspDeck.Testing;
 using AspDeck.Tests.Host;
+using AspDeck.Tests.Route;
 using Xunit;
 
 namespace AspDeck.Tests.Feature;
@@ -29,5 +30,26 @@ public sealed class UncheckedNullsTests
                     }
                 )
             ).Status
+        );
+
+    [Fact]
+    public async Task LetNullOutInAnswer() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, """{"tea":null,"sugars":1,"size":"Small","note":null}"""),
+            await new HostAnswers(
+                new PostApp(
+                    (Cup cup) => cup,
+                    new Json(new UncheckedNulls())
+                )
+            ).Answer(
+                new HttpRequestMessage(HttpMethod.Post, "/drinks")
+                {
+                    Content =
+                        new StringContent(
+                            """{"tea":null,"sugars":1,"size":"Small"}""",
+                            new MediaTypeHeaderValue("application/json")
+                        )
+                }
+            )
         );
 }
