@@ -55,6 +55,21 @@ If several places have the same list or map, .NET merges them entry by entry.
 
 If your app has its own builder, pass it in: `new AppSettings(builder)`.
 
+If a setting is missing, `settings.Value(…)` throws right where you call it. That is before the app starts, so your
+[log](errors-and-logs.md) doesn't get the error. In a `LazyIngredient` from
+`AspDeck.Ingredient`, the app reads the setting when it starts:
+
+```csharp
+// A wrong setting keeps the app from starting,
+// and the log says which one.
+new LazyIngredient(() =>
+    new RequestLimit(
+        settings.Value("Requests:Limit", 100),
+        TimeSpan.FromMinutes(1)
+    )
+)
+```
+
 If you write your own ingredient, let it [take an `ISettings`](adr/0013-an-ingredient-reads-its-settings-by-name.md).
 With `settings.Section("Orders")`, you give it only the settings that begin with `Orders:`. In a test, you give it a
 `GivenSettings`:
