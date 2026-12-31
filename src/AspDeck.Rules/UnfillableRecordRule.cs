@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace AspDeck.Rules;
 
 /// <summary>
-/// Analyzer that warns about a record or a JsonBody that a Get or a Delete can't fill.
+/// Analyzer that warns about a record, a JsonBody or a Base64Body that a Get or a Delete can't fill.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnfillableRecordRule : DiagnosticAnalyzer
@@ -43,7 +43,9 @@ public sealed class UnfillableRecordRule : DiagnosticAnalyzer
 
     private IEnumerable<Diagnostic> Diagnostics(IOperation creation) =>
         UnfillableParameters(creation)
-            .Concat(UnfillableJsonBodies(creation));
+            .Concat(
+                UnfillableBodies(creation)
+            );
 
     private IEnumerable<Diagnostic> UnfillableParameters(IOperation creation) =>
         from route in BodilessRoutes(creation)
@@ -56,10 +58,10 @@ public sealed class UnfillableRecordRule : DiagnosticAnalyzer
             handed.Parameter.Name
         );
 
-    private IEnumerable<Diagnostic> UnfillableJsonBodies(IOperation creation) =>
+    private IEnumerable<Diagnostic> UnfillableBodies(IOperation creation) =>
         from body in new[] { creation.Type }
             .OfType<ITypeSymbol>()
-        where body.OriginalDefinition.ToDisplayString() == "AspDeck.Http.JsonBody<T>"
+        where body.OriginalDefinition.ToDisplayString() is "AspDeck.Http.JsonBody<T>" or "AspDeck.Http.Base64Body"
         from route in SurroundingRoutes(creation)
             .SelectMany(BodilessRoutes)
             .Take(1)
