@@ -6,7 +6,7 @@ These are the words of version 0.7.0. We decided on them in [docs/adr](docs/adr)
 **Feature**, **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **API key**, **Provider**,
 **Access**, **Role**, **Middleware**, **Filter**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**,
 **Description**, **Personal data**, **HTTP answer**, **Validation rule**, **Request value**, **Outcome**,
-**Case answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Fixed times**, **Turn**, **User**, **Start warning**, **Job**,
+**Case answer**, **Usual answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Fixed times**, **Turn**, **User**, **Start warning**, **Job**,
 **Jobs**, **Backlog** and **Retry**.
 
 ## Language
@@ -136,6 +136,11 @@ _Avoid_: response, union
 What a route sends for one **Outcome**, such as `Created201` or `NotFound404`. If the method returns nothing, the route
 uses a case answer without a body, such as `NoContent204`.
 _Avoid_: HTTP result, status object
+
+**Usual answer**:
+The **Case answer** that the whole app gives to one kind of refusal, such as 404 to a `NoSuch`. A route can name
+another one.
+_Avoid_: default answer, global answer
 
 **Use case**:
 One thing that a user wants to do with the app, such as ordering tea. It is an object that knows nothing about HTTP.

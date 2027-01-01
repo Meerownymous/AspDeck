@@ -15,17 +15,17 @@ await new WebApp(
         new Get("/todos/{id}",
             new TodoSearch(todos)
                 .Taking(new RouteValue<Guid>("id"))
-                .Responding(new Ok200(), new NotFound404())
+                .Responding(new Ok200())
         ),
         new Post("/todos",
             new TodoCreation(todos)
                 .Taking(new JsonBody<NewTodo>())
-                .Responding(new Created201(), new Unprocessable422())
+                .Responding(new Created201())
         ),
         new Post("/todos/{id}/done",
             new TodoCompletion(todos)
                 .Taking(new RouteValue<Guid>("id"))
-                .Responding(new Ok200(), new NotFound404())
+                .Responding(new Ok200())
         )
     )
 ).RunAsync();

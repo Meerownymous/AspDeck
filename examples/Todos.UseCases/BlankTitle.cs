@@ -1,5 +1,7 @@
 using Eluvion.Craft;
+using Eluvion.Refusal;
 using OneOf;
+using Tonga;
 
 namespace Todos.UseCases;
 
@@ -7,7 +9,9 @@ namespace Todos.UseCases;
 /// Check that refuses a blank title.
 /// </summary>
 public sealed class BlankTitle()
-    : CaseEnvelope<NewTodo, OneOf<Todo, RefusedTitle>>(
-        wish => string.IsNullOrWhiteSpace(wish.Title),
-        wish => new RefusedTitle(wish.Title)
+    : CraftEnvelope<NewTodo, IOptional<OneOf<Todo, Unacceptable>>>(
+        new ConditionalCraft<NewTodo, OneOf<Todo, Unacceptable>>(
+            wish => string.IsNullOrWhiteSpace(wish.Title),
+            _ => new Unacceptable("A todo needs a title.")
+        )
     );

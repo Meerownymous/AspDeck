@@ -33,10 +33,11 @@ address of a new order, only because the route sends it as `Location`.
 
 ## Consequences
 
-- An app with this package depends on Eluvion 0.3.0 or later. Other apps don't.
+- An app with this package depends on Eluvion 0.4.0 or later. Other apps don't.
 - For functions, the description lists each result whose class has a fixed status, such as `Created`. It leaves out a
-  `TypedResults.Json` or a `Results.Ok`, as it does for a `Results<…>`.
-- A use case of Eluvion takes no `CancellationToken`, so it runs to its end even if the caller leaves.
+  `TypedResults.Json` or a `Results.Ok`.
+- A use case gets the [token](0032-a-call-takes-its-cancellation-token.md) of the request.
+- A refusal has [a usual answer](0057-a-common-refusal-has-a-usual-answer.md).
 - A route can name the method of a use case without the package:
   `.Responding(new Ordering(orders).Yield, new Created201(), new Unprocessable422())`.
 - `TypedResults.Conflict` sends its outcome to the caller, and `new Conflict409()` keeps it in the app.

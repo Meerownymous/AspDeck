@@ -65,7 +65,7 @@ If two outcomes have the same status, it only shows the body of the later one.
 You can't use a `JsonBody` in a `Get` or a `Delete`: the compiler warns you, and the app
 [doesn't start](routes.md#values-from-the-body).
 
-A use case of Eluvion doesn't take a `CancellationToken`. It always runs to the end, even if the user leaves the page.
+If the user leaves the page, each step of the use case is told through its `CancellationToken`.
 
 ## Each outcome has its answer
 
@@ -91,9 +91,117 @@ Now the app doesn't compile until we add a third answer to the route:
 | a `OneOf` with two to six outcomes | one answer for each outcome, in the same order |
 | your own class that derives from `OneOfBase` | This doesn't work. Let the use case return the `OneOf` itself. |
 
+A [refusal of Eluvion](#the-usual-answer-to-a-refusal) doesn't need an answer at the route.
+
 If you write one answer for a whole `OneOf`, or one answer too many, your code doesn't compile. But the compiler can't see
 if two answers are in the wrong order. `.Responding(new NotFound404(), new Ok200())` compiles, and the client gets a 404 for
 an order that exists.
+
+## The usual answer to a refusal
+
+> **Ada:** As a user, I want to read why the shop refuses my order.\
+> **Dev:** As a developer, I don't want to repeat the same 404 at each route.
+
+Eluvion has four refusals that most apps need, in `Eluvion.Refusal`. Each of them has a usual answer, so the route only
+says how it answers the result:
+
+```csharp
+// The use case returns a OneOf<Order, NoSuch<Guid>>.
+new Get("/orders/{id}",
+    new OrderSearch(orders)
+        .Taking(new RouteValue<Guid>("id"))
+        // 200 with the Order, or 404 with the id.
+        .Responding(new Ok200())
+)
+```
+
+| Refusal | Usual answer |
+| --- | --- |
+| `NoSuch` | 404 |
+| `Unacceptable` | 422 |
+| `Forbidden` | 403 |
+| `Conflict` | 409 |
+
+The client gets the content of the refusal, and the
+[description of the app](frontend.md#describe-the-routes-with-openapi) lists it:
+
+| Refusal | Body |
+| --- | --- |
+| `new Conflict("The order is on its way.")` | this text |
+| `new NoSuch<Guid>(id)` | the id as JSON |
+| `new Conflict()` | none |
+
+A content only sends what its declared class has. If you put a `PricedTea` into a `NoSuch<Tea>`, its price stays in the
+app.
+
+In the `OneOf`, the refusals come last. You name an answer for each outcome before them, or also for some of the
+refusals:
+
+```csharp
+// The use case returns a OneOf<Order, NoSuch<Guid>, Conflict>.
+.Responding(new Ok200(), new JsonCaseAnswer(410))
+```
+
+Here `NoSuch` gets a 410 with the id, and `Conflict` keeps its 409.
+
+You can also write a function for each outcome. In the function of a refusal, send its content, because the refusal
+itself is an empty object in JSON:
+
+```csharp
+// The use case returns a OneOf<Order, NoSuch<Guid>>.
+.Responding(
+    order => TypedResults.Created($"/orders/{order.Id}", order),
+    noSuch => TypedResults.NotFound(noSuch.Content())
+)
+```
+
+### Another answer for the whole app
+
+The ingredient `RefusalAnswers` changes the answer on every route that doesn't name its own:
+
+```csharp
+using AspDeck.Eluvion;
+using AspDeck.Http;
+using Eluvion.Refusal;
+
+new RefusalAnswers(
+    // Each NoSuch gets a 404 without a body.
+    new AnswerTo<NoSuch>(new NotFound404())
+)
+```
+
+This also counts for a `NoSuch<Guid>`, unless you add an `AnswerTo<NoSuch<Guid>>`. The other refusals keep their usual
+answer.
+
+### A refusal of your own
+
+If a refusal of your app is an ordinary record, each route names its answer. To answer it in one place, let it implement
+`IRefusal`:
+
+```csharp
+public readonly struct SoldOut(string item) : IRefusal
+{
+    public object Content() => item;
+}
+```
+
+```csharp
+new RefusalAnswers(
+    // 409 with the item.
+    new AnswerTo<SoldOut>(new ContentCaseAnswer(409))
+)
+```
+
+`ContentCaseAnswer` sends a text as it is and everything else as JSON.
+
+| What is missing | What happens |
+| --- | --- |
+| the answer to an outcome that is no `IRefusal` | It doesn't compile. |
+| the answer to an `IRefusal` of your own | The app doesn't start, and the analyzer reports the error `DECK1003_UnansweredRefusal`. |
+
+The analyzer only checks an app that is a single project. If the project references another one that uses AspDeck, a
+missing answer only shows when the app starts. The same goes if your code takes an ingredient, a route or a login as a
+parameter, or registers an `ICaseAnswer` itself.
 
 ## A function sends the address of a new order
 
@@ -139,6 +247,7 @@ You can also give `.Responding(…)` a function for every outcome. Each one is a
 | a case answer for each outcome | yes |
 | a function for the first outcome, and a case answer for each of the others | yes |
 | a function for each outcome | yes |
+| one of the first two without answers to the refusals at the end | yes |
 | any other combination | no |
 
 For each case answer, there is a function that does the same. The one for `Created201` also adds the address:
@@ -186,11 +295,14 @@ Each step is a small class. If the first step refuses the wish, the others don't
 using Eluvion.Craft;
 using Eluvion.Effect;
 using OneOf;
+using Tonga;
 
 public sealed class CountBelowOne()
-    : CaseEnvelope<NewOrder, OneOf<Order, RefusedCount>>(
-        wish => wish.Count < 1,
-        wish => new RefusedCount(wish.Count)
+    : CraftEnvelope<NewOrder, IOptional<OneOf<Order, RefusedCount>>>(
+        new ConditionalCraft<NewOrder, OneOf<Order, RefusedCount>>(
+            wish => wish.Count < 1,
+            wish => new RefusedCount(wish.Count)
+        )
     );
 
 public sealed class WishAsOrder()
@@ -309,4 +421,5 @@ public async Task RefusesCountWithoutServer() =>
 
 `RamOrders` keeps the orders in memory. `Yield` runs the chain, and it comes from `Eluvion.UseCase`.
 
-[ADR 0050](adr/0050-a-package-answers-with-a-use-case.md) explains the reasons.
+[ADR 0050](adr/0050-a-package-answers-with-a-use-case.md) and
+[ADR 0057](adr/0057-a-common-refusal-has-a-usual-answer.md) explain the reasons.

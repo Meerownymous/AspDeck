@@ -332,16 +332,16 @@ public sealed class RespondingResultHttpAnswerTests
     [InlineData("OneOf<Order, string>", 1, "CS0619")]
     [InlineData("OneOf<Order, string>", 3, "CS0411")]
     [InlineData("OneOf<Order, string, int>", 1, "CS0619")]
-    [InlineData("OneOf<Order, string, int>", 2, "CS1929")]
+    [InlineData("OneOf<Order, string, int>", 2, "CS1503")]
     [InlineData("OneOf<Order, string, int>", 4, "CS0411")]
     [InlineData("OneOf<Order, string, int, bool>", 1, "CS0619")]
-    [InlineData("OneOf<Order, string, int, bool>", 3, "CS0411")]
+    [InlineData("OneOf<Order, string, int, bool>", 3, "CS1503")]
     [InlineData("OneOf<Order, string, int, bool>", 5, "CS0411")]
     [InlineData("OneOf<Order, string, int, bool, long>", 1, "CS0619")]
-    [InlineData("OneOf<Order, string, int, bool, long>", 4, "CS0411")]
+    [InlineData("OneOf<Order, string, int, bool, long>", 4, "CS1503")]
     [InlineData("OneOf<Order, string, int, bool, long>", 6, "CS0411")]
     [InlineData("OneOf<Order, string, int, bool, long, char>", 1, "CS0619")]
-    [InlineData("OneOf<Order, string, int, bool, long, char>", 5, "CS0411")]
+    [InlineData("OneOf<Order, string, int, bool, long, char>", 5, "CS1503")]
     [InlineData("OneOf<Order, string, int, bool, long, char>", 7, "CS0411")]
     [InlineData("OneOf<Order, string, int, bool, long, char, byte>", 1, "CS0619")]
     [InlineData("OneOf<Order, string, int, bool, long, char, byte>", 7, "CS0411")]
@@ -356,6 +356,6 @@ public sealed class RespondingResultHttpAnswerTests
                         .Responding({string.Join(", ", Enumerable.Repeat("TypedResults.Ok", count))})
                     """
                 )
-            )
+            ).Distinct()
         );
 }

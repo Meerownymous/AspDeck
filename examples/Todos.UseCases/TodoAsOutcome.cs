@@ -1,4 +1,5 @@
 using Eluvion.Craft;
+using Eluvion.Refusal;
 using OneOf;
 
 namespace Todos.UseCases;
@@ -7,4 +8,4 @@ namespace Todos.UseCases;
 /// Todo as the outcome of the wish for it.
 /// </summary>
 public sealed class TodoAsOutcome()
-    : CraftEnvelope<Todo, OneOf<Todo, RefusedTitle>>(todo => todo);
+    : CraftEnvelope<Todo, OneOf<Todo, Unacceptable>>(todo => todo);

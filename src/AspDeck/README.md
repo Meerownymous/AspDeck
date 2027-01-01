@@ -165,6 +165,7 @@ The package also has an analyzer. It reports:
 
 - `DECK1001_UnfillableRecord`, warning: a `Get` or `Delete` takes a record or a `Base64Body`, and has no body to fill it.
 - `DECK1002_DroppedTask`, error: a lambda of a `Cycle` or `Jobs` ignores a `Task`. Return it or await it.
+- `DECK1003_UnansweredRefusal`, error: with `AspDeck.Eluvion`, a route leaves an `IRefusal` of your app without an answer.
 
 What else you should know:
 

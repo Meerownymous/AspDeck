@@ -66,14 +66,27 @@ public sealed class ProgramTests
     }
 
     [Fact]
-    public async Task SendsBackBlankTitle()
+    public async Task ExplainsRefusedTitle()
     {
         await using var app = new WebApplicationFactory<Program>();
         using var client = app.CreateClient();
         using var response = await client.PostAsJsonAsync("/todos", new NewTodo(" "));
 
         Assert.Equal(
-            (HttpStatusCode.UnprocessableEntity, """{"title":" "}"""),
+            (HttpStatusCode.UnprocessableEntity, "A todo needs a title."),
+            (response.StatusCode, await response.Content.ReadAsStringAsync())
+        );
+    }
+
+    [Fact]
+    public async Task NamesIdThatNoTodoHas()
+    {
+        await using var app = new WebApplicationFactory<Program>();
+        using var client = app.CreateClient();
+        using var response = await client.GetAsync("/todos/00000000-0000-0000-0000-000000000000");
+
+        Assert.Equal(
+            (HttpStatusCode.NotFound, "\"00000000-0000-0000-0000-000000000000\""),
             (response.StatusCode, await response.Content.ReadAsStringAsync())
         );
     }

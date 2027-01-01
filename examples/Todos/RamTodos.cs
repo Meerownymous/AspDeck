@@ -1,3 +1,4 @@
+using Eluvion.Refusal;
 using OneOf;
 using Todos.UseCases;
 
@@ -21,11 +22,11 @@ public sealed class RamTodos(params Todo[] todos) : ITodos
             return Task.FromResult(todosById.Values.ToArray());
     }
 
-    public Task<OneOf<Todo, NoSuchTodo>> Search(Guid id)
+    public Task<OneOf<Todo, NoSuch<Guid>>> Search(Guid id)
     {
         lock (gate)
-            return Task.FromResult<OneOf<Todo, NoSuchTodo>>(
-                todosById.TryGetValue(id, out var todo) ? todo : new NoSuchTodo(id)
+            return Task.FromResult<OneOf<Todo, NoSuch<Guid>>>(
+                todosById.TryGetValue(id, out var todo) ? todo : new NoSuch<Guid>(id)
             );
     }
 
@@ -36,13 +37,13 @@ public sealed class RamTodos(params Todo[] todos) : ITodos
         return Task.CompletedTask;
     }
 
-    public Task<OneOf<Todo, NoSuchTodo>> Complete(Guid id)
+    public Task<OneOf<Todo, NoSuch<Guid>>> Complete(Guid id)
     {
         lock (gate)
-            return Task.FromResult<OneOf<Todo, NoSuchTodo>>(
+            return Task.FromResult<OneOf<Todo, NoSuch<Guid>>>(
                 todosById.TryGetValue(id, out var todo)
                     ? todosById[id] = todo with { Done = true }
-                    : new NoSuchTodo(id)
+                    : new NoSuch<Guid>(id)
             );
     }
 }
