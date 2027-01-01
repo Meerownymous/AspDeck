@@ -36,7 +36,7 @@ public static partial class NumberSmarts
     /// Number that throws if it is below the first or above the second given one.
     /// </summary>
     // The compiler fills in the source: the code that the number comes from.
-    public static T Ranged<T>(
+    public static RangedNonNull<T> Ranged<T>(
         this T number,
         T min,
         T max,

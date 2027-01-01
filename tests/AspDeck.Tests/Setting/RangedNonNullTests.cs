@@ -15,6 +15,7 @@ public sealed class RangedNonNullTests
             new GivenSettings(("Limit", number))
                 .Value("Limit", 5)
                 .Ranged(1, 10)
+                .Value()
         );
 
     [Theory]
@@ -28,6 +29,7 @@ public sealed class RangedNonNullTests
                 new GivenSettings(("Limit", number))
                     .Value("Limit", 5)
                     .Ranged(1, 10)
+                    .Value()
             ).Message
         );
 
@@ -37,11 +39,22 @@ public sealed class RangedNonNullTests
             new GivenSettings()
                 .Value("Limit", 20)
                 .Ranged(1, 10)
+                .Value()
         );
 
     [Fact]
+    public void RefusesNumberWhereItBecomesAnInt() =>
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            int _ = 11.Ranged(1, 10);
+        });
+
+    [Fact]
     public void RefusesWhatIsNoNumber() =>
-        Assert.Throws<InvalidOperationException>(() => double.NaN.Ranged(0, 1));
+        Assert.Throws<InvalidOperationException>(() =>
+            double.NaN.Ranged(0, 1)
+                .Value()
+        );
 
     [Fact]
     public void NamesFractionWithPointInEveryCulture()
@@ -50,7 +63,10 @@ public sealed class RangedNonNullTests
 
         Assert.Equal(
             "The number 0.4m is outside of 0.5 to 1.",
-            Assert.Throws<InvalidOperationException>(() => 0.4m.Ranged(0.5m, 1)).Message
+            Assert.Throws<InvalidOperationException>(() =>
+                0.4m.Ranged(0.5m, 1)
+                    .Value()
+            ).Message
         );
     }
 
@@ -58,6 +74,9 @@ public sealed class RangedNonNullTests
     public void RefusesSwappedRange() =>
         Assert.Equal(
             "The range 10 to 1 of 5 has no number. Put the smaller one first.",
-            Assert.Throws<InvalidOperationException>(() => 5.Ranged(10, 1)).Message
+            Assert.Throws<InvalidOperationException>(() =>
+                5.Ranged(10, 1)
+                    .Value()
+            ).Message
         );
 }
