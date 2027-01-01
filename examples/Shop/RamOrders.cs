@@ -31,9 +31,9 @@ public sealed class RamOrders(
 
     public OneOf<Order, NoSuchOrder> Search(User user, Guid id) =>
         Of(user)
-            .FirstOrDefault(order => order.Id == id) is { } found
-                ? found
-                : new NoSuchOrder(id);
+            .Where(order => order.Id == id)
+            .Select<Order, OneOf<Order, NoSuchOrder>>(order => order)
+            .FirstOrDefault(new NoSuchOrder(id));
 
     private Order SaveWithMail(User user, Product product, int count)
     {

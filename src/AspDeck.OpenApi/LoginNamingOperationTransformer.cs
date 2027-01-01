@@ -69,7 +69,7 @@ public sealed class LoginNamingOperationTransformer : IOpenApiOperationTransform
         || metadata
             .OfType<Opened>()
             .Select(opened => opened.NeedsLogin is false)
-            .LastOrDefault();
+            .LastOrDefault(false);
 
     private static async Task<string[]> PolicyLoginNames(IList<object> metadata, IServiceProvider services)
     {

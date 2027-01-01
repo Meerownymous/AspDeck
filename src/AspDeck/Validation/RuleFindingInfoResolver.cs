@@ -24,10 +24,9 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
         [NotNullWhen(true)] out IValidatableInfo? validatableInfo
     )
     {
-        validatableInfo =
-            KnownInfos(type)
-                .FirstOrDefault();
-        return validatableInfo is { };
+        var infos = KnownInfos(type);
+        validatableInfo = infos.FirstOrDefault(new NoRuleInfo());
+        return infos.Length > 0;
     }
 
     public bool TryGetValidatableParameterInfo(
@@ -35,7 +34,7 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
         [NotNullWhen(true)] out IValidatableInfo? validatableInfo
     )
     {
-        validatableInfo =
+        var infos =
             new[] { parameterInfo }
                 .Where(parameter => !IsExempt(parameter))
                 .Select(parameter =>
@@ -47,8 +46,9 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
                             .GetCustomAttributes<ValidationAttribute>()
                             .ToArray()
                     )
-                ).FirstOrDefault();
-        return validatableInfo is { };
+                ).ToArray<IValidatableInfo>();
+        validatableInfo = infos.FirstOrDefault(new NoRuleInfo());
+        return infos.Length > 0;
     }
 
     private bool IsExempt(ParameterInfo parameter) =>
@@ -262,6 +262,11 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
                 context,
                 _ => new HashSet<object>(ReferenceEqualityComparer.Instance)
             );
+    }
+
+    private sealed class NoRuleInfo : IValidatableInfo
+    {
+        public Task ValidateAsync(object? value, ValidateContext context, CancellationToken cancel) => Task.CompletedTask;
     }
 
     private sealed class NestedListInfo(Type list) : IValidatableInfo
