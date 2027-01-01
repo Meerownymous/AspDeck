@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using Snippers.Boilerplate;
 
 namespace AspDeck.Rules;
 
@@ -12,6 +13,9 @@ namespace AspDeck.Rules;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DroppedTaskRule : DiagnosticAnalyzer
 {
+    private readonly IInspection inspection =
+        new OperationInspection<IObjectCreationOperation>(Report, OperationKind.ObjectCreation);
+
     private readonly DiagnosticDescriptor descriptor =
         new DiagnosticDescriptor(
             id: "DECK1002_DroppedTask",
@@ -32,26 +36,24 @@ public sealed class DroppedTaskRule : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(
-            operation =>
-            {
-                foreach (var diagnostic in Diagnostics(operation.Operation))
-                    operation.ReportDiagnostic(diagnostic);
-            },
-            OperationKind.ObjectCreation
-        );
+        inspection.Begin(context, descriptor);
     }
 
-    private IEnumerable<Diagnostic> Diagnostics(IOperation creation) =>
-        from work in Works(creation)
-        from step in work.DescendantsAndSelf()
-        from dropped in DroppedTasks(step)
-            .Concat(AsyncVoids(step))
-        select Diagnostic.Create(descriptor, step.Syntax.GetLocation(), dropped);
+    private static void Report(OperationAnalysisContext context, IObjectCreationOperation creation, DiagnosticDescriptor descriptor)
+    {
+        foreach (var step in
+            Works(creation)
+                .SelectMany(work => work.DescendantsAndSelf())
+        )
+            foreach (var dropped in
+                DroppedTasks(step)
+                    .Concat(AsyncVoids(step))
+            )
+                context.ReportDiagnostic(Diagnostic.Create(descriptor, step.Syntax.GetLocation(), dropped));
+    }
 
-    private static IEnumerable<IOperation> Works(IOperation creation) =>
+    private static IEnumerable<IOperation> Works(IObjectCreationOperation creation) =>
         new[] { creation }
-            .OfType<IObjectCreationOperation>()
             .Where(made =>
                 $"{made.Type?.OriginalDefinition}"
                     is "AspDeck.Ingredient.Cycle"

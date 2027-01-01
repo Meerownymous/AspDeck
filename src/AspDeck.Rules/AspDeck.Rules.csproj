@@ -9,10 +9,18 @@
         <IsPackable>false</IsPackable>
     </PropertyGroup>
 
+    <!-- Snippers.Boilerplate asks for a category and a page. -->
+    <PropertyGroup>
+        <SnippersRuleCategory>AspDeck</SnippersRuleCategory>
+        <SnippersRulePage>https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0011-an-app-brings-its-analyzer.md</SnippersRulePage>
+    </PropertyGroup>
+
     <ItemGroup>
         <!-- A version newer than the compiler of the SDK analyzes nothing and only warns CS9057. -->
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" PrivateAssets="all" />
+        <!-- Its sources are compiled into this assembly, so the package AspDeck gets no dependency. -->
+        <PackageReference Include="Snippers.Boilerplate" Version="0.1.0-preview.14" PrivateAssets="all" />
     </ItemGroup>
 
 </Project>
