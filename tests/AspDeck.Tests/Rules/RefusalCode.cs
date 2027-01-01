@@ -3,9 +3,9 @@ using Tonga.Text;
 namespace AspDeck.Tests.Rules;
 
 /// <summary>
-/// C# code of a shop with refusals of its own, that creates the given objects.
+/// C# code of a shop with refusals of its own, that creates the given objects beside more declarations.
 /// </summary>
-public sealed class RefusalCode(string objects) : TextEnvelope(
+public sealed class RefusalCode(string objects, string declarations) : TextEnvelope(
     new AsText(
         $$"""
         using System;
@@ -16,7 +16,11 @@ public sealed class RefusalCode(string objects) : TextEnvelope(
         using AspDeck.Route;
         using Eluvion;
         using Eluvion.Refusal;
+        using Microsoft.AspNetCore.Builder;
+        using Microsoft.Extensions.DependencyInjection;
         using OneOf;
+
+        {{declarations}}
 
         public sealed record SoldOut(string Item) : IRefusal
         {
@@ -39,4 +43,11 @@ public sealed class RefusalCode(string objects) : TextEnvelope(
         }
         """
     )
-);
+)
+{
+    /// <summary>
+    /// Code with only the declarations of the shop.
+    /// </summary>
+    public RefusalCode(string objects) : this(objects, string.Empty)
+    { }
+}

@@ -184,9 +184,10 @@ new RefusalAnswers(
 | What is missing | What happens |
 | --- | --- |
 | the answer to an outcome that is no `IRefusal` | It doesn't compile. |
-| the answer to an `IRefusal` of your own | The analyzer reports the error `DECK1003_UnansweredRefusal`, and the app doesn't start. |
+| the answer to an `IRefusal` of your own | The app doesn't start, and the analyzer reports the error `DECK1003_UnansweredRefusal`. |
 
-The analyzer looks for the `AnswerTo` in the project that creates the `WebApp`, so write it there.
+The analyzer only reports what it can see for sure, in the project that creates the `WebApp`. If an ingredient or an
+`AnswerTo` may come from another project, it stays silent. A missing answer then shows when the app starts.
 
 ## A function sends the address of a new order
 
