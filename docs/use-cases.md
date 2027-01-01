@@ -102,8 +102,8 @@ an order that exists.
 > **Ada:** As a user, I want to read why the shop refuses my order.\
 > **Dev:** As a developer, I don't want to repeat the same 404 at each route.
 
-Eluvion has four refusals that most apps need, in `Eluvion.Refusal`. Each of them has a usual answer, so the route only
-says how it answers the result:
+Eluvion brings along the package [Replycate](https://github.com/Meerownymous/Replycate), which has five refusals that most
+apps need. Each of them has a usual answer, so the route only says how it answers the result:
 
 ```csharp
 // The use case returns a OneOf<Order, NoSuch<Guid>>.
@@ -121,6 +121,7 @@ new Get("/orders/{id}",
 | `Unacceptable` | 422 |
 | `Forbidden` | 403 |
 | `Conflict` | 409 |
+| `Incomplete` | 409 |
 
 The client gets the content of the refusal, and the
 [description of the app](frontend.md#describe-the-routes-with-openapi) lists it:
@@ -162,7 +163,7 @@ The ingredient `RefusalAnswers` changes the answer on every route that doesn't n
 ```csharp
 using AspDeck.Eluvion;
 using AspDeck.Http;
-using Eluvion.Refusal;
+using Replycate;
 
 new RefusalAnswers(
     // Each NoSuch gets a 404 without a body.

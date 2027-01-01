@@ -46,7 +46,7 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
     {
         var answerTo = Known(start.Compilation, "AspDeck.Eluvion.AnswerTo`1");
         var app = Known(start.Compilation, "AspDeck.WebApp");
-        var refusal = Known(start.Compilation, "Eluvion.IRefusal");
+        var refusal = Known(start.Compilation, "Replycate.IRefusal");
         var caseAnswer = Known(start.Compilation, "AspDeck.ICaseAnswer");
         var sources =
             Known(start.Compilation, "AspDeck.IIngredient", "AspDeck.IFeature`1", "AspDeck.IRoute", "AspDeck.ILogin");
@@ -56,8 +56,8 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
         var answered =
             new ConcurrentQueue<ITypeSymbol>(
                 Known(
-                    start.Compilation, "Eluvion.Refusal.NoSuch", "Eluvion.Refusal.Unacceptable",
-                    "Eluvion.Refusal.Forbidden", "Eluvion.Refusal.Conflict"
+                    start.Compilation, "Replycate.NoSuch", "Replycate.Unacceptable",
+                    "Replycate.Forbidden", "Replycate.Conflict", "Replycate.Incomplete"
                 )
             );
         start.RegisterOperationAction(

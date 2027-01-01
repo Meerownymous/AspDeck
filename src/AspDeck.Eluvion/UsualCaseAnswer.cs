@@ -1,17 +1,17 @@
 using System.Collections.Concurrent;
 using AspDeck.Http;
-using Eluvion.Refusal;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Replycate;
 
 namespace AspDeck.Eluvion;
 
 /// <summary>
 /// Answer that the whole app gives to a refusal, with the content of the refusal.
 /// </summary>
-// NoSuch gets a 404, Unacceptable a 422, Forbidden a 403 and Conflict a 409, unless the app has its own answer. If a refusal
-// has no answer, it throws when its endpoint is built.
+// NoSuch gets a 404, Unacceptable a 422, Forbidden a 403, Conflict and Incomplete a 409, unless the app has its own answer. If
+// a refusal has no answer, it throws when its endpoint is built.
 public sealed class UsualCaseAnswer : ICaseAnswer
 {
     private readonly (Type Refusal, int Status)[] usualStatuses =
@@ -19,7 +19,8 @@ public sealed class UsualCaseAnswer : ICaseAnswer
         (typeof(NoSuch), StatusCodes.Status404NotFound),
         (typeof(Unacceptable), StatusCodes.Status422UnprocessableEntity),
         (typeof(Forbidden), StatusCodes.Status403Forbidden),
-        (typeof(Conflict), StatusCodes.Status409Conflict)
+        (typeof(Conflict), StatusCodes.Status409Conflict),
+        (typeof(Incomplete), StatusCodes.Status409Conflict)
     ];
 
     private readonly ConcurrentDictionary<Type, Type[]> namesByRefusal = new();

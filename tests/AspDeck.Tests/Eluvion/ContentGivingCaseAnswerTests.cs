@@ -7,9 +7,9 @@ using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.OpenApi;
 using Eluvion;
-using Eluvion.Refusal;
 using Microsoft.AspNetCore.Http;
 using OneOf;
+using Replycate;
 using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
