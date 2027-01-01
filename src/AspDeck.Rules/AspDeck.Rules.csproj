@@ -9,10 +9,10 @@
         <IsPackable>false</IsPackable>
     </PropertyGroup>
 
-    <!-- Snippers.Boilerplate asks for a category and a page. -->
+    <!-- Snippers.Boilerplate requires both. No rule uses them, because each one passes its own descriptor with the link to its ADR. -->
     <PropertyGroup>
         <SnippersRuleCategory>AspDeck</SnippersRuleCategory>
-        <SnippersRulePage>https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0011-an-app-brings-its-analyzer.md</SnippersRulePage>
+        <SnippersRulePage>https://github.com/Meerownymous/AspDeck/tree/main/docs/adr</SnippersRulePage>
     </PropertyGroup>
 
     <ItemGroup>

@@ -7,12 +7,12 @@ using AspDeck.Testing;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.OpenApi;
 using AspDeck.Tests.Rules;
-using Eluvion.Refusal;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using OneOf;
+using Replycate;
 using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
@@ -31,6 +31,23 @@ public sealed class UsualCaseAnswerTests
             new Answer(status, body),
             await new HostAnswers(new TestedApp(new Routes(new CommonRefusalRoute())))
                 .Answer($"/orders/{position}")
+        );
+
+    [Fact]
+    public async Task AnswersIncompleteWithItsContent() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.Conflict, "7"),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Get("/videos/{position}",
+                            new OutcomeAtPosition<OneOf<Order, Incomplete<int>>>(new Incomplete<int>(7))
+                                .Taking(new RouteValue<int>("position"))
+                                .Responding(new Ok200())
+                        )
+                    )
+                )
+            ).Answer("/videos/0")
         );
 
     [Theory]
@@ -131,7 +148,7 @@ public sealed class UsualCaseAnswerTests
                     new CompilerErrors(
                         new OrderingCode(
                             $"""
-                            new OutcomeAtPosition<OneOf<Order{string.Concat(Enumerable.Repeat(", global::Eluvion.Refusal.NoSuch<Order>", outcomes - 1))}>>()
+                            new OutcomeAtPosition<OneOf<Order{string.Concat(Enumerable.Repeat(", global::Replycate.NoSuch<Order>", outcomes - 1))}>>()
                                 .Taking(new RouteValue<int>("position"))
                                 .Responding({answers})
                             """
@@ -142,7 +159,7 @@ public sealed class UsualCaseAnswerTests
 
     [Theory]
     [InlineData("OneOf<Order, string>")]
-    [InlineData("OneOf<Order, global::Eluvion.Refusal.Conflict, string>")]
+    [InlineData("OneOf<Order, global::Replycate.Conflict, string>")]
     public void RefusesOutcomeThatIsNoRefusal(string outcome) =>
         Assert.Equal(
             ["CS0619"],

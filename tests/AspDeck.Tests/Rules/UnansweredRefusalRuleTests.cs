@@ -61,7 +61,7 @@ public sealed class UnansweredRefusalRuleTests
                 ),
                 new CodeReferenceScalar(
                     new AsText(
-                        "namespace Shared; public struct Closed : Eluvion.IRefusal { public object Content() => 1; }"
+                        "namespace Shared; public struct Closed : Replycate.IRefusal { public object Content() => 1; }"
                     )
                 ).Value()
             )
@@ -86,6 +86,25 @@ public sealed class UnansweredRefusalRuleTests
                 new RefusalCode(
                     "new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())",
                     declaration
+                )
+            )
+        );
+
+    [Theory]
+    [InlineData("NoSuch")]
+    [InlineData("Unacceptable")]
+    [InlineData("Forbidden")]
+    [InlineData("Conflict")]
+    [InlineData("Incomplete")]
+    [InlineData("Incomplete<int>")]
+    public void PassesCommonRefusal(string refusal) =>
+        Assert.Empty(
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(
+                    "new WebApp(), closing.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())",
+                    "",
+                    refusal
                 )
             )
         );

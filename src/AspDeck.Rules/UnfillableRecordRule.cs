@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -10,42 +9,32 @@ namespace AspDeck.Rules;
 /// Analyzer that warns about a record, a JsonBody or a Base64Body that a Get or a Delete can't fill.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class UnfillableRecordRule : DiagnosticAnalyzer
+public sealed class UnfillableRecordRule() : RuleEnvelope(
+    new DiagnosticDescriptor(
+        id: "DECK1001_UnfillableRecord",
+        title: "Get and Delete read no body",
+        messageFormat:
+        "{0} reads no body, so nothing fills '{1}'. "
+        + "Take values of the path or the query, or use Post, Put or Patch.",
+        category: "AspDeck",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "An app with such a route does not start.",
+        helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0011-an-app-brings-its-analyzer.md"
+    ),
+    new OperationInspection<IObjectCreationOperation>(
+        (context, creation, descriptor) =>
+        {
+            foreach (var diagnostic in Diagnostics(creation, descriptor))
+                context.ReportDiagnostic(diagnostic);
+        },
+        OperationKind.ObjectCreation
+    ).Begin
+)
 {
-    private readonly IInspection inspection =
-        new OperationInspection<IObjectCreationOperation>(Report, OperationKind.ObjectCreation);
-
-    private readonly DiagnosticDescriptor descriptor =
-        new DiagnosticDescriptor(
-            id: "DECK1001_UnfillableRecord",
-            title: "Get and Delete read no body",
-            messageFormat:
-            "{0} reads no body, so nothing fills '{1}'. "
-            + "Take values of the path or the query, or use Post, Put or Patch.",
-            category: "AspDeck",
-            defaultSeverity: DiagnosticSeverity.Warning,
-            isEnabledByDefault: true,
-            description: "An app with such a route does not start.",
-            helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0011-an-app-brings-its-analyzer.md"
-        );
-
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(descriptor);
-
-    public override void Initialize(AnalysisContext context)
-    {
-        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.EnableConcurrentExecution();
-        inspection.Begin(context, descriptor);
-    }
-
-    private static void Report(OperationAnalysisContext context, IObjectCreationOperation creation, DiagnosticDescriptor descriptor)
-    {
-        foreach (var diagnostic in
-            UnfillableParameters(creation, descriptor)
-                .Concat(UnfillableBodies(creation, descriptor))
-        )
-            context.ReportDiagnostic(diagnostic);
-    }
+    private static IEnumerable<Diagnostic> Diagnostics(IOperation creation, DiagnosticDescriptor descriptor) =>
+        UnfillableParameters(creation, descriptor)
+            .Concat(UnfillableBodies(creation, descriptor));
 
     private static IEnumerable<Diagnostic> UnfillableParameters(IOperation creation, DiagnosticDescriptor descriptor) =>
         from route in BodilessRoutes(creation)

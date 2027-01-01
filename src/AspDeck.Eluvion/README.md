@@ -20,7 +20,7 @@ using AspDeck.Ingredient;
 using AspDeck.Route;
 using Eluvion.Craft;
 using Eluvion.Effect;
-using Eluvion.Refusal;
+using Replycate;
 using Eluvion.Seed;
 using Eluvion.UseCase;
 using Microsoft.Extensions.Hosting;
@@ -97,8 +97,8 @@ records.
 
 - A use case takes one wish. It returns a plain value or a `OneOf` with two to six outcomes. You can't use a
   `OneOfBase`.
-- The refusals of Eluvion have a usual answer: 404 for `NoSuch`, 422 for `Unacceptable`, 403 for `Forbidden` and 409 for
-  `Conflict`. The body is their content, a text as it is and everything else as JSON. They come last in the `OneOf`.
+- The refusals of Replycate, which Eluvion brings along, have a usual answer: 404 for `NoSuch`, 422 for `Unacceptable`,
+  403 for `Forbidden`, and 409 for `Conflict` and `Incomplete`. The body is their content, a text as it is and everything else as JSON. They come last in the `OneOf`.
 - If an `IRefusal` of your own has no answer, the compiler reports the error `DECK1003_UnansweredRefusal`, and the app
   doesn't start. In an app of several projects, only the start tells you.
 - If you list too few or too many answers, your code doesn't compile. If you mix up the order of two answers, it still

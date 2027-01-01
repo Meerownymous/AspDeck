@@ -16,10 +16,10 @@ public sealed class RefusalCode(string objects, string declarations, string refu
         using AspDeck.Ingredient;
         using AspDeck.Route;
         using Eluvion;
-        using Eluvion.Refusal;
         using Microsoft.AspNetCore.Builder;
         using Microsoft.Extensions.DependencyInjection;
         using OneOf;
+        using Replycate;
 
         {{declarations}}
 

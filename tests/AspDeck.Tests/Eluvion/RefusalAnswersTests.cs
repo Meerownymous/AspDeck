@@ -4,8 +4,8 @@ using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
-using Eluvion.Refusal;
 using OneOf;
+using Replycate;
 using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
