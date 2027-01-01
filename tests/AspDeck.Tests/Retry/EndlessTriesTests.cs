@@ -42,7 +42,5 @@ public sealed class EndlessTriesTests
 
     [Fact]
     public void EndWithoutPause() =>
-        Assert.Empty(
-            new EndlessTries(new SingleTry())
-        );
+        Assert.Empty(new EndlessTries(new SingleTry()));
 }

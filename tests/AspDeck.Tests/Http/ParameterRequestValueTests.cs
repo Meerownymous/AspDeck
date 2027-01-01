@@ -123,15 +123,13 @@ public sealed class ParameterRequestValueTests
                 )
             };
         var expected =
-            await new HostAnswers(
-                new TestedApp(ingredients)
-            ).Answer($"/function/{shelf}");
+            await new HostAnswers(new TestedApp(ingredients))
+                .Answer($"/function/{shelf}");
 
         Assert.Equal(
             expected,
-            await new HostAnswers(
-                new TestedApp(ingredients)
-            ).Answer($"/method/{shelf}")
+            await new HostAnswers(new TestedApp(ingredients))
+                .Answer($"/method/{shelf}")
         );
     }
 

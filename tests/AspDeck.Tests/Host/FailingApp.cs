@@ -25,9 +25,7 @@ public sealed class FailingApp(
                     new GivenLoggerProvider(new MessageNotingLogger(messages))
                 )
             ),
-            new Routes(
-                new Get("/orders", string () => throw new InvalidOperationException("sold out"))
-            ),
+            new Routes(new Get("/orders", string () => throw new InvalidOperationException("sold out"))),
             new JoinedIngredient(ingredients)
         )
 );

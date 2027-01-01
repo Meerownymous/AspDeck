@@ -69,17 +69,13 @@ public sealed class RequestCheckTests
                     new TestedApp(
                         new Routes(
                             new Closed(
-                                new BasicAuthLogin(
-                                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                                ),
+                                new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                                 new Post("/orders", () => "Ordered")
                             ),
                             new Closed(new RoleGivingCookieLogin())
                         )
                     )
-                ).Answer(
-                    new HttpRequestMessage(HttpMethod.Post, "/orders")
-                )
+                ).Answer(new HttpRequestMessage(HttpMethod.Post, "/orders"))
             ).Status
         );
 
@@ -98,9 +94,7 @@ public sealed class RequestCheckTests
                     new TestedApp(
                         new Routes(
                             new Closed(
-                                new BasicAuthLogin(
-                                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                                ),
+                                new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                                 new Post("/orders", () => "Ordered")
                             )
                         )
@@ -142,9 +136,7 @@ public sealed class RequestCheckTests
     public async Task RefusesChangesOfOtherWebsiteAlone(string method, bool passes)
     {
         using var app =
-            new TestedApp(
-                new Routes(new Closed(new RoleGivingCookieLogin()))
-            );
+            new TestedApp(new Routes(new Closed(new RoleGivingCookieLogin())));
         await app.StartAsync();
 
         Assert.Equal(
@@ -185,9 +177,7 @@ public sealed class RequestCheckTests
     public async Task TellsWhoSentPost(string host, string sender, string origin, bool passes)
     {
         using var app =
-            new TestedApp(
-                new Routes(new Closed(new RoleGivingCookieLogin()))
-            );
+            new TestedApp(new Routes(new Closed(new RoleGivingCookieLogin())));
         await app.StartAsync();
 
         Assert.Equal(
@@ -295,9 +285,7 @@ public sealed class RequestCheckTests
                 new Routes(new Closed(new RoleGivingCookieLogin())),
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(messages)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
                     )
                 )
             )

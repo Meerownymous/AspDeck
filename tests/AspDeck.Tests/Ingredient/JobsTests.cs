@@ -45,17 +45,13 @@ public sealed class JobsTests
                 )
             );
         await first.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await first.StopAsync();
         await second.StartAsync();
 
         Assert.Equal(
             new Mail("ada"),
-            await secondRun.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await secondRun.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -90,9 +86,7 @@ public sealed class JobsTests
                 )
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync();
 
         Assert.Empty(failedMails);
@@ -137,9 +131,7 @@ public sealed class JobsTests
                 )
             );
         await app.StartAsync();
-        await pause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["ada", "dev"], sent);
     }
@@ -188,14 +180,10 @@ public sealed class JobsTests
                 )
             );
         await first.StartAsync();
-        await firstPause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await firstPause.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await first.StopAsync();
         await second.StartAsync();
-        await secondPause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await secondPause.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["first"], runs);
     }
@@ -224,9 +212,7 @@ public sealed class JobsTests
                 )
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync();
 
         Assert.Equal(
@@ -265,9 +251,7 @@ public sealed class JobsTests
                 )
             );
         await app.StartAsync();
-        await pause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["begin ada", "end ada", "begin dev", "end dev"], steps);
     }
@@ -284,9 +268,7 @@ public sealed class JobsTests
                     (_, _) =>
                     {
                         meeting.Signal();
-                        meeting.Wait(
-                            TimeSpan.FromSeconds(10)
-                        );
+                        meeting.Wait(TimeSpan.FromSeconds(10));
                         return Task.CompletedTask;
                     }
                 ),
@@ -296,9 +278,7 @@ public sealed class JobsTests
                     (_, _) =>
                     {
                         meeting.Signal();
-                        meeting.Wait(
-                            TimeSpan.FromSeconds(10)
-                        );
+                        meeting.Wait(TimeSpan.FromSeconds(10));
                         return Task.CompletedTask;
                     }
                 )
@@ -306,9 +286,7 @@ public sealed class JobsTests
         await app.StartAsync();
 
         Assert.True(
-            meeting.Wait(
-                TimeSpan.FromSeconds(10)
-            )
+            meeting.Wait(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -332,9 +310,7 @@ public sealed class JobsTests
 
         Assert.Equal(
             new Mail("ada"),
-            await sent.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await sent.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -369,9 +345,7 @@ public sealed class JobsTests
                 )
             );
         await app.StartAsync();
-        await lastRun.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await lastRun.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["ada 00:00:00", "dev 00:00:00", "ada 00:01:00"], runs);
     }
@@ -391,9 +365,7 @@ public sealed class JobsTests
             new TestedApp(
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(messages)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
                     )
                 ),
                 new Jobs<Mail>(
@@ -414,9 +386,7 @@ public sealed class JobsTests
                 )
             );
         await app.StartAsync();
-        await failure.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await failure.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             [
@@ -469,9 +439,7 @@ public sealed class JobsTests
                 )
             );
         await app.StartAsync();
-        await sent.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["ask", "00:00:05", "ask", "00:00:05", "ask", "work"], steps);
     }
@@ -485,9 +453,7 @@ public sealed class JobsTests
             new TestedApp(
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(messages)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
                     )
                 ),
                 new Jobs<Mail>(
@@ -506,9 +472,7 @@ public sealed class JobsTests
                 )
             );
         await app.StartAsync();
-        await pause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.StartsWith(
             "Error: The work on the jobs mails could not ask for due jobs. System.TimeoutException",
@@ -555,9 +519,7 @@ public sealed class JobsTests
                 )
             );
         await app.StartAsync();
-        await end.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["send ada", "note ada", "00:00:05", "note ada", "send dev", "note dev"],
@@ -592,9 +554,7 @@ public sealed class JobsTests
                 )
             );
         await app.StartAsync();
-        await pause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync();
 
         Assert.Equal(2, notes.Count);
@@ -638,9 +598,7 @@ public sealed class JobsTests
 
         Assert.Equal(
             new Mail("dev"),
-            await sent.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await sent.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -730,9 +688,7 @@ public sealed class JobsTests
                 }
             );
         await app.StartAsync();
-        await secondTake.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await secondTake.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             [("jobs mails", TimeSpan.FromMinutes(1), false), ("jobs mails", TimeSpan.Zero, true)],
@@ -838,9 +794,7 @@ public sealed class JobsTests
                 }
             );
         await app.StartAsync();
-        await end.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["sent", "end"], steps.Take(2));
     }
@@ -949,14 +903,10 @@ public sealed class JobsTests
                 )
             );
         await first.StartAsync();
-        await cutOff.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await cutOff.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await first.StopAsync();
         await second.StartAsync();
-        await allSent.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await allSent.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["ada", "dev"], sent);
     }
@@ -969,8 +919,6 @@ public sealed class JobsTests
     public void CompilesNoWorkOfAnotherForm(string ingredient, string error) =>
         Assert.Contains(
             error,
-            new CompilerErrors(
-                new IngredientCode(ingredient)
-            )
+            new CompilerErrors(new IngredientCode(ingredient))
         );
 }

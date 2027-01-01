@@ -24,9 +24,7 @@ public sealed class CarelessLogin() : LoginEnvelope(
                 "/cookie",
                 () =>
                     Results.SignIn(
-                        new ClaimsPrincipal(
-                            new ClaimsIdentity("Provider")
-                        ),
+                        new ClaimsPrincipal(new ClaimsIdentity("Provider")),
                         authenticationScheme: "Provider"
                     )
             )

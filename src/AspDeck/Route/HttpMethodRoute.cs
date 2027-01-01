@@ -95,9 +95,7 @@ public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer[]
     {
         try
         {
-            answer.Configure(
-                new RouteHandlerBuilder([new RouteNamingConventionBuilder(method, endpoint)])
-            );
+            answer.Configure(new RouteHandlerBuilder([new RouteNamingConventionBuilder(method, endpoint)]));
         }
         catch (Exception exception)
         {
@@ -112,14 +110,10 @@ public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer[]
         : IEndpointConventionBuilder
     {
         public void Add(Action<EndpointBuilder> convention) =>
-            inner.Add(
-                RouteNamed(convention)
-            );
+            inner.Add(RouteNamed(convention));
 
         public void Finally(Action<EndpointBuilder> finallyConvention) =>
-            inner.Finally(
-                RouteNamed(finallyConvention)
-            );
+            inner.Finally(RouteNamed(finallyConvention));
 
         private Action<EndpointBuilder> RouteNamed(Action<EndpointBuilder> convention) =>
             endpoint =>

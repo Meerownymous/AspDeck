@@ -21,9 +21,8 @@ public sealed class ContentCaseAnswer(int status) : ICaseAnswer
                 text.Length > 0
                     ? Results.Text(text, TEXT, Encoding.UTF8, status)
                     : Results.StatusCode(status)
-            ).Append(
-                new DeclaredJsonResult<T>(value, status)
-            ).First();
+            ).Append(new DeclaredJsonResult<T>(value, status))
+                .First();
 
     public void Describe<T>(EndpointBuilder endpoint) =>
         endpoint.Metadata.Add(

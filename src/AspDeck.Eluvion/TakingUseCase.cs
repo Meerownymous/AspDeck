@@ -10,6 +10,4 @@ namespace AspDeck.Eluvion;
 public sealed class TakingUseCase<TWish, TOutcome>(
     IUseCase<TWish, TOutcome> useCase,
     IRequestValue<TWish> wish
-) : RequestValueEnvelope<TOutcome>(
-    new MethodRequestValue<TWish, TOutcome>(wish, useCase.Yield)
-);
+) : RequestValueEnvelope<TOutcome>(new MethodRequestValue<TWish, TOutcome>(wish, useCase.Yield));

@@ -19,16 +19,13 @@ public sealed class UncheckedNullsTests
         Assert.Equal(
             expected,
             (
-                await new HostAnswers(
-                    new TeaApp(
-                        new Json(new UncheckedNulls())
+                await new HostAnswers(new TeaApp(new Json(new UncheckedNulls())))
+                    .Answer(
+                        new HttpRequestMessage(HttpMethod.Post, "/cups")
+                        {
+                            Content = new StringContent(cup, new MediaTypeHeaderValue("application/json"))
+                        }
                     )
-                ).Answer(
-                    new HttpRequestMessage(HttpMethod.Post, "/cups")
-                    {
-                        Content = new StringContent(cup, new MediaTypeHeaderValue("application/json"))
-                    }
-                )
             ).Status
         );
 

@@ -131,9 +131,8 @@ public sealed class FixedTimesWork(
         DateTimeOffset moment,
         Func<DateTimeOffset, IEnumerable<DateTimeOffset>> startAsTimes
     ) =>
-        startAsTimes(
-            moment.AddTicks(1)
-        ).FirstOrDefault(DateTimeOffset.MaxValue)
+        startAsTimes(moment.AddTicks(1))
+            .FirstOrDefault(DateTimeOffset.MaxValue)
             - moment;
 
     private static TimeSpan TurnSpan(TimeSpan gap) =>

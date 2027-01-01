@@ -41,11 +41,8 @@ public sealed class RespondingMixedHttpAnswerTests
     public async Task AnswersEachOutcome(string path, HttpStatusCode status, string body) =>
         Assert.Equal(
             new Answer(status, body),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new FunctionFirstRoutes())
-                )
-            ).Answer(path)
+            await new HostAnswers(new TestedApp(new Routes(new FunctionFirstRoutes())))
+                .Answer(path)
         );
 
     [Theory]
@@ -57,9 +54,7 @@ public sealed class RespondingMixedHttpAnswerTests
     public async Task ListsStatusesByNumberOfOutcomes(string path, params string[] expected)
     {
         using var app =
-            new TestedApp(
-                new Routes(new FunctionFirstRoutes())
-            );
+            new TestedApp(new Routes(new FunctionFirstRoutes()));
         await app.StartAsync();
 
         Assert.Equal(

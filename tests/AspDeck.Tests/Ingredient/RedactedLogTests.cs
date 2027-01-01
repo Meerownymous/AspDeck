@@ -51,9 +51,7 @@ public sealed class RedactedLogTests
         using var app =
             new NotingApp(
                 notes,
-                new RedactedLog(
-                    new ShownFields<Customer>(customer => customer.Id)
-                )
+                new RedactedLog(new ShownFields<Customer>(customer => customer.Id))
             );
         new HostLogger(app, "Shop")
             .LogInformation("Order of {Customer}", new Customer(7, "ada@shop.example"));
@@ -523,9 +521,7 @@ public sealed class RedactedLogTests
                 )
             );
         await app.StartAsync();
-        await end.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             [
@@ -553,9 +549,7 @@ public sealed class RedactedLogTests
                     TimeSpan.FromMinutes(1)
                 ),
                 new RedactedLog(),
-                new Log(
-                    new ProviderTarget(() => new ContentNotingLoggerProvider(notes))
-                )
+                new Log(new ProviderTarget(() => new ContentNotingLoggerProvider(notes)))
             );
         await app.StartAsync();
         await new RepeatingAnswers(2, new VisitorAnswers("203.0.113.7", app))
@@ -625,9 +619,7 @@ public sealed class RedactedLogTests
                 ),
                 new RedactedLog(),
                 new TestLogin("ben"),
-                new Routes(
-                    new Closed(new RoleGivingCookieLogin(), new Get("/orders", () => "Green tea"))
-                )
+                new Routes(new Closed(new RoleGivingCookieLogin(), new Get("/orders", () => "Green tea")))
             );
         await app.StartAsync();
         await new RepeatingAnswers(2, new RunningAnswers(app))
@@ -698,9 +690,7 @@ public sealed class RedactedLogTests
                     .Showing<Customer>(customer => customer.Id),
                 new AsIngredient(builder => builder.Logging.AddProvider(new ContentNotingLoggerProvider(notes))),
                 new AsIngredient(builder => builder.Services.AddSingleton<ILoggerFactory, LoggerFactory>()),
-                new Log(
-                    new ProviderTarget(() => new ContentNotingLoggerProvider(notes))
-                )
+                new Log(new ProviderTarget(() => new ContentNotingLoggerProvider(notes)))
             )
         )
         {

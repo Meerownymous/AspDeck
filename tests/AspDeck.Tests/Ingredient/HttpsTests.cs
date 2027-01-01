@@ -48,9 +48,7 @@ public sealed class HttpsTests
                     new Https(),
                     new Routes(new Post("/orders", () => "Saved"))
                 )
-            ).Answer(
-                new HttpRequestMessage(HttpMethod.Post, "http://shop.example/orders")
-            )
+            ).Answer(new HttpRequestMessage(HttpMethod.Post, "http://shop.example/orders"))
         );
     }
 
@@ -155,9 +153,7 @@ public sealed class HttpsTests
         using var client = app.GetTestClient();
         using var response = await client.GetAsync(url);
 
-        Assert.False(
-            response.Headers.Contains("Strict-Transport-Security")
-        );
+        Assert.False(response.Headers.Contains("Strict-Transport-Security"));
     }
 
     [Theory]
@@ -168,10 +164,7 @@ public sealed class HttpsTests
         using var app =
             new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
-                new Https(
-                    new Subdomains()
-                        .InProduction()
-                )
+                new Https(new Subdomains().InProduction())
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -191,9 +184,8 @@ public sealed class HttpsTests
         using var app =
             new TestedApp(
                 new Https()
-                    .For(
-                        TimeSpan.FromDays(days)
-                    ).WithSubdomains()
+                    .For(TimeSpan.FromDays(days))
+                    .WithSubdomains()
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -213,9 +205,7 @@ public sealed class HttpsTests
         using var app =
             new TestedApp(
                 new Https()
-                    .For(
-                        TimeSpan.FromMilliseconds(milliseconds)
-                    )
+                    .For(TimeSpan.FromMilliseconds(milliseconds))
             );
 
         Assert.Contains(
@@ -302,9 +292,7 @@ public sealed class HttpsTests
                 new TestedApp(
                     new Url("http://localhost:5001"),
                     new Https(),
-                    new Log(
-                        new ProviderTarget(() => new BufferingLoggerProvider(messages))
-                    )
+                    new Log(new ProviderTarget(() => new BufferingLoggerProvider(messages)))
                 )
         )
         {
@@ -329,9 +317,7 @@ public sealed class HttpsTests
                     new Https(),
                     new Url(url),
                     new AsIngredient(builder => builder.Configuration["HTTPS_PORT"] = port),
-                    new Log(
-                        new ProviderTarget(() => new BufferingLoggerProvider(messages))
-                    )
+                    new Log(new ProviderTarget(() => new BufferingLoggerProvider(messages)))
                 )
         )
             await app.StartAsync();
@@ -353,9 +339,7 @@ public sealed class HttpsTests
             using var app =
                 new TestedApp(
                     new JoinedIngredient(ingredients),
-                    new Log(
-                        new ProviderTarget(() => new BufferingLoggerProvider(messages))
-                    )
+                    new Log(new ProviderTarget(() => new BufferingLoggerProvider(messages)))
                 );
             await app.StartAsync();
             using var client = app.GetTestClient();

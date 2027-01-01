@@ -83,11 +83,8 @@ public sealed class HealthTests
         Assert.Equal(
             HttpStatusCode.OK,
             (
-                await new HostAnswers(
-                    new TestedApp(new Health())
-                ).Answer(
-                    new HttpRequestMessage(new HttpMethod(method), path)
-                )
+                await new HostAnswers(new TestedApp(new Health()))
+                    .Answer(new HttpRequestMessage(new HttpMethod(method), path))
             ).Status
         );
     }
@@ -260,9 +257,7 @@ public sealed class HealthTests
                 await new HostAnswers(
                     new TestedApp(
                         new Health()
-                            .Within(
-                                TimeSpan.FromSeconds(20)
-                            ),
+                            .Within(TimeSpan.FromSeconds(20)),
                         new AsIngredient(builder =>
                             builder.Services
                                 .AddHealthChecks()
@@ -367,9 +362,7 @@ public sealed class HealthTests
                     new Health(),
                     new Routes(new Post("/health", () => "Saved"))
                 )
-            ).Answer(
-                new HttpRequestMessage(HttpMethod.Post, "/health")
-            )
+            ).Answer(new HttpRequestMessage(HttpMethod.Post, "/health"))
         );
     }
 
@@ -394,9 +387,7 @@ public sealed class HealthTests
         using var app =
             new TestedApp(
                 new Health(),
-                new Routes(
-                    new RouteGroup("/Health", new Get("/", () => "Green tea"))
-                )
+                new Routes(new RouteGroup("/Health", new Get("/", () => "Green tea")))
             );
 
         Assert.Contains(
@@ -568,9 +559,8 @@ public sealed class HealthTests
             new[]
             {
                 new Health()
-                    .Within(
-                        TimeSpan.FromSeconds(1)
-                    ).Within(limit)
+                    .Within(TimeSpan.FromSeconds(1))
+                    .Within(limit)
                     .Check("database", new SlowHealthCheck()),
                 new Health()
                     .Check("database", new SlowHealthCheck())
@@ -597,9 +587,7 @@ public sealed class HealthTests
             new TestedApp(
                 new Health()
                     .Check("database", () => true)
-                    .Within(
-                        TimeSpan.FromMilliseconds(milliseconds)
-                    )
+                    .Within(TimeSpan.FromMilliseconds(milliseconds))
             );
 
         Assert.StartsWith(
@@ -688,9 +676,7 @@ public sealed class HealthTests
                             begun.TrySetResult();
                             return run.Task.WaitAsync(cancel);
                         }
-                    ).Within(
-                        TimeSpan.FromSeconds(30)
-                    )
+                    ).Within(TimeSpan.FromSeconds(30))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -718,9 +704,8 @@ public sealed class HealthTests
         using var app =
             new TestedApp(
                 new Health()
-                    .Within(
-                        TimeSpan.FromMilliseconds(50)
-                    ).Check(
+                    .Within(TimeSpan.FromMilliseconds(50))
+                    .Check(
                         "database",
                         () =>
                         {

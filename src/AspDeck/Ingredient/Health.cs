@@ -104,9 +104,7 @@ public sealed class Health(
                     .Registrations
             )
         )
-            health.Add(
-                LimitedCheck(check, features, app)
-            );
+            health.Add(LimitedCheck(check, features, app));
         return
             health.Services
                 .BuildServiceProvider()
@@ -122,9 +120,7 @@ public sealed class Health(
         var limited =
             new HealthCheckRegistration(
                 check.Name,
-                new OverlapRefusingHealthCheck(
-                    new ScopedHealthCheck(check, app.Services)
-                ),
+                new OverlapRefusingHealthCheck(new ScopedHealthCheck(check, app.Services)),
                 check.FailureStatus,
                 check.Tags,
                 TimeSpan.FromSeconds(LIMIT_SECONDS)

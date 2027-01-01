@@ -79,9 +79,8 @@ public sealed class FaultNamingDataSource(
                     {
                         ServiceProvider = services,
                         DisableInferBodyFromParameters =
-                            new BodilessHttpMethods(
-                                Methods(endpoint)
-                            ).Any()
+                            new BodilessHttpMethods(Methods(endpoint))
+                                .Any()
                     }
                 );
         }

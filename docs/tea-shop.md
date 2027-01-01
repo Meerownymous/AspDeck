@@ -732,9 +732,7 @@ We add `using AspDeck.LoginKey;` to `Program.cs` and change the login:
 ```csharp
 new OpenIdLogin(
     settings.Section("Login"),
-    new FolderLoginKeys(
-        settings.Value("Shop:LoginKeys")
-    )
+    new FolderLoginKeys(settings.Value("Shop:LoginKeys"))
 )
 ```
 
@@ -906,9 +904,7 @@ var app =
             new ShopRoutes(
                 new OpenIdLogin(
                     settings.Section("Login"),
-                    new FolderLoginKeys(
-                        settings.Value("Shop:LoginKeys")
-                    )
+                    new FolderLoginKeys(settings.Value("Shop:LoginKeys"))
                 ),
                 orders
             )

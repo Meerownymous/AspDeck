@@ -155,11 +155,7 @@ public sealed class ClosedLoopholeTests
                             new Get(
                                 "/cookie",
                                 () =>
-                                    Results.SignIn(
-                                        new ClaimsPrincipal(
-                                            new ClaimsIdentity("App")
-                                        )
-                                    )
+                                    Results.SignIn(new ClaimsPrincipal(new ClaimsIdentity("App")))
                             ),
                             new Closed(
                                 new LoginWithoutRoutes(new CarelessLogin()),

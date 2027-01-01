@@ -188,9 +188,7 @@ public sealed class ApiKeyLoginTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Closed(
-                        new ApiKeyLogin("Till", new GivenSettings((name, key)))
-                    )
+                    new Closed(new ApiKeyLogin("Till", new GivenSettings((name, key))))
                 )
             );
 

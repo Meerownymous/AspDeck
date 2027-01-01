@@ -20,9 +20,7 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
         ),
         DecodedCredentials,
         () =>
-            KnownClient(
-                new NonEmptySettings(nameof(BasicAuthLogin), settings)
-            )
+            KnownClient(new NonEmptySettings(nameof(BasicAuthLogin), settings))
     )
 )
 {
@@ -31,9 +29,7 @@ public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
     private static AuthorizationHeaderLogin.Client KnownClient(ISettings settings)
     {
         var id =
-            VerifiedId(
-                settings.Value("ClientId")
-            );
+            VerifiedId(settings.Value("ClientId"));
         return
             new AuthorizationHeaderLogin.Client(
                 id,

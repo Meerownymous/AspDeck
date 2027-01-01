@@ -43,9 +43,7 @@ public sealed class UnfillableRecordRule : DiagnosticAnalyzer
 
     private IEnumerable<Diagnostic> Diagnostics(IOperation creation) =>
         UnfillableParameters(creation)
-            .Concat(
-                UnfillableBodies(creation)
-            );
+            .Concat(UnfillableBodies(creation));
 
     private IEnumerable<Diagnostic> UnfillableParameters(IOperation creation) =>
         from route in BodilessRoutes(creation)
@@ -101,9 +99,8 @@ public sealed class UnfillableRecordRule : DiagnosticAnalyzer
         && WithoutNullable(parameter.Type)
             .ToDisplayString() is not "AspDeck.User"
         && parameter.GetAttributes().IsEmpty
-        && !new BindingMethods(
-            WithoutNullable(parameter.Type)
-        ).Any();
+        && !new BindingMethods(WithoutNullable(parameter.Type))
+            .Any();
 
     private static ITypeSymbol WithoutNullable(ITypeSymbol symbol) =>
         symbol.GetMembers("Value")

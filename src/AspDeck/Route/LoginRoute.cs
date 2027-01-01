@@ -44,9 +44,7 @@ public sealed class LoginRoute(ILogin login) : RouteEnvelope(
             new ClosedSchemes(
                 [
                     .. login.Schemes(),
-                    .. AddedSchemes(
-                        builder.Services.Except(serviceSnapshot)
-                    )
+                    .. AddedSchemes(builder.Services.Except(serviceSnapshot))
                 ]
             );
         builder.Services

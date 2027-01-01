@@ -14,9 +14,7 @@ public sealed class JumpingClockTests
             .Delay(
                 TimeSpan.FromDays(1),
                 clock
-            ).WaitAsync(
-                TimeSpan.FromSeconds(10)
-            );
+            ).WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             start.AddDays(1),
@@ -33,9 +31,7 @@ public sealed class JumpingClockTests
             .Delay(
                 TimeSpan.FromMinutes(1),
                 clock
-            ).WaitAsync(
-                TimeSpan.FromSeconds(10)
-            );
+            ).WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             TimeSpan.FromMinutes(1),
@@ -110,9 +106,7 @@ public sealed class JumpingClockTests
 
         Assert.Equal(
             DateTimeOffset.UnixEpoch.AddHours(1),
-            await end.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await end.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -146,9 +140,7 @@ public sealed class JumpingClockTests
             await timer
                 .WaitForNextTickAsync()
                 .AsTask()
-                .WaitAsync(
-                    TimeSpan.FromSeconds(10)
-                );
+                .WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             DateTimeOffset.UnixEpoch + period,

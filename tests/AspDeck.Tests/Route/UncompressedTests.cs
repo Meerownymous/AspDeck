@@ -19,8 +19,7 @@ public sealed class UncompressedTests
     {
         using var app =
             new TestedApp(
-                new ResponseCompression()
-                    .AlsoOverHttps(),
+                new ResponseCompression().AlsoOverHttps(),
                 new OnError(exception => Results.Text(exception.Message)),
                 new Routes(
                     new Uncompressed(
@@ -58,9 +57,7 @@ public sealed class UncompressedTests
                         )
                 ),
                 new Routes(
-                    new Uncompressed(
-                        new Get("/failing", string () => throw new InvalidOperationException("Tea"))
-                    )
+                    new Uncompressed(new Get("/failing", string () => throw new InvalidOperationException("Tea")))
                 )
             );
         await app.StartAsync();

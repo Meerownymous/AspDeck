@@ -64,9 +64,7 @@ public sealed class Base64Body() : RequestValueEnvelope<string>(
             var bytes = new byte[base64.Length];
             return
                 Convert.TryFromBase64String(base64, bytes, out var length)
-                && Utf8.IsValid(
-                    bytes.AsSpan(0, length)
-                )
+                && Utf8.IsValid(bytes.AsSpan(0, length))
                     ? Encoding.UTF8
                         .GetString(bytes, 0, length)
                         .TrimStart(BYTE_ORDER_MARK)

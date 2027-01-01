@@ -41,9 +41,8 @@ public sealed class PathJoiningDocumentTransformer : IOpenApiDocumentTransformer
                 RenameValues(
                     operation,
                     ValueNames(path)
-                        .Zip(
-                            ValueNames(firstPath)
-                        ).ToDictionary(names => names.First, names => names.Second)
+                        .Zip(ValueNames(firstPath))
+                        .ToDictionary(names => names.First, names => names.Second)
                 );
                 Operations(document, firstPath)
                     .TryAdd(method, operation);

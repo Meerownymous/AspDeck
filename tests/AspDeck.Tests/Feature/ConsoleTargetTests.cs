@@ -15,8 +15,6 @@ public sealed class ConsoleTargetTests
     {
         using var app = new TestedApp(new Log(new ConsoleTarget()));
 
-        Assert.IsType<ConsoleLoggerProvider>(
-            Assert.Single(app.Services.GetServices<ILoggerProvider>())
-        );
+        Assert.IsType<ConsoleLoggerProvider>(Assert.Single(app.Services.GetServices<ILoggerProvider>()));
     }
 }

@@ -12,9 +12,7 @@ public sealed class RamTodos(params Todo[] todos) : ITodos
     private readonly Lock gate = new();
 
     private readonly OrderedDictionary<Guid, Todo> todosById =
-        new(
-            todos.Select(todo => KeyValuePair.Create(todo.Id, todo))
-        );
+        new(todos.Select(todo => KeyValuePair.Create(todo.Id, todo)));
 
     public Task<Todo[]> All()
     {

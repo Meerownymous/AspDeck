@@ -59,9 +59,7 @@ public sealed class InterceptedTests
             new Answer(HttpStatusCode.OK, "Order 7"),
             await new HostAnswers(
                 new TestedApp(
-                    new Routes(
-                        new StatusNotingRoute("note", new ConcurrentQueue<string>(), new OrderRoutes())
-                    )
+                    new Routes(new StatusNotingRoute("note", new ConcurrentQueue<string>(), new OrderRoutes()))
                 )
             ).Answer("/orders/7")
         );
@@ -196,11 +194,7 @@ public sealed class InterceptedTests
     {
         var notes = new ConcurrentQueue<string>();
         await new HostAnswers(
-            new TestedApp(
-                new Routes(
-                    new StatusNotingRoute("note", notes, new OrderRoutes())
-                )
-            )
+            new TestedApp(new Routes(new StatusNotingRoute("note", notes, new OrderRoutes())))
         ).Answer(
             new HttpRequestMessage(new HttpMethod(method), path) { Content = JsonContent.Create(new { }) }
         );
@@ -220,11 +214,7 @@ public sealed class InterceptedTests
             (
                 (
                     await new HostAnswers(
-                        new TestedApp(
-                            new Routes(
-                                new StatusNotingRoute("note", notes, new OrderRoutes())
-                            )
-                        )
+                        new TestedApp(new Routes(new StatusNotingRoute("note", notes, new OrderRoutes())))
                     ).Answer(
                         new HttpRequestMessage(HttpMethod.Post, path) { Content = new StringContent("{}", null, format) }
                     )
@@ -241,9 +231,7 @@ public sealed class InterceptedTests
         await new HostAnswers(
             new TestedApp(
                 new AllowedRequests(_ => false),
-                new Routes(
-                    new StatusNotingRoute("note", notes, new OrderRoutes())
-                )
+                new Routes(new StatusNotingRoute("note", notes, new OrderRoutes()))
             )
         ).Answer(
             new HttpRequestMessage(HttpMethod.Post, "/orders")
@@ -328,11 +316,7 @@ public sealed class InterceptedTests
                         new GivenLoggerProvider(new MessageNotingLogger(messages))
                     )
                 ),
-                new Routes(
-                    new StatusLoggingRoutes(
-                        new Get("/orders", () => TypedResults.NotFound())
-                    )
-                )
+                new Routes(new StatusLoggingRoutes(new Get("/orders", () => TypedResults.NotFound())))
             )
         ).Answer("/orders");
 

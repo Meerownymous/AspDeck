@@ -200,9 +200,7 @@ public sealed class RamTurnsTests
                 )
             );
         await app.StartAsync();
-        await sent.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync();
 
         Assert.False(

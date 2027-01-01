@@ -26,9 +26,7 @@ var limit = settings.Value("Orders:Limit", 5);
 
 new WebApp(
     new Url(settings.Value("Shop:Url")),
-    new Routes(
-        new Get("/orders/limit", () => limit)
-    )
+    new Routes(new Get("/orders/limit", () => limit))
 )
 ```
 

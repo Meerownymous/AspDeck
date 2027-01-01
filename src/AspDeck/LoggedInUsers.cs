@@ -40,9 +40,7 @@ public sealed class LoggedInUsers(ClaimsPrincipal caller, HttpContext request) :
             .Where(identity => identity.IsAuthenticated)
             .Where(identity =>
                 logins.All(login =>
-                    login.Knows(
-                        new ClaimsPrincipal(identity)
-                    )
+                    login.Knows(new ClaimsPrincipal(identity))
                 )
             );
 

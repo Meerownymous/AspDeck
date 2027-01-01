@@ -107,9 +107,7 @@ public sealed class OnErrorTests
             new AllPermutations<IIngredient>(
                 new Url("http://localhost:5001"),
                 new OnError(exception => Results.Text($"Sorry: {exception.Message}", statusCode: 503)),
-                new Routes(
-                    new Get("/orders", string () => throw new InvalidOperationException("sold out"))
-                )
+                new Routes(new Get("/orders", string () => throw new InvalidOperationException("sold out")))
             )
         )
         {

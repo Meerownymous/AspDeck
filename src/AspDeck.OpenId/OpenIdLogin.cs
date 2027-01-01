@@ -144,9 +144,7 @@ public sealed class OpenIdLogin : LoginEnvelope
                             );
                         builder.Services
                             .AddOptions<OpenIdConnectOptions>(providerScheme)
-                            .Configure<IHostEnvironment>(
-                                new JoinedFeature<OpenIdConnectOptions>(features).Configure
-                            );
+                            .Configure<IHostEnvironment>(new JoinedFeature<OpenIdConnectOptions>(features).Configure);
                     },
                     endpoints => ThrowIfFeatureFails(endpoints.ServiceProvider, providerScheme)
                 ),
@@ -198,15 +196,13 @@ public sealed class OpenIdLogin : LoginEnvelope
                             )
                     );
                 builder.Services
-                    .AddOptions<CookieAuthenticationOptions>(
-                        CookieScheme(loginPath)
-                    ).Configure<IServiceProvider>((options, services) =>
+                    .AddOptions<CookieAuthenticationOptions>(CookieScheme(loginPath))
+                    .Configure<IServiceProvider>((options, services) =>
                         options.DataProtectionProvider = Protection(services, loginPath)
                     );
                 builder.Services
-                    .AddOptions<OpenIdConnectOptions>(
-                        ProviderScheme(loginPath)
-                    ).Configure<IServiceProvider>((options, services) =>
+                    .AddOptions<OpenIdConnectOptions>(ProviderScheme(loginPath))
+                    .Configure<IServiceProvider>((options, services) =>
                         options.DataProtectionProvider = Protection(services, loginPath)
                     );
             },
@@ -231,9 +227,7 @@ public sealed class OpenIdLogin : LoginEnvelope
         }
 
         private static IDataProtectionProvider Protection(IServiceProvider services, string loginPath) =>
-            services.GetRequiredKeyedService<IDataProtectionProvider>(
-                CookieScheme(loginPath)
-            );
+            services.GetRequiredKeyedService<IDataProtectionProvider>(CookieScheme(loginPath));
     }
 
     private static string CookieScheme(string loginPath) =>
@@ -294,9 +288,7 @@ public sealed class OpenIdLogin : LoginEnvelope
 
     private static Client ProviderClient(ISettings settings) =>
         new(
-            AuthorityOrThrow(
-                settings.Value("Authority")
-            ),
+            AuthorityOrThrow(settings.Value("Authority")),
             settings.Value("ClientId"),
             settings.Value("Secret")
         );
@@ -314,9 +306,7 @@ public sealed class OpenIdLogin : LoginEnvelope
         origins
             .Where(origin => IsPageOf(origin, url))
             .Select(origin => $"{origin}{PathWithQuery(url)}")
-            .FirstOrDefault(
-                LocalUrl(url)
-            );
+            .FirstOrDefault(LocalUrl(url));
 
     private static bool IsPageOf(string origin, string url) =>
         url.Any(letter => char.IsControl(letter) || letter == '\\') is false

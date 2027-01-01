@@ -97,9 +97,7 @@ public sealed class RouteMapTests
                                     .RequireAuthenticatedUser()
                                     .Build()
                 ),
-                new Routes(
-                    new Closed(login, new Get("/orders", () => "Green tea"))
-                )
+                new Routes(new Closed(login, new Get("/orders", () => "Green tea")))
             );
 
         Assert.Contains(

@@ -44,25 +44,23 @@ public sealed class JsonBodyTests
             );
 
         var expected =
-            await new HostAnswers(
-                new TestedApp(routes)
-            ).Answer(
-                new HttpRequestMessage(HttpMethod.Post, "/function")
-                {
-                    Content = new StringContent(body, null, format)
-                }
-            );
+            await new HostAnswers(new TestedApp(routes))
+                .Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/function")
+                    {
+                        Content = new StringContent(body, null, format)
+                    }
+                );
 
         Assert.Equal(
             expected,
-            await new HostAnswers(
-                new TestedApp(routes)
-            ).Answer(
-                new HttpRequestMessage(HttpMethod.Post, "/method")
-                {
-                    Content = new StringContent(body, null, format)
-                }
-            )
+            await new HostAnswers(new TestedApp(routes))
+                .Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/method")
+                    {
+                        Content = new StringContent(body, null, format)
+                    }
+                )
         );
     }
 
@@ -165,9 +163,7 @@ public sealed class JsonBodyTests
     public async Task RefusesMethodWithoutBodyBeforeStart(string methodAndPath, IRoute route)
     {
         using var app =
-            new TestedApp(
-                new Routes(route)
-            );
+            new TestedApp(new Routes(route));
 
         Assert.Equal(
             $"The route {methodAndPath} cannot be built. It takes a JsonBody, and {methodAndPath.Split(' ')[0]} reads no body. "
@@ -317,9 +313,8 @@ public sealed class JsonBodyTests
     public async Task RefusesInvalidBodyBeforeMethod(string path)
     {
         var notes = new List<NewParcel>();
-        await new PostedParcelAnswers(
-            new Routes(new ParcelRoutes(notes))
-        ).Answer(path);
+        await new PostedParcelAnswers(new Routes(new ParcelRoutes(notes)))
+            .Answer(path);
 
         Assert.Empty(notes);
     }
@@ -331,9 +326,7 @@ public sealed class JsonBodyTests
     {
         var notes = new List<NewParcel>();
         await new PostedParcelAnswers(
-            new Routes(
-                new UnvalidatedRoute(new ParcelRoutes(notes))
-            )
+            new Routes(new UnvalidatedRoute(new ParcelRoutes(notes)))
         ).Answer(path);
 
         Assert.Single(notes);
@@ -456,9 +449,7 @@ public sealed class JsonBodyTests
     public async Task NamesFormatOfValidationErrorsAsFunctionDoes()
     {
         using var app =
-            new TestedApp(
-                new Routes(new ParcelRoutes([]))
-            );
+            new TestedApp(new Routes(new ParcelRoutes([])));
         await app.StartAsync();
         using var client = app.GetTestClient();
         var parcel = new NewParcel(0, new ParcelAddress("Bern"), []);

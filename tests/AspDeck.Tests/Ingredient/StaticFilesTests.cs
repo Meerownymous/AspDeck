@@ -49,9 +49,7 @@ public sealed class StaticFilesTests
                 new StaticFiles(),
                 new Routes(
                     new Closed(
-                        new BasicAuthLogin(
-                            new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                        ),
+                        new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                         new Get("/{*page}", () => "Closed")
                     )
                 ),

@@ -29,9 +29,8 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
                 foreach (
                     var (json, shape) in
                     TextJsons(context)
-                        .Concat(
-                            shapes.Select(shape => (context.Request.Body, shape))
-                        ).Take(1)
+                        .Concat(shapes.Select(shape => (context.Request.Body, shape)))
+                        .Take(1)
                 )
                     await Report(context, json, shape);
         })
@@ -53,9 +52,7 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
             text =>
             [
                 (
-                    new MemoryStream(
-                        Encoding.UTF8.GetBytes(text.Json)
-                    ),
+                    new MemoryStream(Encoding.UTF8.GetBytes(text.Json)),
                     Shape(context, text.Record)
                 )
             ],

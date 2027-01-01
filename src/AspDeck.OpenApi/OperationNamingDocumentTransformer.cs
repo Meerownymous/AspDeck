@@ -42,8 +42,7 @@ public sealed class OperationNamingDocumentTransformer : IOpenApiDocumentTransfo
         method.Method.ToLowerInvariant()
         + string.Concat(
             new Regex("[A-Za-z0-9]+")
-                .Matches(
-                    path.Replace("{", "/by/")
-                ).Select(word => $"{char.ToUpperInvariant(word.Value[0])}{word.Value[1..]}")
+                .Matches(path.Replace("{", "/by/"))
+                .Select(word => $"{char.ToUpperInvariant(word.Value[0])}{word.Value[1..]}")
         );
 }

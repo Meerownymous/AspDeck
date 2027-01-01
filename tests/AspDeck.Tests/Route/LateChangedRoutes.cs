@@ -11,9 +11,7 @@ namespace AspDeck.Tests.Route;
 public sealed class LateChangedRoutes(
     Func<IRoute, IRoute> groupAsRoute,
     Action<RouteGroupBuilder, RouteHandlerBuilder> change
-) : IngredientEnvelope(
-    Joined(groupAsRoute, change)
-)
+) : IngredientEnvelope(Joined(groupAsRoute, change))
 {
     /// <summary>
     /// Routes where only the group changes.

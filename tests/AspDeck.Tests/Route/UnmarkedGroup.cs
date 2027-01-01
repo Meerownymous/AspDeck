@@ -10,7 +10,5 @@ public sealed class UnmarkedGroup(string path, params IRoute[] routes) : RouteEn
     new JoinedRoute(routes).Configure,
     endpoints =>
         new JoinedRoute(routes)
-            .Map(
-                endpoints.MapGroup(path)
-            )
+            .Map(endpoints.MapGroup(path))
 );

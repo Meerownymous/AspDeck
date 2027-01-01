@@ -7,7 +7,5 @@ namespace AspDeck.Tests.Eluvion;
 /// Tells whether its run can be cancelled.
 /// </summary>
 public sealed class CancellableWish() : UseCaseEnvelope<int, bool>(wish =>
-    wish.Craft(
-        new AsCraft<int, bool>((_, cancel) => Task.FromResult(cancel.CanBeCanceled))
-    )
+    wish.Craft(new AsCraft<int, bool>((_, cancel) => Task.FromResult(cancel.CanBeCanceled)))
 );

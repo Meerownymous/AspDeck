@@ -7,7 +7,5 @@ namespace AspDeck.Tests.Login;
 /// Login for a single client with the given id and secret.
 /// </summary>
 public sealed class GivenClientLogin(string clientId, string secret) : LoginEnvelope(
-    new BasicAuthLogin(
-        new GivenSettings(("ClientId", clientId), ("Secret", secret))
-    )
+    new BasicAuthLogin(new GivenSettings(("ClientId", clientId), ("Secret", secret)))
 );

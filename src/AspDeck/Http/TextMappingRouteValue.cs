@@ -69,9 +69,7 @@ public sealed class TextMappingRouteValue<T>(
         IRequestValue<T> inner
     ) : RequestValueEnvelope<T>(
         request =>
-            inner.Value(
-                WithValue(name, textAsReadableText, request)
-            ),
+            inner.Value(WithValue(name, textAsReadableText, request)),
         inner.Configure
     )
     {

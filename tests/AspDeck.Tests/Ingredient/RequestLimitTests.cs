@@ -200,9 +200,7 @@ public sealed class RequestLimitTests
                     TimeSpan.FromMinutes(1)
                 ).UsersBypassAddressLimit(),
                 new Routes(
-                    new CookieRoute(
-                        new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "ada")], "Cookies")
-                    ),
+                    new CookieRoute(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "ada")], "Cookies")),
                     new Get("/products", () => "Teas")
                 )
             );
@@ -568,11 +566,7 @@ public sealed class RequestLimitTests
                     1,
                     TimeSpan.FromMinutes(1)
                 ),
-                new Routes(
-                    new Closed(
-                        new OpenIdLogin(new ShopSettings())
-                    )
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
             );
         await provider.StartAsync();
         await app.StartAsync();
@@ -774,9 +768,7 @@ public sealed class RequestLimitTests
                 new Routes(new Get("/orders", () => "Green tea")),
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(messages)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
                     )
                 )
             );

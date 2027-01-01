@@ -145,9 +145,7 @@ public sealed class UserTests
                 await new CookieSendingAnswers(
                     new TestedApp(
                         new Routes(
-                            new CookieRoute(
-                                new ClaimsIdentity([new Claim(claimName, value)], "Google")
-                            ),
+                            new CookieRoute(new ClaimsIdentity([new Claim(claimName, value)], "Google")),
                             new Get("/me", [Authorize] (User user) => user.Name)
                         )
                     )

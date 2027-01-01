@@ -115,8 +115,7 @@ public sealed class ResponseCompressionTests
             new TestedApp(
                 new ProxiedRequests(),
                 new ReverseProxy("10.0.0.4"),
-                new ResponseCompression()
-                    .AlsoOverHttps(),
+                new ResponseCompression().AlsoOverHttps(),
                 new Routes(new Get("/orders", () => "Green tea"))
             );
         await app.StartAsync();
@@ -164,8 +163,7 @@ public sealed class ResponseCompressionTests
         foreach (
             var ingredients in
             new AllPermutations<IIngredient>(
-                new ResponseCompression()
-                    .AlsoOverHttps(),
+                new ResponseCompression().AlsoOverHttps(),
                 new StaticFiles(),
                 new FallbackPage(),
                 new Routes(
@@ -247,9 +245,7 @@ public sealed class ResponseCompressionTests
         using var app =
             new TestedApp(
                 new ResponseCompression(),
-                new Routes(
-                    new Get("/teas", () => new[] { "Green", "Black" })
-                )
+                new Routes(new Get("/teas", () => new[] { "Green", "Black" }))
             );
         await app.StartAsync();
 
@@ -303,9 +299,7 @@ public sealed class ResponseCompressionTests
                 new ResponseCompression(),
                 new StaticFiles(),
                 new AllowedOrigins("https://www.shop.example"),
-                new Routes(
-                    new Get("/orders", () => "Green tea")
-                )
+                new Routes(new Get("/orders", () => "Green tea"))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -487,10 +481,7 @@ public sealed class ResponseCompressionTests
         using var app =
             new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
-                new ResponseCompression(
-                    new HttpsCompression()
-                        .InDevelopment()
-                ),
+                new ResponseCompression(new HttpsCompression().InDevelopment()),
                 new Routes(new Get("/orders", () => "Green tea"))
             );
         await app.StartAsync();
@@ -508,9 +499,7 @@ public sealed class ResponseCompressionTests
     public async Task IsNothingAnAppHasByItself()
     {
         using var app =
-            new TestedApp(
-                new Routes(new Get("/orders", () => "Green tea"))
-            );
+            new TestedApp(new Routes(new Get("/orders", () => "Green tea")));
         await app.StartAsync();
         using var client = app.GetTestClient();
         client.DefaultRequestHeaders.Add("Accept-Encoding", "br");

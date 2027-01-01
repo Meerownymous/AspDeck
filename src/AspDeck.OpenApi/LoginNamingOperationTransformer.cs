@@ -79,9 +79,7 @@ public sealed class LoginNamingOperationTransformer : IOpenApiOperationTransform
                 metadata.OfType<IAuthorizeData>(),
                 metadata
                     .OfType<AuthorizationPolicy>()
-                    .Concat(
-                        RequirementPolicies(metadata)
-                    )
+                    .Concat(RequirementPolicies(metadata))
             );
         var appNames =
             await new AppSchemes(services)

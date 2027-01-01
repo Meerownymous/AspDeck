@@ -40,9 +40,7 @@ public sealed class PostTests
         var added = new Order(Guid.NewGuid());
         using var app =
             new TestedApp(
-                new Routes(
-                    new Post("/orders", (NewOrder _) => TypedResults.Created($"/orders/{added.Id}", added))
-                )
+                new Routes(new Post("/orders", (NewOrder _) => TypedResults.Created($"/orders/{added.Id}", added)))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();

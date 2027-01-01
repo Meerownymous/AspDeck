@@ -20,9 +20,7 @@ public sealed class EncodingTellingAnswers(string acceptedEncodings, IHost host)
                 response.Content.Headers.ContentEncoding.DefaultIfEmpty("plain")
             ).Str();
         using var text =
-            new StreamReader(
-                Decompressed(encoding, await response.Content.ReadAsStreamAsync())
-            );
+            new StreamReader(Decompressed(encoding, await response.Content.ReadAsStreamAsync()));
         return new Answer(response.StatusCode, $"{encoding}: {await text.ReadToEndAsync()}");
     }
 )

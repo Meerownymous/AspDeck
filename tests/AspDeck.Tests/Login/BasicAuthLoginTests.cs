@@ -202,11 +202,7 @@ public sealed class BasicAuthLoginTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Closed(
-                        new BasicAuthLogin(
-                            new GivenSettings((givenName, "ada"))
-                        )
-                    )
+                    new Closed(new BasicAuthLogin(new GivenSettings((givenName, "ada"))))
                 )
             );
 
@@ -224,11 +220,7 @@ public sealed class BasicAuthLoginTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Closed(
-                        new BasicAuthLogin(
-                            new GivenSettings(("ClientId", clientId), ("Secret", secret))
-                        )
-                    )
+                    new Closed(new BasicAuthLogin(new GivenSettings(("ClientId", clientId), ("Secret", secret))))
                 )
             );
 
@@ -245,9 +237,7 @@ public sealed class BasicAuthLoginTests
             new TestedApp(
                 new Routes(
                     new Closed(
-                        new BasicAuthLogin(
-                            new GivenSettings(("ClientId", "ada:lovelace"), ("Secret", "green tea"))
-                        )
+                        new BasicAuthLogin(new GivenSettings(("ClientId", "ada:lovelace"), ("Secret", "green tea")))
                     )
                 )
             );

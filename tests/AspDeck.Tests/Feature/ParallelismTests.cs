@@ -23,18 +23,14 @@ public sealed class ParallelismTests
                     new RamBacklog<int>(1, 2),
                     _ =>
                     {
-                        meeting.SignalAndWait(
-                            TimeSpan.FromSeconds(30)
-                        );
+                        meeting.SignalAndWait(TimeSpan.FromSeconds(30));
                     }
                 ).AtOnce(2)
             );
         await app.StartAsync();
 
         Assert.True(
-            await met.Task.WaitAsync(
-                TimeSpan.FromSeconds(30)
-            )
+            await met.Task.WaitAsync(TimeSpan.FromSeconds(30))
         );
     }
 
@@ -69,9 +65,7 @@ public sealed class ParallelismTests
                     ).AtOnce(4)
                 );
             await app.StartAsync();
-            done.Wait(
-                TimeSpan.FromSeconds(10)
-            );
+            done.Wait(TimeSpan.FromSeconds(10));
         }
 
         Assert.Equal(20 * 24, begins.Sum());
@@ -109,9 +103,7 @@ public sealed class ParallelismTests
             );
         await app.StartAsync();
         using var limit =
-            new CancellationTokenSource(
-                TimeSpan.FromSeconds(10)
-            );
+            new CancellationTokenSource(TimeSpan.FromSeconds(10));
         begun.Wait(limit.Token);
         questions.Wait(limit.Token);
 
@@ -153,9 +145,7 @@ public sealed class ParallelismTests
             );
         await app.StartAsync();
         using var limit =
-            new CancellationTokenSource(
-                TimeSpan.FromSeconds(10)
-            );
+            new CancellationTokenSource(TimeSpan.FromSeconds(10));
         begun.Wait(limit.Token);
         questions.Wait(limit.Token);
 
@@ -197,9 +187,7 @@ public sealed class ParallelismTests
                     ).AtOnce(4)
                 );
             await app.StartAsync();
-            done.Wait(
-                TimeSpan.FromSeconds(10)
-            );
+            done.Wait(TimeSpan.FromSeconds(10));
             await app.StopAsync();
         }
 
@@ -248,9 +236,7 @@ public sealed class ParallelismTests
         Assert.True(
             await Task.WhenAny(
                 lastJob.Task,
-                Task.Delay(
-                    TimeSpan.FromSeconds(10)
-                )
+                Task.Delay(TimeSpan.FromSeconds(10))
             ) == lastJob.Task
         );
     }
@@ -285,9 +271,7 @@ public sealed class ParallelismTests
                 ).AtOnce(4)
             );
         await app.StartAsync();
-        await fourthPause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await fourthPause.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             Enumerable.Repeat("ask 00:00:05", 4),
@@ -332,9 +316,7 @@ public sealed class ParallelismTests
                 ).AtOnce(4)
             );
         await app.StartAsync();
-        noted.Wait(
-            TimeSpan.FromSeconds(10)
-        );
+        noted.Wait(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["1 ended", "2 postponed", "3 ended", "4 ended"], outcomes.Order());
     }
@@ -378,9 +360,7 @@ public sealed class ParallelismTests
                 ).AtOnce(2)
             );
         await app.StartAsync();
-        await end.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["note 1", "note 1", "note 1", "note 2", "note 3", "work 3"],
@@ -442,9 +422,7 @@ public sealed class ParallelismTests
                 );
             await app.StartAsync();
             using var limit =
-                new CancellationTokenSource(
-                    TimeSpan.FromSeconds(10)
-                );
+                new CancellationTokenSource(TimeSpan.FromSeconds(10));
             ended.Wait(limit.Token);
             await app.StopAsync();
         }
@@ -475,9 +453,7 @@ public sealed class ParallelismTests
                 ).AtOnce(3)
             );
         await app.StartAsync();
-        begun.Wait(
-            TimeSpan.FromSeconds(10)
-        );
+        begun.Wait(TimeSpan.FromSeconds(10));
         await app.StopAsync();
 
         Assert.Equal([1, 2, 3], ends.Order());
@@ -511,9 +487,7 @@ public sealed class ParallelismTests
 
         Assert.Equal(
             3,
-            await doneAtTurnEnd.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await doneAtTurnEnd.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -545,9 +519,7 @@ public sealed class ParallelismTests
                     {
                         takes.Enqueue("take");
                         if (takes.Count == 2)
-                            begun.Wait(
-                                TimeSpan.FromSeconds(10)
-                            );
+                            begun.Wait(TimeSpan.FromSeconds(10));
                         return Task.FromResult(takes.Count == 1);
                     })
                 ).AtOnce(3)
@@ -555,9 +527,7 @@ public sealed class ParallelismTests
         await app.StartAsync();
 
         Assert.True(
-            signals.Wait(
-                TimeSpan.FromSeconds(10)
-            )
+            signals.Wait(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -630,9 +600,7 @@ public sealed class ParallelismTests
                 }
             );
         await app.StartAsync();
-        done.Wait(
-            TimeSpan.FromSeconds(10)
-        );
+        done.Wait(TimeSpan.FromSeconds(10));
 
         Assert.Equal(expected, mostAtOnce.Max());
     }
@@ -660,9 +628,7 @@ public sealed class ParallelismTests
                 ).AtOnce(1)
             );
         await app.StartAsync();
-        done.Wait(
-            TimeSpan.FromSeconds(10)
-        );
+        done.Wait(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             Enumerable.Range(0, 20),
@@ -701,17 +667,13 @@ public sealed class ParallelismTests
                     {
                         takes.Enqueue("take");
                         if (takes.Count == 2)
-                            begun.Wait(
-                                TimeSpan.FromSeconds(10)
-                            );
+                            begun.Wait(TimeSpan.FromSeconds(10));
                         return Task.FromResult(takes.Count == 1);
                     })
                 ).AtOnce(3)
             );
         await app.StartAsync();
-        await pause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal([1, 2, 3], begins.Order());
     }
@@ -753,9 +715,7 @@ public sealed class ParallelismTests
 
         Assert.Equal(
             2,
-            await secondJob.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await secondJob.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -793,9 +753,7 @@ public sealed class ParallelismTests
                 ).AtOnce(3)
             );
         await app.StartAsync();
-        await pause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync();
 
         Assert.Equal([1, 1, 2, 3], notes.Order());
@@ -831,9 +789,7 @@ public sealed class ParallelismTests
                 ).AtOnce(3)
             );
         await app.StartAsync();
-        begun.Wait(
-            TimeSpan.FromSeconds(10)
-        );
+        begun.Wait(TimeSpan.FromSeconds(10));
 
         Assert.Equal([1, 2], begins.Order());
     }

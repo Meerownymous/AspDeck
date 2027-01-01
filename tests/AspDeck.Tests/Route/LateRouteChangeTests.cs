@@ -33,9 +33,7 @@ public sealed class LateRouteChangeTests
                     _ => { },
                     endpoints =>
                     {
-                        groups.Add(
-                            endpoints.MapGroup("/admin")
-                        );
+                        groups.Add(endpoints.MapGroup("/admin"));
                         groups[0].MapGet("/users", () => "Ada");
                     }
                 ),

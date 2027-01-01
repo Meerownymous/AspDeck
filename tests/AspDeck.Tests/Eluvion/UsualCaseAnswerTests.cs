@@ -29,11 +29,8 @@ public sealed class UsualCaseAnswerTests
     public async Task AnswersCommonRefusal(int position, HttpStatusCode status, string body) =>
         Assert.Equal(
             new Answer(status, body),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new CommonRefusalRoute())
-                )
-            ).Answer($"/orders/{position}")
+            await new HostAnswers(new TestedApp(new Routes(new CommonRefusalRoute())))
+                .Answer($"/orders/{position}")
         );
 
     [Theory]
@@ -160,9 +157,7 @@ public sealed class UsualCaseAnswerTests
     public async Task ListsEachStatusOnce()
     {
         using var app =
-            new TestedApp(
-                new Routes(new CommonRefusalRoute())
-            );
+            new TestedApp(new Routes(new CommonRefusalRoute()));
         await app.StartAsync();
 
         Assert.Equal(

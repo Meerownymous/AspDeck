@@ -9,9 +9,7 @@ namespace AspDeck.Tests.Eluvion;
 public sealed class RamOrders(params Order[] orders) : IOrders
 {
     private readonly ConcurrentDictionary<Guid, Order> ordersById =
-        new(
-            orders.ToDictionary(order => order.Id)
-        );
+        new(orders.ToDictionary(order => order.Id));
 
     public Task Save(Order order)
     {
