@@ -113,7 +113,8 @@ public sealed class RespondingRouteTests
     [ClassData(typeof(CaseRoutes))]
     public async Task AnswersEachCase(int count, IRoute route) =>
         Assert.Equal(
-            new[] { "230 1", "231 \"two\"", "232 true", $"233 \"{Guid.Empty}\"", "234 5.5", "235 \"6\"" }.Take(count),
+            new[] { "230 1", "231 \"two\"", "232 true", $"233 \"{Guid.Empty}\"", "234 5.5", "235 \"6\"" }
+                .Take(count),
             (
                 await Task.WhenAll(
                     Enumerable.Range(0, count)
@@ -157,7 +158,8 @@ public sealed class RespondingRouteTests
     [ClassData(typeof(FunctionFirstCaseRoutes))]
     public async Task AnswersFirstCaseByFunction(int count, IRoute route) =>
         Assert.Equal(
-            new[] { "201 1", "231 \"two\"", "232 true", $"233 \"{Guid.Empty}\"", "234 5.5", "235 \"6\"" }.Take(count),
+            new[] { "201 1", "231 \"two\"", "232 true", $"233 \"{Guid.Empty}\"", "234 5.5", "235 \"6\"" }
+                .Take(count),
             (
                 await Task.WhenAll(
                     Enumerable.Range(0, count)
@@ -357,7 +359,11 @@ public sealed class RespondingRouteTests
                                 new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "tea"))),
                                 todos
                             ),
-                        ["in a Limited"] = new Limited(1, TimeSpan.FromMinutes(1), todos),
+                        ["in a Limited"] = new Limited(
+                            1,
+                            TimeSpan.FromMinutes(1),
+                            todos
+                        ),
                         ["in an Intercepted"] =
                             new Intercepted(
                                 (context, _) =>

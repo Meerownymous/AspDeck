@@ -131,7 +131,9 @@ public sealed class Cycle : IngredientEnvelope
     public Cycle(string name, TimeSpan pause, Func<ValueTask> work, params IFeature<FirstRuns>[] features) : this(
         name,
         pause,
-        _ => work().AsTask(),
+        _ =>
+            work()
+                .AsTask(),
         features
     )
     { }
@@ -219,7 +221,9 @@ public sealed class Cycle : IngredientEnvelope
     [OverloadResolutionPriority(-1)]
     public Cycle(string name, Func<ValueTask> work) : this(
         name,
-        _ => work().AsTask()
+        _ =>
+            work()
+                .AsTask()
     )
     { }
 

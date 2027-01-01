@@ -109,7 +109,9 @@ public sealed class RequestCheck() : IngredientEnvelope(
         );
 
     private static async Task<bool> IsAllowed(HttpContext request, Func<HttpContext, Task<bool>>[] allowedRequests) =>
-        (await Task.WhenAll(allowedRequests.Select(allowed => allowed(request)))).Contains(true);
+        (
+            await Task.WhenAll(allowedRequests.Select(allowed => allowed(request)))
+        ).Contains(true);
 
     private static void Refuse(HttpContext request)
     {

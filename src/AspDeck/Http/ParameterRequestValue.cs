@@ -86,11 +86,12 @@ public sealed class ParameterRequestValue<T>(
     private static void RefuseSecondBody(IEnumerable<object> known, IEnumerable<object> added)
     {
         if (
-            new[] { known, added }.All(metadata =>
-                metadata
-                    .OfType<IAcceptsMetadata>()
-                    .Any()
-            )
+            new[] { known, added }
+                .All(metadata =>
+                    metadata
+                        .OfType<IAcceptsMetadata>()
+                        .Any()
+                )
         )
             throw new InvalidOperationException("It takes the body twice. Take one record with all its values.");
     }

@@ -75,7 +75,8 @@ public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer[]
                 new RequestDelegateFactoryOptions
                 {
                     ServiceProvider = services,
-                    DisableInferBodyFromParameters = new BodilessHttpMethods([method]).Any()
+                    DisableInferBodyFromParameters = new BodilessHttpMethods([method])
+                        .Any()
                 }
             );
             return function;

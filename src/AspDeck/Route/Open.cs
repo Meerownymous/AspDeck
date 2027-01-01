@@ -37,7 +37,12 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         {
             var needsLogin = access.NeedsLogin() || HasRuleWithLogin(endpoint.Metadata);
             if (AllowsAnonymous(endpoint.Metadata) is false)
-                AddPolicies(endpoint, access, needsLogin, DefaultPolicy(services));
+                AddPolicies(
+                    endpoint,
+                    access,
+                    needsLogin,
+                    DefaultPolicy(services)
+                );
             endpoint.Metadata.Add(new Opened(needsLogin, access.NeedsRole()));
         });
 

@@ -151,29 +151,33 @@ public sealed class OpenIdLogin : LoginEnvelope
                 keysRoute,
                 new Open(
                     new EveryoneAccess(),
-                    new Get(loginPath, (HttpContext request, string returnUrl = "/") =>
-                        Results.Challenge(
-                            new AuthenticationProperties
-                            {
-                                RedirectUri =
-                                    PageUrl(
-                                        new CookieSendingOrigins(request.RequestServices),
-                                        returnUrl
-                                    )
-                            },
-                            [providerScheme]
-                        )
-                    ),
-                    new Post(LogoutPath(loginPath), (HttpContext request, string returnUrl = "/") =>
-                        LogOut(
-                            request,
-                            cookieScheme,
-                            providerScheme,
-                            PageUrl(
-                                new CookieSendingOrigins(request.RequestServices),
-                                returnUrl
+                    new Get(
+                        loginPath,
+                        (HttpContext request, string returnUrl = "/") =>
+                            Results.Challenge(
+                                new AuthenticationProperties
+                                {
+                                    RedirectUri =
+                                        PageUrl(
+                                            new CookieSendingOrigins(request.RequestServices),
+                                            returnUrl
+                                        )
+                                },
+                                [providerScheme]
                             )
-                        )
+                    ),
+                    new Post(
+                        LogoutPath(loginPath),
+                        (HttpContext request, string returnUrl = "/") =>
+                            LogOut(
+                                request,
+                                cookieScheme,
+                                providerScheme,
+                                PageUrl(
+                                    new CookieSendingOrigins(request.RequestServices),
+                                    returnUrl
+                                )
+                            )
                     )
                 )
             )

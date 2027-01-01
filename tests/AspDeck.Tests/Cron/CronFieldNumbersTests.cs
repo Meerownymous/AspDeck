@@ -47,7 +47,8 @@ public sealed class CronFieldNumbersTests
         Assert.StartsWith(
             $"The weekday '{text}' is not valid in a cron pattern. It needs numbers from 0 to 7, ",
             Assert.Throws<InvalidOperationException>(() =>
-                new CronFieldNumbers("weekday", text, (0, 7), "SUN", "MON").Count()
+                new CronFieldNumbers("weekday", text, (0, 7), "SUN", "MON")
+                    .Count()
             ).Message
         );
 }

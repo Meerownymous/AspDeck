@@ -22,7 +22,7 @@ public sealed class ContentCaseAnswer(int status) : ICaseAnswer
                     ? Results.Text(text, TEXT, Encoding.UTF8, status)
                     : Results.StatusCode(status)
             ).Append(new DeclaredJsonResult<T>(value, status))
-                .First();
+            .First();
 
     public void Describe<T>(EndpointBuilder endpoint) =>
         endpoint.Metadata.Add(

@@ -183,7 +183,9 @@ public sealed class JsonBodyTests
             await new HostAnswers(
                 new TestedApp(
                     new Routes(
-                        new HttpMethodRoute(method, "/todos",
+                        new HttpMethodRoute(
+                            method,
+                            "/todos",
                             new WishNoting<NewTodo>([])
                                 .Taking(new JsonBody<NewTodo>())
                                 .Responding(new Ok200(), new NotFound404())

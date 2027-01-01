@@ -24,7 +24,7 @@ public sealed class ReportedDiagnostics(DiagnosticAnalyzer analyzer, IText code,
             .RemoveReferences(
                 compilation.References.Where(reference => $"{reference.Display}".EndsWith("AspDeck.Tests.dll"))
             ).WithAnalyzers(ImmutableArray.Create(analyzer))
-                .GetAnalyzerDiagnosticsAsync()
+            .GetAnalyzerDiagnosticsAsync()
             .GetAwaiter()
             .GetResult();
 });

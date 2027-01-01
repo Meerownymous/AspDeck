@@ -691,7 +691,10 @@ public sealed class JobsTests
         await secondTake.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
-            [("jobs mails", TimeSpan.FromMinutes(1), false), ("jobs mails", TimeSpan.Zero, true)],
+            [
+                ("jobs mails", TimeSpan.FromMinutes(1), false),
+                ("jobs mails", TimeSpan.Zero, true)
+            ],
             takes.Take(2)
         );
     }
@@ -740,8 +743,10 @@ public sealed class JobsTests
                 return 1;
             };
         Func<Mail, Task> task = number;
-        Func<Mail, ValueTask> valueTask = mail => new ValueTask(number(mail));
-        Func<Mail, ValueTask<int>> valueTaskNumber = mail => new ValueTask<int>(number(mail));
+        Func<Mail, ValueTask> valueTask = mail =>
+            new ValueTask(number(mail));
+        Func<Mail, ValueTask<int>> valueTaskNumber = mail =>
+            new ValueTask<int>(number(mail));
         Action<Mail> action = _ => steps.Enqueue("sent");
         Func<Mail, int> count =
             _ =>
@@ -796,7 +801,10 @@ public sealed class JobsTests
         await app.StartAsync();
         await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-        Assert.Equal(["sent", "end"], steps.Take(2));
+        Assert.Equal(
+            ["sent", "end"],
+            steps.Take(2)
+        );
     }
 
     [Fact]

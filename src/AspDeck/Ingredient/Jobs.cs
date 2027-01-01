@@ -148,7 +148,9 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     ) : this(
         name,
         backlog,
-        (job, _) => work(job).AsTask(),
+        (job, _) =>
+            work(job)
+                .AsTask(),
         features
     )
     { }

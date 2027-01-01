@@ -162,7 +162,8 @@ public sealed class ParameterRequestValueTests
                         return $"{sent}" == await client.GetStringAsync($"/{(sent % 2 == 0 ? "one" : "two")}/{sent}");
                     }).ToArray();
             gate.SetResult();
-            mistakes += (await Task.WhenAll(answers)).Count(correct => correct is false);
+            mistakes += (await Task.WhenAll(answers))
+                .Count(correct => correct is false);
         }
 
         Assert.Equal(0, mistakes);

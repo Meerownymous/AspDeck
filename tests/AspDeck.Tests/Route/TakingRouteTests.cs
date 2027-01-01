@@ -16,7 +16,8 @@ public sealed class TakingRouteTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Post("/todos").Taking(new JsonBody<NewTodo>())
+                    new Post("/todos")
+                        .Taking(new JsonBody<NewTodo>())
                 )
             );
 

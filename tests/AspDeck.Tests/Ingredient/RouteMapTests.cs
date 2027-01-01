@@ -25,7 +25,8 @@ public sealed class RouteMapTests
                 await new HostAnswers(
                     new TestedApp(
                         new Routes(
-                            new GivenClientLogin("ada", "green tea").Route(),
+                            new GivenClientLogin("ada", "green tea")
+                                .Route(),
                             new AsRoute(
                                 _ => { },
                                 endpoints =>

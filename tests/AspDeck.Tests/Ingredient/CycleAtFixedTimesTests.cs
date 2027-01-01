@@ -77,7 +77,10 @@ public sealed class CycleAtFixedTimesTests
                         runs.Enqueue($"{clock.GetUtcNow():HH:mm}");
                         if (runs.Count == 2)
                             secondRun.TrySetResult();
-                        await Task.Delay(TimeSpan.FromMinutes(150), clock);
+                        await Task.Delay(
+                            TimeSpan.FromMinutes(150),
+                            clock
+                        );
                     },
                     clock
                 ).At("0 * * * *", TimeZoneInfo.Utc)
@@ -172,7 +175,9 @@ public sealed class CycleAtFixedTimesTests
                         TimeZoneInfo.Utc,
                         [
                             .. Enumerable.Range(0, 24 * 60 * 60)
-                                .Select(second => TimeOnly.MinValue.Add(TimeSpan.FromSeconds(second)))
+                                .Select(second =>
+                                    TimeOnly.MinValue.Add(TimeSpan.FromSeconds(second))
+                                )
                         ]
                     )
                 )
@@ -201,8 +206,11 @@ public sealed class CycleAtFixedTimesTests
                 {
                     "nothing" => cycle,
                     "both" =>
-                        new Cycle("reminders", TimeSpan.FromDays(1), () => { })
-                            .DailyAt(night, TimeZoneInfo.Utc),
+                        new Cycle(
+                            "reminders",
+                            TimeSpan.FromDays(1),
+                            () => { }
+                        ).DailyAt(night, TimeZoneInfo.Utc),
                     "pattern" => cycle.At("61 3 * * *", TimeZoneInfo.Utc),
                     "day" => cycle.MonthlyAt(32, night, TimeZoneInfo.Utc),
                     _ =>
@@ -398,7 +406,10 @@ public sealed class CycleAtFixedTimesTests
         await secondTake.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
-            [TimeSpan.FromMinutes(90), TimeSpan.FromMinutes(90)],
+            [
+                TimeSpan.FromMinutes(90),
+                TimeSpan.FromMinutes(90)
+            ],
             spans
         );
     }

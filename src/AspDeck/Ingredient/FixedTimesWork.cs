@@ -64,7 +64,9 @@ public sealed class FixedTimesWork(
         TimeProvider clock
     )
     {
-        foreach (var time in startAsTimes(startAsFirstRun(clock.GetUtcNow())))
+        foreach (var time in
+            startAsTimes(startAsFirstRun(clock.GetUtcNow()))
+        )
             if (time >= clock.GetUtcNow())
                 yield return time;
     }

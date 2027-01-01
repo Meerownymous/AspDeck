@@ -19,21 +19,22 @@ namespace AspDeck.Ingredient;
 public sealed class RefusedValuesReport() : IngredientEnvelope(
     new AsIngredient(
         Place.BeforeRoute,
-        app => app.Use(async (context, next) =>
-        {
-            var shapes = BodyShapes(context);
-            if (shapes.Length > 0)
-                context.Request.EnableBuffering();
-            await next(context);
-            if (IsEmpty400(context.Response))
-                foreach (
-                    var (json, shape) in
-                    TextJsons(context)
-                        .Concat(shapes.Select(shape => (context.Request.Body, shape)))
-                        .Take(1)
-                )
-                    await Report(context, json, shape);
-        })
+        app =>
+            app.Use(async (context, next) =>
+            {
+                var shapes = BodyShapes(context);
+                if (shapes.Length > 0)
+                    context.Request.EnableBuffering();
+                await next(context);
+                if (IsEmpty400(context.Response))
+                    foreach (
+                        var (json, shape) in
+                        TextJsons(context)
+                            .Concat(shapes.Select(shape => (context.Request.Body, shape)))
+                            .Take(1)
+                    )
+                        await Report(context, json, shape);
+            })
     )
 )
 {

@@ -13,7 +13,10 @@ public sealed class FileVideos(string folder) : IVideos
         {
             await using (var file = File.Create(unfinished))
                 await video.CopyToAsync(file, cancel);
-            File.Move(unfinished, Path(id));
+            File.Move(
+                unfinished,
+                Path(id)
+            );
         }
         finally
         {
@@ -22,7 +25,8 @@ public sealed class FileVideos(string folder) : IVideos
         return id;
     }
 
-    public bool Has(Guid id) => File.Exists(Path(id));
+    public bool Has(Guid id) =>
+        File.Exists(Path(id));
 
     public string Path(Guid id) =>
         System.IO.Path.Combine(folder, $"{id}.mp4");

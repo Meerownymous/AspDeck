@@ -22,7 +22,10 @@ public sealed class FaultNamingDataSource(
 
     public void Dispose()
     {
-        foreach (var source in new[] { inner }.OfType<IDisposable>())
+        foreach (var source in
+            new[] { inner }
+                .OfType<IDisposable>()
+        )
             source.Dispose();
     }
 

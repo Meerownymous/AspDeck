@@ -20,7 +20,10 @@ public sealed class ValidationFilters(MethodInfo function, EndpointBuilder endpo
         GetEnumerator()
     {
         var filters = new List<Func<EndpointFilterFactoryContext, EndpointFilterDelegate, EndpointFilterDelegate>>();
-        if (function.GetParameters().Any(HasRules))
+        if (
+            function.GetParameters()
+                .Any(HasRules)
+        )
             AddFilters(filters);
         return filters.GetEnumerator();
     }
