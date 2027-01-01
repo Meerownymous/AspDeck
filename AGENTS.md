@@ -77,6 +77,20 @@ The session that built a change also opens its pull request, with a title and a 
 the session writes them there. Without them, the workflow `prose` fails. `scripts/prose-check` is a copy of the
 one in the Home repo.
 
+## Publish
+
+The maintainer tags a commit of `main` with the version, such as `0.7.0`, and pushes the tag. This starts the job `publish`
+of `ci-cd.yml`, which pushes every package to NuGet.
+
+The job needs no stored key, because nuget.org trusts it through a policy under Trusted Publishing:
+
+| Setting | Value |
+| --- | --- |
+| Repository owner | `Meerownymous` |
+| Repository | `AspDeck` |
+| Workflow file | `ci-cd.yml` |
+| Secret `NUGET_USER` of the repository | the profile name of the nuget.org account that owns the policy |
+
 ## Agent skills
 
 ### Issue tracker
