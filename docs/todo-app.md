@@ -8,12 +8,12 @@ come from [Eluvion](https://github.com/Meerownymous/Eluvion). The package `AspDe
 new Post("/todos",
     new TodoCreation(todos)
         .Taking(new JsonBody<NewTodo>())
-        .Responding(new Created201(), new Unprocessable422())
+        .Responding(new Created201())
 )
 ```
 
-You can read this route like a sentence. It creates a todo from the JSON body and returns 201, or 422 if the title is
-refused. Each new route adds one more sentence, so even an app with many routes is easy to read.
+You can read this route like a sentence. It creates a todo from the JSON body and returns 201. Each new route adds
+one more sentence, so even an app with many routes is easy to read.
 
 ```bash
 dotnet add package AspDeck.Eluvion
@@ -88,33 +88,34 @@ $ curl http://localhost:5001/todos
 > **Dev:** As a developer, I want to keep everything about HTTP in the route.
 
 The list needs no input from the user, so a function was enough. Now we write our first use case. It takes the id and
-has two possible outcomes, a `Todo` or a `NoSuchTodo`:
+has two possible outcomes, a `Todo` or a `NoSuch`, one of the refusals that Eluvion brings:
 
 ```csharp
 public sealed class TodoSearch(ITodos todos)
-    : UseCaseEnvelope<Guid, OneOf<Todo, NoSuchTodo>>(id =>
+    : UseCaseEnvelope<Guid, OneOf<Todo, NoSuch<Guid>>>(id =>
         id.Craft(new FoundTodo(todos))
     );
 ```
 
 It has only one step, `FoundTodo`, a small class that looks up the todo in the `ITodos`. The route says where the id
-comes from. It also lists one answer for each outcome, in the same order as the outcomes:
+comes from, and how it answers the todo:
 
 ```csharp
 new Get("/todos/{id}",
     new TodoSearch(todos)
         .Taking(new RouteValue<Guid>("id"))
-        .Responding(new Ok200(), new NotFound404())
+        .Responding(new Ok200())
 )
 ```
 
 | Request | Answer |
 | --- | --- |
 | the id of an existing todo | 200 with the todo |
-| an id that no todo has | 404 |
+| an id that no todo has | 404 with the id |
 | `/todos/tea`, where `tea` isn't an id | 400, and the use case doesn't run |
 
-If you forget the `NotFound404`, the app doesn't compile.
+The 404 is the [usual answer](use-cases.md#the-usual-answer-to-a-refusal) to a `NoSuch`, so no route repeats it. For an
+outcome without a usual answer, such as a second kind of todo, the app doesn't compile until the route names one.
 
 ## A new todo passes a chain of steps
 
@@ -125,7 +126,7 @@ This use case has several steps, which run from top to bottom:
 
 ```csharp
 public sealed class TodoCreation(ITodos todos)
-    : UseCaseEnvelope<NewTodo, OneOf<Todo, RefusedTitle>>(wish =>
+    : UseCaseEnvelope<NewTodo, OneOf<Todo, Unacceptable>>(wish =>
         wish
             .VerifiedAgainst(new BlankTitle())
             .Craft(new WishAsTodo())
@@ -135,13 +136,15 @@ public sealed class TodoCreation(ITodos todos)
 ```
 
 The wish is what the user sends. Here it is a `NewTodo` with a title. If the title is blank, the first step ends the
-chain with a `RefusedTitle`, and nothing is saved:
+chain with an `Unacceptable`, and nothing is saved:
 
 ```csharp
 public sealed class BlankTitle()
-    : CaseEnvelope<NewTodo, OneOf<Todo, RefusedTitle>>(
-        wish => string.IsNullOrWhiteSpace(wish.Title),
-        wish => new RefusedTitle(wish.Title)
+    : CraftEnvelope<NewTodo, IOptional<OneOf<Todo, Unacceptable>>>(
+        new ConditionalCraft<NewTodo, OneOf<Todo, Unacceptable>>(
+            wish => string.IsNullOrWhiteSpace(wish.Title),
+            _ => new Unacceptable("A todo needs a title.")
+        )
     );
 ```
 
@@ -151,7 +154,7 @@ The route takes the wish from the JSON body:
 new Post("/todos",
     new TodoCreation(todos)
         .Taking(new JsonBody<NewTodo>())
-        .Responding(new Created201(), new Unprocessable422())
+        .Responding(new Created201())
 )
 ```
 
@@ -163,7 +166,7 @@ $ curl http://localhost:5001/todos --json '{"title": "Buy tea"}'
 | Body | Answer |
 | --- | --- |
 | `{"title": "Buy tea"}` | 201 with the new todo |
-| `{"title": " "}` | 422 with the refused title |
+| `{"title": " "}` | 422 with the text `A todo needs a title.` |
 | `{}` | 400 with the name of the missing value, and the use case doesn't run |
 
 ## A todo is done, even after two clicks
@@ -177,7 +180,7 @@ The app only needs the id here, so the request has no body:
 new Post("/todos/{id}/done",
     new TodoCompletion(todos)
         .Taking(new RouteValue<Guid>("id"))
-        .Responding(new Ok200(), new NotFound404())
+        .Responding(new Ok200())
 )
 ```
 
@@ -201,17 +204,17 @@ await new WebApp(
         new Get("/todos/{id}",
             new TodoSearch(todos)
                 .Taking(new RouteValue<Guid>("id"))
-                .Responding(new Ok200(), new NotFound404())
+                .Responding(new Ok200())
         ),
         new Post("/todos",
             new TodoCreation(todos)
                 .Taking(new JsonBody<NewTodo>())
-                .Responding(new Created201(), new Unprocessable422())
+                .Responding(new Created201())
         ),
         new Post("/todos/{id}/done",
             new TodoCompletion(todos)
                 .Taking(new RouteValue<Guid>("id"))
-                .Responding(new Ok200(), new NotFound404())
+                .Responding(new Ok200())
         )
     )
 ).RunAsync();
@@ -231,7 +234,7 @@ In a test, you run a use case with `Yield`:
 [Fact]
 public async Task RefusesBlankTitleWithoutServer() =>
     Assert.Equal(
-        new RefusedTitle(" "),
+        new Unacceptable("A todo needs a title."),
         await new TodoCreation(new RamTodos())
             .Yield(new NewTodo(" "))
     );

@@ -11,9 +11,10 @@ public sealed class RuleIdTests
         Assert.Equal(
             [
                 $"DECK1001_{nameof(UnfillableRecordRule)}",
-                $"DECK1002_{nameof(DroppedTaskRule)}"
+                $"DECK1002_{nameof(DroppedTaskRule)}",
+                $"DECK1003_{nameof(UnansweredRefusalRule)}"
             ],
-            new DiagnosticAnalyzer[] { new UnfillableRecordRule(), new DroppedTaskRule() }
+            new DiagnosticAnalyzer[] { new UnfillableRecordRule(), new DroppedTaskRule(), new UnansweredRefusalRule() }
                 .SelectMany(rule => rule.SupportedDiagnostics)
                 .Select(diagnostic => $"{diagnostic.Id}Rule")
         );

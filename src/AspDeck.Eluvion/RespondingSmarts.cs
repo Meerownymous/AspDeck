@@ -6,9 +6,9 @@ using OneOf;
 namespace AspDeck.Eluvion;
 
 /// <summary>
-/// Smart that answers with the outcome of a use case.
+/// Smarts that answer with the outcome of a use case.
 /// </summary>
-public static class RespondingSmarts
+public static partial class RespondingSmarts
 {
     /// <summary>
     /// Answer to the only outcome.
@@ -22,7 +22,7 @@ public static class RespondingSmarts
     /// <summary>
     /// Refuses a single answer for several outcomes.
     /// </summary>
-    [Obsolete("The use case has several outcomes. Name an answer for each one, in their order.", true)]
+    [Obsolete("The use case has several outcomes. Name an answer for each one, in their order. Only an IRefusal at the end needs none.", true)]
     [OverloadResolutionPriority(1)]
     public static IHttpAnswer Responding<TWish, TOutcome, TAnswer>(
         this TakingUseCase<TWish, TOutcome> useCase,
@@ -42,8 +42,8 @@ public static class RespondingSmarts
     ) =>
         new RespondingHttpAnswer<TCase0, TCase1>(
             useCase,
-            first,
-            second
+            new ContentGivingCaseAnswer(first),
+            new ContentGivingCaseAnswer(second)
         );
 
     /// <summary>
@@ -57,9 +57,9 @@ public static class RespondingSmarts
     ) =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
             useCase,
-            first,
-            second,
-            third
+            new ContentGivingCaseAnswer(first),
+            new ContentGivingCaseAnswer(second),
+            new ContentGivingCaseAnswer(third)
         );
 
     /// <summary>
@@ -74,10 +74,10 @@ public static class RespondingSmarts
     ) =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
             useCase,
-            first,
-            second,
-            third,
-            fourth
+            new ContentGivingCaseAnswer(first),
+            new ContentGivingCaseAnswer(second),
+            new ContentGivingCaseAnswer(third),
+            new ContentGivingCaseAnswer(fourth)
         );
 
     /// <summary>
@@ -93,11 +93,11 @@ public static class RespondingSmarts
     ) =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
             useCase,
-            first,
-            second,
-            third,
-            fourth,
-            fifth
+            new ContentGivingCaseAnswer(first),
+            new ContentGivingCaseAnswer(second),
+            new ContentGivingCaseAnswer(third),
+            new ContentGivingCaseAnswer(fourth),
+            new ContentGivingCaseAnswer(fifth)
         );
 
     /// <summary>
@@ -114,12 +114,12 @@ public static class RespondingSmarts
     ) =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
             useCase,
-            first,
-            second,
-            third,
-            fourth,
-            fifth,
-            sixth
+            new ContentGivingCaseAnswer(first),
+            new ContentGivingCaseAnswer(second),
+            new ContentGivingCaseAnswer(third),
+            new ContentGivingCaseAnswer(fourth),
+            new ContentGivingCaseAnswer(fifth),
+            new ContentGivingCaseAnswer(sixth)
         );
 
     /// <summary>
@@ -134,7 +134,7 @@ public static class RespondingSmarts
         new RespondingMixedHttpAnswer<TCase0, TCase1, TResult>(
             useCase,
             firstOutcomeAsResult,
-            second
+            new ContentGivingCaseAnswer(second)
         );
 
     /// <summary>
@@ -150,8 +150,8 @@ public static class RespondingSmarts
         new RespondingMixedHttpAnswer<TCase0, TCase1, TCase2, TResult>(
             useCase,
             firstOutcomeAsResult,
-            second,
-            third
+            new ContentGivingCaseAnswer(second),
+            new ContentGivingCaseAnswer(third)
         );
 
     /// <summary>
@@ -168,9 +168,9 @@ public static class RespondingSmarts
         new RespondingMixedHttpAnswer<TCase0, TCase1, TCase2, TCase3, TResult>(
             useCase,
             firstOutcomeAsResult,
-            second,
-            third,
-            fourth
+            new ContentGivingCaseAnswer(second),
+            new ContentGivingCaseAnswer(third),
+            new ContentGivingCaseAnswer(fourth)
         );
 
     /// <summary>
@@ -188,10 +188,10 @@ public static class RespondingSmarts
         new RespondingMixedHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TResult>(
             useCase,
             firstOutcomeAsResult,
-            second,
-            third,
-            fourth,
-            fifth
+            new ContentGivingCaseAnswer(second),
+            new ContentGivingCaseAnswer(third),
+            new ContentGivingCaseAnswer(fourth),
+            new ContentGivingCaseAnswer(fifth)
         );
 
     /// <summary>
@@ -210,11 +210,11 @@ public static class RespondingSmarts
         new RespondingMixedHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5, TResult>(
             useCase,
             firstOutcomeAsResult,
-            second,
-            third,
-            fourth,
-            fifth,
-            sixth
+            new ContentGivingCaseAnswer(second),
+            new ContentGivingCaseAnswer(third),
+            new ContentGivingCaseAnswer(fourth),
+            new ContentGivingCaseAnswer(fifth),
+            new ContentGivingCaseAnswer(sixth)
         );
 
     /// <summary>

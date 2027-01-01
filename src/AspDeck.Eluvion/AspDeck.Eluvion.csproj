@@ -11,7 +11,7 @@
 
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
-        <PackageReference Include="Eluvion" Version="0.3.0" />
+        <PackageReference Include="Eluvion" Version="0.4.0" />
     </ItemGroup>
 
     <ItemGroup>

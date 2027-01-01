@@ -535,4 +535,23 @@ public sealed class TakingUseCaseTests
                 new OrderingCode($"new OrderEditing(orders).Taking({arguments}).Responding(new Ok200(), new NotFound404())")
             )
         );
+
+    [Fact]
+    public async Task HandsCancellationToUseCase() =>
+        Assert.Equal(
+            "true",
+            (
+                await new HostAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new Get("/orders/{position}",
+                                new CancellableWish()
+                                    .Taking(new RouteValue<int>("position"))
+                                    .Responding(new Ok200())
+                            )
+                        )
+                    )
+                ).Answer("/orders/0")
+            ).Body
+        );
 }
