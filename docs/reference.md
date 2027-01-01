@@ -208,3 +208,5 @@ function. If your app adds checks with `AddHealthChecks` of ASP.NET, each `Healt
 | `GivenSettings` | names and values in the code |
 | `SectionSettings` | the part of other settings below one name |
 | `NonEmptySettings` | other settings. It throws if a value is an empty text. |
+
+`.Ranged(min, max)` behind a number throws if the number is outside of the range. The class for it is `RangedNonNull`.

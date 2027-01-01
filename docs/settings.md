@@ -35,6 +35,19 @@ new WebApp(
 `settings.Value<int>("Orders:Limit")` reads a number without a fallback. If the value is missing, you get an exception
 that tells you its name.
 
+If only some numbers make sense, say so with `Ranged`:
+
+```csharp
+// If somebody writes 0 or 5000, the app doesn't start.
+var limit =
+    settings.Value("Orders:Limit", 5).Ranged(1, 100);
+```
+
+`Ranged` works for every kind of number, and both ends belong to the range. The fallback has to be in the range too.
+
+The exception says `The number settings.Value("Orders:Limit", 5) is outside of 1 to 100.` It shows your code instead of the
+number, so put `Ranged` directly behind `Value`. Then you see the name of the setting.
+
 A setting can also have several values:
 
 | In the file | How you read it |
@@ -80,4 +93,4 @@ new GivenSettings(("Orders:Limit", "3"))
 
 A use case takes the value itself, such as `limit` above. That way, you can see in its constructor what it needs.
 
-`AppSettings`, `GivenSettings` and `Section` are in the namespace `AspDeck.Setting`.
+`AppSettings`, `GivenSettings`, `Section` and `Ranged` are in the namespace `AspDeck.Setting`.
