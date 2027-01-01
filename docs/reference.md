@@ -142,6 +142,7 @@ another answer. Classes without a package here are in `AspDeck.Http`. You can al
 | `SizeLimitedBody` | another value, from a body of limited size. For a `JsonBody`, you also get it with `.SizeLimited(bytes)`. |
 | `EmptyRequestValue` | nothing |
 | `BodyExpectingValue` | another value. The app doesn't start if the HTTP method has no body. |
+| `NullItemRefusingValue` | another value that was read from JSON. It refuses a [null in a list](routes.md#a-null-in-a-list). |
 | `ProblemDescribingValue` | another value. OpenAPI describes its 400 with the list of errors. |
 | `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion`. Its wish is a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
 

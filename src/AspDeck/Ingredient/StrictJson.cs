@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -32,8 +33,67 @@ public sealed class StrictJson() : IngredientEnvelope(
                 new[] { options.TypeInfoResolver }
                     .OfType<IJsonTypeInfoResolver>()
         )
-            options.TypeInfoResolver = resolver.WithAddedModifier(RequireStructValues);
+            options.TypeInfoResolver = 
+                resolver
+                    .WithAddedModifier(RequireStructValues)
+                    .WithAddedModifier(RefuseNullItems);
     }
+
+    private static void RefuseNullItems(JsonTypeInfo shape)
+    {
+        if (shape.Options.RespectNullableAnnotations && shape.Properties.Any(MayBeList))
+        {
+            var checks = new Lazy<Func<object, bool>[]>(() => RecordChecks(shape));
+            shape.OnDeserialized +=
+                record =>
+                {
+                    if (checks.Value.Any(holdsNull => holdsNull(record)))
+                        throw new JsonException("A list or dictionary holds a null that its declaration doesn't allow.");
+                };
+        }
+    }
+
+    private static Func<object, bool>[] RecordChecks(JsonTypeInfo shape) =>
+        new FilledProperties(shape)
+            .Where(MayBeList)
+            .SelectMany(property =>
+                new[] { property.Get }
+                    .OfType<Func<object, object?>>()
+                    .SelectMany(recordAsValue =>
+                        PropertyChecks(
+                            property,
+                            record =>
+                                new[] { recordAsValue(record) }
+                                    .OfType<object>()
+                        )
+                    )
+            ).ToArray();
+
+    private static IEnumerable<Func<object, bool>> PropertyChecks(
+        JsonPropertyInfo property,
+        Func<object, IEnumerable<object>> recordAsLists
+    )
+    {
+        foreach (
+            var holdNull in
+            new NullItemChecks(
+                property.Options.GetTypeInfo(property.PropertyType),
+                new PropertyNullability(property)
+            )
+        )
+            yield return
+                record =>
+                    holdNull(recordAsLists(record));
+    }
+
+    private static bool MayBeList(JsonPropertyInfo property) =>
+        property.PropertyType != typeof(string)
+        && property.PropertyType.IsAssignableTo(typeof(IEnumerable))
+        && new NullFallback<JsonConverter, bool>(
+            property.CustomConverter,
+            _ => false,
+            () => true
+        ).Value();
 
     private static void RequireStructValues(JsonTypeInfo shape)
     {
