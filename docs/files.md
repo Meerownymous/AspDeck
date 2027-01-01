@@ -79,6 +79,31 @@ const response = await fetch("/videos", {
 const id = await response.json();
 ```
 
+## A smaller limit
+
+> **Ada:** As a user, I want the shop to stay fast, whatever other people send to it.\
+> **Dev:** As a developer, I want a route to refuse a body that is much larger than any real order.
+
+The app keeps a JSON body in memory while it reads it. With `.SizeLimited(…)`, a route takes only as many bytes as an order
+needs:
+
+```csharp
+new Post("/orders")
+    // At most 10 KB.
+    .Taking(new JsonBody<NewOrder>().SizeLimited(10_000))
+    .Responding(orders.Add, new Created201(), new Conflict409())
+```
+
+| Question | Answer |
+| --- | --- |
+| What does a client get for a larger body? | a 413, and your method doesn't run |
+| What about my own value that reads the body? | put it into a `SizeLimitedBody`: `new SizeLimitedBody<Csv>(10_000, new CsvBody())` |
+| What if a route has several limits? | the smallest one counts |
+| What if the body arrives in chunks? | the server also counts the few bytes between them |
+| How do I test the 413? | start a `WebApp` and send the request to its `Url`, because a `TestedApp` has no limit |
+
+`SizeLimited` and `SizeLimitedBody` are in the namespace `AspDeck.Http`.
+
 ## Send a file as a stream
 
 > **Ada:** As a user, I want to jump to the middle of a video without waiting for the first half.\

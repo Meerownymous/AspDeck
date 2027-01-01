@@ -127,6 +127,7 @@ other route, and the method doesn't run.
 | a value from the path, including the path of a `RouteGroup` | `new RouteValue<Guid>("id")`, for a `Guid`, a number, a date or a text |
 | an [enum in the path](#an-enum-in-the-path) | `new RouteEnum<OrderState>("state")` |
 | the [`User`](logins.md#the-user) who is logged in | `new LoggedInUser()`, inside a `Closed` |
+| a JSON body of at most 100,000 bytes. A larger one gets a [413](files.md#a-smaller-limit). | `new JsonBody<NewTodo>().SizeLimited(100_000)` |
 | two to five of these | list them in the same order as the parameters of the method |
 | nothing | `.Taking()` |
 

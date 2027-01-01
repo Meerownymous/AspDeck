@@ -123,6 +123,7 @@ You can give one or several routes to `Closed`, `Open`, `RouteGroup` and `Limite
 | take up to five values, in the order of the method's parameters | `RouteValue<T>`, `RouteEnum<T>`, `JsonBody<T>`, `Base64Body`, `LoggedInUser` |
 | send the outcome as JSON | `Ok200`, `Created201`, `Unprocessable422` |
 | send no body | `NoContent204`, `NotFound404`, `Conflict409` |
+| refuse a body above 10 KB with a 413 | `.Taking(new JsonBody<NewTodo>().SizeLimited(10_000))` |
 
 The method in `.Responding(…)` can return a `Task`. It can also take a `CancellationToken` as its last parameter.
 
