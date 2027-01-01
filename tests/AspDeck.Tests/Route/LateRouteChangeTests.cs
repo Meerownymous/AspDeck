@@ -33,13 +33,12 @@ public sealed class LateRouteChangeTests
                     _ => { },
                     endpoints =>
                     {
-                        groups.Add(
-                            endpoints.MapGroup("/admin")
-                        );
+                        groups.Add(endpoints.MapGroup("/admin"));
                         groups[0].MapGet("/users", () => "Ada");
                     }
                 ),
-                new GivenClientLogin("ada", "green tea").Route()
+                new GivenClientLogin("ada", "green tea")
+                    .Route()
             );
         var login = new AsIngredient(Place.Routes, _ => groups[0].RequireAuthorization());
 
@@ -69,7 +68,8 @@ public sealed class LateRouteChangeTests
                             group =>
                                 new RouteGroup(
                                     target == "a group in a RouteGroup" ? "/shop" : "",
-                                    new GivenClientLogin("ada", "green tea").Route(),
+                                    new GivenClientLogin("ada", "green tea")
+                                        .Route(),
                                     group
                                 ),
                             (group, orders) =>
@@ -96,7 +96,8 @@ public sealed class LateRouteChangeTests
                 await new HostAnswers(
                     new TestedApp(
                         new Routes(
-                            new GivenClientLogin("ada", "green tea").Route(),
+                            new GivenClientLogin("ada", "green tea")
+                                .Route(),
                             new AsRoute(
                                 new ControllersRoute().Configure,
                                 endpoints =>
@@ -121,7 +122,8 @@ public sealed class LateRouteChangeTests
                         new LateChangedRoutes(
                             group =>
                                 new JoinedRoute(
-                                    new GivenClientLogin("ada", "green tea").Route(),
+                                    new GivenClientLogin("ada", "green tea")
+                                        .Route(),
                                     group
                                 ),
                             group => group.RequireAuthorization()
@@ -264,12 +266,14 @@ public sealed class LateRouteChangeTests
                                         ),
                                     "in an Open" =>
                                         new JoinedRoute(
-                                            new GivenClientLogin("ada", "green tea").Route(),
+                                            new GivenClientLogin("ada", "green tea")
+                                                .Route(),
                                             new Open(new RoleAccess("admin"), group)
                                         ),
                                     "in a RouteGroup of an Open" =>
                                         new JoinedRoute(
-                                            new GivenClientLogin("ada", "green tea").Route(),
+                                            new GivenClientLogin("ada", "green tea")
+                                                .Route(),
                                             new Open(new RoleAccess("admin"), new RouteGroup("/shop", group))
                                         ),
                                     _ => new RouteGroup("/shop", group)

@@ -17,9 +17,7 @@ public abstract class RequestValueEnvelope<T>(
     /// </summary>
     public RequestValueEnvelope(Func<HttpContext, OneOf<T, RefusedRequest>> requestAsValue) : this(
         request =>
-            Task.FromResult(
-                requestAsValue(request)
-            ),
+            Task.FromResult(requestAsValue(request)),
         _ => { }
     )
     { }

@@ -24,9 +24,7 @@ public sealed class AppSettingsTests
     public void ReadsUserSecretsInDevelopmentAlone(string environment, string expectedSecret)
     {
         var secretsPath = PathHelper.GetSecretsPathFromSecretsId("aspdeck-tests");
-        Directory.CreateDirectory(
-            Path.Combine(secretsPath, "..")
-        );
+        Directory.CreateDirectory(Path.Combine(secretsPath, ".."));
         File.WriteAllText(secretsPath, """{ "Login:Secret": "of the user" }""");
         var secret =
             new TestAppSettings(environment)

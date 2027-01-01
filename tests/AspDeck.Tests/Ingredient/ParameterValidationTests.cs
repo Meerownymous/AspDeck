@@ -51,9 +51,7 @@ public sealed class ParameterValidationTests
             (
                 await new PostedParcelAnswers(
                     """{"count":0,"tea":{"name":"Green"}}""",
-                    new Routes(
-                        new Get("/", () => 1)
-                    ),
+                    new Routes(new Get("/", () => 1)),
                     new AsIngredient(Place.Routes, app => app.MapPost("/orders", (MarkedOrder order) => order.Count))
                 ).Answer("/orders")
             ).Body
@@ -115,11 +113,7 @@ public sealed class ParameterValidationTests
                         .AddSingleton(new TeaCatalog())
                         .AddKeyedSingleton("night", new OrderedTea("G"))
                 ),
-                new Routes(
-                    new CompiledRoute(
-                        new NewOrderCode("", $"new Post(\"/\", ({parameters}) => \"ran\")")
-                    )
-                )
+                new Routes(new CompiledRoute(new NewOrderCode("", $"new Post(\"/\", ({parameters}) => \"ran\")")))
             ).Answer("/")
         );
 
@@ -268,9 +262,7 @@ public sealed class ParameterValidationTests
             await new PostedParcelAnswers(
                 new AddedValidation(),
                 new AsIngredient(builder => builder.Services.AddKeyedSingleton("night", new OrderedTea("G"))),
-                new Routes(
-                    new Post("/", ([FromKeyedServices("night")] OrderedTea tea) => "ran")
-                )
+                new Routes(new Post("/", ([FromKeyedServices("night")] OrderedTea tea) => "ran"))
             ).Answer("/")
         );
 

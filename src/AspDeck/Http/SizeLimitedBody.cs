@@ -20,9 +20,7 @@ public sealed class SizeLimitedBody<T>(int maxBytes, IRequestValue<T> inner) : R
         IEndpointConventionBuilder conventions = endpoint;
         conventions.Add(builder =>
             builder.Metadata.Add(
-                new RequestSizeLimitAttribute(
-                    SmallestLimit(maxBytes, builder.Metadata)
-                )
+                new RequestSizeLimitAttribute(SmallestLimit(maxBytes, builder.Metadata))
             )
         );
         endpoint.Produces(StatusCodes.Status413PayloadTooLarge);

@@ -126,9 +126,7 @@ public sealed class ProviderApp(string userName, string rolesClaim, string[] rol
     ) =>
         new[]
             {
-                JsonSerializer.Deserialize<Code>(
-                    Base64UrlEncoder.Decode(form["code"])
-                )
+                JsonSerializer.Deserialize<Code>(Base64UrlEncoder.Decode(form["code"]))
             }.OfType<Code>()
             .Where(code => IsFromClient(form, code))
             .Select(code =>
@@ -149,9 +147,7 @@ public sealed class ProviderApp(string userName, string rolesClaim, string[] rol
         && form["client_secret"] == "green tea"
         && form["redirect_uri"] == code.RedirectUri
         && code.Challenge == Base64UrlEncoder.Encode(
-            SHA256.HashData(
-                Encoding.ASCII.GetBytes($"{form["code_verifier"]}")
-            )
+            SHA256.HashData(Encoding.ASCII.GetBytes($"{form["code_verifier"]}"))
         );
 
     private static string IdToken(Code code, SecurityKey key, string userName, string rolesClaim, string[] roles) =>

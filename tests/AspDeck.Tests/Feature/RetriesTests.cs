@@ -31,9 +31,7 @@ public sealed class RetriesTests
 
         Assert.Equal(
             "failed",
-            await outcome.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -56,9 +54,7 @@ public sealed class RetriesTests
 
         Assert.Equal(
             "5001 failed, next after 04:16:00",
-            await outcome.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -90,9 +86,7 @@ public sealed class RetriesTests
 
         Assert.Equal(
             expected,
-            await outcome.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -117,9 +111,7 @@ public sealed class RetriesTests
 
         Assert.Equal(
             expected,
-            await outcome.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -142,9 +134,7 @@ public sealed class RetriesTests
 
         Assert.Equal(
             "failed",
-            await outcome.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -174,9 +164,7 @@ public sealed class RetriesTests
 
         Assert.Equal(
             "failed",
-            await outcome.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -189,9 +177,7 @@ public sealed class RetriesTests
             new TestedApp(
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(messages)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
                     )
                 ),
                 new Jobs<Mail>(
@@ -204,9 +190,7 @@ public sealed class RetriesTests
                 ).WithRetries(_ => throw new FormatException())
             );
         await app.StartAsync();
-        await outcome.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Single(
             messages,
@@ -237,9 +221,7 @@ public sealed class RetriesTests
 
         Assert.Equal(
             "failed",
-            await outcome.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -264,9 +246,7 @@ public sealed class RetriesTests
 
         Assert.Equal(
             "1 failed, next after 00:01:00",
-            await outcome.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 }

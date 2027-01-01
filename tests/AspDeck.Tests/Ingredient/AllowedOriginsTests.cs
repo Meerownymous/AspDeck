@@ -139,9 +139,7 @@ public sealed class AllowedOriginsTests
                         "https://shop.example",
                         new FrontendApp(folder, [("wwwroot/index.html", "<h1>Tea</h1>")], ingredients)
                     )
-                ).Answer(
-                    new HttpRequestMessage(HttpMethod.Put, "https://api.example/orders/7")
-                )
+                ).Answer(new HttpRequestMessage(HttpMethod.Put, "https://api.example/orders/7"))
             );
 
         Assert.Equal(
@@ -435,9 +433,7 @@ public sealed class AllowedOriginsTests
                         new AllowedRequests(_ => false),
                         new Routes(new Post("/orders", () => "Ordered"))
                     )
-                ).Answer(
-                    new HttpRequestMessage(HttpMethod.Post, "/orders")
-                )
+                ).Answer(new HttpRequestMessage(HttpMethod.Post, "/orders"))
             ).Status
         );
 
@@ -496,8 +492,7 @@ public sealed class AllowedOriginsTests
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
                 new AllowedOrigins(
                     ["https://shop.example"],
-                    new LocationExposingFeature()
-                        .InDevelopment()
+                    new LocationExposingFeature().InDevelopment()
                 )
             );
         await app.StartAsync();

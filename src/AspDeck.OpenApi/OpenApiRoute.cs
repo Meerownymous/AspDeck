@@ -18,9 +18,7 @@ namespace AspDeck.OpenApi;
 // another Closed, unless a Described names it. Anyone who may use this route may read the description: everyone, or inside
 // a Closed only callers with its login.
 public sealed class OpenApiRoute(params IFeature<OpenApiOptions>[] features) : RouteEnvelope(
-    new DescribingRoute(
-        new JoinedFeature<OpenApiOptions>(features)
-    )
+    new DescribingRoute(new JoinedFeature<OpenApiOptions>(features))
 )
 {
     private const string PATH = "/openapi.json";

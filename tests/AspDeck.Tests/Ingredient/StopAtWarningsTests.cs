@@ -85,9 +85,7 @@ public sealed class StopAtWarningsTests
                 new TestedApp(
                     new StopAtWarnings(),
                     new StartWarning("No tea.", _ => true),
-                    new Log(
-                        new ProviderTarget(() => new BufferingLoggerProvider(messages))
-                    )
+                    new Log(new ProviderTarget(() => new BufferingLoggerProvider(messages)))
                 )
         )
             await Record.ExceptionAsync(() => app.StartAsync());

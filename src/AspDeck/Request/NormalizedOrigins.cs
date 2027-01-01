@@ -25,9 +25,8 @@ public sealed class NormalizedOrigins(params string[] names) : IEnumerable<strin
             );
 
     private static string BrowserSpelling(Uri url) =>
-        new CorsPolicyBuilder(
-            url.GetLeftPart(UriPartial.Authority)
-        ).Build()
+        new CorsPolicyBuilder(url.GetLeftPart(UriPartial.Authority))
+            .Build()
             .Origins[0];
 
     private static bool IsOrigin(Uri url) =>

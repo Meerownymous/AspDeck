@@ -16,3 +16,14 @@ public sealed class SectionSettings(string section, ISettings inner) : ISettings
     public IReadOnlyDictionary<string, T> ValueMap<T>(string name) where T : IParsable<T> =>
         inner.ValueMap<T>($"{section}:{name}");
 }
+
+/// <summary>
+/// Smarts that narrow settings to a section.
+/// </summary>
+public static partial class SectionSettingsSmarts
+{
+    /// <summary>
+    /// Settings below the given name.
+    /// </summary>
+    public static ISettings Section(this ISettings settings, string name) => new SectionSettings(name, settings);
+}

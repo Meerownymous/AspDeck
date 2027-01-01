@@ -19,8 +19,12 @@ public sealed class ContentGivingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
         Enumerable
             .Repeat(value, 1)
             .OfType<IRefusal>()
-            .Select(refusal => ContentResult(refusal.Content(), Content(typeof(T))))
-            .Concat(
+            .Select(refusal =>
+                ContentResult(
+                    refusal.Content(),
+                    Content(typeof(T))
+                )
+            ).Concat(
                 Enumerable
                     .Repeat(value, 1)
                     .Select(inner.Result)

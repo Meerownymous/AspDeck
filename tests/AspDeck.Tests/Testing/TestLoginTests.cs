@@ -33,11 +33,8 @@ public sealed class TestLoginTests
     public async Task GivesNoUserToOtherApp() =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "[]"),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new ClaimsRoute())
-                )
-            ).Answer("/claims")
+            await new HostAnswers(new TestedApp(new Routes(new ClaimsRoute())))
+                .Answer("/claims")
         );
 
     [Theory]
@@ -102,9 +99,8 @@ public sealed class TestLoginTests
     public async Task NeedsNoSecretForBasicAuth() =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, """["bob","bob"]"""),
-            await new HostAnswers(
-                new BasicAuthApp("green tea", new TestLogin("bob"))
-            ).Answer("/claims")
+            await new HostAnswers(new BasicAuthApp("green tea", new TestLogin("bob")))
+                .Answer("/claims")
         );
 
     [Theory]

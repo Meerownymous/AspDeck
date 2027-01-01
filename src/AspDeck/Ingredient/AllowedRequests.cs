@@ -22,9 +22,7 @@ public sealed class AllowedRequests(Func<HttpContext, Task<bool>> allowed) : Ing
     /// Requests that a synchronous function allows.
     /// </summary>
     public AllowedRequests(Func<HttpContext, bool> allowed) : this(request =>
-        Task.FromResult(
-            allowed(request)
-        )
+        Task.FromResult(allowed(request))
     )
     { }
 }

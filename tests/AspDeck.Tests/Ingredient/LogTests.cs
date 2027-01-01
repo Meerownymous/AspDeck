@@ -25,9 +25,7 @@ public sealed class LogTests
             new AllPermutations<IIngredient>(
                 new Url("http://localhost:5001"),
                 new Routes(new Get("/hello", () => "Hello!")),
-                new Log(
-                    new ProviderTarget(() => new BufferingLoggerProvider(messages))
-                )
+                new Log(new ProviderTarget(() => new BufferingLoggerProvider(messages)))
             )
         )
         {
@@ -49,11 +47,7 @@ public sealed class LogTests
     {
         using var provider = new BufferingLoggerProvider(new ConcurrentQueue<string>());
         using var app =
-            new TestedApp(
-                new Log(
-                    new ProviderTarget(() => provider)
-                )
-            );
+            new TestedApp(new Log(new ProviderTarget(() => provider)));
 
         Assert.Equal(
             [provider],
@@ -70,8 +64,7 @@ public sealed class LogTests
             new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
                 new Log(
-                    new ConsoleTarget()
-                        .InDevelopment(),
+                    new ConsoleTarget().InDevelopment(),
                     new ProviderTarget(() => new BufferingLoggerProvider(new ConcurrentQueue<string>()))
                 )
             );
@@ -90,10 +83,7 @@ public sealed class LogTests
         using var app =
             new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Staging" }),
-                new Log(
-                    new ConsoleTarget()
-                        .InDevelopment()
-                )
+                new Log(new ConsoleTarget().InDevelopment())
             );
 
         Assert.Contains(
@@ -106,11 +96,7 @@ public sealed class LogTests
     public async Task RefusesTargetThatNeverWrites()
     {
         using var app =
-            new TestedApp(
-                new Log(
-                    new ProviderTarget(() => NullLoggerProvider.Instance)
-                )
-            );
+            new TestedApp(new Log(new ProviderTarget(() => NullLoggerProvider.Instance)));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
     }
@@ -141,9 +127,7 @@ public sealed class LogTests
             new AllPermutations<IIngredient>(
                 new Url("http://localhost:5001"),
                 new AsIngredient(builder =>
-                    builder.Logging.AddProvider(
-                        new GivenLoggerProvider(new MessageNotingLogger(messages))
-                    )
+                    builder.Logging.AddProvider(new GivenLoggerProvider(new MessageNotingLogger(messages)))
                 ),
                 new Log(new ConsoleTarget())
             )
@@ -169,12 +153,8 @@ public sealed class LogTests
         var secondMessages = new ConcurrentQueue<string>();
         using var app =
             new TestedApp(
-                new Log(
-                    new ProviderTarget(() => new BufferingLoggerProvider(firstMessages))
-                ),
-                new Log(
-                    new ProviderTarget(() => new BufferingLoggerProvider(secondMessages))
-                )
+                new Log(new ProviderTarget(() => new BufferingLoggerProvider(firstMessages))),
+                new Log(new ProviderTarget(() => new BufferingLoggerProvider(secondMessages)))
             );
         await Record.ExceptionAsync(() => app.StartAsync());
 

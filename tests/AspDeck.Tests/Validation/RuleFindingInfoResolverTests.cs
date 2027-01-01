@@ -19,9 +19,7 @@ public sealed class RuleFindingInfoResolverTests
         var answers =
             new PostedParcelAnswers(
                 body,
-                new Routes(
-                    new CompiledRoute(new NewOrderCode(records))
-                )
+                new Routes(new CompiledRoute(new NewOrderCode(records)))
             );
 
         Assert.All(

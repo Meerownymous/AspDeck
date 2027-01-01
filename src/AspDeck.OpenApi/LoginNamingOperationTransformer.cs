@@ -69,7 +69,7 @@ public sealed class LoginNamingOperationTransformer : IOpenApiOperationTransform
         || metadata
             .OfType<Opened>()
             .Select(opened => opened.NeedsLogin is false)
-            .LastOrDefault();
+            .LastOrDefault(false);
 
     private static async Task<string[]> PolicyLoginNames(IList<object> metadata, IServiceProvider services)
     {
@@ -79,9 +79,7 @@ public sealed class LoginNamingOperationTransformer : IOpenApiOperationTransform
                 metadata.OfType<IAuthorizeData>(),
                 metadata
                     .OfType<AuthorizationPolicy>()
-                    .Concat(
-                        RequirementPolicies(metadata)
-                    )
+                    .Concat(RequirementPolicies(metadata))
             );
         var appNames =
             await new AppSchemes(services)

@@ -31,3 +31,16 @@ public sealed class RedactedLog(params IFeature<IServiceCollection>[] features) 
     )
     { }
 }
+
+/// <summary>
+/// Smarts that set an option of a redacted log.
+/// </summary>
+public static partial class RedactedLogSmarts
+{
+    /// <summary>
+    /// Log that writes values of one kind the way the function shows them.
+    /// </summary>
+    public static RedactedLog Showing<T>(this RedactedLog log, Func<T, object> valueAsShown)
+        where T : notnull =>
+        new RedactedLog(log, new ShownFields<T>(valueAsShown));
+}

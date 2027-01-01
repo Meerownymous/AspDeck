@@ -314,9 +314,7 @@ public sealed class InOrders(IOrders orders)
     : EffectEnvelope<Order>(orders.Save);
 
 public sealed class OrderAsOutcome()
-    : CraftEnvelope<Order, OneOf<Order, RefusedCount>>(
-        order => order
-    );
+    : CraftEnvelope<Order, OneOf<Order, RefusedCount>>(order => order);
 ```
 
 ## A wish comes from the path

@@ -38,9 +38,7 @@ public sealed class ReverseProxy(params string[] proxies) : IngredientEnvelope(
     private static IPNetwork NetworkOrThrow(string proxy) =>
         IPNetwork.TryParse(proxy, out var network)
             ? network
-            : SingleAddress(
-                AddressOrThrow(proxy)
-            );
+            : SingleAddress(AddressOrThrow(proxy));
 
     private static IPNetwork SingleAddress(IPAddress address) =>
         new(

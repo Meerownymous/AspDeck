@@ -53,15 +53,13 @@ public sealed class RouteEnumTests
                 new UseCaseEchoRoutes()
             );
         var expected =
-            await new HostAnswers(
-                new TestedApp(routes)
-            ).Answer("/function/size/Huge");
+            await new HostAnswers(new TestedApp(routes))
+                .Answer("/function/size/Huge");
 
         Assert.Equal(
             expected,
-            await new HostAnswers(
-                new TestedApp(routes)
-            ).Answer($"/{kind}/size/{text}")
+            await new HostAnswers(new TestedApp(routes))
+                .Answer($"/{kind}/size/{text}")
         );
     }
 
@@ -242,8 +240,6 @@ public sealed class RouteEnumTests
     public void TakesOnlyEnum(string value, string parameter, params string[] errors) =>
         Assert.Equal(
             errors,
-            new CompilerErrors(
-                new MethodRouteCode(value, $"void Work({parameter})", "new NoContent204()")
-            )
+            new CompilerErrors(new MethodRouteCode(value, $"void Work({parameter})", "new NoContent204()"))
         );
 }

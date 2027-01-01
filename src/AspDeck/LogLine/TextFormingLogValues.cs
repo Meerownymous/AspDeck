@@ -86,9 +86,7 @@ public sealed class TextFormingLogValues(params KeyValuePair<string, object>[] v
                     Sequences()
                         .Where(sequence => ReferenceEquals(sequence, value))
                         .Select(JoinedElements)
-                        .FirstOrDefault(
-                            NullAsText(value)
-                        )
+                        .FirstOrDefault(NullAsText(value))
                 );
         }
         catch

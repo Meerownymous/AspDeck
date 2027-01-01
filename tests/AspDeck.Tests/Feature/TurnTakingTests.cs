@@ -55,13 +55,9 @@ public sealed class TurnTakingTests
                 ).WithTurns(turns)
             );
         await first.StartAsync();
-        await firstWait.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await firstWait.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await second.StartAsync();
-        await secondWait.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await secondWait.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["first"], runs);
     }
@@ -108,9 +104,7 @@ public sealed class TurnTakingTests
             foreach (var app in apps)
                 await app.StartAsync();
             using var limit =
-                new CancellationTokenSource(
-                    TimeSpan.FromSeconds(10)
-                );
+                new CancellationTokenSource(TimeSpan.FromSeconds(10));
             asking.Wait(limit.Token);
             gate.SetResult();
             answered.Wait(limit.Token);
@@ -157,9 +151,7 @@ public sealed class TurnTakingTests
                 ).WithTurns(turns)
             );
         await app.StartAsync();
-        await run.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await run.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["00:01:00", "00:01:00", "00:01:00", "run"],
@@ -184,17 +176,13 @@ public sealed class TurnTakingTests
                         firstWait.TrySetResult($"{time}");
                         return Timeout.InfiniteTimeSpan;
                     })
-                ).WithTurns(
-                    new AsTurns((_, _, _, _) => Task.FromResult(false))
-                )
+                ).WithTurns(new AsTurns((_, _, _, _) => Task.FromResult(false)))
             );
         await app.StartAsync();
 
         Assert.Equal(
             wait,
-            await firstWait.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await firstWait.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -223,9 +211,7 @@ public sealed class TurnTakingTests
                 ).WithTurns(turns)
             );
         await app.StartAsync();
-        await twoDays.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await twoDays.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.False(
             await turns.Take(
@@ -260,9 +246,7 @@ public sealed class TurnTakingTests
                 )
             );
         await app.StartAsync();
-        await secondTake.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await secondTake.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             [$"reminders {span}", "run", $"reminders {pause}"],
@@ -291,17 +275,13 @@ public sealed class TurnTakingTests
                     new WaitChangingClock(wait =>
                         wait == TimeSpan.FromDays(1) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan
                     )
-                ).WithTurns(
-                    new RamTurns(new GivenWallClock(() => now))
-                )
+                ).WithTurns(new RamTurns(new GivenWallClock(() => now)))
             );
         await app.StartAsync();
 
         Assert.Equal(
             "second run",
-            await secondRun.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await secondRun.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -315,9 +295,7 @@ public sealed class TurnTakingTests
             new TestedApp(
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(messages)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
                     )
                 ),
                 new Cycle(
@@ -339,9 +317,7 @@ public sealed class TurnTakingTests
                 )
             );
         await app.StartAsync();
-        await pause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["Warning: The cycle reminders lost its turn, so its work was told to stop. "],
@@ -379,9 +355,7 @@ public sealed class TurnTakingTests
         await app.StartAsync();
 
         Assert.False(
-            await stopped.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await stopped.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -394,9 +368,7 @@ public sealed class TurnTakingTests
             new TestedApp(
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(steps)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(steps))
                     )
                 ),
                 new Cycle(
@@ -420,9 +392,7 @@ public sealed class TurnTakingTests
                 )
             );
         await app.StartAsync();
-        await run.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await run.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["Error: The cycle reminders could not ask for its turn. System.TimeoutException", "reminders run"],
@@ -462,9 +432,7 @@ public sealed class TurnTakingTests
 
         Assert.Equal(
             3,
-            await stopped.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await stopped.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -498,9 +466,7 @@ public sealed class TurnTakingTests
 
         Assert.Equal(
             "run",
-            await run.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await run.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -515,9 +481,7 @@ public sealed class TurnTakingTests
             new TestedApp(
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(steps)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(steps))
                     )
                 ),
                 new Cycle(
@@ -536,13 +500,9 @@ public sealed class TurnTakingTests
                 )
             );
         await app.StartAsync();
-        await asked.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync()
-            .WaitAsync(
-                TimeSpan.FromSeconds(10)
-            );
+            .WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["reminders 1.00:00:00", "reminders 00:00:00"],
@@ -576,13 +536,9 @@ public sealed class TurnTakingTests
                 )
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync()
-            .WaitAsync(
-                TimeSpan.FromSeconds(10)
-            );
+            .WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["1.00:00:00", "1.00:00:00"], spans);
     }
@@ -657,9 +613,7 @@ public sealed class TurnTakingTests
                 }
             );
         await app.StartAsync();
-        await end.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             steps,

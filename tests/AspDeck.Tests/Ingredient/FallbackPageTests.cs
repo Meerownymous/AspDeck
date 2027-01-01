@@ -76,9 +76,7 @@ public sealed class FallbackPageTests
                 new FallbackPage(),
                 new Routes(
                     new Closed(
-                        new BasicAuthLogin(
-                            new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                        ),
+                        new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                         new Get("/orders", () => "Green tea")
                     )
                 ),
@@ -182,9 +180,7 @@ public sealed class FallbackPageTests
                         new Post("/baskets", () => "A basket"),
                         new Get("/api/{*path}", () => Results.NotFound()),
                         new Closed(
-                            new BasicAuthLogin(
-                                new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                            ),
+                            new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                             new Get("/orders", () => "Two green teas")
                         )
                     )
@@ -207,9 +203,7 @@ public sealed class FallbackPageTests
                     new TestLogin("ada"),
                     new StaticFiles(),
                     new FallbackPage(),
-                    new Routes(
-                        new Open(new RoleAccess("admin"), new Get("/settings", () => "dark"))
-                    )
+                    new Routes(new Open(new RoleAccess("admin"), new Get("/settings", () => "dark")))
                 )
             ).Answer("/settings")
         );
@@ -230,9 +224,7 @@ public sealed class FallbackPageTests
                     [("wwwroot/index.html", "<h1>Tea</h1>")],
                     new StaticFiles(),
                     new FallbackPage(),
-                    new Routes(
-                        new Closed(new OpenIdLogin(new ShopSettings()))
-                    )
+                    new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
                 )
             ).Answer("/login/callback?error=access_denied")
         );
@@ -256,9 +248,7 @@ public sealed class FallbackPageTests
                     new StaticFiles(),
                     new FallbackPage()
                 )
-            ).Answer(
-                new HttpRequestMessage(new HttpMethod(method), "/orders/7")
-            )
+            ).Answer(new HttpRequestMessage(new HttpMethod(method), "/orders/7"))
         );
     }
 
@@ -405,9 +395,7 @@ public sealed class FallbackPageTests
                         )
                     )
                 )
-            ).Answer(
-                new HttpRequestMessage(new HttpMethod(method), path)
-            );
+            ).Answer(new HttpRequestMessage(new HttpMethod(method), path));
 
         Assert.Equal(answer, $"{(int)given.Status} {given.Body}");
     }
@@ -457,9 +445,7 @@ public sealed class FallbackPageTests
                         .Except("/api"),
                     new Routes(
                         new Closed(
-                            new BasicAuthLogin(
-                                new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                            ),
+                            new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                             new Get("/orders", () => "Green tea")
                         )
                     )

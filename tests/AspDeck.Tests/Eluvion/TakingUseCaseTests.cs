@@ -63,25 +63,23 @@ public sealed class TakingUseCaseTests
             );
 
         var expected =
-            await new HostAnswers(
-                new TestedApp(routes)
-            ).Answer(
-                new HttpRequestMessage(HttpMethod.Post, "/function")
-                {
-                    Content = new StringContent(body, null, "application/json")
-                }
-            );
+            await new HostAnswers(new TestedApp(routes))
+                .Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/function")
+                    {
+                        Content = new StringContent(body, null, "application/json")
+                    }
+                );
 
         Assert.Equal(
             expected,
-            await new HostAnswers(
-                new TestedApp(routes)
-            ).Answer(
-                new HttpRequestMessage(HttpMethod.Post, "/use-case")
-                {
-                    Content = new StringContent(body, null, "application/json")
-                }
-            )
+            await new HostAnswers(new TestedApp(routes))
+                .Answer(
+                    new HttpRequestMessage(HttpMethod.Post, "/use-case")
+                    {
+                        Content = new StringContent(body, null, "application/json")
+                    }
+                )
         );
     }
 
@@ -174,11 +172,8 @@ public sealed class TakingUseCaseTests
     public async Task HandsValueToUseCase(string kind, string text, string expected) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, expected),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new UseCaseEchoRoutes())
-                )
-            ).Answer($"/use-case/{kind}/{text}")
+            await new HostAnswers(new TestedApp(new Routes(new UseCaseEchoRoutes())))
+                .Answer($"/use-case/{kind}/{text}")
         );
 
     [Theory]
@@ -198,19 +193,13 @@ public sealed class TakingUseCaseTests
     public async Task AnswersAsFunctionWithParameter(string kind, string text)
     {
         var expected =
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new EchoRoutes())
-                )
-            ).Answer($"/function/{kind}/{text}");
+            await new HostAnswers(new TestedApp(new Routes(new EchoRoutes())))
+                .Answer($"/function/{kind}/{text}");
 
         Assert.Equal(
             expected,
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new UseCaseEchoRoutes())
-                )
-            ).Answer($"/use-case/{kind}/{text}")
+            await new HostAnswers(new TestedApp(new Routes(new UseCaseEchoRoutes())))
+                .Answer($"/use-case/{kind}/{text}")
         );
     }
 
@@ -473,11 +462,8 @@ public sealed class TakingUseCaseTests
     public async Task HandsWishOfSeveralValues(string path, IRoute route) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{path.Trim('/').Replace('/', ' ')}\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(route)
-                )
-            ).Answer(path)
+            await new HostAnswers(new TestedApp(new Routes(route)))
+                .Answer(path)
         );
 
     [Theory]

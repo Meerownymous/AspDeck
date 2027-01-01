@@ -219,4 +219,5 @@ function. If your app adds checks with `AddHealthChecks` of ASP.NET, each `Healt
 | `SectionSettings` | the part of other settings below one name |
 | `NonEmptySettings` | other settings. It throws if a value is an empty text. |
 
-`.Ranged(min, max)` behind a number throws if the number is outside of the range. The class for it is `RangedNonNull`.
+`.Ranged(min, max)` behind a number throws if the number is outside of the range. It returns a
+`RangedNonNull`, which checks the range when it becomes a number, such as in `int limit = …`, or with `.Value()`.

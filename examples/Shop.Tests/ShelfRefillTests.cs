@@ -27,9 +27,7 @@ public sealed class ShelfRefillTests
                 )
             );
         await app.StartAsync();
-        await filled.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await filled.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             [new Product(1, "Green tea", 4.50m, 5)],
@@ -62,9 +60,7 @@ public sealed class ShelfRefillTests
                 .Take(3)
                 .ToArrayAsync()
                 .AsTask()
-                .WaitAsync(
-                    TimeSpan.FromSeconds(10)
-                )
+                .WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 }

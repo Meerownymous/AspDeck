@@ -15,9 +15,7 @@ public sealed class UniqueNamesTests
             uniqueNames,
             string.Join(
                 ' ',
-                new UniqueNames(
-                    names.Split(' ')
-                )
+                new UniqueNames(names.Split(' '))
             )
         );
 }

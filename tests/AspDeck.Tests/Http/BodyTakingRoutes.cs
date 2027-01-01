@@ -91,7 +91,9 @@ public sealed class BodyTakingRoutes : TheoryData<string, IRoute>
         foreach (var method in new[] { "GET", "DELETE", "HEAD", "OPTIONS", "TRACE", "CONNECT" })
             Add(
                 $"{method} /method",
-                new HttpMethodRoute(method, "/method",
+                new HttpMethodRoute(
+                    method,
+                    "/method",
                     new WishNoting<NewTodo>([])
                         .Taking(new JsonBody<NewTodo>())
                         .Responding(new Ok200(), new NotFound404())

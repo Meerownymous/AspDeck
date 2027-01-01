@@ -9,9 +9,7 @@ namespace AspDeck.Tests.Host;
 public sealed class RepeatingAnswers(int count, IAnswers inner) : AnswersEnvelope(async request =>
     {
         foreach (var _ in Enumerable.Range(1, count - 1))
-            await inner.Answer(
-                Copy(request)
-            );
+            await inner.Answer(Copy(request));
         return await inner.Answer(request);
     }
 )

@@ -23,15 +23,11 @@ public sealed class StartFailureLoggingHostTests
         var ingredients =
             new List<IIngredient>
             {
-                new JoinedIngredient(
-                    new AsIngredient(_ => throw new TimeoutException("no secret"))
-                )
+                new JoinedIngredient(new AsIngredient(_ => throw new TimeoutException("no secret")))
             };
         ingredients.Insert(
             logPosition,
-            new Log(
-                new ProviderTarget(() => new BufferingLoggerProvider(messages))
-            )
+            new Log(new ProviderTarget(() => new BufferingLoggerProvider(messages)))
         );
         using var app =
             new StartFailureLoggingHost(
@@ -74,9 +70,7 @@ public sealed class StartFailureLoggingHostTests
                 () => WebApplication.CreateBuilder([]),
                 new JoinedIngredient(
                     new Routes(new Get("/printed/{id}/{id}", (string id) => id)),
-                    new Log(
-                        new ProviderTarget(() => new DisposeRefusingLoggerProvider())
-                    )
+                    new Log(new ProviderTarget(() => new DisposeRefusingLoggerProvider()))
                 )
             );
         Console.SetError(printed);
@@ -95,9 +89,7 @@ public sealed class StartFailureLoggingHostTests
             new StartFailureLoggingHost(
                 () => WebApplication.CreateBuilder([]),
                 new JoinedIngredient(
-                    new Log(
-                        new ProviderTarget(() => throw new TimeoutException("no log server"))
-                    )
+                    new Log(new ProviderTarget(() => throw new TimeoutException("no log server")))
                 )
             );
         Console.SetError(printed);
@@ -115,9 +107,7 @@ public sealed class StartFailureLoggingHostTests
                 () => WebApplication.CreateBuilder([]),
                 new JoinedIngredient(
                     new Routes(new Get("/orders/{id}/{id}", (string id) => id)),
-                    new Log(
-                        new ProviderTarget(() => new DisposeRefusingLoggerProvider())
-                    )
+                    new Log(new ProviderTarget(() => new DisposeRefusingLoggerProvider()))
                 )
             );
 

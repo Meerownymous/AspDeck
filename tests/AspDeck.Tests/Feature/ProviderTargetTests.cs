@@ -15,9 +15,7 @@ public sealed class ProviderTargetTests
         var app =
             new WebApp(
                 new Url(new UnusedUrl().Str),
-                new Log(
-                    new ProviderTarget(() => new BufferingLoggerProvider(messages))
-                )
+                new Log(new ProviderTarget(() => new BufferingLoggerProvider(messages)))
             );
         await app.StartAsync();
         app.Dispose();

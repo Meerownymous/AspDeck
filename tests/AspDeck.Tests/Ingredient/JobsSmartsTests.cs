@@ -76,9 +76,7 @@ public sealed class JobsSmartsTests
             foreach (var app in apps)
                 await app.StartAsync();
             using var limit =
-                new CancellationTokenSource(
-                    TimeSpan.FromSeconds(10)
-                );
+                new CancellationTokenSource(TimeSpan.FromSeconds(10));
             asking.Wait(limit.Token);
             gate.SetResult();
             idle.Wait(limit.Token);
@@ -154,13 +152,9 @@ public sealed class JobsSmartsTests
                 ).WithTurns(turns)
             );
         await first.StartAsync();
-        await idle.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await idle.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await second.StartAsync();
-        await end.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["first ada", "second dev"], sent);
     }
@@ -205,9 +199,7 @@ public sealed class JobsSmartsTests
                 )
             );
         await app.StartAsync();
-        await end.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["renewed", "given back"],
@@ -258,16 +250,12 @@ public sealed class JobsSmartsTests
                 ).WithTurns(turns)
             );
         await crashed.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await second.StartAsync();
 
         Assert.Equal(
             "ada after 00:01:00",
-            await secondRun.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await secondRun.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -289,9 +277,7 @@ public sealed class JobsSmartsTests
                 ).WithTurns(turns)
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync();
 
         Assert.True(
@@ -340,9 +326,7 @@ public sealed class JobsSmartsTests
                 )
             );
         await app.StartAsync();
-        await end.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["jobs mails 00:01:00", "ask", "work", "jobs mails 00:00:00"],
@@ -409,9 +393,7 @@ public sealed class JobsSmartsTests
                 )
             );
         await app.StartAsync();
-        await pause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["ada"], steps);
     }
@@ -461,9 +443,7 @@ public sealed class JobsSmartsTests
 
         Assert.Equal(
             new Mail("ada"),
-            await end.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await end.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -499,9 +479,7 @@ public sealed class JobsSmartsTests
                 )
             );
         await app.StartAsync();
-        await sent.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["take", "00:00:05", "take", "work"], steps);
     }
@@ -519,9 +497,7 @@ public sealed class JobsSmartsTests
                     () =>
                     {
                         meeting.Signal();
-                        meeting.Wait(
-                            TimeSpan.FromSeconds(10)
-                        );
+                        meeting.Wait(TimeSpan.FromSeconds(10));
                     }
                 ).WithTurns(turns),
                 new Jobs<Mail>(
@@ -530,9 +506,7 @@ public sealed class JobsSmartsTests
                     _ =>
                     {
                         meeting.Signal();
-                        meeting.Wait(
-                            TimeSpan.FromSeconds(10)
-                        );
+                        meeting.Wait(TimeSpan.FromSeconds(10));
                         return Task.CompletedTask;
                     }
                 ).WithTurns(turns)
@@ -540,9 +514,7 @@ public sealed class JobsSmartsTests
         await app.StartAsync();
 
         Assert.True(
-            meeting.Wait(
-                TimeSpan.FromSeconds(10)
-            )
+            meeting.Wait(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -606,9 +578,7 @@ public sealed class JobsSmartsTests
                 }
             );
         await app.StartAsync();
-        await outcome.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             expected,

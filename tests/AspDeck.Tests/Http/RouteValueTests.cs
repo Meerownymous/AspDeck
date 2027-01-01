@@ -36,19 +36,13 @@ public sealed class RouteValueTests
     public async Task AnswersAsFunctionWithParameter(string kind, string text)
     {
         var expected =
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new EchoRoutes())
-                )
-            ).Answer($"/function/{kind}/{text}");
+            await new HostAnswers(new TestedApp(new Routes(new EchoRoutes())))
+                .Answer($"/function/{kind}/{text}");
 
         Assert.Equal(
             expected,
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new EchoRoutes())
-                )
-            ).Answer($"/method/{kind}/{text}")
+            await new HostAnswers(new TestedApp(new Routes(new EchoRoutes())))
+                .Answer($"/method/{kind}/{text}")
         );
     }
 
@@ -65,11 +59,8 @@ public sealed class RouteValueTests
         Assert.Equal(
             expected,
             (
-                await new HostAnswers(
-                    new TestedApp(
-                        new Routes(new EchoRoutes())
-                    )
-                ).Answer($"/method/{kind}/{text}")
+                await new HostAnswers(new TestedApp(new Routes(new EchoRoutes())))
+                    .Answer($"/method/{kind}/{text}")
             ).Status
         );
 
@@ -78,11 +69,8 @@ public sealed class RouteValueTests
         Assert.Equal(
             "\"2026-12-29T10:00:00+00:00\"",
             (
-                await new HostAnswers(
-                    new TestedApp(
-                        new Routes(new EchoRoutes())
-                    )
-                ).Answer("/method/moment/2026-12-29T10:00:00")
+                await new HostAnswers(new TestedApp(new Routes(new EchoRoutes())))
+                    .Answer("/method/moment/2026-12-29T10:00:00")
             ).Body
         );
 

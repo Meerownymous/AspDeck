@@ -24,10 +24,9 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
         [NotNullWhen(true)] out IValidatableInfo? validatableInfo
     )
     {
-        validatableInfo =
-            KnownInfos(type)
-                .FirstOrDefault();
-        return validatableInfo is { };
+        var infos = KnownInfos(type);
+        validatableInfo = infos.FirstOrDefault(new NoRuleInfo());
+        return infos.Length > 0;
     }
 
     public bool TryGetValidatableParameterInfo(
@@ -35,7 +34,7 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
         [NotNullWhen(true)] out IValidatableInfo? validatableInfo
     )
     {
-        validatableInfo =
+        var infos =
             new[] { parameterInfo }
                 .Where(parameter => !IsExempt(parameter))
                 .Select(parameter =>
@@ -47,8 +46,9 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
                             .GetCustomAttributes<ValidationAttribute>()
                             .ToArray()
                     )
-                ).FirstOrDefault();
-        return validatableInfo is { };
+                ).ToArray<IValidatableInfo>();
+        validatableInfo = infos.FirstOrDefault(new NoRuleInfo());
+        return infos.Length > 0;
     }
 
     private bool IsExempt(ParameterInfo parameter) =>
@@ -67,18 +67,19 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
 
     private IValidatableInfo[] Infos(Type record) =>
         HasRules(record)
-            ? new UnwrappedRecords(record).Contains(record)
-                ? [
-                    new RuledRecordInfo(
-                        record,
-                        PropertyInfos(record),
-                        record
-                            .GetCustomAttributes<ValidationAttribute>(true)
-                            .ToArray(),
-                        validatedObjects
-                    )
-                ]
-                : [new NestedListInfo(record)]
+            ? new UnwrappedRecords(record)
+                .Contains(record)
+                    ? [
+                        new RuledRecordInfo(
+                            record,
+                            PropertyInfos(record),
+                            record
+                                .GetCustomAttributes<ValidationAttribute>(true)
+                                .ToArray(),
+                            validatedObjects
+                        )
+                    ]
+                    : [new NestedListInfo(record)]
             : [];
 
     private RuledPropertyInfo[] PropertyInfos(Type record) =>
@@ -177,7 +178,11 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
                 catch (TargetInvocationException)
                 {
                     if (rules.Length > 0)
-                        Refuse(context, $"{pathSnapshot}.{property.Name}".TrimStart('.'), "The value cannot be read.");
+                        Refuse(
+                            context,
+                            $"{pathSnapshot}.{property.Name}".TrimStart('.'),
+                            "The value cannot be read."
+                        );
                 }
         }
 
@@ -199,7 +204,10 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
             new ExemptingAttributes(
                 new NamesakeParameters(derived, known)
                     .SelectMany(parameter => parameter.GetCustomAttributes())
-                    .Concat(known.GetCustomAttributes(false).OfType<Attribute>())
+                    .Concat(
+                        known.GetCustomAttributes(false)
+                            .OfType<Attribute>()
+                    )
             ).Any();
 
         private static bool IsStructList(Type value) =>
@@ -256,13 +264,22 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
             );
     }
 
+    private sealed class NoRuleInfo : IValidatableInfo
+    {
+        public Task ValidateAsync(object? value, ValidateContext context, CancellationToken cancel) => Task.CompletedTask;
+    }
+
     private sealed class NestedListInfo(Type list) : IValidatableInfo
     {
         public async Task ValidateAsync(object? value, ValidateContext context, CancellationToken cancel)
         {
             var pathSnapshot = context.CurrentValidationPath;
             context.CurrentValidationPath = "";
-            if (!new[] { value }.OfType<object>().Any(IsDefault))
+            if (
+                new[] { value }
+                    .OfType<object>()
+                    .Any(IsDefault) is false
+            )
                 await new RuledParameterInfo(list, pathSnapshot, pathSnapshot, [])
                     .ValidateAsync(value, context, cancel);
             context.CurrentValidationPath = pathSnapshot;

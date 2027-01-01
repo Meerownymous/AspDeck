@@ -288,9 +288,7 @@ public sealed class RefusedValuesReportTests
     {
         using var app =
             new TeaApp(
-                new Json(
-                    new GivenJsonRules(options => options.Converters.Insert(0, new FailingSizeConverter()))
-                )
+                new Json(new GivenJsonRules(options => options.Converters.Insert(0, new FailingSizeConverter())))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();

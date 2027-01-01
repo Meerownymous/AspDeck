@@ -26,9 +26,7 @@ var limit = settings.Value("Orders:Limit", 5);
 
 new WebApp(
     new Url(settings.Value("Shop:Url")),
-    new Routes(
-        new Get("/orders/limit", () => limit)
-    )
+    new Routes(new Get("/orders/limit", () => limit))
 )
 ```
 
@@ -39,7 +37,8 @@ If only some numbers make sense, say so with `Ranged`:
 
 ```csharp
 // If somebody writes 0 or 5000, the app doesn't start.
-var limit =
+// Write int, because with var the check runs too late.
+int limit =
     settings.Value("Orders:Limit", 5).Ranged(1, 100);
 ```
 

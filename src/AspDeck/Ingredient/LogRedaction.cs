@@ -28,9 +28,7 @@ public sealed class LogRedaction() : IngredientEnvelope(
             services.Last(service => service.ServiceType == typeof(ILoggerFactory) && service.IsKeyedService is false);
         services
             .RemoveAll<ILoggerFactory>()
-            .Add(
-                Keyed(registration)
-            );
+            .Add(Keyed(registration));
         services
             .AddKeyedSingleton<ILoggerFactory>(
                 typeof(RedactingLoggers),

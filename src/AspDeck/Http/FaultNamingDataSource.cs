@@ -22,7 +22,10 @@ public sealed class FaultNamingDataSource(
 
     public void Dispose()
     {
-        foreach (var source in new[] { inner }.OfType<IDisposable>())
+        foreach (var source in
+            new[] { inner }
+                .OfType<IDisposable>()
+        )
             source.Dispose();
     }
 
@@ -79,9 +82,8 @@ public sealed class FaultNamingDataSource(
                     {
                         ServiceProvider = services,
                         DisableInferBodyFromParameters =
-                            new BodilessHttpMethods(
-                                Methods(endpoint)
-                            ).Any()
+                            new BodilessHttpMethods(Methods(endpoint))
+                                .Any()
                     }
                 );
         }

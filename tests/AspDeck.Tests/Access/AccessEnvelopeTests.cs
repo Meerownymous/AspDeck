@@ -11,9 +11,8 @@ public sealed class AccessEnvelopeTests
     {
         using var cancellation = new CancellationTokenSource();
         var tokens = new ConcurrentQueue<CancellationToken>();
-        await new GivenAccess(
-            new TokenNotingAccess(tokens)
-        ).Allows(new ClaimsPrincipal(), cancellation.Token);
+        await new GivenAccess(new TokenNotingAccess(tokens))
+            .Allows(new ClaimsPrincipal(), cancellation.Token);
 
         Assert.Equal([cancellation.Token], tokens);
     }

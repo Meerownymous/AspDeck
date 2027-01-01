@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using Snippers.Boilerplate;
 
 namespace AspDeck.Rules;
 
@@ -11,6 +12,9 @@ namespace AspDeck.Rules;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnfillableRecordRule : DiagnosticAnalyzer
 {
+    private readonly IInspection inspection =
+        new OperationInspection<IObjectCreationOperation>(Report, OperationKind.ObjectCreation);
+
     private readonly DiagnosticDescriptor descriptor =
         new DiagnosticDescriptor(
             id: "DECK1001_UnfillableRecord",
@@ -31,23 +35,19 @@ public sealed class UnfillableRecordRule : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(
-            operation =>
-            {
-                foreach (var diagnostic in Diagnostics(operation.Operation))
-                    operation.ReportDiagnostic(diagnostic);
-            },
-            OperationKind.ObjectCreation
-        );
+        inspection.Begin(context, descriptor);
     }
 
-    private IEnumerable<Diagnostic> Diagnostics(IOperation creation) =>
-        UnfillableParameters(creation)
-            .Concat(
-                UnfillableBodies(creation)
-            );
+    private static void Report(OperationAnalysisContext context, IObjectCreationOperation creation, DiagnosticDescriptor descriptor)
+    {
+        foreach (var diagnostic in
+            UnfillableParameters(creation, descriptor)
+                .Concat(UnfillableBodies(creation, descriptor))
+        )
+            context.ReportDiagnostic(diagnostic);
+    }
 
-    private IEnumerable<Diagnostic> UnfillableParameters(IOperation creation) =>
+    private static IEnumerable<Diagnostic> UnfillableParameters(IOperation creation, DiagnosticDescriptor descriptor) =>
         from route in BodilessRoutes(creation)
         from handed in new FunctionParameters(creation.ChildOperations)
         where IsUnfillable(handed.Parameter)
@@ -58,7 +58,7 @@ public sealed class UnfillableRecordRule : DiagnosticAnalyzer
             handed.Parameter.Name
         );
 
-    private IEnumerable<Diagnostic> UnfillableBodies(IOperation creation) =>
+    private static IEnumerable<Diagnostic> UnfillableBodies(IOperation creation, DiagnosticDescriptor descriptor) =>
         from body in new[] { creation.Type }
             .OfType<ITypeSymbol>()
         where body.OriginalDefinition.ToDisplayString() is "AspDeck.Http.JsonBody<T>" or "AspDeck.Http.Base64Body"
@@ -101,9 +101,8 @@ public sealed class UnfillableRecordRule : DiagnosticAnalyzer
         && WithoutNullable(parameter.Type)
             .ToDisplayString() is not "AspDeck.User"
         && parameter.GetAttributes().IsEmpty
-        && !new BindingMethods(
-            WithoutNullable(parameter.Type)
-        ).Any();
+        && !new BindingMethods(WithoutNullable(parameter.Type))
+            .Any();
 
     private static ITypeSymbol WithoutNullable(ITypeSymbol symbol) =>
         symbol.GetMembers("Value")

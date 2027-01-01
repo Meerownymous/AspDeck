@@ -92,9 +92,8 @@ public sealed class ReadableRoutesTests
             string.Join(
                 " ",
                 (
-                    await new PathListingAnswers(
-                        new HostAnswers(new SeveralReadersApp())
-                    ).Answer(description)
+                    await new PathListingAnswers(new HostAnswers(new SeveralReadersApp()))
+                        .Answer(description)
                 ).Body
                     .Split(' ')
                     .Order(StringComparer.Ordinal)
@@ -308,9 +307,7 @@ public sealed class ReadableRoutesTests
         for (var round = 0; round < ROUNDS; round++)
         {
             using var app =
-                new TestedApp(
-                    new Routes(new OpenApiRoute(), new Get("/tea", () => "Green tea"))
-                );
+                new TestedApp(new Routes(new OpenApiRoute(), new Get("/tea", () => "Green tea")));
             await app.StartAsync();
             using var client = app.GetTestClient();
             using var gate = new Barrier(READERS);
@@ -400,9 +397,7 @@ public sealed class ReadableRoutesTests
                     new Closed(new ShopTokenLogin(), new Get("/orders/{name}", () => "Black tea"))
                 ),
                 new AsIngredient(builder =>
-                    builder.Logging.AddProvider(
-                        new GivenLoggerProvider(new MessageNotingLogger(log))
-                    )
+                    builder.Logging.AddProvider(new GivenLoggerProvider(new MessageNotingLogger(log)))
                 )
             )
         ).Answer("/openapi.json");
@@ -470,9 +465,7 @@ public sealed class ReadableRoutesTests
             (
                 await new PathListingAnswers(
                     new HostAnswers(
-                        new TestedApp(
-                            new Routes(new OpenApiRoute(), new Get("/tea", () => "Green tea"))
-                        )
+                        new TestedApp(new Routes(new OpenApiRoute(), new Get("/tea", () => "Green tea")))
                     )
                 ).Answer("/openapi.json?DocumentName=v1")
             ).Body

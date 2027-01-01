@@ -23,8 +23,7 @@ public sealed class WebAppTests
     [Fact]
     public async Task AnswersIfUrlComesFirst()
     {
-        var url = new UnusedUrl()
-            .Str();
+        var url = new UnusedUrl().Str();
         using var client = new HttpClient();
         using var app =
             new WebApp(
@@ -42,8 +41,7 @@ public sealed class WebAppTests
     [Fact]
     public async Task AnswersIfRoutesComeFirst()
     {
-        var url = new UnusedUrl()
-            .Str();
+        var url = new UnusedUrl().Str();
         using var client = new HttpClient();
         using var app =
             new WebApp(
@@ -102,9 +100,7 @@ public sealed class WebAppTests
                 new PlaceNotingIngredient(Place.BeforeRoute),
                 new Routes(
                     new Closed(
-                        new BasicAuthLogin(
-                            new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                        ),
+                        new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                         new Get("/places", (HttpResponse response) => $"{response.Headers["Places"]}")
                     )
                 ),
@@ -169,9 +165,7 @@ public sealed class WebAppTests
         using var app =
             new WebApp(
                 new Routes(new Get("/orders/{id}/{id}", (string id) => id)),
-                new Log(
-                    new ProviderTarget(() => new BufferingLoggerProvider(messages))
-                )
+                new Log(new ProviderTarget(() => new BufferingLoggerProvider(messages)))
             );
         await Record.ExceptionAsync(() => app.StartAsync());
 
@@ -185,9 +179,7 @@ public sealed class WebAppTests
     public async Task RefusesLogWithoutTarget()
     {
         using var app =
-            new TestedApp(
-                new AsIngredient(builder => builder.Logging.ClearProviders())
-            );
+            new TestedApp(new AsIngredient(builder => builder.Logging.ClearProviders()));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
     }
@@ -222,9 +214,7 @@ public sealed class WebAppTests
     {
         using var libraries =
             JsonDocument.Parse(
-                File.ReadAllText(
-                    Path.Combine(AppContext.BaseDirectory, "AspDeck.Tests.deps.json")
-                )
+                File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "AspDeck.Tests.deps.json"))
             );
 
         Assert.Equal(

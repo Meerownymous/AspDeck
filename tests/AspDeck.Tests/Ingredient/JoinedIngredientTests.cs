@@ -19,9 +19,7 @@ public sealed class JoinedIngredientTests
         Assert.Equal(
             2,
             Assert.Throws<AggregateException>(() =>
-                joined.Configure(
-                    WebApplication.CreateBuilder([])
-                )
+                joined.Configure(WebApplication.CreateBuilder([]))
             ).InnerExceptions.Count
         );
     }

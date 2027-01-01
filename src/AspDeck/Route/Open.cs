@@ -37,7 +37,12 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         {
             var needsLogin = access.NeedsLogin() || HasRuleWithLogin(endpoint.Metadata);
             if (AllowsAnonymous(endpoint.Metadata) is false)
-                AddPolicies(endpoint, access, needsLogin, DefaultPolicy(services));
+                AddPolicies(
+                    endpoint,
+                    access,
+                    needsLogin,
+                    DefaultPolicy(services)
+                );
             endpoint.Metadata.Add(new Opened(needsLogin, access.NeedsRole()));
         });
 
@@ -45,9 +50,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
         metadata
             .OfType<Opened>()
             .Select(opened => opened.NeedsLogin)
-            .LastOrDefault(
-                HasOwnRule(metadata)
-            );
+            .LastOrDefault(HasOwnRule(metadata));
 
     private static bool AllowsAnonymous(IEnumerable<object> metadata) =>
         metadata
@@ -195,9 +198,8 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                 .Any()
             || metadata
                 .OfType<AuthorizationPolicy>()
-                .Concat(
-                    NamedPolicies(metadata, policies)
-                ).Any(policy => policy.AuthenticationSchemes.Count > 0);
+                .Concat(NamedPolicies(metadata, policies))
+                .Any(policy => policy.AuthenticationSchemes.Count > 0);
 
         private static IEnumerable<AuthorizationPolicy> NamedPolicies(
             IEnumerable<object> metadata,
@@ -206,9 +208,7 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
             metadata
                 .OfType<IAuthorizeData>()
                 .SelectMany(data =>
-                    new ReadyResults<AuthorizationPolicy?>(
-                        AuthorizationPolicy.CombineAsync(policies, [data])
-                    )
+                    new ReadyResults<AuthorizationPolicy?>(AuthorizationPolicy.CombineAsync(policies, [data]))
                 ).OfType<AuthorizationPolicy>();
     }
 }

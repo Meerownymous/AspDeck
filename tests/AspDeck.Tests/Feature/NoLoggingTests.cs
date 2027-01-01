@@ -14,9 +14,8 @@ public sealed class NoLoggingTests
     public async Task KeepsAnsweredExceptionOutOfLog()
     {
         var messages = new ConcurrentQueue<string>();
-        await new HostAnswers(
-            new FailingApp("Production", messages, new OnError(new NoLogging()))
-        ).Answer("/orders");
+        await new HostAnswers(new FailingApp("Production", messages, new OnError(new NoLogging())))
+            .Answer("/orders");
 
         Assert.DoesNotContain(messages, message => message.Contains("sold out"));
     }

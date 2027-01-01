@@ -18,9 +18,7 @@ public sealed class RefusalAnswersTests
             new Answer(HttpStatusCode.Gone, "7"),
             await new HostAnswers(
                 new TestedApp(
-                    new RefusalAnswers(
-                        new AnswerTo<NoSuch>(new JsonCaseAnswer(410))
-                    ),
+                    new RefusalAnswers(new AnswerTo<NoSuch>(new JsonCaseAnswer(410))),
                     new Routes(
                         new Get("/orders/{position}",
                             new OutcomeAtPosition<OneOf<Order, NoSuch<int>>>(new NoSuch<int>(7))
@@ -38,9 +36,7 @@ public sealed class RefusalAnswersTests
             new Answer(HttpStatusCode.Conflict, "Shipped"),
             await new HostAnswers(
                 new TestedApp(
-                    new RefusalAnswers(
-                        new AnswerTo<NoSuch>(new JsonCaseAnswer(410))
-                    ),
+                    new RefusalAnswers(new AnswerTo<NoSuch>(new JsonCaseAnswer(410))),
                     new Routes(
                         new Get("/orders/{position}",
                             new OutcomeAtPosition<OneOf<Order, Conflict>>(new Conflict("Shipped"))
@@ -100,9 +96,7 @@ public sealed class RefusalAnswersTests
             new Answer(HttpStatusCode.Conflict, """{"left":1}"""),
             await new HostAnswers(
                 new TestedApp(
-                    new RefusalAnswers(
-                        new AnswerTo<ShortageRefusal>(new ContentCaseAnswer(409))
-                    ),
+                    new RefusalAnswers(new AnswerTo<ShortageRefusal>(new ContentCaseAnswer(409))),
                     new Routes(
                         new Get("/orders/{position}",
                             new OutcomeAtPosition<OneOf<Order, ShortageRefusal>>(new ShortageRefusal(1))
