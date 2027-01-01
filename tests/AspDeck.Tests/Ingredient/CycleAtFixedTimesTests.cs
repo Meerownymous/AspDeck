@@ -238,18 +238,6 @@ public sealed class CycleAtFixedTimesTests
     {
         var notes = new ConcurrentQueue<string>();
         var longWait = new TaskCompletionSource();
-        var clock =
-            new WaitChangingClock(
-                new JumpingClock(new DateTimeOffset(2026, 1, 10, 3, 0, 0, TimeSpan.Zero)),
-                wait =>
-                {
-                    if (wait == TimeSpan.FromMinutes(1) || wait == TimeSpan.FromHours(1))
-                        notes.Enqueue($"wait {wait}");
-                    if (wait == TimeSpan.FromHours(1))
-                        longWait.TrySetResult();
-                    return wait == TimeSpan.FromMinutes(1) ? wait : Timeout.InfiniteTimeSpan;
-                }
-            );
         using var app =
             new TestedApp(
                 new Cycle(
@@ -259,7 +247,17 @@ public sealed class CycleAtFixedTimesTests
                         notes.Enqueue("run");
                         return Task.CompletedTask;
                     },
-                    clock
+                    new WaitChangingClock(
+                        new JumpingClock(new DateTimeOffset(2026, 1, 10, 3, 0, 0, TimeSpan.Zero)),
+                        wait =>
+                        {
+                            if (wait == TimeSpan.FromMinutes(1) || wait == TimeSpan.FromHours(1))
+                                notes.Enqueue($"wait {wait}");
+                            if (wait == TimeSpan.FromHours(1))
+                                longWait.TrySetResult();
+                            return wait == TimeSpan.FromMinutes(1) ? wait : Timeout.InfiniteTimeSpan;
+                        }
+                    )
                 ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
                     .WithTurns(
                         new AsTurns((_, _, span, _) =>

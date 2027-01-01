@@ -96,10 +96,8 @@ public sealed class ClosedTests
                     new AsRoute(
                         _ => { },
                         endpoints =>
-                        {
-                            var orders = endpoints.MapGroup("/orders");
-                            orders.MapGet("/", () => "Green tea");
-                        }
+                            endpoints.MapGroup("/orders")
+                                .MapGet("/", () => "Green tea")
                     )
                 ),
                 (
