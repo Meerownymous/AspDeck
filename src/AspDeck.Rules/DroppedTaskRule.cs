@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -11,46 +10,35 @@ namespace AspDeck.Rules;
 /// </summary>
 // A Task that the code assigns to a variable or to _ is allowed.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class DroppedTaskRule : DiagnosticAnalyzer
+public sealed class DroppedTaskRule() : RuleEnvelope(
+    new DiagnosticDescriptor(
+        id: "DECK1002_DroppedTask",
+        title: "Work ends ahead of its Task",
+        messageFormat:
+        "Nobody waits for this '{0}', so the work counts as done too early. "
+        + "Await it in an async function.",
+        category: "AspDeck",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The app would never see a failure of the Task.",
+        helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0052-work-is-waited-for-or-stops-the-build.md"
+    ),
+    new OperationInspection<IObjectCreationOperation>(
+        (context, creation, descriptor) =>
+        {
+            foreach (var diagnostic in Diagnostics(creation, descriptor))
+                context.ReportDiagnostic(diagnostic);
+        },
+        OperationKind.ObjectCreation
+    ).Begin
+)
 {
-    private readonly IInspection inspection =
-        new OperationInspection<IObjectCreationOperation>(Report, OperationKind.ObjectCreation);
-
-    private readonly DiagnosticDescriptor descriptor =
-        new DiagnosticDescriptor(
-            id: "DECK1002_DroppedTask",
-            title: "Work ends ahead of its Task",
-            messageFormat:
-            "Nobody waits for this '{0}', so the work counts as done too early. "
-            + "Await it in an async function.",
-            category: "AspDeck",
-            defaultSeverity: DiagnosticSeverity.Error,
-            isEnabledByDefault: true,
-            description: "The app would never see a failure of the Task.",
-            helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0052-work-is-waited-for-or-stops-the-build.md"
-        );
-
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(descriptor);
-
-    public override void Initialize(AnalysisContext context)
-    {
-        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.EnableConcurrentExecution();
-        inspection.Begin(context, descriptor);
-    }
-
-    private static void Report(OperationAnalysisContext context, IObjectCreationOperation creation, DiagnosticDescriptor descriptor)
-    {
-        foreach (var step in
-            Works(creation)
-                .SelectMany(work => work.DescendantsAndSelf())
-        )
-            foreach (var dropped in
-                DroppedTasks(step)
-                    .Concat(AsyncVoids(step))
-            )
-                context.ReportDiagnostic(Diagnostic.Create(descriptor, step.Syntax.GetLocation(), dropped));
-    }
+    private static IEnumerable<Diagnostic> Diagnostics(IObjectCreationOperation creation, DiagnosticDescriptor descriptor) =>
+        from work in Works(creation)
+        from step in work.DescendantsAndSelf()
+        from dropped in DroppedTasks(step)
+            .Concat(AsyncVoids(step))
+        select Diagnostic.Create(descriptor, step.Syntax.GetLocation(), dropped);
 
     private static IEnumerable<IOperation> Works(IObjectCreationOperation creation) =>
         new[] { creation }
