@@ -9,19 +9,19 @@ namespace AspDeck.Setting;
 /// Number that throws if it is outside of a range.
 /// </summary>
 // Both ends belong to the range. The exception shows the source of the number instead of the number itself.
-public sealed class RangedNonNull<T>(T number, T min, T max, string source) : INonNull<T> where T : INumber<T>
+public sealed class RangedNonNull<T>(T number, T min, T max, string source) : NonNullEnvelope<T>(() =>
+    number >= min && number <= max
+        ? number
+        : throw new InvalidOperationException(
+            min <= max
+                ? FormattableString.Invariant($"The number {OneLine(source)} is outside of {min} to {max}.")
+                : FormattableString.Invariant(
+                    $"The range {min} to {max} of {OneLine(source)} has no number. Put the smaller one first."
+                )
+        )
+)
+    where T : INumber<T>
 {
-    public T Value() =>
-        number >= min && number <= max
-            ? number
-            : throw new InvalidOperationException(
-                min <= max
-                    ? FormattableString.Invariant($"The number {OneLine(source)} is outside of {min} to {max}.")
-                    : FormattableString.Invariant(
-                        $"The range {min} to {max} of {OneLine(source)} has no number. Put the smaller one first."
-                    )
-            );
-
     public static implicit operator T(RangedNonNull<T> ranged) => ranged.Value();
 
     private static string OneLine(string code) => Regex.Replace(code, @"\s*\n\s*", "");
