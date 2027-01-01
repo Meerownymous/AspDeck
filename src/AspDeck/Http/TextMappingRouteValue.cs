@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
@@ -53,7 +52,7 @@ public sealed class TextMappingRouteValue<T>(
     {
         var valueAsParameter = (T value) => value;
         endpoint.Metadata.Add(
-            new PathParameterMetadata(
+            new NamedBindingMetadata(
                 name,
                 valueAsParameter.Method.GetParameters()[0]
             )
@@ -98,18 +97,5 @@ public sealed class TextMappingRouteValue<T>(
             );
             return new DefaultHttpContext(features) { RequestServices = request.RequestServices };
         }
-    }
-
-    private sealed class PathParameterMetadata(string name, ParameterInfo parameter) : IParameterBindingMetadata
-    {
-        public string Name => name;
-
-        public bool HasTryParse => true;
-
-        public bool HasBindAsync => false;
-
-        public ParameterInfo ParameterInfo => parameter;
-
-        public bool IsOptional => false;
     }
 }
