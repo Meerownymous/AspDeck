@@ -108,9 +108,7 @@ public sealed class OpenIdLoginTests
             (
                 await new HostAnswers(
                     new TestedApp(
-                        new Routes(
-                            new Closed(new OpenIdLogin(new ShopSettings()))
-                        )
+                        new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
                     )
                 ).Answer(path)
             ).Status
@@ -174,9 +172,7 @@ public sealed class OpenIdLoginTests
 
         Assert.Equal(
             new Answer(HttpStatusCode.OK, body),
-            await browser.Answer(
-                new HttpRequestMessage(HttpMethod.Post, logoutPath)
-            )
+            await browser.Answer(new HttpRequestMessage(HttpMethod.Post, logoutPath))
         );
     }
 
@@ -205,9 +201,7 @@ public sealed class OpenIdLoginTests
         var browser = new BrowserAnswers(app, provider);
         await browser.Answer("/login");
         await browser.Answer("/staff/login");
-        await browser.Answer(
-            new HttpRequestMessage(HttpMethod.Post, logoutPath)
-        );
+        await browser.Answer(new HttpRequestMessage(HttpMethod.Post, logoutPath));
         var ordersAnswer = await browser.Answer("/orders");
 
         Assert.Equal(
@@ -226,22 +220,16 @@ public sealed class OpenIdLoginTests
         using var app =
             new ProviderAskingApp(
                 provider,
-                new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings()))
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
             );
         await provider.StartAsync();
         await app.StartAsync();
         var cookies = new CookieContainer();
         var browser = new BrowserAnswers(app, provider, cookies);
         await browser.Answer("/login");
-        await browser.Answer(
-            new HttpRequestMessage(HttpMethod.Post, "/logout")
-        );
+        await browser.Answer(new HttpRequestMessage(HttpMethod.Post, "/logout"));
 
-        Assert.Empty(
-            cookies.GetCookies(new Uri("https://provider.example"))
-        );
+        Assert.Empty(cookies.GetCookies(new Uri("https://provider.example")));
     }
 
     [Fact]
@@ -263,9 +251,7 @@ public sealed class OpenIdLoginTests
                             }
                         )
                 ),
-                new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings()))
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
             );
         await provider.StartAsync();
         await app.StartAsync();
@@ -285,9 +271,7 @@ public sealed class OpenIdLoginTests
         using var app =
             new ProviderAskingApp(
                 provider,
-                new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings()))
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
             );
         await provider.StartAsync();
         await app.StartAsync();
@@ -377,9 +361,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 sharedKeys,
-                new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings()))
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
             );
         using var otherProvider =
             new TestedApp(
@@ -411,9 +393,7 @@ public sealed class OpenIdLoginTests
         var browser = new BrowserAnswers(restartedApp, otherProvider, cookies);
         var before = await browser.Answer("/orders");
         var logout =
-            await browser.Answer(
-                new HttpRequestMessage(HttpMethod.Post, "/logout")
-            );
+            await browser.Answer(new HttpRequestMessage(HttpMethod.Post, "/logout"));
 
         Assert.Equal(
             (HttpStatusCode.OK, new Answer(HttpStatusCode.OK, "The start page"), HttpStatusCode.Unauthorized),
@@ -430,9 +410,7 @@ public sealed class OpenIdLoginTests
     {
         using var app =
             new TestedApp(
-                new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings()))
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -597,9 +575,7 @@ public sealed class OpenIdLoginTests
                     "http://[::1]:3000",
                     "https://b\u00FCcher.example"
                 ),
-                new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings()))
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -896,9 +872,7 @@ public sealed class OpenIdLoginTests
         using var firstApp =
             new ProviderAskingApp(
                 provider,
-                new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings(), keys))
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings(), keys)))
             );
         using var secondApp =
             new ProviderAskingApp(
@@ -986,9 +960,7 @@ public sealed class OpenIdLoginTests
         using var firstApp =
             new ProviderAskingApp(
                 provider,
-                new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings(), new RamXmlRepository()))
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings(), new RamXmlRepository())))
             );
         using var secondApp =
             new ProviderAskingApp(
@@ -1024,9 +996,7 @@ public sealed class OpenIdLoginTests
         using var firstApp =
             new ProviderAskingApp(
                 provider,
-                new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings(), keys))
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings(), keys)))
             );
         using var secondApp =
             new ProviderAskingApp(
@@ -1087,14 +1057,10 @@ public sealed class OpenIdLoginTests
             new TestedApp(
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(lines)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(lines))
                     )
                 ),
-                new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings(), new UnreachableXmlRepository()))
-                )
+                new Routes(new Closed(new OpenIdLogin(new ShopSettings(), new UnreachableXmlRepository())))
             );
         await app.StartAsync();
 
@@ -1147,9 +1113,7 @@ public sealed class OpenIdLoginTests
                 new AsIngredient(builder => builder.Logging.SetMinimumLevel(LogLevel.Trace)),
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(lines)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(lines))
                     )
                 ),
                 new Routes(

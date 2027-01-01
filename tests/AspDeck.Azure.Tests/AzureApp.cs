@@ -11,16 +11,14 @@ public sealed class AzureApp(string logSettingsJson, params IIngredient[] ingred
     {
         Environment.SetEnvironmentVariable(
             "HOME",
-            new AppServiceHome()
-                .Str()
+            new AppServiceHome().Str()
         );
         Environment.SetEnvironmentVariable("WEBSITE_SITE_NAME", "aspdeck-tests");
         File.WriteAllText(
             Path.Combine(
                 Directory.CreateDirectory(
                     Path.Combine(
-                        new AppServiceHome()
-                            .Str(),
+                        new AppServiceHome().Str(),
                         "site",
                         "diagnostics"
                     )

@@ -41,12 +41,8 @@ public sealed class TeaShop(ISettings settings, IShelf shelf, IOrders orders) : 
             new Get("/products", shelf.Products()),
             new Closed(
                 new JoinedLogin(
-                    new BasicAuthLogin(
-                        settings.Section("Customer")
-                    ),
-                    new BasicAuthLogin(
-                        settings.Section("Admin")
-                    )
+                    new BasicAuthLogin(settings.Section("Customer")),
+                    new BasicAuthLogin(settings.Section("Admin"))
                 ),
                 new UnstoredRoutes(
                     new OrderRoutes(orders),
@@ -58,8 +54,7 @@ public sealed class TeaShop(ISettings settings, IShelf shelf, IOrders orders) : 
             )
         ),
         new Roles(user => user.Name == settings.Value("Admin:ClientId") ? ["admin"] : []),
-        new OpenApiDescription()
-            .WithClosed(),
+        new OpenApiDescription().WithClosed(),
         new Health(),
         new RequestLimit(
             100,

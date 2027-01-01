@@ -25,7 +25,8 @@ public sealed class RouteMapTests
                 await new HostAnswers(
                     new TestedApp(
                         new Routes(
-                            new GivenClientLogin("ada", "green tea").Route(),
+                            new GivenClientLogin("ada", "green tea")
+                                .Route(),
                             new AsRoute(
                                 _ => { },
                                 endpoints =>
@@ -97,9 +98,7 @@ public sealed class RouteMapTests
                                     .RequireAuthenticatedUser()
                                     .Build()
                 ),
-                new Routes(
-                    new Closed(login, new Get("/orders", () => "Green tea"))
-                )
+                new Routes(new Closed(login, new Get("/orders", () => "Green tea")))
             );
 
         Assert.Contains(

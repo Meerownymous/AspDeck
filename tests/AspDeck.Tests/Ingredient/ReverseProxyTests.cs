@@ -28,19 +28,18 @@ public sealed class ReverseProxyTests
         Assert.Equal(
             "https://shop.example 203.0.113.7",
             (
-                await new HostAnswers(
-                    new AddressTellingApp(sender, new ReverseProxy(proxy))
-                ).Answer(
-                    new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:5001/")
-                    {
-                        Headers =
+                await new HostAnswers(new AddressTellingApp(sender, new ReverseProxy(proxy)))
+                    .Answer(
+                        new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:5001/")
                         {
-                            { "X-Forwarded-Proto", "https" },
-                            { "X-Forwarded-Host", "shop.example" },
-                            { "X-Forwarded-For", "203.0.113.7" }
+                            Headers =
+                            {
+                                { "X-Forwarded-Proto", "https" },
+                                { "X-Forwarded-Host", "shop.example" },
+                                { "X-Forwarded-For", "203.0.113.7" }
+                            }
                         }
-                    }
-                )
+                    )
             ).Body
         );
     }
@@ -55,19 +54,18 @@ public sealed class ReverseProxyTests
         Assert.Equal(
             $"http://127.0.0.1:5001 {sender}",
             (
-                await new HostAnswers(
-                    new AddressTellingApp(sender, new ReverseProxy("10.0.0.4"))
-                ).Answer(
-                    new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:5001/")
-                    {
-                        Headers =
+                await new HostAnswers(new AddressTellingApp(sender, new ReverseProxy("10.0.0.4")))
+                    .Answer(
+                        new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:5001/")
                         {
-                            { "X-Forwarded-Proto", "https" },
-                            { "X-Forwarded-Host", "shop.example" },
-                            { "X-Forwarded-For", "203.0.113.7" }
+                            Headers =
+                            {
+                                { "X-Forwarded-Proto", "https" },
+                                { "X-Forwarded-Host", "shop.example" },
+                                { "X-Forwarded-For", "203.0.113.7" }
+                            }
                         }
-                    }
-                )
+                    )
             ).Body
         );
     }
@@ -85,14 +83,13 @@ public sealed class ReverseProxyTests
         Assert.Equal(
             $"http://127.0.0.1:5001 {visitor}",
             (
-                await new HostAnswers(
-                    new AddressTellingApp("10.0.0.4", new ReverseProxy("10.0.0.4", "10.0.1.0/24"))
-                ).Answer(
-                    new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:5001/")
-                    {
-                        Headers = { { "X-Forwarded-For", forwardedFor } }
-                    }
-                )
+                await new HostAnswers(new AddressTellingApp("10.0.0.4", new ReverseProxy("10.0.0.4", "10.0.1.0/24")))
+                    .Answer(
+                        new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:5001/")
+                        {
+                            Headers = { { "X-Forwarded-For", forwardedFor } }
+                        }
+                    )
             ).Body
         );
     }
@@ -105,18 +102,17 @@ public sealed class ReverseProxyTests
         Assert.Equal(
             "https://127.0.0.1:5001 203.0.113.7",
             (
-                await new HostAnswers(
-                    new AddressTellingApp("10.0.0.4", new ReverseProxy("10.0.0.4", "10.0.1.0/24"))
-                ).Answer(
-                    new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:5001/")
-                    {
-                        Headers =
+                await new HostAnswers(new AddressTellingApp("10.0.0.4", new ReverseProxy("10.0.0.4", "10.0.1.0/24")))
+                    .Answer(
+                        new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:5001/")
                         {
-                            { "X-Forwarded-For", "203.0.113.7, 10.0.1.9" },
-                            { "X-Forwarded-Proto", forwardedProto }
+                            Headers =
+                            {
+                                { "X-Forwarded-For", "203.0.113.7, 10.0.1.9" },
+                                { "X-Forwarded-Proto", forwardedProto }
+                            }
                         }
-                    }
-                )
+                    )
             ).Body
         );
     }
@@ -185,9 +181,7 @@ public sealed class ReverseProxyTests
                 new TestedApp(
                     new ReverseProxy("10.0.0.4"),
                     new AsIngredient(builder => builder.Configuration["FORWARDEDHEADERS_ENABLED"] = setting),
-                    new Log(
-                        new ProviderTarget(() => new BufferingLoggerProvider(messages))
-                    )
+                    new Log(new ProviderTarget(() => new BufferingLoggerProvider(messages)))
                 )
         )
             await app.StartAsync();

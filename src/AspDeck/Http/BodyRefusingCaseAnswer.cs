@@ -20,8 +20,10 @@ public sealed class BodyRefusingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
             endpoint.Metadata
                 .Skip(metadataCountSnapshot)
                 .OfType<IProducesResponseTypeMetadata>()
-                .SelectMany(answer => new[] { answer.Type }.OfType<Type>())
-                .Any(body => body != typeof(void))
+                .SelectMany(answer =>
+                    new[] { answer.Type }
+                        .OfType<Type>()
+                ).Any(body => body != typeof(void))
         )
             throw new InvalidOperationException(
                 "Its method returns nothing, and its answer has a body. Name one without, such as NoContent204."

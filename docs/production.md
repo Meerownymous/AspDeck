@@ -387,9 +387,7 @@ new WebApp(
     new ResponseCompression()
         .AlsoOverHttps(),
     new StaticFiles(),
-    new Routes(
-        new Get("/orders", () => orders.All())
-    )
+    new Routes(new Get("/orders", () => orders.All()))
 )
 ```
 

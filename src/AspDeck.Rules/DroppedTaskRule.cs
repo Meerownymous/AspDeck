@@ -33,16 +33,15 @@ public sealed class DroppedTaskRule() : RuleEnvelope(
     ).Begin
 )
 {
-    private static IEnumerable<Diagnostic> Diagnostics(IOperation creation, DiagnosticDescriptor descriptor) =>
+    private static IEnumerable<Diagnostic> Diagnostics(IObjectCreationOperation creation, DiagnosticDescriptor descriptor) =>
         from work in Works(creation)
         from step in work.DescendantsAndSelf()
         from dropped in DroppedTasks(step)
             .Concat(AsyncVoids(step))
         select Diagnostic.Create(descriptor, step.Syntax.GetLocation(), dropped);
 
-    private static IEnumerable<IOperation> Works(IOperation creation) =>
+    private static IEnumerable<IOperation> Works(IObjectCreationOperation creation) =>
         new[] { creation }
-            .OfType<IObjectCreationOperation>()
             .Where(made =>
                 $"{made.Type?.OriginalDefinition}"
                     is "AspDeck.Ingredient.Cycle"

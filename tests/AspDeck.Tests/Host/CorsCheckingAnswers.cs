@@ -68,9 +68,8 @@ public sealed class CorsCheckingAnswers(string origin, IHost host) : AnswersEnve
         && HeaderValues(permission, "Access-Control-Allow-Methods")
             .Contains(request.Method.Method)
         && HeaderNames(request)
-            .Except(
-                HeaderValues(permission, "Access-Control-Allow-Headers")
-            ).Any() is false;
+            .Except(HeaderValues(permission, "Access-Control-Allow-Headers"))
+            .Any() is false;
 
     private static bool AllowsPage(HttpResponseMessage response, string origin) =>
         HeaderValues(response, "Access-Control-Allow-Origin")

@@ -15,16 +15,12 @@ public sealed class MethodRequestValue<TOutcome>(
     /// <summary>
     /// Outcome of a method that can't be cancelled.
     /// </summary>
-    public MethodRequestValue(Func<Task<TOutcome>> outcome) : this(
-        _ => outcome()
-    )
+    public MethodRequestValue(Func<Task<TOutcome>> outcome) : this(_ => outcome())
     { }
 
     /// <summary>
     /// Outcome of a synchronous method.
     /// </summary>
-    public MethodRequestValue(Func<TOutcome> outcome) : this(
-        _ => Task.FromResult(outcome())
-    )
+    public MethodRequestValue(Func<TOutcome> outcome) : this(_ => Task.FromResult(outcome()))
     { }
 }

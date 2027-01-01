@@ -58,9 +58,7 @@ public abstract class AccessEnvelope(
     /// </summary>
     public AccessEnvelope(Func<ClaimsPrincipal, bool> allows, Func<bool> needsLogin, Func<bool> needsRole) : this(
         caller =>
-            Task.FromResult(
-                allows(caller)
-            ),
+            Task.FromResult(allows(caller)),
         needsLogin,
         needsRole
     )

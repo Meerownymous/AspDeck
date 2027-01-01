@@ -113,16 +113,14 @@ public sealed class RespondingRouteTests
     [ClassData(typeof(CaseRoutes))]
     public async Task AnswersEachCase(int count, IRoute route) =>
         Assert.Equal(
-            new[] { "230 1", "231 \"two\"", "232 true", $"233 \"{Guid.Empty}\"", "234 5.5", "235 \"6\"" }.Take(count),
+            new[] { "230 1", "231 \"two\"", "232 true", $"233 \"{Guid.Empty}\"", "234 5.5", "235 \"6\"" }
+                .Take(count),
             (
                 await Task.WhenAll(
                     Enumerable.Range(0, count)
                         .Select(number =>
-                            new HostAnswers(
-                                new TestedApp(
-                                    new Routes(route)
-                                )
-                            ).Answer($"/cases/{number}")
+                            new HostAnswers(new TestedApp(new Routes(route)))
+                                .Answer($"/cases/{number}")
                         )
                 )
             ).Select(answer => $"{(int)answer.Status} {answer.Body}")
@@ -133,9 +131,7 @@ public sealed class RespondingRouteTests
     public async Task ListsStatusOfEachCase(int count, IRoute route)
     {
         using var app =
-            new TestedApp(
-                new Routes(route)
-            );
+            new TestedApp(new Routes(route));
         await app.StartAsync();
 
         Assert.Equal(
@@ -154,27 +150,22 @@ public sealed class RespondingRouteTests
     public async Task CallsEachFormOfMethod(string path, IRoute route) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{path.Trim('/').Replace('/', ' ')}\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(route)
-                )
-            ).Answer(path)
+            await new HostAnswers(new TestedApp(new Routes(route)))
+                .Answer(path)
         );
 
     [Theory]
     [ClassData(typeof(FunctionFirstCaseRoutes))]
     public async Task AnswersFirstCaseByFunction(int count, IRoute route) =>
         Assert.Equal(
-            new[] { "201 1", "231 \"two\"", "232 true", $"233 \"{Guid.Empty}\"", "234 5.5", "235 \"6\"" }.Take(count),
+            new[] { "201 1", "231 \"two\"", "232 true", $"233 \"{Guid.Empty}\"", "234 5.5", "235 \"6\"" }
+                .Take(count),
             (
                 await Task.WhenAll(
                     Enumerable.Range(0, count)
                         .Select(number =>
-                            new HostAnswers(
-                                new TestedApp(
-                                    new Routes(route)
-                                )
-                            ).Answer($"/cases/{number}")
+                            new HostAnswers(new TestedApp(new Routes(route)))
+                                .Answer($"/cases/{number}")
                         )
                 )
             ).Select(answer => $"{(int)answer.Status} {answer.Body}")
@@ -185,9 +176,7 @@ public sealed class RespondingRouteTests
     public async Task ListsStatusOfFunctionAndAnswers(int count, IRoute route)
     {
         using var app =
-            new TestedApp(
-                new Routes(route)
-            );
+            new TestedApp(new Routes(route));
         await app.StartAsync();
 
         Assert.Equal(
@@ -206,11 +195,8 @@ public sealed class RespondingRouteTests
     public async Task AnswersEachFormOfMethodByFunction(string path, IRoute route) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{path.Trim('/').Replace('/', ' ')}\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(route)
-                )
-            ).Answer(path)
+            await new HostAnswers(new TestedApp(new Routes(route)))
+                .Answer(path)
         );
 
     [Fact]
@@ -277,27 +263,19 @@ public sealed class RespondingRouteTests
     [InlineData("new Delete(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\")).Responding(todoRepo.Remove, todo => TypedResults.Ok(todo.Id), new NotFound404())")]
     [InlineData("new Put(\"/todos/{id}\").Taking(new RouteValue<Guid>(\"id\"), new JsonBody<NewTodo>()).Responding(todoRepo.Edit, todo => TypedResults.Ok(todo.Id), new NotFound404())")]
     public void TakesMethodByNameAlone(string route) =>
-        Assert.Empty(
-            new CompilerErrors(new TodoCode(route))
-        );
+        Assert.Empty(new CompilerErrors(new TodoCode(route)));
 
     [Theory]
     [ClassData(typeof(OutcomeMethodForms))]
     public void TakesFunctionAheadOfAnswers(string values, string method) =>
         Assert.Empty(
-            new CompilerErrors(
-                new SeveralOutcomesCode(values, method, "todo => TypedResults.Ok(todo.Title)")
-            )
+            new CompilerErrors(new SeveralOutcomesCode(values, method, "todo => TypedResults.Ok(todo.Title)"))
         );
 
     [Theory]
     [ClassData(typeof(OutcomeMethodForms))]
     public void TakesAnswerForEachOutcome(string values, string method) =>
-        Assert.Empty(
-            new CompilerErrors(
-                new SeveralOutcomesCode(values, method, "new Ok200()")
-            )
-        );
+        Assert.Empty(new CompilerErrors(new SeveralOutcomesCode(values, method, "new Ok200()")));
 
     [Theory]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "CS1501")]
@@ -381,7 +359,11 @@ public sealed class RespondingRouteTests
                                 new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "tea"))),
                                 todos
                             ),
-                        ["in a Limited"] = new Limited(1, TimeSpan.FromMinutes(1), todos),
+                        ["in a Limited"] = new Limited(
+                            1,
+                            TimeSpan.FromMinutes(1),
+                            todos
+                        ),
                         ["in an Intercepted"] =
                             new Intercepted(
                                 (context, _) =>
@@ -426,9 +408,7 @@ public sealed class RespondingRouteTests
     public async Task RefusesValueTaskBeforeStart(IRoute route)
     {
         using var app =
-            new TestedApp(
-                new Routes(route)
-            );
+            new TestedApp(new Routes(route));
 
         Assert.EndsWith(
             " cannot be built. Its outcome is still to be awaited, such as a ValueTask. Let its method give a Task.",
@@ -441,11 +421,8 @@ public sealed class RespondingRouteTests
     public async Task SendsValueOfNamedMethod(string path, IRoute route) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{path.Trim('/').Replace('/', ' ')}\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(route)
-                )
-            ).Answer(path)
+            await new HostAnswers(new TestedApp(new Routes(route)))
+                .Answer(path)
         );
 
     [Theory]
@@ -460,13 +437,9 @@ public sealed class RespondingRouteTests
                 (int)(
                     await new HostAnswers(
                         new TestedApp(
-                            new Routes(
-                                notesAsRoute(notes)
-                            )
+                            new Routes(notesAsRoute(notes))
                         )
-                    ).Answer(
-                        new HttpRequestMessage(HttpMethod.Delete, path)
-                    )
+                    ).Answer(new HttpRequestMessage(HttpMethod.Delete, path))
                 ).Status
             } {string.Join(", ", notes)}"
         );
@@ -492,9 +465,7 @@ public sealed class RespondingRouteTests
                                 )
                         )
                     )
-                ).Answer(
-                    new HttpRequestMessage(HttpMethod.Delete, "/todos")
-                )
+                ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/todos"))
             ).Status
         );
 
@@ -515,9 +486,7 @@ public sealed class RespondingRouteTests
                                     .Responding(notes.Enqueue, new NoContent204())
                             )
                         )
-                    ).Answer(
-                        new HttpRequestMessage(HttpMethod.Delete, "/shelf/oops")
-                    )
+                    ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/shelf/oops"))
                 ).Status,
                 notes.Count
             )
@@ -561,11 +530,7 @@ public sealed class RespondingRouteTests
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d, Guid e)")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)")]
     public void TakesMethodThatReturnsNothing(string values, string method) =>
-        Assert.Empty(
-            new CompilerErrors(
-                new MethodRouteCode(values, method, "new NoContent204()")
-            )
-        );
+        Assert.Empty(new CompilerErrors(new MethodRouteCode(values, method, "new NoContent204()")));
 
     [Theory]
     [InlineData("", "void Work()", "new NoContent204(), new NotFound404()", "CS0411")]
@@ -608,9 +573,7 @@ public sealed class RespondingRouteTests
     public void RefusesNamedMethodAtCompileTime(string values, string method, string answers, string error) =>
         Assert.Equal(
             [error],
-            new CompilerErrors(
-                new MethodRouteCode(values, method, answers)
-            )
+            new CompilerErrors(new MethodRouteCode(values, method, answers))
         );
 
     [Theory]
@@ -618,11 +581,8 @@ public sealed class RespondingRouteTests
     public async Task AnswersOnlyOutcomeByFunction(string path, IRoute route) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{path.Trim('/').Replace('/', ' ')}\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(route)
-                )
-            ).Answer(path)
+            await new HostAnswers(new TestedApp(new Routes(route)))
+                .Answer(path)
         );
 
     [Fact]
@@ -713,9 +673,7 @@ public sealed class RespondingRouteTests
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\")", "Task<Version> Work(Guid a, Guid b, Guid c, Guid d, Guid e, CancellationToken cancel)")]
     public void TakesFunctionForNamedMethod(string values, string method) =>
         Assert.Empty(
-            new CompilerErrors(
-                new MethodRouteCode(values, method, "version => TypedResults.Ok(version.Major)")
-            )
+            new CompilerErrors(new MethodRouteCode(values, method, "version => TypedResults.Ok(version.Major)"))
         );
 
     [Theory]
@@ -824,8 +782,6 @@ public sealed class RespondingRouteTests
     public void RefusesFunctionAtCompileTime(string values, string method, string function, params string[] errors) =>
         Assert.Equal(
             errors,
-            new CompilerErrors(
-                new MethodRouteCode(values, method, function)
-            )
+            new CompilerErrors(new MethodRouteCode(values, method, function))
         );
 }

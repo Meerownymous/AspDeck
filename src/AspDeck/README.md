@@ -165,6 +165,7 @@ The package also has an analyzer. It reports:
 
 - `DECK1001_UnfillableRecord`, warning: a `Get` or `Delete` takes a record or a `Base64Body`, and has no body to fill it.
 - `DECK1002_DroppedTask`, error: a lambda of a `Cycle` or `Jobs` ignores a `Task`. Return it or await it.
+- `DECK1003_UnansweredRefusal`, error: with `AspDeck.Eluvion`, a route leaves an `IRefusal` of your app without an answer.
 
 What else you should know:
 
@@ -174,8 +175,8 @@ What else you should know:
 - You can write rules into a record: `record NewTodo([MaxLength(80)] string Title)`. If a value breaks a rule, the
   client gets 400 before your code runs. All you need is `using System.ComponentModel.DataAnnotations;`.
 - `settings.Value("Shop:Url")` reads a text, and the setting has to exist. `settings.Value("Orders:Limit", 5)` reads a
-  number and returns 5 if the setting is missing. `settings.Value("Orders:Limit", 5).Ranged(1, 100)` only takes a
-  number from 1 to 100.
+  number and returns 5 if the setting is missing. `int limit = settings.Value("Orders:Limit", 5).Ranged(1, 100);`
+  only takes a number from 1 to 100. Don't write `var` there, because the check runs when the value becomes an `int`.
 - Put secrets into user secrets (`Login:Secret`) or environment variables (`Login__Secret`). Never put them into your
   code or into `wwwroot`.
 - `User` is a record with `Guid Id`, `string Name` and `string Email`. If you have your own class called `User`, it

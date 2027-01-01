@@ -25,9 +25,7 @@ await new WebApp(
         // On Azure App Service, it goes to Azure too.
         new AzureTarget()
     ),
-    new Routes(
-        new Get("/hello", () => "Hello!")
-    )
+    new Routes(new Get("/hello", () => "Hello!"))
 ).RunAsync();
 ```
 

@@ -1,0 +1,125 @@
+using AspDeck.Rules;
+using Tonga.Text;
+using Xunit;
+
+namespace AspDeck.Tests.Rules;
+
+public sealed class UnansweredRefusalRuleTests
+{
+    [Theory]
+    [InlineData("new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())", "SoldOut")]
+    [InlineData("new WebApp(), sale.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())", "SoldOut<int>")]
+    [InlineData("new WebApp(), sale.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<SoldOut<string>>(new Conflict409())", "SoldOut<int>")]
+    [InlineData("new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<NoSuch>(new NotFound404())", "SoldOut")]
+    public void ReportsRefusalWithoutAnswer(string objects, string refusal) =>
+        Assert.Equal(
+            [
+                $"'{refusal}' has no answer. Name one at the route, or for the whole app: "
+                + $"new RefusalAnswers(new AnswerTo<{refusal}>(new Conflict409()))."
+            ],
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(objects)
+            )
+        );
+
+    [Theory]
+    [InlineData("new WebApp(), search.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())")]
+    [InlineData("new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200(), new Conflict409())")]
+    [InlineData("new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<SoldOut>(new Conflict409())")]
+    [InlineData("new WebApp(), sale.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<SoldOut>(new Conflict409())")]
+    [InlineData("ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())")]
+    public void PassesOtherCode(string objects) =>
+        Assert.Empty(
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(objects)
+            )
+        );
+
+    [Theory]
+    [InlineData("new WebApp(new Shared.SharedAnswers())")]
+    [InlineData("new WebApp(new Routes(new Shared.SharedRoutes()))")]
+    [InlineData("new WebApp(new Shared.SharedLogin().Route() is { } login ? new Routes(login) : new Routes())")]
+    public void PassesAppOfSeveralProjects(string app) =>
+        Assert.Empty(
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode($"{app}, closing.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())", "", "Shared.Closed"),
+                new CodeReferenceScalar(new SharedCode())
+                    .Value()
+            )
+        );
+
+    [Fact]
+    public void ReportsBesideProjectWithoutAspDeck() =>
+        Assert.Single(
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(
+                    "new WebApp(), closing.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())", "", "Shared.Closed"
+                ),
+                new CodeReferenceScalar(
+                    new AsText(
+                        "namespace Shared; public struct Closed : Eluvion.IRefusal { public object Content() => 1; }"
+                    )
+                ).Value()
+            )
+        );
+
+    [Theory]
+    [InlineData("public sealed class Site(params IIngredient[] more) { public object App() => new WebApp(more); }")]
+    [InlineData("public sealed class Site(System.Collections.Generic.List<IRoute> more) { public object App() => more; }")]
+    [InlineData("public sealed class Site(ILogin login) { public object App() => login; }")]
+    [InlineData("public sealed class Site(IFeature<IServiceCollection> more) { public object App() => new RefusalAnswers(more); }")]
+    [InlineData("public sealed class Site { public IIngredient More { get; init; } }")]
+    [InlineData("public static class Made { public static object App<T>(T more) where T : IIngredient => new WebApp(more); }")]
+    [InlineData("public static class Made { public static object Answer<T>() where T : IRefusal => new AnswerTo<T>(new Conflict409()); }")]
+    [InlineData("public static class Made { public static object Answer<T>() => new AnswerTo<SoldOut<T[]>>(new Conflict409()); }")]
+    [InlineData("public static class Made { public static object Answer(IServiceCollection all) => all.AddKeyedSingleton<ICaseAnswer>(typeof(SoldOut), new Conflict409()); }")]
+    [InlineData("public static class Made { public static object Answer() => new ServiceDescriptor(typeof(ICaseAnswer), typeof(SoldOut), new Conflict409()); }")]
+    [InlineData("public static class Made { public static object Answer() => typeof(AnswerTo<>).MakeGenericType(typeof(SoldOut)); }")]
+    public void PassesHiddenAnswer(string declaration) =>
+        Assert.Empty(
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(
+                    "new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())",
+                    declaration
+                )
+            )
+        );
+
+    [Theory]
+    [InlineData("SoldOut<(int A, int B)>", "SoldOut<(int, int)>")]
+    [InlineData("SoldOut<dynamic>", "SoldOut<object>")]
+    [InlineData("SoldOut<string?>", "SoldOut<string>")]
+    [InlineData("SoldOut<(dynamic A, string? B)[]>", "SoldOut<(object, string)[]>")]
+    public void PassesAnswerToSameRefusal(string refusal, string answered) =>
+        Assert.Empty(
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(
+                    $"new WebApp(), closing.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<{answered}>(new Conflict409())",
+                    "",
+                    refusal
+                )
+            )
+        );
+
+    [Theory]
+    [InlineData("new WebApp(new Url(\"http://localhost\"), new Routes(), new RefusalAnswers(), new AspDeck.Testing.TestLogin(\"ada\"))")]
+    [InlineData("new WebApp(() => WebApplication.CreateBuilder(new string[0]), new Url(\"http://localhost\"))")]
+    [InlineData("new WebApp(new AsIngredient(builder => builder.Services.AddSingleton(\"tea\").AddHttpClient()))")]
+    [InlineData("new WebApp(new OwnUrl())")]
+    public void ReportsBesideKnownIngredients(string app) =>
+        Assert.Single(
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(
+                    $"{app}, ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())",
+                    "public sealed class OwnUrl() : IngredientEnvelope(new Url(\"http://localhost\"));"
+                )
+            )
+        );
+}

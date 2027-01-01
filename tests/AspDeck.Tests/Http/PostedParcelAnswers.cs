@@ -6,14 +6,13 @@ namespace AspDeck.Tests.Http;
 /// Answers of an app to a parcel that is sent as JSON.
 /// </summary>
 public sealed class PostedParcelAnswers(string json, params IIngredient[] ingredients) : AnswersEnvelope(request =>
-    new HostAnswers(
-        new TestedApp(ingredients)
-    ).Answer(
-        new HttpRequestMessage(HttpMethod.Post, request.RequestUri)
-        {
-            Content = new StringContent(json, null, "application/json")
-        }
-    )
+    new HostAnswers(new TestedApp(ingredients))
+        .Answer(
+            new HttpRequestMessage(HttpMethod.Post, request.RequestUri)
+            {
+                Content = new StringContent(json, null, "application/json")
+            }
+        )
 )
 {
     /// <summary>

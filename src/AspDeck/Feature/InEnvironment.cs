@@ -12,3 +12,15 @@ public sealed class InEnvironment<TOptions>(string name, IFeature<TOptions> inne
             inner.Configure(options, environment);
     }
 );
+
+/// <summary>
+/// Smarts that limit a feature to one environment.
+/// </summary>
+public static partial class InEnvironmentSmarts
+{
+    /// <summary>
+    /// Feature that only applies in the given environment.
+    /// </summary>
+    public static IFeature<TOptions> In<TOptions>(this IFeature<TOptions> feature, string environment) =>
+        new InEnvironment<TOptions>(environment, feature);
+}

@@ -34,9 +34,7 @@ public sealed class DeleteTests
         Assert.Equal(
             new Answer(HttpStatusCode.NoContent, ""),
             await new HostAnswers(
-                new TestedApp(
-                    new Routes(new Delete("/orders/{number}", (int number) => TypedResults.NoContent()))
-                )
+                new TestedApp(new Routes(new Delete("/orders/{number}", (int number) => TypedResults.NoContent())))
             ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/orders/7"))
         );
     }
@@ -45,9 +43,7 @@ public sealed class DeleteTests
     public async Task RefusesRecordBeforeStart()
     {
         using var app =
-            new TestedApp(
-                new Routes(new Delete("/orders", (NewOrder order) => order.Item))
-            );
+            new TestedApp(new Routes(new Delete("/orders", (NewOrder order) => order.Item)));
 
         Assert.Contains(
             "DELETE /orders",

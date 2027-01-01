@@ -28,8 +28,7 @@ public sealed class AzureTargetTests
 
         Assert.Contains(
             line,
-            new AppServiceLog()
-                .Str()
+            new AppServiceLog().Str()
         );
     }
 
@@ -50,8 +49,7 @@ public sealed class AzureTargetTests
 
         Assert.Contains(
             reason,
-            new AppServiceLog()
-                .Str()
+            new AppServiceLog().Str()
         );
     }
 

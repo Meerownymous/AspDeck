@@ -31,9 +31,7 @@ public sealed class ClosedTests
                         new Routes(
                             new Get("/products", () => "Green tea"),
                             new Closed(
-                                new BasicAuthLogin(
-                                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                                ),
+                                new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                                 new RouteGroup(
                                     "/orders",
                                     new Get("/", () => "Two green teas"),
@@ -66,15 +64,11 @@ public sealed class ClosedTests
                     new TestedApp(
                         new Routes(
                             new Closed(
-                                new BasicAuthLogin(
-                                    new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                                ),
+                                new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                                 new Get("/orders", () => "Two green teas")
                             ),
                             new Closed(
-                                new BasicAuthLogin(
-                                    new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
-                                ),
+                                new BasicAuthLogin(new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))),
                                 new Get("/admin", () => "All orders")
                             ),
                             new Get("/authorized", [Authorize] () => "Green tea")
@@ -102,10 +96,8 @@ public sealed class ClosedTests
                     new AsRoute(
                         _ => { },
                         endpoints =>
-                        {
-                            var orders = endpoints.MapGroup("/orders");
-                            orders.MapGet("/", () => "Green tea");
-                        }
+                            endpoints.MapGroup("/orders")
+                                .MapGet("/", () => "Green tea")
                     )
                 ),
                 (
@@ -138,9 +130,7 @@ public sealed class ClosedTests
                         new Routes(
                             new CookieRoute("Cookies"),
                             new Closed(
-                                new BasicAuthLogin(
-                                    new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
-                                ),
+                                new BasicAuthLogin(new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))),
                                 new Get("/orders", () => "Two green teas"),
                                 new Get("/admin", [Authorize(AuthenticationSchemes = "Cookies")] () => "All orders")
                             )
@@ -185,9 +175,7 @@ public sealed class ClosedTests
                             new Get("/admin", () => "Green tea")
                         ),
                         new Closed(
-                            new BasicAuthLogin(
-                                new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                            ),
+                            new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                             new Get("/orders", () => "Two green teas")
                         )
                     )
@@ -236,9 +224,7 @@ public sealed class ClosedTests
                     new TestedApp(
                         new Routes(
                             new Closed(
-                                new UnknowingLogin(
-                                    new RoleGivingCookieLogin("admin")
-                                ),
+                                new UnknowingLogin(new RoleGivingCookieLogin("admin")),
                                 new Get("/orders", () => "Green tea"),
                                 new Open(
                                     new RoleAccess("admin"),
@@ -308,9 +294,7 @@ public sealed class ClosedTests
                         new Open(
                             new EveryoneAccess(),
                             new Closed(
-                                new BasicAuthLogin(
-                                    new GivenSettings(("ClientId", "ada"))
-                                ),
+                                new BasicAuthLogin(new GivenSettings(("ClientId", "ada"))),
                                 new Get("/orders", () => "Two green teas")
                             )
                         )
@@ -331,9 +315,7 @@ public sealed class ClosedTests
             new BasicAuthApp(
                 "green tea",
                 new Closed(
-                    new BasicAuthLogin(
-                        new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))
-                    ),
+                    new BasicAuthLogin(new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))),
                     new Get("/orders", () => "Green tea")
                 )
             );

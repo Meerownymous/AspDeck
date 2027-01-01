@@ -28,9 +28,7 @@ public sealed class MethodRequestValue<T0, T1, T2, T3, TOutcome>(
     public MethodRequestValue(IRequestValue<(T0, T1, T2, T3)> values, Func<T0, T1, T2, T3, TOutcome> valuesAsOutcome) : this(
         values,
         (first, second, third, fourth, _) =>
-            Task.FromResult(
-                valuesAsOutcome(first, second, third, fourth)
-            )
+            Task.FromResult(valuesAsOutcome(first, second, third, fourth))
     )
     { }
 }

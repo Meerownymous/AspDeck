@@ -110,3 +110,15 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
             headers.Append("Vary", "Origin");
     }
 }
+
+/// <summary>
+/// Smarts that set an option of allowed origins.
+/// </summary>
+public static partial class AllowedOriginsSmarts
+{
+    /// <summary>
+    /// Allowed origins whose pages call without the login cookie.
+    /// </summary>
+    public static AllowedOrigins WithoutCookies(this AllowedOrigins origins) =>
+        new AllowedOrigins(origins, new NoCookies());
+}

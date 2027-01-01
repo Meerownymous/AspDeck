@@ -70,9 +70,8 @@ public sealed class ProblemCopyingResultTests
                 .AddLogging()
                 .BuildServiceProvider();
         var request = new DefaultHttpContext { RequestServices = services };
-        await new ProblemCopyingResult(
-            Results.StatusCode(410)
-        ).ExecuteAsync(request);
+        await new ProblemCopyingResult(Results.StatusCode(410))
+            .ExecuteAsync(request);
 
         Assert.Equal(410, request.Response.StatusCode);
     }

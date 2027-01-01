@@ -159,10 +159,13 @@ Classes without a package here are in `AspDeck.Http`.
 | `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
 | `JsonCaseAnswer` | a status you choose, with the value as JSON |
 | `EmptyCaseAnswer` | a status you choose, without a body |
+| `ContentCaseAnswer` | a status you choose, with a text as it is and everything else as JSON |
+| `UsualCaseAnswer` | the [usual answer](use-cases.md#the-usual-answer-to-a-refusal) to a refusal. It is in `AspDeck.Eluvion`, and a route uses it by itself. |
+| `ContentGivingCaseAnswer` | another answer, with the content of a refusal instead of the refusal. It is in `AspDeck.Eluvion`, and a route uses it by itself. |
 | `BodyRefusingCaseAnswer` | the same as the answer you give it. If that answer has a body, the app doesn't start. |
 
 To write your own answer, implement `ICaseAnswer`. You can also inherit from `CaseAnswerEnvelope`, which takes another
-answer. All of them are in `AspDeck.Http`.
+answer. Classes without a package here are in `AspDeck.Http`.
 
 ## Logins
 
@@ -216,4 +219,5 @@ function. If your app adds checks with `AddHealthChecks` of ASP.NET, each `Healt
 | `SectionSettings` | the part of other settings below one name |
 | `NonEmptySettings` | other settings. It throws if a value is an empty text. |
 
-`.Ranged(min, max)` behind a number throws if the number is outside of the range. The class for it is `RangedNonNull`.
+`.Ranged(min, max)` behind a number throws if the number is outside of the range. It returns a
+`RangedNonNull`, which checks the range when it becomes a number, such as in `int limit = …`, or with `.Value()`.

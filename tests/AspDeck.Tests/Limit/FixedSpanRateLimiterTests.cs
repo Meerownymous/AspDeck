@@ -268,9 +268,7 @@ public sealed class FixedSpanRateLimiterTests
         time = TimeSpan.FromMinutes(1);
         limiter.AttemptAcquire("bob");
 
-        Assert.Null(
-            limiter.GetStatistics("ada")
-        );
+        Assert.Null(limiter.GetStatistics("ada"));
     }
 
     [Fact]
@@ -374,9 +372,7 @@ public sealed class FixedSpanRateLimiterTests
                     ).ToArray();
             gate.SetResult();
             await Task.WhenAll(racers);
-            acquired.Add(
-                racers.Count(racer => racer.Result)
-            );
+            acquired.Add(racers.Count(racer => racer.Result));
         }
 
         Assert.Equal(

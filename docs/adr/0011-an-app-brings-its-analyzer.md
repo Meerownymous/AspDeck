@@ -10,7 +10,8 @@ new Get("/orders", (NewOrder order) => order.Item)
 new Get("/orders").Taking(new JsonBody<NewOrder>())
 ```
 
-[`DECK1002_DroppedTask`](0052-work-is-waited-for-or-stops-the-build.md) stops the build if your code drops a `Task`.
+[`DECK1002_DroppedTask`](0052-work-is-waited-for-or-stops-the-build.md) stops the build if your code drops a `Task`,
+and [`DECK1003_UnansweredRefusal`](0057-a-common-refusal-has-a-usual-answer.md) if a refusal has no answer.
 
 An app can turn a warning into an error in `.editorconfig`:
 `dotnet_diagnostic.DECK1001_UnfillableRecord.severity = error`.
@@ -20,16 +21,16 @@ An app can turn a warning into an error in `.editorconfig`:
 An app with this mistake doesn't start, by [ADR 0002](0002-an-app-put-together-wrong-does-not-start.md). The warning
 shows it while you type.
 
-Every app should have these rules, and nobody installs a package they don't know.
+Nobody installs a package they don't know.
 
 ## Consequences
 
 - `User` gets no warning. A record with an attribute such as `[FromBody]`, a `TryParse` or a `BindAsync` gets none
   either.
 - A class or an interface gets no warning, because it may be a service. A record as a service does get one.
-- The analyzer doesn't see a function in a variable, a condition or an `AsHttpAnswer`. You find that mistake when the
-  app starts.
-- The same goes for a `JsonBody` created outside its route, or in an `HttpMethodRoute`.
+- The analyzer doesn't see a function in a variable, a condition or an `AsHttpAnswer`. The app finds it at
+  its start.
+- Nor does it see a `JsonBody` created outside its route, or in an `HttpMethodRoute`.
 
 The analyzer stays on a version of Roslyn that every SDK of .NET 10 can load.
 

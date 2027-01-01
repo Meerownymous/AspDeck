@@ -77,8 +77,7 @@ public sealed class OpenApiDescriptionTests
                             option switch
                             {
                                 "smart" =>
-                                    new OpenApiDescription()
-                                        .WithClosed(),
+                                    new OpenApiDescription().WithClosed(),
                                 "constructor" => new OpenApiDescription([], new ShownClosedRoutes()),
                                 _ => new OpenApiDescription()
                             },
@@ -129,8 +128,7 @@ public sealed class OpenApiDescriptionTests
                             () => WebApplication.CreateBuilder(
                                 new WebApplicationOptions { EnvironmentName = "Development" }
                             ),
-                            new OpenApiDescription()
-                                .WithClosed(),
+                            new OpenApiDescription().WithClosed(),
                             new Routes(
                                 new RouteGroup(
                                     "/shop",

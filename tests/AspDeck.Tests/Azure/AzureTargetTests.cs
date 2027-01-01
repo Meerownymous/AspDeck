@@ -24,8 +24,6 @@ public sealed class AzureTargetTests
 
         await app.StartAsync();
 
-        Assert.IsType<ConsoleLoggerProvider>(
-            Assert.Single(app.Services.GetServices<ILoggerProvider>())
-        );
+        Assert.IsType<ConsoleLoggerProvider>(Assert.Single(app.Services.GetServices<ILoggerProvider>()));
     }
 }

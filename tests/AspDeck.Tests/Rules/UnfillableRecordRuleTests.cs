@@ -1,5 +1,4 @@
 using AspDeck.Rules;
-using Snippers.Boilerplate.Testing;
 using Xunit;
 
 namespace AspDeck.Tests.Rules;
@@ -72,7 +71,7 @@ public sealed class UnfillableRecordRuleTests
                 new UnfillableRecordRule(),
                 new RouteCode(
                     "new Get(\"/orders\").Taking(new JsonBody<NewOrder>()).Responding(Orders.Item, new Ok200())"
-                ).Str()
+                )
             ).Select(diagnostic =>
                 $"{diagnostic.Location.SourceTree}"
                     .Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length)

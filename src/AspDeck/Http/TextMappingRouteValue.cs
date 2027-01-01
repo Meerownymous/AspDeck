@@ -34,7 +34,10 @@ public sealed class TextMappingRouteValue<T>(
 {
     private static void RefuseMissingPlaceholder(string name, EndpointBuilder endpoint)
     {
-        if (Placeholders(endpoint).All(placeholder => IsNamed(placeholder, name) is false))
+        if (
+            Placeholders(endpoint)
+                .All(placeholder => IsNamed(placeholder, name) is false)
+        )
             throw new InvalidOperationException($"Its path has no placeholder {{{name}}}.");
     }
 
@@ -69,9 +72,7 @@ public sealed class TextMappingRouteValue<T>(
         IRequestValue<T> inner
     ) : RequestValueEnvelope<T>(
         request =>
-            inner.Value(
-                WithValue(name, textAsReadableText, request)
-            ),
+            inner.Value(WithValue(name, textAsReadableText, request)),
         inner.Configure
     )
     {

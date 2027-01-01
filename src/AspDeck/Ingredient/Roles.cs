@@ -33,9 +33,7 @@ public sealed class Roles(Func<User, CancellationToken, Task<string[]>> userAsRo
     /// Roles that a synchronous function finds.
     /// </summary>
     public Roles(Func<User, string[]> userAsRoles) : this(user =>
-        Task.FromResult(
-            userAsRoles(user)
-        )
+        Task.FromResult(userAsRoles(user))
     )
     { }
 }

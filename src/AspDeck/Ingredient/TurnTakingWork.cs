@@ -36,9 +36,7 @@ public sealed class TurnTakingWork(
         builder.Services.AddSingleton<IHostedService>(services =>
         {
             var logger =
-                new FallbackPrintingLogger(
-                    servicesAsLogger(services)
-                );
+                new FallbackPrintingLogger(servicesAsLogger(services));
             return
                 new RepeatedWork(
                     waitAtFirst,

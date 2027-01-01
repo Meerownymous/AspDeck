@@ -50,13 +50,9 @@ public sealed class AttemptNotingLogin(ConcurrentQueue<string> passwords) : Logi
                 password switch
                 {
                     "tea" =>
-                        AuthenticateResult.Success(
-                            Ticket("ada")
-                        ),
+                        AuthenticateResult.Success(Ticket("ada")),
                     _ when password.StartsWith("slow tea") =>
-                        AuthenticateResult.Success(
-                            Ticket(password)
-                        ),
+                        AuthenticateResult.Success(Ticket(password)),
                     "crash" => throw new TimeoutException(),
                     _ => AuthenticateResult.Fail("The password is wrong.")
                 };

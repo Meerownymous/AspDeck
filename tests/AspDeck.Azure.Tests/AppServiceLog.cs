@@ -13,8 +13,7 @@ public sealed class AppServiceLog() : TextEnvelope(
         new DirectoryContent(
             () =>
                 Path.Combine(
-                    new AppServiceHome()
-                        .Str(),
+                    new AppServiceHome().Str(),
                     "LogFiles"
                 ),
             () => true

@@ -14,9 +14,7 @@ public sealed class RamShelf(ShelfSize size, params Product[] products) : IShelf
     private readonly StrongBox<int> sizeInPieces = new(size.Pieces);
 
     private readonly ConcurrentDictionary<int, Product> productsById =
-        new(
-            products.Select(product => KeyValuePair.Create(product.Id, product))
-        );
+        new(products.Select(product => KeyValuePair.Create(product.Id, product)));
 
     public IAsyncEnumerable<Product> Products() =>
         productsById

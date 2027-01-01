@@ -17,8 +17,10 @@ public sealed class CompiledRoute(IText code) : RouteEnvelope(
             new ServiceCollection()
                 .AddSingleton(
                     typeof(IRoute),
-                    Compiled(new CodeCompilationScalar(code).Value())
-                        .GetTypes()
+                    Compiled(
+                        new CodeCompilationScalar(code)
+                            .Value()
+                    ).GetTypes()
                         .Single(known => known.Name == "ShopRoute")
                 ).BuildServiceProvider();
         services

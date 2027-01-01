@@ -13,7 +13,5 @@ public sealed class FirstProgramTests
     [InlineData("AspDeck.OpenId")]
     [InlineData("AspDeck.Testing")]
     public void Compiles(string package) =>
-        Assert.Empty(
-            new ProgramErrors(new FirstProgram(package))
-        );
+        Assert.Empty(new ProgramErrors(new FirstProgram(package)));
 }

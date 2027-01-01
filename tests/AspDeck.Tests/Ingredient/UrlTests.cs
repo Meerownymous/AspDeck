@@ -9,10 +9,8 @@ public sealed class UrlTests
     [Fact]
     public async Task ListensOnSeveralUrls()
     {
-        var firstUrl = new UnusedUrl()
-            .Str();
-        var secondUrl = new UnusedUrl()
-            .Str();
+        var firstUrl = new UnusedUrl().Str();
+        var secondUrl = new UnusedUrl().Str();
         using var client = new HttpClient();
         using var app =
             new WebApp(
@@ -35,10 +33,7 @@ public sealed class UrlTests
     public async Task ListensOnUri()
     {
         var url =
-            new Uri(
-                new UnusedUrl()
-                    .Str()
-            );
+            new Uri(new UnusedUrl().Str());
         using var client = new HttpClient();
         using var app =
             new WebApp(

@@ -123,15 +123,13 @@ public sealed class ParameterRequestValueTests
                 )
             };
         var expected =
-            await new HostAnswers(
-                new TestedApp(ingredients)
-            ).Answer($"/function/{shelf}");
+            await new HostAnswers(new TestedApp(ingredients))
+                .Answer($"/function/{shelf}");
 
         Assert.Equal(
             expected,
-            await new HostAnswers(
-                new TestedApp(ingredients)
-            ).Answer($"/method/{shelf}")
+            await new HostAnswers(new TestedApp(ingredients))
+                .Answer($"/method/{shelf}")
         );
     }
 
@@ -164,7 +162,8 @@ public sealed class ParameterRequestValueTests
                         return $"{sent}" == await client.GetStringAsync($"/{(sent % 2 == 0 ? "one" : "two")}/{sent}");
                     }).ToArray();
             gate.SetResult();
-            mistakes += (await Task.WhenAll(answers)).Count(correct => correct is false);
+            mistakes += (await Task.WhenAll(answers))
+                .Count(correct => correct is false);
         }
 
         Assert.Equal(0, mistakes);

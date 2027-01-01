@@ -124,9 +124,7 @@ public sealed class OpenApiRouteTests
                     new Get(otherPath, () => "Black tea")
                 ),
                 new AsIngredient(builder =>
-                    builder.Logging.AddProvider(
-                        new GivenLoggerProvider(new MessageNotingLogger(log))
-                    )
+                    builder.Logging.AddProvider(new GivenLoggerProvider(new MessageNotingLogger(log)))
                 )
             )
         ).Answer("/openapi.json");
@@ -670,11 +668,7 @@ public sealed class OpenApiRouteTests
             (
                 await new JsonPartAnswers(
                     new HostAnswers(
-                        new TestedApp(
-                            new Routes(
-                                new OpenApiRoute(new ShopTitleFeature())
-                            )
-                        )
+                        new TestedApp(new Routes(new OpenApiRoute(new ShopTitleFeature())))
                     ),
                     "info",
                     "title"

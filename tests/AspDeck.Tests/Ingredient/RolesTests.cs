@@ -110,9 +110,7 @@ public sealed class RolesTests
                             new CancellationTokenSource().Token,
                             new TestLogin("ada"),
                             roles,
-                            new Routes(
-                                new Open(new RoleAccess(role), new Get("/settings", () => "dark"))
-                            )
+                            new Routes(new Open(new RoleAccess(role), new Get("/settings", () => "dark")))
                         )
                     ).Answer("/settings")
                 ).Status
@@ -144,9 +142,7 @@ public sealed class RolesTests
                             new Routes(
                                 new Get("/hello", () => "Green tea"),
                                 new Closed(
-                                    new BasicAuthLogin(
-                                        new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))
-                                    ),
+                                    new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                                     new Get("/orders", () => "Green tea"),
                                     new Open(new EveryoneAccess(), new Get("/help", () => "Green tea"))
                                 ),
@@ -248,9 +244,7 @@ public sealed class RolesTests
                     new TestedApp(
                         new TestLogin("ada", "admin"),
                         new Roles(string[] (_) => throw new TimeoutException()),
-                        new Routes(
-                            new Open(new RoleAccess("admin"), new Get("/settings", () => "dark"))
-                        )
+                        new Routes(new Open(new RoleAccess("admin"), new Get("/settings", () => "dark")))
                     )
                 ).Answer("/settings")
             ).Status
@@ -270,9 +264,7 @@ public sealed class RolesTests
                     tokens.Enqueue(cancel);
                     return Task.FromResult<string[]>(["admin"]);
                 }),
-                new Routes(
-                    new Open(new RoleAccess("admin"), new Get("/settings", () => "dark"))
-                )
+                new Routes(new Open(new RoleAccess("admin"), new Get("/settings", () => "dark")))
             )
         ).Answer("/settings");
 
@@ -319,9 +311,7 @@ public sealed class RolesTests
         Assert.Equal(
             (StatusCodes.Status499ClientClosedRequest, 0, 0),
             (
-                await end.Task.WaitAsync(
-                    TimeSpan.FromSeconds(10)
-                ),
+                await end.Task.WaitAsync(TimeSpan.FromSeconds(10)),
                 answers.Count,
                 messages.Count(message => message.StartsWith("Error") || message.StartsWith("Critical"))
             )

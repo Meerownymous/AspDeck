@@ -41,11 +41,8 @@ public sealed class RespondingMixedHttpAnswerTests
     public async Task AnswersEachOutcome(string path, HttpStatusCode status, string body) =>
         Assert.Equal(
             new Answer(status, body),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new FunctionFirstRoutes())
-                )
-            ).Answer(path)
+            await new HostAnswers(new TestedApp(new Routes(new FunctionFirstRoutes())))
+                .Answer(path)
         );
 
     [Theory]
@@ -57,9 +54,7 @@ public sealed class RespondingMixedHttpAnswerTests
     public async Task ListsStatusesByNumberOfOutcomes(string path, params string[] expected)
     {
         using var app =
-            new TestedApp(
-                new Routes(new FunctionFirstRoutes())
-            );
+            new TestedApp(new Routes(new FunctionFirstRoutes()));
         await app.StartAsync();
 
         Assert.Equal(
@@ -186,13 +181,13 @@ public sealed class RespondingMixedHttpAnswerTests
     [InlineData("Order", 1, "CS1929")]
     [InlineData("OneOf<Order>", 1, "CS1929")]
     [InlineData("OneOf<Order, string>", 2, "CS0411")]
-    [InlineData("OneOf<Order, string, int>", 1, "CS1929")]
+    [InlineData("OneOf<Order, string, int>", 1, "CS0315")]
     [InlineData("OneOf<Order, string, int>", 3, "CS0411")]
-    [InlineData("OneOf<Order, string, int, bool>", 2, "CS0411")]
+    [InlineData("OneOf<Order, string, int, bool>", 2, "CS0315")]
     [InlineData("OneOf<Order, string, int, bool>", 4, "CS0411")]
-    [InlineData("OneOf<Order, string, int, bool, long>", 3, "CS0411")]
+    [InlineData("OneOf<Order, string, int, bool, long>", 3, "CS0315")]
     [InlineData("OneOf<Order, string, int, bool, long>", 5, "CS0411")]
-    [InlineData("OneOf<Order, string, int, bool, long, char>", 4, "CS0411")]
+    [InlineData("OneOf<Order, string, int, bool, long, char>", 4, "CS0315")]
     [InlineData("OneOf<Order, string, int, bool, long, char>", 6, "CS0411")]
     [InlineData("OneOf<Order, string, int, bool, long, char, byte>", 5, "CS0411")]
     [InlineData("OneOf<Order, string, int, bool, long, char, byte>", 7, "CS1501")]

@@ -12,9 +12,7 @@ public sealed class JsonSettings(string json) : SettingsEnvelope(
         () =>
             new ConfigurationBuilder()
                 .AddJsonStream(
-                    new MemoryStream(
-                        Encoding.UTF8.GetBytes(json)
-                    )
+                    new MemoryStream(Encoding.UTF8.GetBytes(json))
                 ).Build(),
         () => "the JSON"
     )

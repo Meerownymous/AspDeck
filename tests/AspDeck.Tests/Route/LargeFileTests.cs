@@ -75,9 +75,7 @@ public sealed class LargeFileTests
                 new StreamContent(upload.Reader.AsStream())
             );
         var readBytes =
-            await firstByte.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            );
+            await firstByte.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await upload.Writer.CompleteAsync();
         await response;
 

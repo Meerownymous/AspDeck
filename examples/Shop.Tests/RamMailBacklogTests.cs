@@ -50,9 +50,7 @@ public sealed class RamMailBacklogTests
             (
                 await new RamMailBacklog(
                     mails,
-                    new JumpingClock(
-                        DateTimeOffset.UnixEpoch.AddSeconds(seconds)
-                    )
+                    new JumpingClock(DateTimeOffset.UnixEpoch.AddSeconds(seconds))
                 ).DueJobs()
             ).Count
         );

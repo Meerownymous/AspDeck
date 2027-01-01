@@ -67,9 +67,7 @@ public sealed class RoutesTests
     {
         using var app =
             new TestedApp(
-                new Routes(
-                    new RouteGroup("/{id}", new Get("/{id}", (int id) => id))
-                ),
+                new Routes(new RouteGroup("/{id}", new Get("/{id}", (int id) => id))),
                 new ReadEndpoints()
             );
 
@@ -232,11 +230,7 @@ public sealed class RoutesTests
     public async Task TellsWhyBodyIsUnreadable()
     {
         using var app =
-            new TestedApp(
-                new Routes(
-                    new Post("/price", (TwiceNamedPrice price) => $"{price.Net}")
-                )
-            );
+            new TestedApp(new Routes(new Post("/price", (TwiceNamedPrice price) => $"{price.Net}")));
 
         Assert.StartsWith(
             "The route POST /price cannot be built. The JSON property name",

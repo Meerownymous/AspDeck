@@ -147,9 +147,7 @@ public sealed class SizeLimitedBodyTests
             error,
             string.Join(
                 ',',
-                new CompilerErrors(
-                    new MethodRouteCode(value, "int Work(int count)", "new Ok200()")
-                )
+                new CompilerErrors(new MethodRouteCode(value, "int Work(int count)", "new Ok200()"))
             )
         );
 }

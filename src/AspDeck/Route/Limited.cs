@@ -41,3 +41,15 @@ public sealed class Limited(int requests, TimeSpan span, TimeProvider clock, par
     )
     { }
 }
+
+/// <summary>
+/// Smarts that limit the requests to a route.
+/// </summary>
+public static partial class LimitedSmarts
+{
+    /// <summary>
+    /// Route that limits how many requests each caller may send in a time span.
+    /// </summary>
+    public static IRoute Limited(this IRoute route, int requests, TimeSpan span) =>
+        new Limited(requests, span, route);
+}

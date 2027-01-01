@@ -72,9 +72,7 @@ public sealed class GetTests
                         new Get("/orders/{id}",
                             Results<Ok<Order>, NotFound> (Guid id) =>
                                 orders.Any(order => order.Id == id)
-                                    ? TypedResults.Ok(
-                                        orders.First(order => order.Id == id)
-                                    )
+                                    ? TypedResults.Ok(orders.First(order => order.Id == id))
                                     : TypedResults.NotFound()
                         )
                     )
@@ -114,9 +112,7 @@ public sealed class GetTests
         Assert.Equal(
             new Answer(HttpStatusCode.MethodNotAllowed, ""),
             await new HostAnswers(
-                new TestedApp(
-                    new Routes(new Get("/hello", () => "Hello!"))
-                )
+                new TestedApp(new Routes(new Get("/hello", () => "Hello!")))
             ).Answer(new HttpRequestMessage(HttpMethod.Delete, "/hello"))
         );
     }
@@ -125,9 +121,7 @@ public sealed class GetTests
     public async Task RefusesRecordBeforeStart()
     {
         using var app =
-            new TestedApp(
-                new Routes(new Get("/orders", (NewOrder order) => order.Item))
-            );
+            new TestedApp(new Routes(new Get("/orders", (NewOrder order) => order.Item)));
 
         Assert.Contains(
             "GET /orders",
@@ -197,24 +191,18 @@ public sealed class GetTests
         using var leaving = new CancellationTokenSource();
         using var app =
             new TestedApp(
-                new Routes(
-                    new Get("/orders", new SlowOrders(started, cancelled))
-                )
+                new Routes(new Get("/orders", new SlowOrders(started, cancelled)))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
         var request = client.GetStringAsync("/orders", leaving.Token);
-        await started.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await leaving.CancelAsync();
         await Record.ExceptionAsync(() => request);
 
         Assert.Null(
             await Record.ExceptionAsync(() =>
-                cancelled.Task.WaitAsync(
-                    TimeSpan.FromSeconds(10)
-                )
+                cancelled.Task.WaitAsync(TimeSpan.FromSeconds(10))
             )
         );
     }

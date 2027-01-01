@@ -9,7 +9,5 @@ namespace AspDeck.Feature;
 // In JSON, it reads a name in any case and refuses a number. A path, a query and a header keep the C# names.
 public sealed class CamelCaseEnums() : FeatureEnvelope<JsonSerializerOptions>(
     (options, _) =>
-        options.Converters.Add(
-            new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)
-        )
+        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false))
 );

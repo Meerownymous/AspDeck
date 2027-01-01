@@ -1,3 +1,4 @@
+using Eluvion.Refusal;
 using Eluvion.UseCase;
 using Todos.UseCases;
 using Xunit;
@@ -9,7 +10,7 @@ public sealed class TodoCreationTests
     [Fact]
     public async Task RefusesBlankTitleWithoutServer() =>
         Assert.Equal(
-            new RefusedTitle(" "),
+            new Unacceptable("A todo needs a title."),
             await new TodoCreation(new RamTodos())
                 .Yield(new NewTodo(" "))
         );

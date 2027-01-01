@@ -18,9 +18,7 @@ public sealed class NormalizedPaths(params string[] names) : IEnumerable<PathStr
 
     private static PathString PathOrThrow(string name) =>
         IsPlain(name)
-            ? new PathString(
-                name.TrimEnd('/')
-            )
+            ? new PathString(name.TrimEnd('/'))
             : throw new InvalidOperationException(
                 $"\"{name}\" is no path. It begins with a slash and is written as people read it, "
                 + "without a *, a { or a %, such as /assets or /my files."

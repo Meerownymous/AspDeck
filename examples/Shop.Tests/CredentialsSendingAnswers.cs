@@ -12,9 +12,7 @@ public sealed class CredentialsSendingAnswers(string clientId, IAnswers inner) :
         request.Headers.Authorization =
             new AuthenticationHeaderValue(
                 "Basic",
-                Convert.ToBase64String(
-                    Encoding.UTF8.GetBytes($"{clientId}:example-only")
-                )
+                Convert.ToBase64String(Encoding.UTF8.GetBytes($"{clientId}:example-only"))
             );
         return inner.Answer(request);
     }

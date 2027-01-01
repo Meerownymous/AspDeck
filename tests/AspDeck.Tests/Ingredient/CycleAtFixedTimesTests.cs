@@ -54,9 +54,7 @@ public sealed class CycleAtFixedTimesTests
                 }
             );
         await app.StartAsync();
-        await thirdRun.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await thirdRun.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             moments.Split(','),
@@ -79,15 +77,16 @@ public sealed class CycleAtFixedTimesTests
                         runs.Enqueue($"{clock.GetUtcNow():HH:mm}");
                         if (runs.Count == 2)
                             secondRun.TrySetResult();
-                        await Task.Delay(TimeSpan.FromMinutes(150), clock);
+                        await Task.Delay(
+                            TimeSpan.FromMinutes(150),
+                            clock
+                        );
                     },
                     clock
                 ).At("0 * * * *", TimeZoneInfo.Utc)
             );
         await app.StartAsync();
-        await secondRun.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await secondRun.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["01:00", "04:00"],
@@ -125,9 +124,7 @@ public sealed class CycleAtFixedTimesTests
 
         Assert.Equal(
             TimeSpan.FromHours(1),
-            await firstWait.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await firstWait.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -178,7 +175,9 @@ public sealed class CycleAtFixedTimesTests
                         TimeZoneInfo.Utc,
                         [
                             .. Enumerable.Range(0, 24 * 60 * 60)
-                                .Select(second => TimeOnly.MinValue.Add(TimeSpan.FromSeconds(second)))
+                                .Select(second =>
+                                    TimeOnly.MinValue.Add(TimeSpan.FromSeconds(second))
+                                )
                         ]
                     )
                 )
@@ -187,9 +186,7 @@ public sealed class CycleAtFixedTimesTests
 
         Assert.Equal(
             form,
-            await run.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await run.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -209,8 +206,11 @@ public sealed class CycleAtFixedTimesTests
                 {
                     "nothing" => cycle,
                     "both" =>
-                        new Cycle("reminders", TimeSpan.FromDays(1), () => { })
-                            .DailyAt(night, TimeZoneInfo.Utc),
+                        new Cycle(
+                            "reminders",
+                            TimeSpan.FromDays(1),
+                            () => { }
+                        ).DailyAt(night, TimeZoneInfo.Utc),
                     "pattern" => cycle.At("61 3 * * *", TimeZoneInfo.Utc),
                     "day" => cycle.MonthlyAt(32, night, TimeZoneInfo.Utc),
                     _ =>
@@ -238,18 +238,6 @@ public sealed class CycleAtFixedTimesTests
     {
         var notes = new ConcurrentQueue<string>();
         var longWait = new TaskCompletionSource();
-        var clock =
-            new WaitChangingClock(
-                new JumpingClock(new DateTimeOffset(2026, 1, 10, 3, 0, 0, TimeSpan.Zero)),
-                wait =>
-                {
-                    if (wait == TimeSpan.FromMinutes(1) || wait == TimeSpan.FromHours(1))
-                        notes.Enqueue($"wait {wait}");
-                    if (wait == TimeSpan.FromHours(1))
-                        longWait.TrySetResult();
-                    return wait == TimeSpan.FromMinutes(1) ? wait : Timeout.InfiniteTimeSpan;
-                }
-            );
         using var app =
             new TestedApp(
                 new Cycle(
@@ -259,7 +247,17 @@ public sealed class CycleAtFixedTimesTests
                         notes.Enqueue("run");
                         return Task.CompletedTask;
                     },
-                    clock
+                    new WaitChangingClock(
+                        new JumpingClock(new DateTimeOffset(2026, 1, 10, 3, 0, 0, TimeSpan.Zero)),
+                        wait =>
+                        {
+                            if (wait == TimeSpan.FromMinutes(1) || wait == TimeSpan.FromHours(1))
+                                notes.Enqueue($"wait {wait}");
+                            if (wait == TimeSpan.FromHours(1))
+                                longWait.TrySetResult();
+                            return wait == TimeSpan.FromMinutes(1) ? wait : Timeout.InfiniteTimeSpan;
+                        }
+                    )
                 ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
                     .WithTurns(
                         new AsTurns((_, _, span, _) =>
@@ -273,9 +271,7 @@ public sealed class CycleAtFixedTimesTests
                     )
             );
         await app.StartAsync();
-        await longWait.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await longWait.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             steps.Split(','),
@@ -304,9 +300,7 @@ public sealed class CycleAtFixedTimesTests
                     )
             );
         await app.StartAsync();
-        await nextDay.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await nextDay.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["10 03:59", "10 04:00", "11 03:00"],
@@ -342,9 +336,7 @@ public sealed class CycleAtFixedTimesTests
 
         Assert.Equal(
             "10 03:00",
-            await run.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await run.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -373,9 +365,7 @@ public sealed class CycleAtFixedTimesTests
 
         Assert.Equal(
             "11",
-            await run.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await run.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -411,12 +401,13 @@ public sealed class CycleAtFixedTimesTests
                     )
             );
         await app.StartAsync();
-        await secondTake.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await secondTake.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
-            [TimeSpan.FromMinutes(90), TimeSpan.FromMinutes(90)],
+            [
+                TimeSpan.FromMinutes(90),
+                TimeSpan.FromMinutes(90)
+            ],
             spans
         );
     }
@@ -455,14 +446,10 @@ public sealed class CycleAtFixedTimesTests
         using var first = new TestedApp(cycle("first", firstWait));
         using var second = new TestedApp(cycle("second", secondWait));
         await first.StartAsync();
-        await firstWait.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await firstWait.Task.WaitAsync(TimeSpan.FromSeconds(10));
         storageTime = time.AddSeconds(secondsApart);
         await second.StartAsync();
-        await secondWait.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await secondWait.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["first"], runs);
     }

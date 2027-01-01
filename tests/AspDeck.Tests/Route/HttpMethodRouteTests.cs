@@ -22,9 +22,7 @@ public sealed class HttpMethodRouteTests
     public async Task RefusesRecordWithoutBody(string method)
     {
         using var app =
-            new TestedApp(
-                new Routes(new HttpMethodRoute(method, "/orders", (NewOrder order) => order.Item))
-            );
+            new TestedApp(new Routes(new HttpMethodRoute(method, "/orders", (NewOrder order) => order.Item)));
 
         Assert.Contains(
             $"{method} /orders",
@@ -65,9 +63,7 @@ public sealed class HttpMethodRouteTests
     public async Task NamesRouteOfUnsupportedFunction()
     {
         using var app =
-            new TestedApp(
-                new Routes(new HttpMethodRoute("GET", "/orders", (ref int number) => number))
-            );
+            new TestedApp(new Routes(new HttpMethodRoute("GET", "/orders", (ref int number) => number)));
 
         Assert.Contains(
             "GET /orders",
@@ -85,9 +81,7 @@ public sealed class HttpMethodRouteTests
     {
         using var app =
             new TestedApp(
-                new Routes(
-                    new HttpMethodRoute("GET", "/orders", new FailingHttpAnswer(moment))
-                )
+                new Routes(new HttpMethodRoute("GET", "/orders", new FailingHttpAnswer(moment)))
             );
 
         Assert.Equal(
@@ -119,9 +113,7 @@ public sealed class HttpMethodRouteTests
     {
         using var app =
             new TestedApp(
-                new Routes(
-                    new HttpMethodRoute("GET", "/orders", new AsHttpAnswer((NewOrder order) => order.Item))
-                )
+                new Routes(new HttpMethodRoute("GET", "/orders", new AsHttpAnswer((NewOrder order) => order.Item)))
             );
 
         Assert.StartsWith(
@@ -156,11 +148,7 @@ public sealed class HttpMethodRouteTests
         Assert.Equal(
             new Answer(HttpStatusCode.OK, """{"title":"Buy tea"}"""),
             await new HostAnswers(
-                new TestedApp(
-                    new Routes(
-                        new HttpMethodRoute(method, "/todos", ([FromBody] NewTodo todo) => todo)
-                    )
-                )
+                new TestedApp(new Routes(new HttpMethodRoute(method, "/todos", ([FromBody] NewTodo todo) => todo)))
             ).Answer(
                 new HttpRequestMessage(new HttpMethod(method), "/todos")
                 {

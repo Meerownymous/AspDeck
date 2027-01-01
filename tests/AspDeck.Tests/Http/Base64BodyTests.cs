@@ -104,9 +104,7 @@ public sealed class Base64BodyTests
     public async Task RefusesSecondBodyBeforeStart(IRoute route)
     {
         using var app =
-            new TestedApp(
-                new Routes(route)
-            );
+            new TestedApp(new Routes(route));
 
         Assert.StartsWith(
             "The route POST /notes cannot be built. It takes the body twice.",

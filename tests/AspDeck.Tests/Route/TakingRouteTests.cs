@@ -16,7 +16,8 @@ public sealed class TakingRouteTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Post("/todos").Taking(new JsonBody<NewTodo>())
+                    new Post("/todos")
+                        .Taking(new JsonBody<NewTodo>())
                 )
             );
 
@@ -53,11 +54,8 @@ public sealed class TakingRouteTests
     public async Task AnswersToEachVerb(string verb) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{verb} 1 2 3\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new VerbRoutes())
-                )
-            ).Answer(new HttpRequestMessage(new HttpMethod(verb), "/three/1/2/3"))
+            await new HostAnswers(new TestedApp(new Routes(new VerbRoutes())))
+                .Answer(new HttpRequestMessage(new HttpMethod(verb), "/three/1/2/3"))
         );
 
     [Theory]
@@ -69,11 +67,8 @@ public sealed class TakingRouteTests
     public async Task TakesNothingAtEachVerb(string verb) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{verb}\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new VerbRoutes())
-                )
-            ).Answer(new HttpRequestMessage(new HttpMethod(verb), "/none"))
+            await new HostAnswers(new TestedApp(new Routes(new VerbRoutes())))
+                .Answer(new HttpRequestMessage(new HttpMethod(verb), "/none"))
         );
 
     [Theory]
@@ -85,11 +80,8 @@ public sealed class TakingRouteTests
     public async Task TakesTwoValuesAtEachVerb(string verb) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{verb} 1 2\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new VerbRoutes())
-                )
-            ).Answer(new HttpRequestMessage(new HttpMethod(verb), "/two/1/2"))
+            await new HostAnswers(new TestedApp(new Routes(new VerbRoutes())))
+                .Answer(new HttpRequestMessage(new HttpMethod(verb), "/two/1/2"))
         );
 
     [Theory]
@@ -101,11 +93,8 @@ public sealed class TakingRouteTests
     public async Task TakesOneValueAtEachVerb(string verb) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{verb} 1\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new VerbRoutes())
-                )
-            ).Answer(new HttpRequestMessage(new HttpMethod(verb), "/one/1"))
+            await new HostAnswers(new TestedApp(new Routes(new VerbRoutes())))
+                .Answer(new HttpRequestMessage(new HttpMethod(verb), "/one/1"))
         );
 
     [Theory]
@@ -117,11 +106,8 @@ public sealed class TakingRouteTests
     public async Task TakesFourValuesAtEachVerb(string verb) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{verb} 1 2 3 4\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new VerbRoutes())
-                )
-            ).Answer(new HttpRequestMessage(new HttpMethod(verb), "/four/1/2/3/4"))
+            await new HostAnswers(new TestedApp(new Routes(new VerbRoutes())))
+                .Answer(new HttpRequestMessage(new HttpMethod(verb), "/four/1/2/3/4"))
         );
 
     [Theory]
@@ -133,10 +119,7 @@ public sealed class TakingRouteTests
     public async Task TakesFiveValuesAtEachVerb(string verb) =>
         Assert.Equal(
             new Answer(HttpStatusCode.OK, $"\"{verb} 1 2 3 4 5\""),
-            await new HostAnswers(
-                new TestedApp(
-                    new Routes(new VerbRoutes())
-                )
-            ).Answer(new HttpRequestMessage(new HttpMethod(verb), "/five/1/2/3/4/5"))
+            await new HostAnswers(new TestedApp(new Routes(new VerbRoutes())))
+                .Answer(new HttpRequestMessage(new HttpMethod(verb), "/five/1/2/3/4/5"))
         );
 }

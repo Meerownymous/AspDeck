@@ -12,7 +12,7 @@
 
     <!-- Snippers.Harsh serves the build alone, so PrivateAssets keeps it out of the package. -->
     <ItemGroup>
-        <PackageReference Include="Snippers.Harsh" Version="0.1.0-preview.13" PrivateAssets="all" />
+        <PackageReference Include="Snippers.Harsh" Version="0.1.0-preview.14" PrivateAssets="all" />
     </ItemGroup>
 
 </Project>

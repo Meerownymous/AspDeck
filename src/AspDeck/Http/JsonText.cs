@@ -39,9 +39,7 @@ public sealed class JsonText<T>(IRequestValue<string> json) : RequestValueEnvelo
                     {
                         request.Features.Set(new TextJson(text, typeof(T)));
                         return
-                            body.Value(
-                                WithBody(text, request)
-                            );
+                            body.Value(WithBody(text, request));
                     },
                     refused => Task.FromResult<OneOf<T, RefusedRequest>>(refused)
                 );
@@ -72,9 +70,7 @@ public sealed class JsonText<T>(IRequestValue<string> json) : RequestValueEnvelo
             );
             features.Set<IHttpRequestBodyDetectionFeature>(new BodyAnnouncingFeature());
             features.Set<IRequestBodyPipeFeature>(
-                new TextPipeFeature(
-                    PipeReader.Create(new(utf8))
-                )
+                new TextPipeFeature(PipeReader.Create(new(utf8)))
             );
             return new DefaultHttpContext(features) { RequestServices = request.RequestServices };
         }

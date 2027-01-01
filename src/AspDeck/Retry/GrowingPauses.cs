@@ -39,8 +39,6 @@ public sealed class GrowingPauses(TimeSpan firstPause, int tries) : IEnumerable<
         return
             pause < longestPause / 2
                 ? pause * 2
-                : TimeSpan.FromTicks(
-                    Math.Max(pause.Ticks, longestPause.Ticks)
-                );
+                : TimeSpan.FromTicks(Math.Max(pause.Ticks, longestPause.Ticks));
     }
 }

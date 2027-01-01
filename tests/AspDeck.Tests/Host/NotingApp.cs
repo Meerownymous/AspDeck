@@ -16,8 +16,6 @@ public sealed class NotingApp(ConcurrentQueue<string> notes, params IIngredient[
         new TestedApp(
             new JoinedIngredient(ingredients),
             new AsIngredient(builder => builder.Logging.SetMinimumLevel(LogLevel.Trace)),
-            new Log(
-                new ProviderTarget(() => new ContentNotingLoggerProvider(notes))
-            )
+            new Log(new ProviderTarget(() => new ContentNotingLoggerProvider(notes)))
         )
 );

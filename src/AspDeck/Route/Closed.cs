@@ -56,9 +56,7 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
                         new CallerEndpointCheck(
                             login.Schemes(),
                             (caller, _) =>
-                                Task.FromResult(
-                                    login.Knows(caller)
-                                ),
+                                Task.FromResult(login.Knows(caller)),
                             (_, _) => Task.FromResult(false)
                         )
                     ).AddTo(endpoint);

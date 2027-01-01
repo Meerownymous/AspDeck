@@ -38,9 +38,7 @@ public sealed class CycleTests
             ["invitations", "sessions"],
             await Task
                 .WhenAll(firstRun.Task, secondRun.Task)
-                .WaitAsync(
-                    TimeSpan.FromSeconds(10)
-                )
+                .WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -70,9 +68,7 @@ public sealed class CycleTests
                 )
             );
         await app.StartAsync();
-        await thirdPause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await thirdPause.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["begin", "end", "00:10:00", "begin", "end", "00:10:00"],
@@ -100,9 +96,7 @@ public sealed class CycleTests
 
         Assert.Equal(
             "removed",
-            await result.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await result.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -132,9 +126,7 @@ public sealed class CycleTests
                 )
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.False(begunAhead);
     }
@@ -186,15 +178,11 @@ public sealed class CycleTests
                 )
             );
         var appStart = Task.Run(() => app.StartAsync());
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         var first =
             await Task.WhenAny(
                 appStart,
-                Task.Delay(
-                    TimeSpan.FromSeconds(10)
-                )
+                Task.Delay(TimeSpan.FromSeconds(10))
             );
         gate.Set();
 
@@ -213,9 +201,7 @@ public sealed class CycleTests
             new TestedApp(
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(messages)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
                     )
                 ),
                 new Cycle(
@@ -235,9 +221,7 @@ public sealed class CycleTests
                 )
             );
         await app.StartAsync();
-        await secondRun.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await secondRun.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.StartsWith(
             $"Error: A run of the cycle invitations failed. {failure}",
@@ -254,9 +238,7 @@ public sealed class CycleTests
             new TestedApp(
                 new Log(
                     new ProviderTarget(() =>
-                        new GivenLoggerProvider(
-                            new MessageNotingLogger(messages)
-                        )
+                        new GivenLoggerProvider(new MessageNotingLogger(messages))
                     )
                 ),
                 new Cycle(
@@ -270,9 +252,7 @@ public sealed class CycleTests
                 )
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync();
 
         Assert.DoesNotContain(
@@ -309,14 +289,10 @@ public sealed class CycleTests
                 )
             );
         await app.StartAsync();
-        beginning.Wait(
-            TimeSpan.FromSeconds(10)
-        );
+        beginning.Wait(TimeSpan.FromSeconds(10));
         await app
             .StopAsync()
-            .WaitAsync(
-                TimeSpan.FromSeconds(10)
-            );
+            .WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.True(stopSignal.IsSet);
     }
@@ -340,16 +316,12 @@ public sealed class CycleTests
                 )
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         app.Dispose();
 
         Assert.Equal(
             "signalled",
-            await stopSignal.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await stopSignal.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -372,9 +344,7 @@ public sealed class CycleTests
                 )
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync();
 
         Assert.True(ended);
@@ -403,16 +373,12 @@ public sealed class CycleTests
                 )
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Null(
             await Record.ExceptionAsync(() =>
                 app.StopAsync()
-                    .WaitAsync(
-                        TimeSpan.FromSeconds(10)
-                    )
+                    .WaitAsync(TimeSpan.FromSeconds(10))
             )
         );
     }
@@ -445,16 +411,12 @@ public sealed class CycleTests
                 )
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         var appStop = Task.Run(() => app.StopAsync());
         var first =
             await Task.WhenAny(
                 appStop,
-                Task.Delay(
-                    TimeSpan.FromSeconds(10)
-                )
+                Task.Delay(TimeSpan.FromSeconds(10))
             );
         gate.Set();
 
@@ -490,9 +452,7 @@ public sealed class CycleTests
 
         Assert.Equal(
             "second run",
-            await secondRun.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await secondRun.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -514,16 +474,12 @@ public sealed class CycleTests
                 )
             );
         await app.StartAsync();
-        await firstPause.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await firstPause.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Null(
             await Record.ExceptionAsync(() =>
                 app.StopAsync()
-                    .WaitAsync(
-                        TimeSpan.FromSeconds(10)
-                    )
+                    .WaitAsync(TimeSpan.FromSeconds(10))
             )
         );
     }
@@ -583,9 +539,7 @@ public sealed class CycleTests
 
         Assert.Equal(
             pause,
-            await secondRun.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await secondRun.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -602,9 +556,7 @@ public sealed class CycleTests
     {
         var moment = new TaskCompletionSource<DateTimeOffset>();
         var clock =
-            new JumpingClock(
-                DateTimeOffset.Parse(start)
-            );
+            new JumpingClock(DateTimeOffset.Parse(start));
         using var app =
             new TestedApp(
                 new Cycle(
@@ -625,9 +577,7 @@ public sealed class CycleTests
 
         Assert.Equal(
             DateTimeOffset.Parse(firstRun),
-            await moment.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await moment.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -659,9 +609,7 @@ public sealed class CycleTests
 
         Assert.Equal(
             start.AddHours(1),
-            await moment.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await moment.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -689,9 +637,7 @@ public sealed class CycleTests
                 ).FirstRunAfter(delay)
             );
         await app.StartAsync();
-        await thirdRun.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await thirdRun.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             ["00:05:00", "01:05:00", "02:05:00"],
@@ -745,9 +691,7 @@ public sealed class CycleTests
 
         Assert.Equal(
             wait,
-            await moment.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await moment.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -766,9 +710,7 @@ public sealed class CycleTests
             );
         await app.StartAsync();
         await app.StopAsync()
-            .WaitAsync(
-                TimeSpan.FromSeconds(10)
-            );
+            .WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Empty(runs);
     }
@@ -784,9 +726,7 @@ public sealed class CycleTests
                     "reminders",
                     TimeSpan.FromDays(1),
                     () => { }
-                ).FirstRunAfter(
-                    TimeSpan.Parse(wait)
-                )
+                ).FirstRunAfter(TimeSpan.Parse(wait))
             );
 
         Assert.StartsWith(
@@ -859,9 +799,7 @@ public sealed class CycleTests
                 }
             );
         await app.StartAsync();
-        await secondTake.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await secondTake.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(
             [("reminders", day, false), ("reminders", day, true)],
@@ -929,9 +867,7 @@ public sealed class CycleTests
                 }
             );
         await app.StartAsync();
-        await beginning.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.StopAsync();
 
         Assert.True(end.Task.IsCompleted);
@@ -942,8 +878,6 @@ public sealed class CycleTests
     public void CompilesNoWorkOfAnotherForm(string ingredient, string error) =>
         Assert.Contains(
             error,
-            new CompilerErrors(
-                new IngredientCode(ingredient)
-            )
+            new CompilerErrors(new IngredientCode(ingredient))
         );
 }

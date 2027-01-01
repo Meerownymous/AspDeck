@@ -196,9 +196,7 @@ public sealed class RamBacklogTests
         var sent = new TaskCompletionSource<Mail>();
         using var app =
             new TestedApp(
-                new Routes(
-                    new Post("/orders/{customer}", (string customer) => mails.Enqueue(new Mail(customer)))
-                ),
+                new Routes(new Post("/orders/{customer}", (string customer) => mails.Enqueue(new Mail(customer)))),
                 new Jobs<Mail>(
                     "mails",
                     new RamBacklog<Mail>(mails),
@@ -216,9 +214,7 @@ public sealed class RamBacklogTests
 
         Assert.Equal(
             new Mail("ada"),
-            await sent.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await sent.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -251,9 +247,7 @@ public sealed class RamBacklogTests
         await second.StartAsync();
         await Task.Delay(100);
         bothStarted.SetResult();
-        await allSent.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await allSent.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await first.StopAsync();
         await second.StopAsync();
 
@@ -285,9 +279,7 @@ public sealed class RamBacklogTests
                 )
             );
         await app.StartAsync();
-        await sent.Task.WaitAsync(
-            TimeSpan.FromSeconds(10)
-        );
+        await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["00:00:00", "00:01:00"], tries);
     }

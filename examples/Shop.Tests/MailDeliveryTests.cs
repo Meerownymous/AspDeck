@@ -40,9 +40,7 @@ public sealed class MailDeliveryTests
 
         Assert.Equal(
             "ada: Thank you for 2 x Green tea.",
-            await sent.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await sent.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -78,9 +76,7 @@ public sealed class MailDeliveryTests
 
         Assert.Equal(
             mail,
-            await sent.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await sent.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 
@@ -108,9 +104,7 @@ public sealed class MailDeliveryTests
 
         Assert.StartsWith(
             outcome,
-            await noted.Task.WaitAsync(
-                TimeSpan.FromSeconds(10)
-            )
+            await noted.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
 }
