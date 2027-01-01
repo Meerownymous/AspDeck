@@ -3,21 +3,19 @@ using Tonga.Text;
 namespace AspDeck.Tests.Rules;
 
 /// <summary>
-/// C# code of a project with ingredients and answers that several apps share.
+/// C# code of a project whose routes, login and ingredient answer the refusal of an app.
 /// </summary>
 public sealed class SharedCode() : TextEnvelope(
     new AsText(
         """
-        using System;
-        using System.Collections;
-        using System.Collections.Generic;
+        using System.Security.Claims;
         using AspDeck;
         using AspDeck.Eluvion;
-        using AspDeck.Feature;
         using AspDeck.Http;
         using AspDeck.Ingredient;
         using Eluvion;
         using Microsoft.AspNetCore.Builder;
+        using Microsoft.AspNetCore.Routing;
         using Microsoft.Extensions.DependencyInjection;
 
         namespace Shared;
@@ -31,29 +29,21 @@ public sealed class SharedCode() : TextEnvelope(
             new RefusalAnswers(new AnswerTo<Closed>(new Conflict409()))
         );
 
-        public class OpenAnswers : IngredientEnvelope
+        public sealed class SharedRoutes : IRoute
         {
-            public OpenAnswers() : base(new SharedAnswers()) { }
+            public void Configure(WebApplicationBuilder builder) =>
+                builder.Services.AddKeyedSingleton<ICaseAnswer>(typeof(Closed), new Conflict409());
+
+            public void Map(IEndpointRouteBuilder endpoints) { }
         }
 
-        public sealed class Listed : IEnumerable<IIngredient>
+        public sealed class SharedLogin : ILogin
         {
-            public IEnumerator<IIngredient> GetEnumerator() { yield return new SharedAnswers(); }
-            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-        }
+            public IRoute Route() => new SharedRoutes();
 
-        public static class Shelf
-        {
-            public static readonly IIngredient Field = new SharedAnswers();
-            public static IIngredient Property => new SharedAnswers();
-            public static RefusalAnswers Method() => new RefusalAnswers(Feature());
-            public static IFeature<IServiceCollection> Feature() => new AnswerTo<Closed>(new Conflict409());
-            public static T Any<T>() => (T)(object)new SharedAnswers();
-            public static void Fill(IServiceCollection services) { }
-            public static void Build(WebApplicationBuilder builder) { }
-            public static WebApplicationBuilder Builder() => WebApplication.CreateBuilder();
-            public static object Hidden => new SharedAnswers();
-            public static int Count => 3;
+            public string[] Schemes() => new[] { "shared" };
+
+            public bool Knows(ClaimsPrincipal caller) => false;
         }
         """
     )

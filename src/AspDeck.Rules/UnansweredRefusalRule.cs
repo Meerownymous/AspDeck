@@ -9,13 +9,10 @@ namespace AspDeck.Rules;
 /// <summary>
 /// Analyzer that reports an error if a route leaves a refusal without an answer.
 /// </summary>
-// It only checks a project that creates a WebApp. It stays silent if an answer may come from code it can't see, such as an
-// ingredient of another project.
+// It only checks an app that is a single project. In any other app, only the start finds the missing answer.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
 {
-    private const int HELD_DEPTH = 3;
-
     private readonly DiagnosticDescriptor descriptor =
         new DiagnosticDescriptor(
             id: "DECK1003_UnansweredRefusal",
@@ -37,299 +34,129 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze);
         context.EnableConcurrentExecution();
-        context.RegisterCompilationStartAction(compilation =>
+        context.RegisterCompilationStartAction(start =>
         {
-            var creations = new ConcurrentQueue<INamedTypeSymbol>();
-            var unseenSources = new ConcurrentQueue<bool>();
-            var openRefusals = new ConcurrentQueue<(INamedTypeSymbol Refusal, Location Place)>();
-            compilation.RegisterOperationAction(
-                operation =>
-                {
-                    foreach (
-                        var created in
-                        new[] { operation.Operation.Type }
-                            .OfType<INamedTypeSymbol>()
-                            .Where(created => created.Name is "WebApp" or "AnswerTo")
-                    )
-                        creations.Enqueue(created);
-                },
-                OperationKind.ObjectCreation
-            );
-            compilation.RegisterOperationAction(
-                operation =>
-                {
-                    foreach (var refusal in OpenRefusals(operation.Operation))
-                        openRefusals.Enqueue(refusal);
-                },
-                OperationKind.Invocation
-            );
-            compilation.RegisterOperationAction(
-                operation =>
-                {
-                    if (IsUnseen(operation.Operation, operation.Compilation.Assembly))
-                        unseenSources.Enqueue(true);
-                },
-                OperationKind.Invocation,
-                OperationKind.ObjectCreation,
-                OperationKind.TypeParameterObjectCreation,
-                OperationKind.PropertyReference,
-                OperationKind.FieldReference,
-                OperationKind.MethodReference,
-                OperationKind.TypeOf,
-                OperationKind.Conversion,
-                OperationKind.DeclarationPattern,
-                OperationKind.RecursivePattern
-            );
-            compilation.RegisterSymbolAction(
-                symbol =>
-                {
-                    if (IsHandedIn(symbol.Symbol, symbol.Compilation.Assembly))
-                        unseenSources.Enqueue(true);
-                },
-                SymbolKind.NamedType,
-                SymbolKind.Method,
-                SymbolKind.Property,
-                SymbolKind.Field
-            );
-            compilation.RegisterCompilationEndAction(end =>
-            {
-                if (unseenSources.IsEmpty)
-                    foreach (var diagnostic in Diagnostics(creations.ToArray(), openRefusals))
-                        end.ReportDiagnostic(diagnostic);
-            });
+            var smarts = Known(start.Compilation, "AspDeck.Eluvion.RespondingSmarts");
+            if (smarts.Count > 0 && start.Compilation.SourceModule.ReferencedAssemblySymbols.Any(KnowsAspDeck) is false)
+                Check(start, smarts);
         });
     }
 
-    private IEnumerable<Diagnostic> Diagnostics(
-        INamedTypeSymbol[] creations,
-        IEnumerable<(INamedTypeSymbol Refusal, Location Place)> openRefusals
-    )
+    private void Check(CompilationStartAnalysisContext start, ImmutableHashSet<ITypeSymbol> smarts)
     {
-        var answeredNames =
-            new HashSet<string>(
-                creations
-                    .Where(created => $"{created.OriginalDefinition}" == "AspDeck.Eluvion.AnswerTo<TRefusal>")
-                    .Select(created => $"{created.TypeArguments[0]}")
-            );
-        return
-            from open in openRefusals
-            where creations.Any(created => $"{created}" == "AspDeck.WebApp")
-            where answeredNames.Contains($"{open.Refusal}") is false
-            where answeredNames.Contains(NameWithoutArguments(open.Refusal)) is false
-            select Diagnostic.Create(
-                descriptor,
-                open.Place,
-                open.Refusal.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
-            );
-    }
-
-    private static IEnumerable<(INamedTypeSymbol Refusal, Location Place)> OpenRefusals(IOperation operation) =>
-        from call in new[] { operation }
-            .OfType<IInvocationOperation>()
-        where $"{call.TargetMethod.ContainingType}" == "AspDeck.Eluvion.RespondingSmarts"
-        from outcome in call.TargetMethod.TypeParameters
-            .Zip(call.TargetMethod.TypeArguments, (parameter, argument) => (parameter, argument))
-        from contract in outcome.parameter.ConstraintTypes
-        where $"{contract}" == "Eluvion.IRefusal"
-        from refusal in new[] { outcome.argument }
-            .OfType<INamedTypeSymbol>()
-        where IsUsual(refusal) is false
-        select (refusal, call.Syntax.GetLocation());
-
-    private static bool IsUsual(INamedTypeSymbol refusal) =>
-        new[]
-        {
-            "Eluvion.Refusal.NoSuch",
-            "Eluvion.Refusal.Unacceptable",
-            "Eluvion.Refusal.Forbidden",
-            "Eluvion.Refusal.Conflict"
-        }.Contains(NameWithoutArguments(refusal));
-
-    private static string NameWithoutArguments(INamedTypeSymbol symbol) =>
-        symbol.ToDisplayString(
-            SymbolDisplayFormat.CSharpErrorMessageFormat
-                .WithGenericsOptions(SymbolDisplayGenericsOptions.None)
-        );
-
-    private static bool IsUnseen(IOperation operation, IAssemblySymbol project) =>
-        operation switch
-        {
-            IInvocationOperation call => IsUnseenCall(call, project),
-            IObjectCreationOperation { Constructor: { } constructor } =>
-                IsUnseenMember(constructor, project) || IsOpenAnswer(constructor.ContainingType),
-            ITypeParameterObjectCreationOperation { Type: { } created } => HoldsIngredient(created),
-            IMemberReferenceOperation reference => IsUnseenMember(reference.Member, project) || IsOpenMember(reference.Member, project),
-            ITypeOfOperation named =>
-                HoldsIngredient(named.TypeOperand) || IsCaseAnswer(named.TypeOperand),
-            IConversionOperation { Type: { } target, Operand.Type: { } source } cast =>
-                (cast.IsImplicit is false || source.TypeKind == TypeKind.Dynamic)
-                && HoldsIngredient(target)
-                && HoldsIngredient(source) is false,
-            IDeclarationPatternOperation { MatchedType: { } matched } pattern =>
-                HoldsIngredient(matched) && HoldsIngredient(pattern.InputType) is false,
-            IRecursivePatternOperation { MatchedType: { } matched } pattern =>
-                HoldsIngredient(matched) && HoldsIngredient(pattern.InputType) is false,
-            _ => false
-        };
-
-    private static bool IsHandedIn(ISymbol declared, IAssemblySymbol project) =>
-        declared switch
-        {
-            INamedTypeSymbol symbol =>
-                HoldsIngredient(symbol) && Bases(symbol).Any(parent => IsForeign(parent, project)),
-            IMethodSymbol
-            {
-                MethodKind: MethodKind.Ordinary or MethodKind.Constructor,
-                DeclaredAccessibility: not Accessibility.Private
-            } method =>
-                method.Parameters.Any(parameter => HoldsSource(parameter.Type)),
-            IPropertySymbol { SetMethod.DeclaredAccessibility: not Accessibility.Private } property =>
-                HoldsSource(property.Type),
-            IFieldSymbol { IsReadOnly: false, DeclaredAccessibility: not Accessibility.Private } field =>
-                HoldsSource(field.Type),
-            _ => false
-        };
-
-    private static bool IsUnseenCall(IInvocationOperation call, IAssemblySymbol project) =>
-        IsUnseenMember(call.TargetMethod, project)
-        || IsOpenMember(call.TargetMethod, project)
-        || (
-            IsOfAspDeck(call.TargetMethod.ContainingAssembly) is false
-            && (
-                call.TargetMethod.TypeArguments.Any(IsCaseAnswer)
-                || (
-                    call.TargetMethod.IsGenericMethod
-                    && IsOwn(call.TargetMethod, project) is false
-                    && HoldsIngredient(call.TargetMethod.ReturnType)
-                    && call.TargetMethod.Parameters.Any(parameter => HoldsIngredient(parameter.Type)) is false
-                    && (call.Instance is { Type: { } receiver } && HoldsIngredient(receiver)) is false
+        var answerTo = Known(start.Compilation, "AspDeck.Eluvion.AnswerTo`1");
+        var app = Known(start.Compilation, "AspDeck.WebApp");
+        var refusal = Known(start.Compilation, "Eluvion.IRefusal");
+        var caseAnswer = Known(start.Compilation, "AspDeck.ICaseAnswer");
+        var sources =
+            Known(start.Compilation, "AspDeck.IIngredient", "AspDeck.IFeature`1", "AspDeck.IRoute", "AspDeck.ILogin");
+        var apps = new ConcurrentQueue<ITypeSymbol>();
+        var hiddenAnswers = new ConcurrentQueue<ISymbol>();
+        var openRefusals = new ConcurrentQueue<(ITypeSymbol Refusal, Location Place)>();
+        var answered =
+            new ConcurrentQueue<ITypeSymbol>(
+                Known(
+                    start.Compilation, "Eluvion.Refusal.NoSuch", "Eluvion.Refusal.Unacceptable",
+                    "Eluvion.Refusal.Forbidden", "Eluvion.Refusal.Conflict"
                 )
-            )
+            );
+        start.RegisterOperationAction(
+            found =>
+            {
+                switch (found.Operation)
+                {
+                    case IObjectCreationOperation { Type: INamedTypeSymbol created } when app.Contains(created):
+                        apps.Enqueue(created);
+                        break;
+                    case IObjectCreationOperation { Type: INamedTypeSymbol created }
+                        when answerTo.Contains(created.OriginalDefinition):
+                        answered.Enqueue(created.TypeArguments[0]);
+                        break;
+                    case ITypeOfOperation { TypeOperand: var named }
+                        when caseAnswer.Contains(named) || answerTo.Contains(named.OriginalDefinition):
+                        hiddenAnswers.Enqueue(named);
+                        break;
+                    case IInvocationOperation { TargetMethod: var method } when method.TypeArguments.Any(caseAnswer.Contains):
+                        hiddenAnswers.Enqueue(method);
+                        break;
+                    case IInvocationOperation { TargetMethod: var method } when smarts.Contains(method.ContainingType):
+                        foreach (var open in method.TypeParameters.Where(open => open.ConstraintTypes.Any(refusal.Contains)))
+                            openRefusals.Enqueue((method.TypeArguments[open.Ordinal], found.Operation.Syntax.GetLocation()));
+                        break;
+                }
+            },
+            OperationKind.ObjectCreation,
+            OperationKind.Invocation,
+            OperationKind.TypeOf
         );
-
-    private static bool IsUnseenMember(ISymbol member, IAssemblySymbol project) =>
-        IsOfAspDeck(member.ContainingAssembly) is false
-        && HandledSymbols(member).Any(symbol => HoldsIngredient(symbol) || HoldsBuilder(symbol))
-        && Arguments(member)
-            .Append(member.ContainingType)
-            .Any(used => IsForeign(used, project));
-
-    private static bool IsOpenMember(ISymbol member, IAssemblySymbol project) =>
-        IsOwn(member, project)
-        && (member.IsAbstract || member.IsVirtual)
-        && HandledSymbols(member).Any(HoldsIngredient);
-
-    private static bool IsOwn(ISymbol member, IAssemblySymbol project) => SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, project);
-
-    private static bool IsForeign(ITypeSymbol symbol, IAssemblySymbol project) =>
-        symbol.ContainingAssembly is { } assembly
-        && SymbolEqualityComparer.Default.Equals(assembly, project) is false
-        && IsOfAspDeck(assembly) is false
-        && KnowsAspDeck(assembly);
-
-    private static bool HoldsSource(ITypeSymbol symbol) =>
-        HoldsIngredient(symbol) || (symbol.TypeKind == TypeKind.Delegate && HoldsBuilder(symbol));
-
-    private static bool IsOpenAnswer(INamedTypeSymbol created) =>
-        $"{created.OriginalDefinition}" == "AspDeck.Eluvion.AnswerTo<TRefusal>"
-        && HasOpenArgument(created);
-
-    private static bool HasOpenArgument(INamedTypeSymbol symbol) =>
-        symbol.TypeArguments.Any(argument =>
-            argument is ITypeParameterSymbol
-            || (argument is INamedTypeSymbol named && HasOpenArgument(named))
+        start.RegisterSymbolAction(
+            declaration =>
+            {
+                if (
+                    declaration.Symbol is IMethodSymbol { DeclaredAccessibility: not Accessibility.Private } method
+                    && method.Parameters
+                        .SelectMany(parameter => Parts(parameter.Type))
+                        .SelectMany(part => part.AllInterfaces.Append(part))
+                        .Any(contract => sources.Contains(contract.OriginalDefinition))
+                )
+                    hiddenAnswers.Enqueue(method);
+            },
+            SymbolKind.Method
         );
-
-    private static bool IsCaseAnswer(ITypeSymbol symbol) => $"{symbol}" == "AspDeck.ICaseAnswer";
-
-    private static bool IsOfAspDeck(IAssemblySymbol assembly) =>
-        assembly.Name
-            is "AspDeck"
-            or "AspDeck.Azure"
-            or "AspDeck.Eluvion"
-            or "AspDeck.OpenApi"
-            or "AspDeck.OpenId"
-            or "AspDeck.Testing";
-
-    private static bool KnowsAspDeck(IAssemblySymbol assembly)
-    {
-        var known = new HashSet<IAssemblySymbol>(SymbolEqualityComparer.Default);
-        var open = new Queue<IAssemblySymbol>([assembly]);
-        while (open.Count > 0)
-            foreach (
-                var reference in
-                open
-                    .Dequeue()
-                    .Modules
-                    .SelectMany(module => module.ReferencedAssemblySymbols)
-            )
-                if (known.Add(reference))
-                    open.Enqueue(reference);
-        return known.Any(IsOfAspDeck);
+        start.RegisterCompilationEndAction(end =>
+        {
+            if (apps.Any() && hiddenAnswers.IsEmpty && answered.Any(IsOpen) is false)
+                foreach (
+                    var (open, place) in
+                    openRefusals
+                        .Where(open => IsOpen(open.Refusal) is false)
+                        .Where(open => answered.Any(known => Answers(known, open.Refusal, end.Compilation)) is false)
+                )
+                    end.ReportDiagnostic(
+                        Diagnostic.Create(
+                            descriptor,
+                            place,
+                            open.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+                        )
+                    );
+        });
     }
 
-    private static IEnumerable<ITypeSymbol> HandledSymbols(ISymbol member) =>
-        member switch
+    private static bool Answers(ITypeSymbol known, ITypeSymbol refusal, Compilation compilation) =>
+        compilation.ClassifyCommonConversion(known, refusal).IsIdentity
+        || (
+            known is INamedTypeSymbol { Arity: 0 }
+            && known.Name == refusal.Name
+            && SymbolEqualityComparer.Default.Equals(known.ContainingSymbol, refusal.ContainingSymbol)
+        );
+
+    private static ImmutableHashSet<ITypeSymbol> Known(Compilation compilation, params string[] names) =>
+        names
+            .Select(compilation.GetTypeByMetadataName)
+            .OfType<ITypeSymbol>()
+            .ToImmutableHashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+
+    private static IEnumerable<ITypeSymbol> Parts(ITypeSymbol symbol) =>
+        symbol switch
         {
-            IMethodSymbol method =>
-                method.Parameters
-                    .Select(parameter => parameter.Type)
-                    .Append(method.MethodKind == MethodKind.Constructor ? method.ContainingType : method.ReturnType),
-            IPropertySymbol property => [property.Type],
-            IFieldSymbol field => [field.Type],
+            IArrayTypeSymbol array => Parts(array.ElementType),
+            ITypeParameterSymbol open => open.ConstraintTypes.Append(open),
+            INamedTypeSymbol named =>
+                named.TypeArguments
+                    .SelectMany(Parts)
+                    .Append(named),
             _ => []
         };
 
-    private static IEnumerable<ITypeSymbol> Arguments(ISymbol member) =>
-        member.ContainingType.TypeArguments
-            .Concat(
-                new[] { member }
-                    .OfType<IMethodSymbol>()
-                    .SelectMany(method => method.TypeArguments)
-            );
+    private static bool IsOpen(ITypeSymbol symbol) =>
+        Parts(symbol)
+            .OfType<ITypeParameterSymbol>()
+            .Any();
 
-    private static IEnumerable<INamedTypeSymbol> Bases(INamedTypeSymbol symbol)
-    {
-        for (var current = symbol.BaseType; current is { }; current = current.BaseType)
-            yield return current;
-        foreach (var contract in symbol.AllInterfaces)
-            yield return contract;
-    }
+    private static bool KnowsAspDeck(IAssemblySymbol assembly) =>
+        IsOfAspDeck(assembly.Name) is false
+        && assembly.Modules.Any(module => module.ReferencedAssemblies.Any(reference => IsOfAspDeck(reference.Name)));
 
-    private static bool HoldsIngredient(ITypeSymbol symbol) =>
-        Holds(
-            symbol,
-            name => name is "AspDeck.IIngredient" or "AspDeck.IFeature<TOptions>",
-            HELD_DEPTH
-        );
-
-    private static bool HoldsBuilder(ITypeSymbol symbol) =>
-        Holds(
-            symbol,
-            name =>
-                name
-                    is "Microsoft.Extensions.DependencyInjection.IServiceCollection"
-                    or "Microsoft.Extensions.Hosting.IHostApplicationBuilder"
-                    or "Microsoft.Extensions.Hosting.IHostBuilder"
-                    or "Microsoft.AspNetCore.Hosting.IWebHostBuilder",
-            HELD_DEPTH
-        );
-
-    private static bool Holds(ITypeSymbol symbol, Func<string, bool> isSought, int depth) =>
-        depth > 0
-        && symbol switch
-        {
-            IArrayTypeSymbol array => Holds(array.ElementType, isSought, depth),
-            ITypeParameterSymbol open => open.ConstraintTypes.Any(contract => Holds(contract, isSought, depth - 1)),
-            INamedTypeSymbol named =>
-                named.AllInterfaces
-                    .Append(named)
-                    .Any(contract => isSought($"{contract.OriginalDefinition}"))
-                || named.TypeArguments.Any(argument => Holds(argument, isSought, depth - 1))
-                || named.AllInterfaces
-                    .SelectMany(contract => contract.TypeArguments)
-                    .OfType<INamedTypeSymbol>()
-                    .Any(argument => isSought($"{argument.OriginalDefinition}")),
-            _ => false
-        };
+    private static bool IsOfAspDeck(string assembly) =>
+        assembly is "AspDeck" or "AspDeck.Azure" or "AspDeck.Eluvion" or "AspDeck.OpenApi" or "AspDeck.OpenId" or "AspDeck.Testing";
 }

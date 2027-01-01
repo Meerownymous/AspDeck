@@ -131,6 +131,9 @@ The client gets the content of the refusal, and the
 | `new NoSuch<Guid>(id)` | the id as JSON |
 | `new Conflict()` | none |
 
+A content only sends what its declared class has. If you put a `PricedTea` into a `NoSuch<Tea>`, its price stays in the
+app.
+
 In the `OneOf`, the refusals come last. You name an answer for each outcome before them, or also for some of the
 refusals:
 
@@ -139,8 +142,18 @@ refusals:
 .Responding(new Ok200(), new JsonCaseAnswer(410))
 ```
 
-Here `NoSuch` gets a 410 with the id, and `Conflict` keeps its 409. If you write a function for a refusal, send its
-content: `refusal => TypedResults.NotFound(refusal.Content())`. The refusal itself would be an empty object in JSON.
+Here `NoSuch` gets a 410 with the id, and `Conflict` keeps its 409.
+
+You can also write a function for each outcome. In the function of a refusal, send its content, because the refusal
+itself is an empty object in JSON:
+
+```csharp
+// The use case returns a OneOf<Order, NoSuch<Guid>>.
+.Responding(
+    order => TypedResults.Created($"/orders/{order.Id}", order),
+    noSuch => TypedResults.NotFound(noSuch.Content())
+)
+```
 
 ### Another answer for the whole app
 
@@ -186,8 +199,9 @@ new RefusalAnswers(
 | the answer to an outcome that is no `IRefusal` | It doesn't compile. |
 | the answer to an `IRefusal` of your own | The app doesn't start, and the analyzer reports the error `DECK1003_UnansweredRefusal`. |
 
-The analyzer only reports what it can see for sure, in the project that creates the `WebApp`. If an ingredient or an
-`AnswerTo` may come from another project, it stays silent. A missing answer then shows when the app starts.
+The analyzer only checks an app that is a single project. If the project references another one that uses AspDeck, a
+missing answer only shows when the app starts. The same goes if your code takes an ingredient, a route or a login as a
+parameter, or registers an `ICaseAnswer` itself.
 
 ## A function sends the address of a new order
 

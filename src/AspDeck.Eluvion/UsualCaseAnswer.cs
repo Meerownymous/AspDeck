@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using AspDeck.Http;
 using Eluvion.Refusal;
 using Microsoft.AspNetCore.Builder;
@@ -21,6 +22,8 @@ public sealed class UsualCaseAnswer : ICaseAnswer
         (typeof(Conflict), StatusCodes.Status409Conflict)
     ];
 
+    private readonly ConcurrentDictionary<Type, Type[]> namesByRefusal = new();
+
     public IResult Result<T>(T value) =>
         new ServiceResult(services =>
             AnswerOrThrow(typeof(T), services)
@@ -33,7 +36,7 @@ public sealed class UsualCaseAnswer : ICaseAnswer
 
     private ICaseAnswer AnswerOrThrow(Type refusal, IServiceProvider services)
     {
-        var names = Names(refusal);
+        var names = namesByRefusal.GetOrAdd(refusal, Names);
         return
             names
                 .SelectMany(name =>

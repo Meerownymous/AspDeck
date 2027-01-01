@@ -1,21 +1,25 @@
+using System.Text.Json;
 using Eluvion;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace AspDeck.Eluvion;
 
 /// <summary>
 /// Answer that gets the content of a refusal instead of the refusal.
 /// </summary>
-// Any other value stays as it is.
+// Any other value stays as it is. The content only shows what its declared class has.
 public sealed class ContentGivingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
 {
     public IResult Result<T>(T value) =>
         Enumerable
             .Repeat(value, 1)
             .OfType<IRefusal>()
-            .Select(refusal => inner.Result(refusal.Content()))
+            .Select(refusal => ContentResult(refusal.Content(), Content(typeof(T))))
             .Concat(
                 Enumerable
                     .Repeat(value, 1)
@@ -36,10 +40,17 @@ public sealed class ContentGivingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
         }
     }
 
+    private IResult ContentResult(object content, Type declared) =>
+        declared == typeof(object) || declared.IsSealed
+            ? inner.Result(content)
+            : new DeclaredContentResult(json =>
+                inner.Result(JsonSerializer.SerializeToElement(content, declared, json))
+            );
+
     private static Type Content(Type value) =>
         value.IsAssignableTo(typeof(IRefusal)) is false
             ? value
-            : value.Assembly != typeof(IRefusal).Assembly
+            : value.IsInterface || value.Assembly != typeof(IRefusal).Assembly
                 ? typeof(object)
                 : value.GenericTypeArguments
                     .Append(typeof(string))
@@ -60,5 +71,16 @@ public sealed class ContentGivingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
                     content,
                     described.ContentTypes.ToArray()
                 );
+    }
+
+    private sealed class DeclaredContentResult(Func<JsonSerializerOptions, IResult> jsonAsResult) : IResult
+    {
+        public Task ExecuteAsync(HttpContext httpContext) =>
+            jsonAsResult(
+                httpContext.RequestServices
+                    .GetRequiredService<IOptions<JsonOptions>>()
+                    .Value
+                    .SerializerOptions
+            ).ExecuteAsync(httpContext);
     }
 }

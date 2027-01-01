@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Net;
 using AspDeck.Eluvion;
 using AspDeck.Http;
@@ -5,6 +6,7 @@ using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.OpenApi;
+using Eluvion;
 using Eluvion.Refusal;
 using Microsoft.AspNetCore.Http;
 using OneOf;
@@ -76,6 +78,60 @@ public sealed class ContentGivingCaseAnswerTests
                 await new DescriptionAnswers(
                     new Get("/orders/{position}",
                         new OutcomeAtPosition<OneOf<Order, ShortageRefusal>>()
+                            .Taking(new RouteValue<int>("position"))
+                            .Responding(new Ok200(), new ContentCaseAnswer(409))
+                    ),
+                    "paths",
+                    "/orders/{position}",
+                    "get",
+                    "responses",
+                    "409"
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Theory]
+    [InlineData("usual")]
+    [InlineData("named")]
+    [InlineData("outcome")]
+    public async Task SendsOnlyDeclaredValues(string name) =>
+        Assert.Equal(
+            "{}",
+            (
+                await new HostAnswers(
+                    new TestedApp(
+                        new Routes(
+                            new Get("/usual/{position}",
+                                new OutcomeAtPosition<OneOf<Order, NoSuch<EventArgs>>>(
+                                    new NoSuch<EventArgs>(new ProgressChangedEventArgs(9, "secret"))
+                                ).Taking(new RouteValue<int>("position"))
+                                    .Responding(new Ok200())
+                            ),
+                            new Get("/named/{position}",
+                                new OutcomeAtPosition<OneOf<Order, NoSuch<EventArgs>>>(
+                                    new NoSuch<EventArgs>(new ProgressChangedEventArgs(9, "secret"))
+                                ).Taking(new RouteValue<int>("position"))
+                                    .Responding(new Ok200(), new JsonCaseAnswer(410))
+                            ),
+                            new Get("/outcome/{position}",
+                                new OutcomeAtPosition<OneOf<EventArgs, NoSuch>>(new ProgressChangedEventArgs(9, "secret"))
+                                    .Taking(new RouteValue<int>("position"))
+                                    .Responding(new Ok200())
+                            )
+                        )
+                    )
+                ).Answer($"/{name}/0")
+            ).Body
+        );
+
+    [Fact]
+    public async Task DescribesAnyRefusalAsAnyValue() =>
+        Assert.Equal(
+            """{"description":"Conflict","content":{"application/json":{"schema":{}},"text/plain":{"schema":{}}}}""",
+            (
+                await new DescriptionAnswers(
+                    new Get("/orders/{position}",
+                        new OutcomeAtPosition<OneOf<Order, IRefusal>>()
                             .Taking(new RouteValue<int>("position"))
                             .Responding(new Ok200(), new ContentCaseAnswer(409))
                     ),

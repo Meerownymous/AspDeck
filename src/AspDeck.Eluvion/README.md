@@ -100,7 +100,7 @@ records.
 - The refusals of Eluvion have a usual answer: 404 for `NoSuch`, 422 for `Unacceptable`, 403 for `Forbidden` and 409 for
   `Conflict`. The body is their content, a text as it is and everything else as JSON. They come last in the `OneOf`.
 - If an `IRefusal` of your own has no answer, the compiler reports the error `DECK1003_UnansweredRefusal`, and the app
-  doesn't start. If the answer may come from another project, only the start tells you.
+  doesn't start. In an app of several projects, only the start tells you.
 - If you list too few or too many answers, your code doesn't compile. If you mix up the order of two answers, it still
   compiles.
 - `Ok200`, `Created201` and `Unprocessable422` send the outcome as JSON. `NoContent204`, `NotFound404` and `Conflict409`

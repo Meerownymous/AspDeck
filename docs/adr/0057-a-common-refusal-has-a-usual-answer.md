@@ -28,8 +28,9 @@ Every route repeated the same 404. Now it names only what is special about it.
 - An outcome that is no `IRefusal` needs an answer at the route, or it doesn't compile.
 - The compiler can't see if an `IRefusal` has an answer. `DECK1003_UnansweredRefusal` reports that, and the app doesn't
   start.
-- The rule only checks the project that creates the `WebApp`. If an answer may come from another project, the rule stays
-  silent, because an error must never stop a correct app.
+- The rule only checks an app of a single project, because an error must never stop a correct app. Of any other app, it
+  can't see every answer.
+- A content sends only what its declared class has.
 - A new kind of refusal in Eluvion needs an answer here, in `UsualCaseAnswer` and in `UnansweredRefusalRule`.
 - `AspDeck` still doesn't know Eluvion. Its rule only compares names.
 
