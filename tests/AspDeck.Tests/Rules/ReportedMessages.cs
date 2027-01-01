@@ -1,14 +1,14 @@
 using Microsoft.CodeAnalysis.Diagnostics;
+using Snippers.Boilerplate.Testing;
 using Tonga;
 using Tonga.Enumerable;
 
 namespace AspDeck.Tests.Rules;
 
 /// <summary>
-/// Messages that an analyzer reports for a piece of C#.
+/// Messages that an analyzer reports for a piece of C#, including compiler errors.
 /// </summary>
-// It throws if the code does not compile.
 public sealed class ReportedMessages(DiagnosticAnalyzer analyzer, IText code) : EnumerableEnvelope<string>(
-    new ReportedDiagnostics(analyzer, code)
+    new ReportedDiagnostics(analyzer, code.Str())
         .AsMapped(diagnostic => diagnostic.GetMessage())
 );

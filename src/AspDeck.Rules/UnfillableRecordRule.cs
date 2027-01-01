@@ -1,7 +1,7 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using Snippers.Boilerplate;
 
 namespace AspDeck.Rules;
 
@@ -9,45 +9,36 @@ namespace AspDeck.Rules;
 /// Analyzer that warns about a record, a JsonBody or a Base64Body that a Get or a Delete can't fill.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class UnfillableRecordRule : DiagnosticAnalyzer
+public sealed class UnfillableRecordRule() : RuleEnvelope(
+    new DiagnosticDescriptor(
+        id: "DECK1001_UnfillableRecord",
+        title: "Get and Delete read no body",
+        messageFormat:
+        "{0} reads no body, so nothing fills '{1}'. "
+        + "Take values of the path or the query, or use Post, Put or Patch.",
+        category: "AspDeck",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "An app with such a route does not start.",
+        helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0011-an-app-brings-its-analyzer.md"
+    ),
+    new OperationInspection<IObjectCreationOperation>(
+        (context, creation, descriptor) =>
+        {
+            foreach (var diagnostic in Diagnostics(creation, descriptor))
+                context.ReportDiagnostic(diagnostic);
+        },
+        OperationKind.ObjectCreation
+    ).Begin
+)
 {
-    private readonly DiagnosticDescriptor descriptor =
-        new DiagnosticDescriptor(
-            id: "DECK1001_UnfillableRecord",
-            title: "Get and Delete read no body",
-            messageFormat:
-            "{0} reads no body, so nothing fills '{1}'. "
-            + "Take values of the path or the query, or use Post, Put or Patch.",
-            category: "AspDeck",
-            defaultSeverity: DiagnosticSeverity.Warning,
-            isEnabledByDefault: true,
-            description: "An app with such a route does not start.",
-            helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0011-an-app-brings-its-analyzer.md"
-        );
-
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(descriptor);
-
-    public override void Initialize(AnalysisContext context)
-    {
-        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.EnableConcurrentExecution();
-        context.RegisterOperationAction(
-            operation =>
-            {
-                foreach (var diagnostic in Diagnostics(operation.Operation))
-                    operation.ReportDiagnostic(diagnostic);
-            },
-            OperationKind.ObjectCreation
-        );
-    }
-
-    private IEnumerable<Diagnostic> Diagnostics(IOperation creation) =>
-        UnfillableParameters(creation)
+    private static IEnumerable<Diagnostic> Diagnostics(IOperation creation, DiagnosticDescriptor descriptor) =>
+        UnfillableParameters(creation, descriptor)
             .Concat(
-                UnfillableBodies(creation)
+                UnfillableBodies(creation, descriptor)
             );
 
-    private IEnumerable<Diagnostic> UnfillableParameters(IOperation creation) =>
+    private static IEnumerable<Diagnostic> UnfillableParameters(IOperation creation, DiagnosticDescriptor descriptor) =>
         from route in BodilessRoutes(creation)
         from handed in new FunctionParameters(creation.ChildOperations)
         where IsUnfillable(handed.Parameter)
@@ -58,7 +49,7 @@ public sealed class UnfillableRecordRule : DiagnosticAnalyzer
             handed.Parameter.Name
         );
 
-    private IEnumerable<Diagnostic> UnfillableBodies(IOperation creation) =>
+    private static IEnumerable<Diagnostic> UnfillableBodies(IOperation creation, DiagnosticDescriptor descriptor) =>
         from body in new[] { creation.Type }
             .OfType<ITypeSymbol>()
         where body.OriginalDefinition.ToDisplayString() is "AspDeck.Http.JsonBody<T>" or "AspDeck.Http.Base64Body"
