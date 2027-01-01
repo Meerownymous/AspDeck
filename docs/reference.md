@@ -132,6 +132,7 @@ another answer. Classes without a package here are in `AspDeck.Http`. You can al
 | --- | --- |
 | `JsonBody` | the JSON body as a record, checked by the [rules of the record](routes.md#rules-for-a-value) |
 | `Base64Body` | the text that the body has as Base64 |
+| `JsonText` | the record in the JSON of another value's text, checked like a `JsonBody` |
 | `RouteValue` | the value at a placeholder of the path |
 | `RouteEnum` | the value of an [enum](routes.md#an-enum-in-the-path), by its name at a placeholder of the path |
 | `TextMappingRouteValue` | the value at a placeholder of the path. A function changes the text before it is read. |
@@ -141,6 +142,7 @@ another answer. Classes without a package here are in `AspDeck.Http`. You can al
 | `SizeLimitedBody` | another value, from a body of limited size. For a `JsonBody`, you also get it with `.SizeLimited(bytes)`. |
 | `EmptyRequestValue` | nothing |
 | `BodyExpectingValue` | another value. The app doesn't start if the HTTP method has no body. |
+| `ProblemDescribingValue` | another value. OpenAPI describes its 400 with the list of errors. |
 | `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion`. Its wish is a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
 
 A `MethodRequestValue` is the outcome of a method that takes such values. You give a route its values with `.Taking(…)`,

@@ -49,6 +49,7 @@ public sealed class UnfillableRecordRuleTests
 
     [Theory]
     [InlineData("new Get(\"/notes\").Taking(new Base64Body()).Responding(note => note, new Ok200())", "GET")]
+    [InlineData("new Get(\"/notes\").Taking(new JsonText<NewOrder>(new Base64Body())).Responding(Orders.Item, new Ok200())", "GET")]
     [InlineData("new Delete(\"/notes\").Taking(new Base64Body()).Responding(note => note, new Ok200())", "DELETE")]
     public void WarnsOfBase64Body(string route, string method) =>
         Assert.Equal(
