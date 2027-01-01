@@ -165,12 +165,14 @@ answer. All of them are in `AspDeck.Http`.
 | Login | How a caller logs in |
 | --- | --- |
 | `BasicAuthLogin` | with a client id and a secret |
+| `ApiKeyLogin` | with an [API key](logins.md#let-programs-in-with-an-api-key) |
 | `OpenIdLogin` | at a provider with OpenID Connect. It is in `AspDeck.OpenId`. |
 | `JoinedLogin` | with any of [several logins](logins.md#several-logins-for-the-same-routes) |
+| `AuthorizationHeaderLogin` | with credentials in the header `Authorization`. `BasicAuthLogin` and `ApiKeyLogin` use it. |
 | `MarkReadingLogin` | with an identity that has a `LoginMark`. You use it to build your own login. |
 
 To write your own login, implement `ILogin`. You can also inherit from `LoginEnvelope`, which takes functions. It is in
-`AspDeck.Login`, like `BasicAuthLogin` and `JoinedLogin`.
+`AspDeck.Login`, like `BasicAuthLogin`, `ApiKeyLogin` and `JoinedLogin`.
 
 ## Login keys
 

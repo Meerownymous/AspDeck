@@ -45,6 +45,48 @@ If you have a route group of ASP.NET inside `Routes`, you can also call its `Req
 Basic authentication sends the secret with each request, so your app needs HTTPS in production. If one of the two settings is
 missing, the app doesn't start.
 
+## Let programs in with an API key
+
+> **Ada:** As a user, I want the stock of the shop to be up to date.\
+> **Dev:** As a developer, I want my warehouse program to send the stock, and nobody else.
+
+An API key is a long random text that a program sends with each request. An `ApiKeyLogin` takes the name of the program, and
+reads the key from the setting with that name:
+
+```csharp
+// Keys:Warehouse and Keys:Till have a key each.
+var keys = settings.Section("Keys");
+
+new Routes(
+    new Closed(
+        new ApiKeyLogin("Warehouse", keys),
+        new Put("/stock", (Stock stock) => shelf.Fill(stock))
+    ),
+    new Closed(
+        new ApiKeyLogin("Till", keys),
+        new Get("/prices", () => shelf.Prices())
+    )
+)
+```
+
+`Stock` and `shelf` are our own. The program sends its key in the header `Authorization`:
+
+```bash
+curl http://localhost:5001/prices \
+    -H "Authorization: Bearer 3kf9…"
+```
+
+`openssl rand -base64 32` makes a good key. Keep it in a [user secret or an environment variable](settings.md#read-a-value).
+
+| What happens | When |
+| --- | --- |
+| the app doesn't start | a key is missing or empty, begins or ends with whitespace, or belongs to two programs |
+| the caller gets 401 | the key is missing or wrong, or it belongs to another `Closed` |
+| both programs can use the routes | you put their logins into a [`JoinedLogin`](#several-logins-for-the-same-routes) |
+
+The request sends the key itself, so your app needs HTTPS in production. Everyone can read the script of a web page, so a key
+doesn't belong there.
+
 ## Log in at a provider
 
 A provider is a service where people already have an account, such as Microsoft or Keycloak. Your app talks to it with
@@ -195,6 +237,7 @@ new Routes(
 | --- | --- |
 | the app doesn't start | the `JoinedLogin` has no login |
 | the log lists each `BasicAuthLogin` that refused the caller | none of them knows the client id and the secret |
+| the log lists each `ApiKeyLogin` that refused the caller | none of them knows the API key |
 | the app takes the user of the last login, with the roles from all of these logins | someone uses two logins at once |
 | the browser asks for a name and a password when a route returns 401 | one of the logins is a `BasicAuthLogin`, even if there is an `OpenIdLogin` too |
 
@@ -282,11 +325,11 @@ new Closed(
 | Value | What it is |
 | --- | --- |
 | `Id` | a `Guid`, [the same at every login](adr/0006-a-route-takes-its-user-as-a-parameter.md) with one provider |
-| `Name` | the name, or an empty text. With `BasicAuthLogin` it is the client id |
-| `Email` | the email address, or an empty text. With `BasicAuthLogin` it is always empty |
+| `Name` | the name, or an empty text. With `BasicAuthLogin` it is the client id, and with `ApiKeyLogin` the name of the program |
+| `Email` | the email address, or an empty text. With `BasicAuthLogin` and `ApiKeyLogin` it is always empty |
 
 If a person logs in at two providers, the app sees two users. If two `BasicAuthLogin` have the same client id, they share one
-user. If a route takes a `User` but is open to everyone, the app
+user, and so do two `ApiKeyLogin` with the same name. If a route takes a `User` but is open to everyone, the app
 [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md).
 
 In a route with `.Taking(…)`, you get the user with [`new LoggedInUser()`](routes.md#an-answer-for-each-outcome).
@@ -405,11 +448,11 @@ new Closed(
 ```
 
 `NewArticle` and `Theme` are records that we wrote ourselves. The roles come from the `login`, for example from an
-`OpenIdLogin`. A `BasicAuthLogin` has no roles, so its clients get 403 here.
+`OpenIdLogin`. A `BasicAuthLogin` and an `ApiKeyLogin` have no roles, so their clients get 403 here.
 
 | Login | Caller without a login | User without the role |
 | --- | --- | --- |
-| `BasicAuthLogin` | 401 | 403 |
+| `BasicAuthLogin`, `ApiKeyLogin` | 401 | 403 |
 | `OpenIdLogin` | 401 | 403 |
 | a cookie of ASP.NET, on a route whose function takes or returns a record | 401 | 403 |
 | a cookie of ASP.NET, on any other route | a redirect to its login page | a redirect to its page for denied access |

@@ -433,6 +433,30 @@ public sealed class OpenApiRouteTests
         );
 
     [Fact]
+    public async Task NamesClientOfEachApiKey() =>
+        Assert.Equal(
+            """
+            {"ApiKeyLogin-Till":{"type":"http","scheme":"bearer"},"ApiKeyLogin-Tea-house":{"type":"http","scheme":"bearer"}}
+            """,
+            (
+                await new DescriptionAnswers(
+                    new JoinedRoute(
+                        new Closed(
+                            new ApiKeyLogin("Till", new GivenSettings(("Till", "green"))),
+                            new Get("/prices", () => "Green tea")
+                        ),
+                        new Closed(
+                            new ApiKeyLogin("Tea house", new GivenSettings(("Tea house", "black"))),
+                            new Get("/stock", () => "Green tea")
+                        )
+                    ),
+                    "components",
+                    "securitySchemes"
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Fact]
     public async Task TakesWhatLoginOfAppSaysOfItself() =>
         Assert.Equal(
             """{"Shop_token":{"type":"http","scheme":"bearer"}}""",
