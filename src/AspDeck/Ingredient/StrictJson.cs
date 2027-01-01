@@ -33,7 +33,7 @@ public sealed class StrictJson() : IngredientEnvelope(
                 new[] { options.TypeInfoResolver }
                     .OfType<IJsonTypeInfoResolver>()
         )
-            options.TypeInfoResolver = 
+            options.TypeInfoResolver =
                 resolver
                     .WithAddedModifier(RequireStructValues)
                     .WithAddedModifier(RefuseNullItems);
