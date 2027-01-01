@@ -448,10 +448,12 @@ public sealed class JobsSmartsTests
                         wait == TimeSpan.FromSeconds(10) ? Timeout.InfiniteTimeSpan : TimeSpan.FromMilliseconds(1)
                     )
                 ).WithTurns(
-                    new AsTurns((_, _, _, _) =>
+                    new AsTurns(async (_, _, _, _) =>
                     {
                         takes.Enqueue("take");
-                        return Task.FromResult(takes.Count == 1);
+                        if (takes.Count > 1)
+                            await signal.Task;
+                        return takes.Count == 1;
                     })
                 )
             );
