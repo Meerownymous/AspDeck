@@ -120,7 +120,7 @@ You can give one or several routes to `Closed`, `Open`, `RouteGroup` and `Limite
 
 | For `.Taking(…)` and `.Responding(…)` | Classes |
 | --- | --- |
-| take up to five values, in the order of the method's parameters | `RouteValue<T>`, `RouteEnum<T>`, `JsonBody<T>`, `LoggedInUser` |
+| take up to five values, in the order of the method's parameters | `RouteValue<T>`, `RouteEnum<T>`, `JsonBody<T>`, `Base64Body`, `LoggedInUser` |
 | send the outcome as JSON | `Ok200`, `Created201`, `Unprocessable422` |
 | send no body | `NoContent204`, `NotFound404`, `Conflict409` |
 
@@ -158,7 +158,7 @@ The app doesn't start in these cases, and the exception tells you why:
 
 The package also has an analyzer. It reports:
 
-- `DECK1001_UnfillableRecord`, warning: a `Get` or `Delete` takes a record, and only a body could fill that record.
+- `DECK1001_UnfillableRecord`, warning: a `Get` or `Delete` takes a record or a `Base64Body`, and has no body to fill it.
 - `DECK1002_DroppedTask`, error: a lambda of a `Cycle` or `Jobs` ignores a `Task`. Return it or await it.
 
 What else you should know:
