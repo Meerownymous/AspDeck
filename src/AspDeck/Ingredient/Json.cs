@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AspDeck.Feature;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AspDeck.Ingredient;
@@ -6,27 +7,38 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that changes how an app reads and writes JSON.
 /// </summary>
-// It throws during configuration if the app has another one.
-public sealed class Json(Action<JsonSerializerOptions> configure) : IngredientEnvelope(
+// Rules that no feature changes stay strict. If two of the given features change the same rule, the last one counts. It
+// throws during configuration if the app has another one.
+public sealed class Json(params IFeature<JsonSerializerOptions>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "JSON rules",
         nameof(Json),
         new AsIngredient(builder =>
-            builder.Services.ConfigureHttpJsonOptions(options => Change(options.SerializerOptions, configure))
+            builder.Services.ConfigureHttpJsonOptions(options =>
+                new JoinedFeature<JsonSerializerOptions>(
+                    features
+                        .Select(feature => new ConverterPreferringFeature(feature))
+                        .ToArray<IFeature<JsonSerializerOptions>>()
+                ).Configure(options.SerializerOptions, builder.Environment)
+            )
         )
     )
 )
 {
-    private static void Change(JsonSerializerOptions options, Action<JsonSerializerOptions> configure)
-    {
-        var converterSnapshot = options.Converters.ToArray();
-        configure(options);
-        foreach (
-            var converter in
-            converterSnapshot
-                .Where(options.Converters.Remove)
-                .ToArray()
-        )
-            options.Converters.Add(converter);
-    }
+    private sealed class ConverterPreferringFeature(
+        IFeature<JsonSerializerOptions> inner
+    ) : FeatureEnvelope<JsonSerializerOptions>(
+        (options, environment) =>
+        {
+            var converterSnapshot = options.Converters.ToArray();
+            inner.Configure(options, environment);
+            foreach (
+                var converter in
+                converterSnapshot
+                    .Where(options.Converters.Remove)
+                    .ToArray()
+            )
+                options.Converters.Add(converter);
+        }
+    );
 }

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using AspDeck.Ingredient;
+using AspDeck.Tests.Feature;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Builder;
@@ -153,11 +154,13 @@ public sealed class RefusedValuesReportTests
     {
         using var app =
             new TeaApp(
-                new Json(options =>
-                {
-                    options.RespectNullableAnnotations = false;
-                    options.RespectRequiredConstructorParameters = false;
-                })
+                new Json(
+                    new GivenJsonRules(options =>
+                    {
+                        options.RespectNullableAnnotations = false;
+                        options.RespectRequiredConstructorParameters = false;
+                    })
+                )
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -284,7 +287,11 @@ public sealed class RefusedValuesReportTests
     public async Task NamesValueItsConverterFailsAt()
     {
         using var app =
-            new TeaApp(new Json(options => options.Converters.Insert(0, new FailingSizeConverter())));
+            new TeaApp(
+                new Json(
+                    new GivenJsonRules(options => options.Converters.Insert(0, new FailingSizeConverter()))
+                )
+            );
         await app.StartAsync();
         using var client = app.GetTestClient();
         using var response =
@@ -305,7 +312,13 @@ public sealed class RefusedValuesReportTests
     public async Task AnswersWithSourceGeneratedJson()
     {
         using var app =
-            new TeaApp(new Json(options => options.TypeInfoResolver = JsonTypeInfoResolver.Combine(CupContext.Default)));
+            new TeaApp(
+                new Json(
+                    new GivenJsonRules(options =>
+                        options.TypeInfoResolver = JsonTypeInfoResolver.Combine(CupContext.Default)
+                    )
+                )
+            );
         await app.StartAsync();
         using var client = app.GetTestClient();
         using var response =

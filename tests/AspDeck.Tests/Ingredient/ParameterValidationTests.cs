@@ -3,6 +3,7 @@ using AspDeck.Http;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using AspDeck.Tests.Feature;
 using AspDeck.Tests.Http;
 using AspDeck.Tests.Validation;
 using Microsoft.AspNetCore.Builder;
@@ -245,7 +246,11 @@ public sealed class ParameterValidationTests
             (
                 await new PostedParcelAnswers(
                     body,
-                    new Json(options => options.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.Preserve),
+                    new Json(
+                        new GivenJsonRules(options =>
+                            options.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.Preserve
+                        )
+                    ),
                     new Routes(
                         new CompiledRoute(
                             new NewOrderCode("public sealed class NewOrder { [Range(1, 9)] public int Count { get; set; } public List<NewOrder> Children { get; set; } }")

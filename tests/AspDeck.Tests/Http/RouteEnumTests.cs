@@ -163,17 +163,18 @@ public sealed class RouteEnumTests
         );
 
     [Fact]
-    public async Task DescribesNameOfJson() =>
+    public async Task DescribesNameOfPath() =>
         Assert.Equal(
-            """{"enum":["on-the-way"]}""",
+            """[{"name":"state","in":"path","required":true,"schema":{"enum":["OnTheWay"],"type":"string"}}]""",
             (
                 await new DescriptionAnswers(
                     new Get("/parcels/{state}")
                         .Taking(new RouteEnum<ParcelState>("state"))
                         .Responding(state => $"{state}", new Ok200()),
-                    "components",
-                    "schemas",
-                    "ParcelState"
+                    "paths",
+                    "/parcels/{state}",
+                    "get",
+                    "parameters"
                 ).Answer("/openapi.json")
             ).Body
         );
