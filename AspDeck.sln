@@ -35,6 +35,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shop", "examples\Shop\Shop.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shop.Tests", "examples\Shop.Tests\Shop.Tests.csproj", "{F1D07C5A-83BE-4297-9A4C-6E2B5D8F0C13}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspDeck.Templates", "templates\AspDeck.Templates.csproj", "{6B0D3E52-91C4-4A7F-8E25-C4F17A9D3B60}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -101,6 +103,10 @@ Global
 		{F1D07C5A-83BE-4297-9A4C-6E2B5D8F0C13}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F1D07C5A-83BE-4297-9A4C-6E2B5D8F0C13}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F1D07C5A-83BE-4297-9A4C-6E2B5D8F0C13}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6B0D3E52-91C4-4A7F-8E25-C4F17A9D3B60}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6B0D3E52-91C4-4A7F-8E25-C4F17A9D3B60}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6B0D3E52-91C4-4A7F-8E25-C4F17A9D3B60}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6B0D3E52-91C4-4A7F-8E25-C4F17A9D3B60}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

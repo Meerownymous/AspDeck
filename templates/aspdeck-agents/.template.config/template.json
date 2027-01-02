@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Meerownymous",
+  "classifications": ["AspDeck", "Agents"],
+  "identity": "AspDeck.Templates.Agents",
+  "name": "AGENTS.md for a project with AspDeck",
+  "description": "Advice for agents that write a web app with AspDeck",
+  "shortName": "aspdeck-agents",
+  "tags": { "type": "item" }
+}

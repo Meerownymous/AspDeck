@@ -497,6 +497,7 @@ If you are looking for something specific, one of these pages has it:
 | [Tests](docs/tests.md) | how to test requests, users, jobs and turns |
 | [Middleware](docs/middleware.md) | the places where your own code can run, and how to run code around some routes |
 | [AspDeck.Snippers](src/AspDeck.Snippers/README.md) | a package that checks the style of your routes in the build |
+| [AspDeck.Templates](templates/README.md) | a template that tells your coding agent how to write an app with AspDeck |
 | [Reference](docs/reference.md) | tables with all classes |
 | [Glossary](GLOSSARY.md) | the words we use |
 | [Decisions](docs/adr) | why things are the way they are |

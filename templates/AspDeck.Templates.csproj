@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <PackageType>Template</PackageType>
+        <PackageId>AspDeck.Templates</PackageId>
+        <Description>dotnet new aspdeck-agents adds an AGENTS.md to a project. It tells a coding agent how to write a web app with AspDeck.</Description>
+        <PackageTags>dotnet-new;templates;aspnetcore;agents</PackageTags>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageProjectUrl>https://github.com/Meerownymous/AspDeck</PackageProjectUrl>
+        <IncludeContentInPack>true</IncludeContentInPack>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <EnableDefaultItems>false</EnableDefaultItems>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+        <!-- A template keeps its settings in .template.config, a folder that pack leaves out by default. -->
+        <NoDefaultExcludes>true</NoDefaultExcludes>
+        <!-- NU5128: the package holds templates, so its lib folder is empty. -->
+        <NoWarn>$(NoWarn);NU5128</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="aspdeck-agents/**/*"
+              Exclude="**/.DS_Store"
+              Pack="true"
+              PackagePath="content/%(Identity)" />
+        <None Include="README.md" Pack="true" PackagePath="/" />
+    </ItemGroup>
+
+</Project>
