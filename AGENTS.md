@@ -60,7 +60,7 @@ The id of a rule is `DECK`, four digits and the name of its class without `Rule`
 | Ids | Project | What goes in |
 | --- | --- | --- |
 | `DECK1…` | `src/AspDeck.Rules`, part of the package `AspDeck` | a mistake that keeps an app from working |
-| `DECK2…` | `src/AspDeck.Snippers`, packed as `AspDeck.Snippers.Harsh` and `AspDeck.Snippers.Tolerant` | the style of the routes |
+| `DECK2…` | `src/AspDeck.Snippers`, packed as `AspDeck.Snippers.Harsh` and `AspDeck.Snippers.Tolerant` | the style of an app and its routes |
 
 A rule of `AspDeck.Snippers` has a page in `docs/rules` and a file in `tests/AspDeck.Canary` that breaks it once.
 `scripts/package-check` proves with both that the rule runs in each package. The build checks AspDeck itself with these
