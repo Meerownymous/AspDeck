@@ -26,11 +26,6 @@ public enum Place
     ReverseProxy,
 
     /// <summary>
-    /// Answer that tells whether the app works.
-    /// </summary>
-    Health,
-
-    /// <summary>
     /// Redirect of each request over HTTP.
     /// </summary>
     Https,

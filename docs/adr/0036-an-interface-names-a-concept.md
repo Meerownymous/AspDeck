@@ -31,7 +31,6 @@ know functions, and the contracts of ASP.NET have ready classes and documentatio
   writes a lambda, or one method with an optional `cancel`.
 - `XmlRepositoryEnvelope` makes an `IXmlRepository` out of two functions. Like every envelope, it is named after its
   contract.
-- A [health check](0026-a-hoster-asks-at-health.md) is a function or an `IHealthCheck` of ASP.NET.
 
 ## Rejected
 

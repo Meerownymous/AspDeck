@@ -90,8 +90,7 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | send `index.html` if no route has the path | `new FallbackPage().Except("/api")` |
 | redirect to HTTPS, and turn on HSTS | `new Https()` |
 | trust the forwarded headers of this proxy | `new ReverseProxy("10.0.0.4")` |
-| add a health check. If you leave out the path, it is at `/health` | `new Health("/ready").Check("database", cancel => database.Answers(cancel))` |
-| write enums in camelCase in the JSON | `new Json(new CamelCaseEnums())` |
+| write enums in camelCase in the JSON | `new JsonRules(new CamelCaseEnums())` |
 | choose what the app sends after an exception, instead of a 500 | `new OnError(exception => Results.Text("Try again.", statusCode: 503))` |
 | do some work when the app starts, and again after each pause | `new Cycle("cleanup", TimeSpan.FromMinutes(10), cancel => todos.CleanUp(cancel))` |
 | do some work every night at three, in your time zone | `new Cycle("cleanup", cancel => todos.CleanUp(cancel)).DailyAt(new TimeOnly(3, 0), zone)` |
@@ -114,18 +113,19 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | only allow users with a role, inside a `Closed` | `new Open(new RoleAccess("admin"), new Delete("/todos/{id}", (Guid id) => todos.Remove(id)))` |
 | open a route to everyone, inside a `Closed` | `new Open(new EveryoneAccess(), new Get("/help", () => "Ask us"))` |
 | limit the requests to one route | `new Get("/report", () => todos.Report()).Limited(10, TimeSpan.FromMinutes(1))` |
+| let your hoster ask whether the app works, over HTTP too and without a limit | `new Get("/health", () => "ok").Unredirected().Unlimited()` |
 | let several clients log in, each with its own secret | `new Closed(new JoinedLogin(new BasicAuthLogin(settings.Section("Shop")), new BasicAuthLogin(settings.Section("Admin"))), new Get("/me", (User user) => user.Name))` |
 | let a program log in with an API key, here from the setting `Keys:Warehouse` | `new Closed(new ApiKeyLogin("Warehouse", settings.Section("Keys")), new Get("/stock", () => shop.Stock()))` |
 | put some routes into your own class | `public sealed class TodoRoutes(RamTodos todos) : RouteEnvelope(new Get("/todos", () => todos.All()));` |
 
-You can give one or several routes to `Closed`, `Open`, `RouteGroup` and `Limited`.
+You can give one or several routes to `Closed`, `Open`, `RouteGroup`, `Limited`, `Unlimited` and `Unredirected`.
 
 | For `.Taking(…)` and `.Responding(…)` | Classes |
 | --- | --- |
 | take up to five values, in the order of the method's parameters | `RouteValue<T>`, `QueryValue<T>`, `RouteEnum<T>`, `JsonBody<T>`, `Base64Body`, `JsonText<T>`, `LoggedInUser` |
 | take 7 if the query has no `days`, and refuse a number outside of 1 to 365 with a 400 | `.Taking(new QueryValue<int>("days", 7).Ranged(1, 365))` |
 | send the outcome as JSON | `Ok200`, `Created201`, `Unprocessable422` |
-| send no body | `NoContent204`, `NotFound404`, `Conflict409` |
+| send no body | `NoContent204`, `NotFound404`, `Conflict409`, `Unavailable503` |
 | refuse a body above 10 KB with a 413 | `.Taking(new JsonBody<NewTodo>().SizeLimited(10_000))` |
 
 The method in `.Responding(…)` can return a `Task`. It can also take a `CancellationToken` as its last parameter.

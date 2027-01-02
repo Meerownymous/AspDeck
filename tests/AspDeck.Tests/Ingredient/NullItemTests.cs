@@ -125,7 +125,7 @@ public sealed class NullItemTests
             (
                 await new PostedParcelAnswers(
                     json,
-                    new Json(new UncheckedNulls()),
+                    new JsonRules(new UncheckedNulls()),
                     new Routes(
                         new Post("/baskets")
                             .Taking(new JsonBody<Basket>())

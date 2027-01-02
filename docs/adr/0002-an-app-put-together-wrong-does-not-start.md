@@ -13,7 +13,7 @@ An app does not start in twelve cases:
 - A login or a policy isn't ready when the app starts.
 - A `JoinedLogin` is empty.
 - A route that is open to everyone [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md).
-- A route answers the path of a login, [a `Health`](0026-a-hoster-asks-at-health.md) or
+- A route answers the path of a login or of
   [the description](0030-an-app-describes-its-routes.md).
 - A file [answers the path of a route](0038-a-file-leaves-a-fixed-path-to-its-route.md).
 - ASP.NET would open a route in a `Closed`, for example because of `[AllowAnonymous]`, or
