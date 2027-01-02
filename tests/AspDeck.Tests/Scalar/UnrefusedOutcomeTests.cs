@@ -19,7 +19,7 @@ public sealed class UnrefusedOutcomeTests
     public void WritesNoTextOfGoodOutcome()
     {
         var texts = new List<string>();
-        new UnrefusedNonNull<IFormattable>(new NotingFormattable(texts), refusal => refusal.Kind)
+        new UnrefusedOutcome<IFormattable>(new NotingFormattable(texts), refusal => refusal.Kind)
             .Value();
 
         Assert.Empty(texts);

@@ -1,4 +1,4 @@
-namespace AspDeck.Tests.Null;
+namespace AspDeck.Tests.Scalar;
 
 /// <summary>
 /// Value that notes each text made of it.
