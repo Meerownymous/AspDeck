@@ -16,7 +16,9 @@ Add the package `AspDeck.Testing` to your test project. Its `TestedApp` takes th
 Assert.Equal(
     new Answer(HttpStatusCode.OK, "[]"),
     await new HostAnswers(
-        new TestedApp(new Routes(new OrderRoutes(orders)))
+        new TestedApp(
+            new Routes(new Get("/orders", () => orders.All()))
+        )
     ).Answer("/orders")
 );
 ```
@@ -48,7 +50,9 @@ If you want to send several requests to one app or look at a header, use an `Htt
 
 ```csharp
 using var app =
-    new TestedApp(new Routes(new OrderRoutes(orders)));
+    new TestedApp(
+        new Routes(new Get("/orders", () => orders.All()))
+    );
 await app.StartAsync();
 using var client = app.GetTestClient();
 using var response = await client.GetAsync("/orders");
@@ -104,11 +108,14 @@ queue again each time AspDeck asks for due jobs:
 
 ```csharp
 var mails = new ConcurrentQueue<Mail>();
+// You write RamOrders. It adds an email to the queue for each order.
+var orders = new RamOrders(mails);
 var sent = new TaskCompletionSource<Mail>();
 using var app =
     new TestedApp(
-        // You write RamOrders. It adds an email to the queue for each order.
-        new Routes(new OrderRoutes(new RamOrders(mails))),
+        new Routes(
+            new Post("/orders", (Order order) => orders.Add(order))
+        ),
         new Jobs<Mail>(
             "mails",
             new RamBacklog<Mail>(mails),

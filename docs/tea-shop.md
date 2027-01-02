@@ -5,42 +5,13 @@ After each change, stop the app with Ctrl+C and start it again.
 
 Each step starts with what two people want from it: Ada, who uses the shop, and Dev, who builds it.
 
-## A class keeps the order routes together
-
-> **Ada:** As a user, I want a problem with my orders to be fixed on the same day.\
-> **Dev:** As a developer, I want to find everything about orders in one file.
-
-We have five routes now, and `Program.cs` is getting long. So we move the order routes into their own class,
-`OrderRoutes.cs`:
-
-```csharp
-public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
-    new RouteGroup("/orders",
-        new Get("/", () => orders.All()),
-        new Post("/", (NewOrder order) => orders.Add(order))
-    )
-);
-```
-
-`RouteEnvelope` is a base class. We give it a route, and
-then our class is a route too. (The `orders` in the first line is the parameter of the constructor.)
-
-In `Program.cs` we replace the group with the order routes with our new class:
-
-```csharp
-new Closed(
-    new BasicAuthLogin(settings.Section("Login")),
-    new OrderRoutes(orders)
-)
-```
-
 ## A route has an answer for each outcome
 
 > **Ada:** As a user, I want to be told if the shop does not have a tea.\
 > **Dev:** As a developer, I want the build to fail if I forget an answer.
 
-The products get their own classes too. If we search for a tea by its number, there are two outcomes: we find it, or
-there is no such tea. We write this down in a new file, `Products.cs`, and keep `Product.cs` as it is:
+The products get their own class. If we search for a tea by its number, there are two outcomes: we find it, or there is
+no such tea. We write this down in a new file, `Products.cs`, and keep `Product.cs` as it is:
 
 ```csharp
 using OneOf;
@@ -61,19 +32,16 @@ public sealed class Products(params Product[] products)
 `OneOf<Product, NoSuchProduct>` means: the result is one of these two, a `Product` or a `NoSuchProduct`. `OneOf` comes with
 AspDeck. `Search` just returns one or the other, and it knows nothing about HTTP.
 
-We choose the status codes in the route. This is `ProductRoutes.cs`:
+We choose the status codes in the route. In `Program.cs` we add `using AspDeck.Http;` and replace the group with the
+product routes:
 
 ```csharp
-using AspDeck.Http;
-
-public sealed class ProductRoutes(Products products) : RouteEnvelope(
-    new RouteGroup("/products",
-        new Get("/", () => products.All()),
-        new Get("/{id}")
-            .Taking(new RouteValue<int>("id"))
-            .Responding(products.Search, new Ok200(), new NotFound404())
-    )
-);
+new RouteGroup("/products",
+    new Get("/", () => products.All()),
+    new Get("/{id}")
+        .Taking(new RouteValue<int>("id"))
+        .Responding(products.Search, new Ok200(), new NotFound404())
+)
 ```
 
 `RouteValue` and the answers are in the namespace `AspDeck.Http`. The second route takes the `id` from the path and
@@ -83,9 +51,16 @@ After that we list one answer for each outcome, in the same order as in the `One
 `Ok200` sends it. If it returns a `NoSuchProduct`, `NotFound404` sends a 404. If we forget the `NotFound404`, the app
 does not compile. [Routes](routes.md#an-answer-for-each-outcome) shows more values and answers.
 
-`Program.cs` is short again. We also remove the greeting, because we replace it with a real page later:
+This is our `Program.cs` now. We also remove the greeting, because we replace it with a real page later:
 
 ```csharp
+using AspDeck.Http;
+
+var products =
+    new Products(
+        new Product(1, "Green tea", 4.50m),
+        new Product(2, "Earl Grey", 3.90m)
+    );
 var orders = new Orders();
 var settings = new AppSettings();
 
@@ -93,15 +68,22 @@ var app =
     new WebApp(
         new Url("http://localhost:5001"),
         new Routes(
-            new ProductRoutes(
-                new Products(
-                    new Product(1, "Green tea", 4.50m),
-                    new Product(2, "Earl Grey", 3.90m)
-                )
+            new RouteGroup("/products",
+                new Get("/", () => products.All()),
+                new Get("/{id}")
+                    .Taking(new RouteValue<int>("id"))
+                    .Responding(
+                        products.Search,
+                        new Ok200(),
+                        new NotFound404()
+                    )
             ),
             new Closed(
                 new BasicAuthLogin(settings.Section("Login")),
-                new OrderRoutes(orders)
+                new RouteGroup("/orders",
+                    new Get("/", () => orders.All()),
+                    new Post("/", (NewOrder order) => orders.Add(order))
+                )
             )
         )
     );
@@ -115,17 +97,15 @@ await app.RunAsync();
 > **Dev:** As a developer, I want to save each order together with its owner.
 
 Everyone should see only their own orders. A route can ask for the `User`, just like it asks for an `id`. We change
-`OrderRoutes`:
+the group with the order routes:
 
 ```csharp
-public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
-    new RouteGroup("/orders",
-        new Get("/", (User user) => orders.Of(user)),
-        new Post("/", (User user, NewOrder order) =>
-            orders.Add(user, order)
-        )
+new RouteGroup("/orders",
+    new Get("/", (User user) => orders.Of(user)),
+    new Post("/", (User user, NewOrder order) =>
+        orders.Add(user, order)
     )
-);
+)
 ```
 
 The `User` comes from the login, and the `NewOrder` comes from the JSON of the request. So nobody can order in someone
@@ -168,7 +148,7 @@ $ curl -u anna:i-like-green-tea http://localhost:5001/orders
 There is only one password, so Anna is our only user for now. That changes later, when people log in with their own
 account.
 
-Try to move the `OrderRoutes` out of the `Closed`. The app does not start, and we see why:
+Try to move this group out of the `Closed`. The app does not start, and we see why:
 
 ```
 The route HTTP: GET /orders/ takes a User and is open for everyone.
@@ -180,36 +160,66 @@ Put a Closed with a login around it, or leave the User out.
 > **Ada:** As a user, I want my orders to stay private even when the shop gets a new version.\
 > **Dev:** As a developer, I want a test to fail if I open the orders by mistake.
 
-We want to be sure that the orders stay closed. For the test we need the same routes as in the app, so we put them all
-into one class, `ShopRoutes.cs`:
+We want to be sure that the orders stay closed. The test needs the same app as our visitors, so we move the app into a
+class, `TeaShop.cs`. It lists everything the app has, just as `Program.cs` did:
 
 ```csharp
-public sealed class ShopRoutes(ILogin login, Orders orders)
-    : RouteEnvelope(
-        new JoinedRoute(
-            new ProductRoutes(
-                new Products(
-                    new Product(1, "Green tea", 4.50m),
-                    new Product(2, "Earl Grey", 3.90m)
-                )
+using AspDeck.Http;
+
+public sealed class TeaShop(
+    ILogin login, Products products, Orders orders
+) : IngredientEnvelope(
+    new JoinedIngredient(
+        new Url("http://localhost:5001"),
+        new Routes(
+            new RouteGroup("/products",
+                new Get("/", () => products.All()),
+                new Get("/{id}")
+                    .Taking(new RouteValue<int>("id"))
+                    .Responding(
+                        products.Search,
+                        new Ok200(),
+                        new NotFound404()
+                    )
             ),
-            new Closed(login, new OrderRoutes(orders))
+            new Closed(
+                login,
+                new RouteGroup("/orders",
+                    new Get("/", (User user) => orders.Of(user)),
+                    new Post("/", (User user, NewOrder order) =>
+                        orders.Add(user, order)
+                    )
+                )
+            )
+        )
+    )
+);
+```
+
+`IngredientEnvelope` is a base class. We give it an ingredient, and then our class is an ingredient too. The
+`JoinedIngredient` makes one ingredient out of several. From now on, we add each new part of the app to this list.
+
+`Program.cs` only creates what the shop needs, and starts it:
+
+```csharp
+var settings = new AppSettings();
+
+var app =
+    new WebApp(
+        new TeaShop(
+            new BasicAuthLogin(settings.Section("Login")),
+            new Products(
+                new Product(1, "Green tea", 4.50m),
+                new Product(2, "Earl Grey", 3.90m)
+            ),
+            new Orders()
         )
     );
+
+await app.RunAsync();
 ```
 
-The `JoinedRoute` makes one route out of several. In `Program.cs` the routes are now short:
-
-```csharp
-new Routes(
-    new ShopRoutes(
-        new BasicAuthLogin(settings.Section("Login")),
-        orders
-    )
-)
-```
-
-Next to `TeaShop` we create a test project. We use xUnit here, but any test framework works:
+Next to the folder `TeaShop` we create a test project. We use xUnit here, but any test framework works:
 
 ```bash
 cd ..
@@ -218,28 +228,26 @@ dotnet add TeaShop.Tests reference TeaShop/TeaShop.csproj
 dotnet add TeaShop.Tests package AspDeck.Testing
 ```
 
-We put this into `TeaShop.Tests/ShopRoutesTests.cs`:
+We put this into `TeaShop.Tests/TeaShopTests.cs`:
 
 ```csharp
 using System.Net;
 using AspDeck.Login;
-using AspDeck.Route;
 using AspDeck.Setting;
 using AspDeck.Testing;
 
-public sealed class ShopRoutesTests
+public sealed class TeaShopTests
 {
-    private readonly Routes routes =
+    private readonly TeaShop shop =
         new(
-            new ShopRoutes(
-                new BasicAuthLogin(
-                    new GivenSettings(
-                        ("ClientId", "anna"),
-                        ("Secret", "just-for-the-test")
-                    )
-                ),
-                new Orders()
-            )
+            new BasicAuthLogin(
+                new GivenSettings(
+                    ("ClientId", "anna"),
+                    ("Secret", "just-for-the-test")
+                )
+            ),
+            new Products(),
+            new Orders()
         );
 
     [Fact]
@@ -247,7 +255,7 @@ public sealed class ShopRoutesTests
         Assert.Equal(
             HttpStatusCode.Unauthorized,
             (
-                await new HostAnswers(new TestedApp(routes))
+                await new HostAnswers(new TestedApp(shop))
                     .Answer("/orders")
             ).Status
         );
@@ -257,7 +265,7 @@ public sealed class ShopRoutesTests
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "[]"),
             await new HostAnswers(
-                new TestedApp(new TestLogin("ben"), routes)
+                new TestedApp(new TestLogin("ben"), shop)
             ).Answer("/orders")
         );
 }
@@ -281,41 +289,30 @@ A test can also [send other requests or look at headers](tests.md).
 > **Ada:** As a packer in the shop, I want to see all orders, so I know what to pack.\
 > **Dev:** As a developer, I want to see right at the route who may use it.
 
-The people who pack the tea have to see all orders. We give them the role `staff`, and we add a route for them to
-`OrderRoutes`:
+The people who pack the tea have to see all orders. We give them the role `staff`, and we add a route for them to the
+group with the order routes:
 
 ```csharp
-public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
-    new RouteGroup("/orders",
-        new Get("/", (User user) => orders.Of(user)),
-        new Post("/", (User user, NewOrder order) =>
-            orders.Add(user, order)
-        ),
-        // Only the staff may see the orders of everyone.
-        new Open(
-            new RoleAccess("staff"),
-            new Get("/all", () => orders.All())
-        )
+new RouteGroup("/orders",
+    new Get("/", (User user) => orders.Of(user)),
+    new Post("/", (User user, NewOrder order) =>
+        orders.Add(user, order)
+    ),
+    // Only the staff may see the orders of everyone.
+    new Open(
+        new RoleAccess("staff"),
+        new Get("/all", () => orders.All())
     )
-);
+)
 ```
 
 `Open` says who may use the routes inside. Here it is every user with the role `staff`. All other users get a 403.
 
-Basic authentication knows nothing about roles, so we add an ingredient that does. We put it into the `WebApp`, for
-example after the `Url`:
+Basic authentication knows nothing about roles, so we add an ingredient that does. We put it into the list of `TeaShop`,
+for example after the `Url`:
 
 ```csharp
-new WebApp(
-    new Url("http://localhost:5001"),
-    new Roles(user => user.Name == "anna" ? ["staff"] : []),
-    new Routes(
-        new ShopRoutes(
-            new BasicAuthLogin(settings.Section("Login")),
-            orders
-        )
-    )
-)
+new Roles(user => user.Name == "anna" ? ["staff"] : [])
 ```
 
 In a real app this function would ask the database. AspDeck calls it on each request to a route that needs a role. If
@@ -350,7 +347,7 @@ public OneOf<Order, NoSuchOrder> Search(User user, Guid id) =>
         : new NoSuchOrder(id);
 ```
 
-In `OrderRoutes.cs` we add `using AspDeck.Http;`. Then we change the `Post` and add a `Get` after it:
+In `TeaShop.cs` we change the `Post` of the orders and add a `Get` after it:
 
 ```csharp
 new Post("/")
@@ -398,10 +395,23 @@ Now we add a page. We create a folder `wwwroot` in `TeaShop` and put an `index.h
 </script>
 ```
 
-We add one more ingredient to the `WebApp`. It sends the files in this folder to the browser:
+We add one more ingredient to `TeaShop`. It sends the files in this folder to the browser:
 
 ```csharp
 new StaticFiles()
+```
+
+A test runs in the folder of the test project, which has no `wwwroot`. So both tests now name the project that has it,
+and the second one keeps its `TestLogin` in front of the `shop`:
+
+```csharp
+// WebApplication is in Microsoft.AspNetCore.Builder.
+new TestedApp(
+    () => WebApplication.CreateBuilder(
+        new WebApplicationOptions { ApplicationName = "TeaShop" }
+    ),
+    shop
+)
 ```
 
 Restart the app and open http://localhost:5001. You should see a list with two teas.
@@ -439,32 +449,49 @@ This login needs one more package:
 dotnet add package AspDeck.OpenId
 ```
 
-In `Program.cs` we add `using AspDeck.OpenId;`. The login gets a name, because we need it in five places:
+In `Program.cs` we add `using AspDeck.OpenId;` and pass the new login to the shop:
 
 ```csharp
-var login = new OpenIdLogin(settings.Section("Login"));
+new TeaShop(
+    new OpenIdLogin(settings.Section("Login")),
+    new Products(
+        new Product(1, "Green tea", 4.50m),
+        new Product(2, "Earl Grey", 3.90m)
+    ),
+    new Orders()
+)
 ```
 
-Then we write its four routes next to our own:
+`TeaShop.cs` gets the same `using`, and its first parameter is now an `OpenIdLogin login`. The login needs four routes,
+so we add two groups to our `Routes`:
 
 ```csharp
-new Routes(
-    new RouteGroup("/login",
-        new Get("/", new LoginAnswer(login)),
-        new Post("/callback", new LoginCallbackAnswer(login))
-    ),
-    new RouteGroup("/logout",
-        new Post("/", new LogoutAnswer(login)),
-        new Get("/callback", new LogoutCallbackAnswer(login))
-    ),
-    new ShopRoutes(login, orders)
+new RouteGroup("/login",
+    new Get("/", new LoginAnswer(login)),
+    new Post("/callback", new LoginCallbackAnswer(login))
+),
+new RouteGroup("/logout",
+    new Post("/", new LogoutAnswer(login)),
+    new Get("/callback", new LogoutCallbackAnswer(login))
 )
 ```
 
 The two callbacks are for the provider, which sends the user back to them. If we forget one of the four routes, the app
 doesn't start and shows us the missing line.
 
-`ShopRoutes` and the tests stay as they are. But we delete the line with `Roles`. With many providers, people can choose
+The tests need an `OpenIdLogin` too, with values that are made up:
+
+```csharp
+new OpenIdLogin(
+    new GivenSettings(
+        ("Authority", "https://login.example"),
+        ("ClientId", "tea-shop"),
+        ("Secret", "just-for-the-test")
+    )
+)
+```
+
+We also delete the line with `Roles`. With many providers, people can choose
 their own name, and we do not want a stranger who is called `anna` to see all orders. There are two safe ways to give
 someone the role:
 
@@ -496,7 +523,7 @@ The provider also asks us where it may send people back to. We enter the address
 dotnet dev-certs https --trust
 ```
 
-Then we change the address in `Program.cs`:
+Then we change the address in `TeaShop.cs`:
 
 ```csharp
 new Url("https://localhost:5002")
@@ -604,11 +631,13 @@ For our machine we add this to `appsettings.json` and leave the rest of the file
 }
 ```
 
-In `Program.cs` we replace the old `Url` with this line:
+`TeaShop` gets the address as a new first parameter, `string url`, and uses it in its list:
 
 ```csharp
-new Url(settings.Value("Shop:Url"))
+new Url(url)
 ```
+
+In `Program.cs` we pass `settings.Value("Shop:Url")` to it. The tests pass `"https://localhost"`.
 
 On the server we use environment variables:
 
@@ -660,12 +689,15 @@ new Https()
 If visitors come over HTTP, it sends them to the same page with HTTPS. The browser then uses only HTTPS for the next 30
 days. Do not use it behind a proxy without the `ReverseProxy`, or it [redirects forever](production.md#https).
 
+Our tests also have to use HTTPS now, so they ask for `https://localhost/orders` instead of `/orders`.
+
 ## A health check shows if the app still works
 
 > **Ada:** As a user, I want the shop back soon if it hangs.\
 > **Dev:** As a developer, I want the server to notice this and restart the app.
 
-An app can hang and still look like it is running. So we give the server a route where it can check:
+An app can hang and still look like it is running. So we give the server a route where it can check, next to the other
+routes in `TeaShop`:
 
 ```csharp
 new Get("/health", () => "ok")
@@ -746,11 +778,10 @@ new version, and all users have to log in again. So we choose a folder for the k
 We add `using AspDeck.LoginKey;` to `Program.cs` and change the login:
 
 ```csharp
-var login =
-    new OpenIdLogin(
-        settings.Section("Login"),
-        new FolderLoginKeys(settings.Value("Shop:LoginKeys"))
-    );
+new OpenIdLogin(
+    settings.Section("Login"),
+    new FolderLoginKeys(settings.Value("Shop:LoginKeys"))
+)
 ```
 
 For our machine we put the folder into `appsettings.json`:
@@ -858,7 +889,7 @@ public sealed class NoForeignFrames() : IngredientEnvelope(
 );
 ```
 
-`IngredientEnvelope` works like `RouteEnvelope`, so in the app we write one short line:
+In the app we write one short line:
 
 ```csharp
 new NoForeignFrames()
@@ -868,8 +899,8 @@ new NoForeignFrames()
 ingredients have the same place, AspDeck does not promise which one runs first. If the order matters, we put both into a
 `JoinedIngredient`, and they run in the order we list them.
 
-If such code should run only for some routes, we put an `Intercepted` around them. In `ShopRoutes` we use it to tell the
-browser that it must not store the orders in its cache:
+If such code should run only for some routes, we put an `Intercepted` around them. We use it to tell the browser that it
+must not store the orders in its cache:
 
 ```csharp
 new Closed(
@@ -880,7 +911,10 @@ new Closed(
             context.Response.Headers.CacheControl = "no-store";
             return next(context);
         },
-        new OrderRoutes(orders)
+        new RouteGroup("/orders",
+            // The same routes as before.
+            …
+        )
     )
 )
 ```
@@ -896,23 +930,17 @@ new AsIngredient(builder => builder.Services.AddHttpClient())
 
 ## The whole app
 
-This is our `Program.cs` now, without the parts that not every app needs:
+This is our `TeaShop.cs` now, without the parts that not every app needs:
 
 ```csharp
-using AspDeck.LoginKey;
+using AspDeck.Http;
 using AspDeck.OpenId;
 
-var settings = new AppSettings();
-var orders = new Orders();
-var login =
-    new OpenIdLogin(
-        settings.Section("Login"),
-        new FolderLoginKeys(settings.Value("Shop:LoginKeys"))
-    );
-
-var app =
-    new WebApp(
-        new Url(settings.Value("Shop:Url")),
+public sealed class TeaShop(
+    string url, OpenIdLogin login, Products products, Orders orders
+) : IngredientEnvelope(
+    new JoinedIngredient(
+        new Url(url),
         new ReverseProxy("127.0.0.1"),
         new Https(),
         new RequestLimit(100, TimeSpan.FromMinutes(1)),
@@ -932,7 +960,45 @@ var app =
                 new Post("/", new LogoutAnswer(login)),
                 new Get("/callback", new LogoutCallbackAnswer(login))
             ),
-            new ShopRoutes(login, orders)
+            new RouteGroup("/products",
+                new Get("/", () => products.All()),
+                new Get("/{id}")
+                    .Taking(new RouteValue<int>("id"))
+                    .Responding(
+                        products.Search,
+                        new Ok200(),
+                        new NotFound404()
+                    )
+            ),
+            new Closed(
+                login,
+                new RouteGroup("/orders",
+                    new Get("/", (User user) => orders.Of(user)),
+                    new Post("/")
+                        .Taking(
+                            new LoggedInUser(),
+                            new JsonBody<NewOrder>()
+                        ).Responding(
+                            orders.Add,
+                            order => TypedResults.Created(
+                                $"/orders/{order.Id}", order
+                            )
+                        ),
+                    new Get("/{id}")
+                        .Taking(
+                            new LoggedInUser(),
+                            new RouteValue<Guid>("id")
+                        ).Responding(
+                            orders.Search,
+                            new Ok200(),
+                            new NotFound404()
+                        ),
+                    new Open(
+                        new RoleAccess("staff"),
+                        new Get("/all", () => orders.All())
+                    )
+                )
+            )
         ),
         new Cycle(
             "count orders",
@@ -942,13 +1008,39 @@ var app =
         new OnError(exception =>
             Results.Text("Sorry, please try again.", statusCode: 500)
         )
+    )
+);
+```
+
+And this is `Program.cs`:
+
+```csharp
+using AspDeck.LoginKey;
+using AspDeck.OpenId;
+
+var settings = new AppSettings();
+
+var app =
+    new WebApp(
+        new TeaShop(
+            settings.Value("Shop:Url"),
+            new OpenIdLogin(
+                settings.Section("Login"),
+                new FolderLoginKeys(settings.Value("Shop:LoginKeys"))
+            ),
+            new Products(
+                new Product(1, "Green tea", 4.50m),
+                new Product(2, "Earl Grey", 3.90m)
+            ),
+            new Orders()
+        )
     );
 
 await app.RunAsync();
 ```
 
-If we want to make this list shorter too, we can move the ingredients for the server into their own class. That class is
-an `IngredientEnvelope` with a `JoinedIngredient` inside.
+When the shop grows, we add more groups, cycles and settings to the list in `TeaShop`. We don't hide them in classes, so
+everyone still sees at a glance what the app does and who may use it.
 
 ## Where to Next?
 

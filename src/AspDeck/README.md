@@ -118,7 +118,6 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | let your hoster ask whether the app works, over HTTP too and without a limit | `new Get("/health", () => "ok").Unredirected().Unlimited()` |
 | let several clients log in, each with its own secret | `new Closed(new JoinedLogin(new BasicAuthLogin(settings.Section("Shop")), new BasicAuthLogin(settings.Section("Admin"))), new Get("/me", (User user) => user.Name))` |
 | let a program log in with an API key, here from the setting `Keys:Warehouse` | `new Closed(new ApiKeyLogin("Warehouse", settings.Section("Keys")), new Get("/stock", () => shop.Stock()))` |
-| put some routes into your own class | `public sealed class TodoRoutes(RamTodos todos) : RouteEnvelope(new Get("/todos", () => todos.All()));` |
 
 You can give one or several routes to `Closed`, `Open`, `RouteGroup`, `Limited`, `Unlimited` and `Unredirected`.
 
