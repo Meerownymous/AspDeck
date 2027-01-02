@@ -32,18 +32,20 @@ var todos = new RamTodos();
 await new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
-        // The app sends what the function returns: 200 with JSON.
-        new Get("/todos", () => todos.All()),
-        // One answer per outcome, in the same order as in the OneOf.
-        new Get("/todos/{id}")
-            .Taking(new RouteValue<Guid>("id"))
-            .Responding(todos.Search, new Ok200(), new NotFound404()),
-        // You have to log in to use the routes in here.
-        new Closed(
-            new BasicAuthLogin(settings.Section("Login")),
-            new Post("/todos")
-                .Taking(new JsonBody<NewTodo>())
-                .Responding(todos.Add, new Created201())
+        new RouteGroup("/todos",
+            // The app sends what the function returns: 200 with JSON.
+            new Get("/", () => todos.All()),
+            // One answer per outcome, in the order of the OneOf.
+            new Get("/{id}")
+                .Taking(new RouteValue<Guid>("id"))
+                .Responding(todos.Search, new Ok200(), new NotFound404()),
+            // You have to log in to use the routes in here.
+            new Closed(
+                new BasicAuthLogin(settings.Section("Login")),
+                new Post("/")
+                    .Taking(new JsonBody<NewTodo>())
+                    .Responding(todos.Add, new Created201())
+            )
         )
     )
 ).RunAsync();
@@ -199,7 +201,7 @@ What else you should know:
   [AspDeck.Azure](https://www.nuget.org/packages/AspDeck.Azure) to write the log to Azure App Service,
   [AspDeck.Testing](https://www.nuget.org/packages/AspDeck.Testing) to test an app in memory,
   [AspDeck.Snippers.Harsh](https://www.nuget.org/packages/AspDeck.Snippers.Harsh) or
-  [AspDeck.Snippers.Tolerant](https://www.nuget.org/packages/AspDeck.Snippers.Tolerant) to check the layout of the routes
+  [AspDeck.Snippers.Tolerant](https://www.nuget.org/packages/AspDeck.Snippers.Tolerant) to check the style of the routes
 - [Reference of all classes](https://github.com/Meerownymous/AspDeck/blob/main/docs/reference.md) and a [guide for a first app](https://github.com/Meerownymous/AspDeck/blob/main/README.md)
 - [Routes](https://github.com/Meerownymous/AspDeck/blob/main/docs/routes.md), [logins and roles](https://github.com/Meerownymous/AspDeck/blob/main/docs/logins.md), [settings](https://github.com/Meerownymous/AspDeck/blob/main/docs/settings.md),
   [errors and logs](https://github.com/Meerownymous/AspDeck/blob/main/docs/errors-and-logs.md), [frontend](https://github.com/Meerownymous/AspDeck/blob/main/docs/frontend.md)

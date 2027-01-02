@@ -254,12 +254,16 @@ new WebApp(
     new OpenApiDescription()
         .WithClosed(),
     new Routes(
-        new Get("/orders/{id}")
-            .Taking(new RouteValue<Guid>("id"))
-            .Responding(orders.Search, new Ok200(), new NotFound404()),
-        new Closed(
-            new BasicAuthLogin(settings.Section("Login")),
-            new Post("/orders", (NewOrder order) => orders.Add(order))
+        new RouteGroup("/orders",
+            new Get("/{id}")
+                .Taking(new RouteValue<Guid>("id"))
+                .Responding(
+                    orders.Search, new Ok200(), new NotFound404()
+                ),
+            new Closed(
+                new BasicAuthLogin(settings.Section("Login")),
+                new Post("/", (NewOrder order) => orders.Add(order))
+            )
         )
     )
 )

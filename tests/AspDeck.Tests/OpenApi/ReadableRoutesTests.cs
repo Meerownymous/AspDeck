@@ -392,8 +392,10 @@ public sealed class ReadableRoutesTests
             new TestedApp(
                 new Routes(
                     new OpenApiRoute(),
-                    new Get("/orders/{id:int}", () => "Green tea"),
-                    new Closed(new ShopTokenLogin(), new Get("/orders/{name}", () => "Black tea"))
+                    new RouteGroup("/orders",
+                        new Get("/{id:int}", () => "Green tea"),
+                        new Closed(new ShopTokenLogin(), new Get("/{name}", () => "Black tea"))
+                    )
                 ),
                 new AsIngredient(builder =>
                     builder.Logging.AddProvider(new GivenLoggerProvider(new MessageNotingLogger(log)))
@@ -448,8 +450,10 @@ public sealed class ReadableRoutesTests
                             new Routes(
                                 new OpenApiRoute(new PathChoosingFeature("orders")),
                                 new Get("/tea", () => "Green tea"),
-                                new Get("/orders", () => "Green tea"),
-                                new Closed(new ShopTokenLogin(), new Get("/orders/closed", () => "Green tea"))
+                                new RouteGroup("/orders",
+                                    new Get("/", () => "Green tea"),
+                                    new Closed(new ShopTokenLogin(), new Get("/closed", () => "Green tea"))
+                                )
                             )
                         )
                     )

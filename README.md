@@ -8,17 +8,15 @@ await new WebApp(
     new Routes(
         new Get("/health", () => "ok"),
         new Closed(new BasicAuthLogin(settings),
-            new Get("/todos", () => todoRepo.All()),
-            new Get("/todos/{id}", (Guid id) => todoRepo.Find(id)),
-            new Post("/todos",
-                (NewTodo wish) => todoRepo.Add(wish)
-            ),
-            new Put("/todos/{id}",
-                (Guid id, NewTodo wish) =>
-                    todoRepo.Edit(id, wish)
-            ),
-            new Delete("/todos/{id}",
-                (Guid id) => todoRepo.Delete(id)
+            new RouteGroup("/todos",
+                new Get("/", () => todoRepo.All()),
+                new Get("/{id}", (Guid id) => todoRepo.Find(id)),
+                new Post("/", (NewTodo wish) => todoRepo.Add(wish)),
+                new Put("/{id}",
+                    (Guid id, NewTodo wish) =>
+                        todoRepo.Edit(id, wish)
+                ),
+                new Delete("/{id}", (Guid id) => todoRepo.Delete(id))
             )
         )
     )
@@ -233,20 +231,23 @@ And we give the `Routes` two more routes. Mind the comma behind the first one.
 ```csharp
 new Routes(
     new Get("/greet", () => "Hello, tea lover!"),
-    new Get("/products", () => products),              // (1)
-    new Get("/products/{id}", (int id) =>             // (2)
-        products.Any(tea => tea.Id == id)
-            ? Results.Ok(products.First(tea => tea.Id == id))
-            : Results.NotFound()                      // (3)
+    new RouteGroup("/products",                       // (1)
+        new Get("/", () => products),                 // (2)
+        new Get("/{id}", (int id) =>                  // (3)
+            products.Any(tea => tea.Id == id)
+                ? Results.Ok(products.First(tea => tea.Id == id))
+                : Results.NotFound()                  // (4)
+        )
     )
 )
 ```
 
 | | |
 | --- | --- |
-| (1) | This route returns our own objects. The app turns them into JSON. |
-| (2) | The `{id}` stands for any value. It goes into the parameter `id`, because they have the same name. |
-| (3) | `Results` comes from ASP.NET. We use it when we want to choose the status code ourselves, here a 404. |
+| (1) | A `RouteGroup` puts `/products` in front of each path inside. |
+| (2) | This route returns our own objects. The app turns them into JSON. |
+| (3) | The `{id}` stands for any value. It goes into the parameter `id`, because they have the same name. |
+| (4) | `Results` comes from ASP.NET. We use it when we want to choose the status code ourselves, here a 404. |
 
 Restart the app and ask for the first tea:
 
@@ -303,8 +304,10 @@ var orders = new Orders();
 Then we add two routes at the end of the `Routes`:
 
 ```csharp
-new Get("/orders", () => orders.All()),
-new Post("/orders", (NewOrder order) => orders.Add(order))
+new RouteGroup("/orders",
+    new Get("/", () => orders.All()),
+    new Post("/", (NewOrder order) => orders.Add(order))
+)
 ```
 
 A `Post` answers `POST` requests. Its function takes a `NewOrder`, so the app reads the JSON of the request and makes a
@@ -339,13 +342,15 @@ missing, we give it a default in the record, such as `string? Note = null`.
 There is a problem with our shop. Open http://localhost:5001/orders in a browser, and you see what everybody bought.
 
 We want a password on the orders. The simplest way is **basic authentication**: the caller sends a name and a password
-with each request. In `Program.cs`, we take the two order routes and put a `Closed` around them:
+with each request. In `Program.cs`, we take the group with the order routes and put a `Closed` around it:
 
 ```csharp
 new Closed(                                           // (1)
     new BasicAuthLogin(settings.Section("Login")),    // (2)
-    new Get("/orders", () => orders.All()),
-    new Post("/orders", (NewOrder order) => orders.Add(order))
+    new RouteGroup("/orders",
+        new Get("/", () => orders.All()),
+        new Post("/", (NewOrder order) => orders.Add(order))
+    )
 )
 ```
 
@@ -424,17 +429,21 @@ var app =
         new Url("http://localhost:5001"),
         new Routes(
             new Get("/greet", () => "Hello, tea lover!"),
-            new Get("/products", () => products),
-            new Get("/products/{id}", (int id) =>
-                products.Any(tea => tea.Id == id)
-                    ? Results.Ok(products.First(tea => tea.Id == id))
-                    : Results.NotFound()
+            new RouteGroup("/products",
+                new Get("/", () => products),
+                new Get("/{id}", (int id) =>
+                    products.Any(tea => tea.Id == id)
+                        ? Results.Ok(
+                            products.First(tea => tea.Id == id)
+                        )
+                        : Results.NotFound()
+                )
             ),
             new Closed(
                 new BasicAuthLogin(settings.Section("Login")),
-                new Get("/orders", () => orders.All()),
-                new Post("/orders", (NewOrder order) =>
-                    orders.Add(order)
+                new RouteGroup("/orders",
+                    new Get("/", () => orders.All()),
+                    new Post("/", (NewOrder order) => orders.Add(order))
                 )
             )
         )
@@ -487,7 +496,7 @@ If you are looking for something specific, one of these pages has it:
 | [Jobs](docs/jobs.md) | work that survives a restart |
 | [Tests](docs/tests.md) | how to test requests, users, jobs and turns |
 | [Middleware](docs/middleware.md) | the places where your own code can run, and how to run code around some routes |
-| [AspDeck.Snippers](src/AspDeck.Snippers/README.md) | a package that checks the layout of your routes in the build |
+| [AspDeck.Snippers](src/AspDeck.Snippers/README.md) | a package that checks the style of your routes in the build |
 | [Reference](docs/reference.md) | tables with all classes |
 | [Glossary](GLOSSARY.md) | the words we use |
 | [Decisions](docs/adr) | why things are the way they are |

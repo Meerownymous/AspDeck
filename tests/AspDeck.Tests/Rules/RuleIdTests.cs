@@ -14,14 +14,16 @@ public sealed class RuleIdTests
                 $"DECK1001_{nameof(UnfillableRecordRule)}",
                 $"DECK1002_{nameof(DroppedTaskRule)}",
                 $"DECK1003_{nameof(UnansweredRefusalRule)}",
-                $"DECK2001_{nameof(RoutePathLineRule)}"
+                $"DECK2001_{nameof(RoutePathLineRule)}",
+                $"DECK2002_{nameof(ScatteredRoutesRule)}"
             ],
             new DiagnosticAnalyzer[]
                 {
                     new UnfillableRecordRule(),
                     new DroppedTaskRule(),
                     new UnansweredRefusalRule(),
-                    new RoutePathLineRule()
+                    new RoutePathLineRule(),
+                    new ScatteredRoutesRule()
                 }.SelectMany(rule => rule.SupportedDiagnostics)
                 .Select(diagnostic => $"{diagnostic.Id}Rule")
         );
