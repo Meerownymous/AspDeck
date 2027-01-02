@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Check that marks its policy with a <see cref="CallerPolicy"/>.
+/// Change that marks the policy of an endpoint with a <see cref="CallerPolicy"/>.
 /// </summary>
-public sealed class PolicyMarkingEndpointCheck(IEndpointCheck inner) : EndpointCheckEnvelope(endpoint =>
+public sealed class PolicyMarkingEndpointChange(IEndpointChange inner) : EndpointChangeEnvelope(endpoint =>
     {
         inner.AddTo(endpoint);
         endpoint.Metadata.Add(

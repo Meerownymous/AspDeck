@@ -3,12 +3,12 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Check that an endpoint runs on each request.
+/// Change of an endpoint.
 /// </summary>
-public interface IEndpointCheck
+public interface IEndpointChange
 {
     /// <summary>
-    /// Makes the given endpoint check its requests.
+    /// Changes the given endpoint.
     /// </summary>
     void AddTo(EndpointBuilder endpoint);
 }

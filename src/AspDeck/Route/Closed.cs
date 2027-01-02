@@ -52,8 +52,8 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
                 RefuseSecondLogin(endpoint);
                 RefuseAllowAnonymous(endpoint);
                 if (IsOpened(endpoint.Metadata) is false)
-                    new PolicyMarkingEndpointCheck(
-                        new CallerEndpointCheck(
+                    new PolicyMarkingEndpointChange(
+                        new CallerCheckingEndpointChange(
                             login.Schemes(),
                             (caller, _) =>
                                 Task.FromResult(login.Knows(caller)),

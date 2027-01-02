@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Builder;
 namespace AspDeck.Route;
 
 /// <summary>
-/// Check made of the given function.
+/// Change made by the given function.
 /// </summary>
-public abstract class EndpointCheckEnvelope(Action<EndpointBuilder> addTo) : IEndpointCheck
+public abstract class EndpointChangeEnvelope(Action<EndpointBuilder> addTo) : IEndpointChange
 {
     public void AddTo(EndpointBuilder endpoint) => addTo(endpoint);
 }
