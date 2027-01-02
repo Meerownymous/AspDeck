@@ -22,8 +22,8 @@
     <PropertyGroup>
         <Strictness Condition="'$(Strictness)' == ''">Harsh</Strictness>
         <PackageId>AspDeck.Snippers.$(Strictness)</PackageId>
-        <Description Condition="'$(Strictness)' == 'Harsh'">The rules of AspDeck for the style of routes. Breaking one fails the build. AspDeck.Snippers.Tolerant has the same rules and warns.</Description>
-        <Description Condition="'$(Strictness)' == 'Tolerant'">The rules of AspDeck for the style of routes. Breaking one is a warning. AspDeck.Snippers.Harsh has the same rules and fails the build.</Description>
+        <Description Condition="'$(Strictness)' == 'Harsh'">The rules of AspDeck for the style of an app and its routes. Breaking one fails the build. AspDeck.Snippers.Tolerant has the same rules and warns.</Description>
+        <Description Condition="'$(Strictness)' == 'Tolerant'">The rules of AspDeck for the style of an app and its routes. Breaking one is a warning. AspDeck.Snippers.Harsh has the same rules and fails the build.</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageProjectUrl>https://github.com/Meerownymous/AspDeck</PackageProjectUrl>

@@ -416,6 +416,13 @@ new Put("/orders/{id}",
 values, in the order of `.Taking(…)`. If the app refuses one of them, neither the function nor the use case runs. If you
 have many values, it's often clearer to put them into one record in the body.
 
+The package [AspDeck.Snippers](../src/AspDeck.Snippers/README.md) checks two things about this in the build:
+
+| Rule | What it reports |
+| --- | --- |
+| [`DECK2003_ExposedStep`](rules/DECK2003_ExposedStep.md) | a route contains a step, a chain or a retry of Eluvion |
+| [`DECK2004_BusyLambda`](rules/DECK2004_BusyLambda.md) | the function does more than fill the wish |
+
 ## A hoster asks if the app works
 
 > **Ada:** As a user, I want the shop to come back by itself after a failure.\

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs AspDeck and both packages of its rules, and builds the canary with them, to prove that every rule runs.
+# Packs AspDeck, AspDeck.Eluvion and both packages of the rules, and builds the canary with them, to prove that every rule runs.
 #
 # A rule is proven by two files: docs/rules/ID.md is its page, and tests/AspDeck.Canary/ID.cs breaks it once.
 set -euo pipefail
@@ -26,14 +26,14 @@ export NUGET_PACKAGES="$work/cache"
 # A copy of the sources keeps the restore and the build of this check out of the folders of the repo.
 mkdir "$work/sources"
 tar -C "$repo" --exclude bin --exclude obj -cf - .editorconfig Directory.Build.props snippers.exceptions \
-    src/AspDeck src/AspDeck.Rules src/AspDeck.Snippers |
+    src/AspDeck src/AspDeck.Eluvion src/AspDeck.Rules src/AspDeck.Snippers |
     tar -C "$work/sources" -xf -
-for project in AspDeck AspDeck.Snippers; do
+for project in AspDeck AspDeck.Eluvion AspDeck.Snippers; do
     dotnet pack "$work/sources/src/$project" --configuration Release --output "$work/packages" -p:Version="$version" > "$work/pack.log" 2>&1 ||
         failed "$project was to pack" pack
 done
 
-# Sets up a project of its own with every breach, AspDeck and the given packages.
+# Sets up a project of its own with every breach, AspDeck, AspDeck.Eluvion and the given packages.
 project() {
     local name="$1"
     shift
@@ -45,7 +45,7 @@ project() {
         echo '  <PropertyGroup><TargetFramework>net10.0</TargetFramework>'
         echo "  <RestoreAdditionalProjectSources>$work/packages</RestoreAdditionalProjectSources></PropertyGroup>"
         echo '  <ItemGroup>'
-        for package in AspDeck "$@"; do
+        for package in AspDeck AspDeck.Eluvion "$@"; do
             echo "    <PackageReference Include=\"$package\" Version=\"$version\" />"
         done
         echo '  </ItemGroup>'
