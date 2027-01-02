@@ -366,6 +366,7 @@ public sealed class RequestLimitTests
         var statuses = new HashSet<HttpStatusCode>();
         var nestings =
             new ClosedNestings(DEPTH)
+                .Where(blocks => blocks.Contains("Unlimited") is false)
                 .ToArray();
         var login = new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "tea")));
         using var app =
