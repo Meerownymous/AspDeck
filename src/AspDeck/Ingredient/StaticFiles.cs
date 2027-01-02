@@ -16,11 +16,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Files of a folder below a path, open to everyone.
 /// </summary>
-// Each time a browser uses a file, it asks whether the file is still the same, unless CachedFiles let it keep the file. A
-// name that begins with a dot isn't served, except for the folder .well-known. FolderFileProvider finds the folder. If
-// several StaticFiles fit a path, only the one with the longest path answers. It throws during configuration if the path
-// doesn't begin with a slash, if there is no such folder, or if two StaticFiles have the same path. The app doesn't start if
-// a file answers the path of a GET route without parameters.
+// If several StaticFiles fit a path, only the one with the longest path answers.
 public sealed class StaticFiles(
     string path, string folder, params IFeature<StaticFileOptions>[] features
 ) : IngredientEnvelope(

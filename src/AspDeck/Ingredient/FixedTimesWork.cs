@@ -6,9 +6,8 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Work that an app does at fixed times, on one server at a time if it has turns.
 /// </summary>
-// A time that passes while the work runs or while the server sleeps is left out. With turns, each server asks once for each time. If it gets no
-// answer, it asks again for up to an hour, or for half the time until the next run if that is shorter. The turn outlasts
-// these questions, so no server does the work of another one again.
+// A time that passes while the work runs is left out. If the server sleeps at a time, the work runs up to an hour late,
+// or up to half the time until the next run if that is shorter.
 public sealed class FixedTimesWork(
     (string Title, string TurnName) names,
     Func<DateTimeOffset, IEnumerable<DateTimeOffset>> startAsTimes,

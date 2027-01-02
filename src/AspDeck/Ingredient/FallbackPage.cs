@@ -17,11 +17,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Page for every GET request below a path that has no route, open to everyone.
 /// </summary>
-// The path of a file, such as /app.js, and a name that begins with a dot still get 404. Below an ExceptedPath, every HTTP
-// method gets the result of that path. If two of them fit, the last one wins. If several FallbackPage fit a path, only the
-// one with the longest path answers. The file is in the folder of the StaticFiles that serve the path of the page, or else
-// of the only StaticFiles that have such a file. It throws during configuration if the path doesn't begin with a slash, if
-// there is no such file, if an ExceptedPath isn't below the path, or if two FallbackPage have the same path.
+// The path of a file that is missing, such as /app.js, still gets a 404.
 public sealed class FallbackPage : IngredientEnvelope
 {
     private readonly string path;

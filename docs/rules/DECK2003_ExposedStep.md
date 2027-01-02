@@ -4,8 +4,8 @@
 | --- | --- |
 | warning | error |
 
-The parts of an app say what it does, when and for whom. How a use case works belongs in the use case. So the parts
-contain no step, no chain and no retry of [Eluvion](https://github.com/Meerownymous/Eluvion).
+The ingredients of an app say what it does, when and for whom. How a use case works belongs in the use case. So the
+ingredients contain no step, no chain and no retry of [Eluvion](https://github.com/Meerownymous/Eluvion).
 
 ```csharp
 // Breaks the rule
@@ -39,4 +39,4 @@ It looks at everything you pass to a `WebApp`, and at what a class of yours pass
 - A use case without a wish, such as `new Get("/health", new DatabaseCheck(database))`
 - The chain inside a use case
 - An app without Eluvion
-- A part that you create outside of these places, such as in a variable or a method
+- An ingredient that you create outside of these places, such as in a variable or a method
