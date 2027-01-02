@@ -285,7 +285,7 @@ new Closed(
     new BasicAuthLogin(settings.Section("Partners")),
     // Partners read it at /openapi.json.
     new OpenApiRoute(),
-    new OrderRoutes(orders)
+    new Get("/orders", () => orders.All())
 )
 ```
 

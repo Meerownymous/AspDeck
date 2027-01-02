@@ -32,7 +32,7 @@ public sealed class RamShelfTests
                 new Product(1, "Green tea", 4.50m, stock)
             );
         shelf.Resize(new ShelfSize(2));
-        shelf.Refill();
+        await shelf.Refill();
 
         Assert.Equal(
             [new Product(1, "Green tea", 4.50m, refilled)],

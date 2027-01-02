@@ -475,8 +475,8 @@ You also got some protection that is [always on](docs/adr/0009-an-app-has-protec
 
 ## Where to Next?
 
-The next guide is [The Tea Shop Grows](docs/tea-shop.md). It starts with the app we have now. We move the routes into
-classes, let people log in with their own account and put the shop on a server.
+The next guide is [The Tea Shop Grows](docs/tea-shop.md). It starts with the app we have now. We test it, let people
+log in with their own account and put the shop on a server.
 
 If you are looking for something specific, one of these pages has it:
 

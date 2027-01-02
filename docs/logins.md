@@ -211,7 +211,9 @@ new Routes(
         new Post("/", new LogoutAnswer(login)),
         new Get("/callback", new LogoutCallbackAnswer(login))
     ),
-    new Closed(login, new OrderRoutes(orders)),
+    new Closed(login,
+        new Get("/orders", (User user) => orders.Of(user))
+    ),
     new RouteGroup("/staff",
         new RouteGroup("/login",
             new Get("/", new LoginAnswer(staff)),
@@ -221,7 +223,9 @@ new Routes(
             new Post("/", new LogoutAnswer(staff)),
             new Get("/callback", new LogoutCallbackAnswer(staff))
         ),
-        new Closed(staff, new StaffRoutes(orders))
+        new Closed(staff,
+            new Get("/orders", () => orders.All())
+        )
     )
 )
 ```
@@ -249,7 +253,7 @@ new Closed(
         // The app sees it as a separate user.
         new BasicAuthLogin(settings.Section("Script"))
     ),
-    new OrderRoutes(orders)
+    new Get("/orders", (User user) => orders.Of(user))
 )
 ```
 
@@ -272,11 +276,13 @@ new Routes(
             new BasicAuthLogin(settings.Section("Customer")),
             admin
         ),
-        new OrderRoutes(orders)
+        new Get("/orders", (User user) => orders.Of(user))
     ),
     // We use the same object again,
     // so the app adds this login only once.
-    new Closed(admin, new ReportRoutes(orders))
+    new Closed(admin,
+        new Get("/reports", () => orders.Report())
+    )
 )
 ```
 
@@ -584,7 +590,9 @@ new WebApp(
         request.Request.Headers.Origin
             == "https://partner.example"
     ),
-    new Routes(new OrderRoutes(orders))
+    new Routes(
+        new Post("/orders", (NewOrder order) => orders.Add(order))
+    )
 )
 ```
 

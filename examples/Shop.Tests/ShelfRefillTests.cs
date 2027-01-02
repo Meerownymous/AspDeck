@@ -16,15 +16,9 @@ public sealed class ShelfRefillTests
                 new Product(1, "Green tea", 4.50m, 0)
             );
         using var app =
-            new TestedApp(
-                new ShelfRefill(
-                    () =>
-                    {
-                        shelf.Refill();
-                        filled.TrySetResult();
-                    },
-                    TimeProvider.System
-                )
+            new ShopApp(
+                new RefillNotingShelf(() => filled.TrySetResult(), shelf),
+                TimeProvider.System
             );
         await app.StartAsync();
         await filled.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -40,13 +34,18 @@ public sealed class ShelfRefillTests
     public async Task RunsEachMinute()
     {
         var times = Channel.CreateUnbounded<DateTimeOffset>();
-        var clock = new JumpingClock(DateTimeOffset.UnixEpoch);
+        var clock =
+            new WaitFilteringClock(
+                TimeSpan.FromMinutes(1),
+                new JumpingClock(DateTimeOffset.UnixEpoch)
+            );
         using var app =
-            new TestedApp(
-                new ShelfRefill(
+            new ShopApp(
+                new RefillNotingShelf(
                     () => times.Writer.TryWrite(clock.GetUtcNow()),
-                    clock
-                )
+                    new RamShelf(new ShelfSize(5))
+                ),
+                clock
             );
         await app.StartAsync();
 

@@ -316,19 +316,22 @@ Without a use case, a [`LazyIngredient`](settings.md#read-a-value) reads the set
 
 ## Grow
 
-As your app grows, you can put the cycle into a class with a name. Its constructor takes what the cycle needs:
+When your app gets more cycles, add each one to the list of the app. Don't hide it in a class of your own, so the list
+shows what runs and when:
 
 ```csharp
-public sealed class InvitationCleanup(
-    IInvitations invitations
-) : IngredientEnvelope(
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(new Get("/hello", () => "Hello!")),
     new Cycle(
         "old invitations",
         TimeSpan.FromMinutes(10),
         cancel => invitations.RemoveOld(cancel)
-    )
-);
+    ),
+    new Cycle("reminders", () => reminders.Send())
+        .DailyAt(new TimeOnly(3, 0), berlin)
+)
 ```
 
-In your app, you then only write `new InvitationCleanup(invitations)`. If the work of a `Cycle` takes the signal, you
-can also give the cycle a `TimeProvider`, so [your tests don't have to wait](tests.md#test-a-failed-job).
+If the work of a `Cycle` takes the signal, you can also give the cycle a `TimeProvider`, so
+[your tests don't have to wait](tests.md#test-a-failed-job).

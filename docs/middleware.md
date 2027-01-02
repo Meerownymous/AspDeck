@@ -61,16 +61,18 @@ new Routes(
                 // The function answers, and the route doesn't run.
                 : Results.Text("We are closed.", statusCode: 503)
                     .ExecuteAsync(context),
-        new OrderRoutes(orders)
+        new RouteGroup("/orders",
+            new Get("/", () => orders.All()),
+            new Post("/", (NewOrder order) => orders.Add(order))
+        )
     )
 )
 ```
 
-You can put one route into it, several routes, a `RouteGroup` or your own class of routes. You can also use an `Intercepted`
-inside a group or such a class.
+You can put one route into it, several routes or a `RouteGroup`, and you can put it into a group.
 
-When `next` is done, the answer is there. So you can write its status to the log, for example. Let's put this into a class
-with a name:
+When `next` is done, the answer is there. So you can write its status to the log, for example. Let's give this
+function a name. Its class takes the routes from outside, so the app still shows them:
 
 ```csharp
 public sealed class StatusLoggingRoutes(params IRoute[] routes) : RouteEnvelope(
@@ -174,7 +176,7 @@ new Intercepted(
     new IdempotencyKeyRequiringFilter(),
     new Intercepted(
         (context, next) => next(context),
-        new OrderRoutes(orders)
+        new Post("/orders", (NewOrder order) => orders.Add(order))
     )
 )
 ```

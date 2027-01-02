@@ -475,20 +475,24 @@ DELETE FROM daily_mails WHERE day < current_date - 7;
 
 ## Grow
 
-As your app grows, you can put the jobs into a class with a name. Its constructor takes what the jobs need:
+When your app gets more kinds of jobs, add each one to the list of the app. Don't hide them in a class of your own, so
+the list shows what the app does outside of a request:
 
 ```csharp
-public sealed class MailDelivery(
-    IBacklog<Mail> mails,
-    ISmtp smtp
-) : IngredientEnvelope(
+new WebApp(
+    new Url("http://localhost:5001"),
+    new Routes(new Post("/orders", (Order order) => orders.Add(order))),
     new Jobs<Mail>(
         "mails",
         mails,
         (mail, cancel) => smtp.Send(mail, cancel)
+    ),
+    new Jobs<Invoice>(
+        "invoices",
+        invoices,
+        invoice => printer.Print(invoice)
     )
-);
+)
 ```
 
-In your app, you then only write `new MailDelivery(mails, smtp)`. `Jobs` also takes a `TimeProvider` after the pause, so
-[your tests don't have to wait](tests.md#test-a-failed-job).
+`Jobs` also takes a `TimeProvider` after the pause, so [your tests don't have to wait](tests.md#test-a-failed-job).

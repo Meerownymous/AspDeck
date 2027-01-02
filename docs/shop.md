@@ -41,14 +41,14 @@ development. In production, the shop doesn't start until you set your own passwo
 
 | What you want to see | Where it is |
 | --- | --- |
-| how the page, the files, the routes and the protection of the app fit together | `TeaShop` in [Program.cs](../examples/Shop/Program.cs) |
-| a route that returns a list | `/products` in the same class |
-| routes for the logged-in user, with an answer for each outcome and the address of a new order | [OrderRoutes.cs](../examples/Shop/OrderRoutes.cs) |
-| routes that only users with a certain role can use | [ShelfSizeRoutes.cs](../examples/Shop/ShelfSizeRoutes.cs), in the `Open` of `TeaShop` |
+| everything the app has: its page, routes, logins, protection, cycle and jobs | `TeaShop` in [Program.cs](../examples/Shop/Program.cs) |
+| a route that returns a list | `/products` in `TeaShop` |
+| routes for the logged-in user, with an answer for each outcome and the address of a new order | the group `/orders` in `TeaShop` |
+| routes that only users with a certain role can use | the `Open` in `TeaShop`, with the group `/settings/shelf` |
 | [two logins for the same routes](logins.md#several-logins-for-the-same-routes) | the `JoinedLogin` in `TeaShop` |
 | middleware around some routes | [UnstoredRoutes.cs](../examples/Shop/UnstoredRoutes.cs) |
-| a [cycle](cycles.md) | [ShelfRefill.cs](../examples/Shop/ShelfRefill.cs) |
-| [jobs](jobs.md) with retries | [MailDelivery.cs](../examples/Shop/MailDelivery.cs) |
+| a [cycle](cycles.md) | `shelf refill` in `TeaShop` |
+| [jobs](jobs.md) with retries | `mails` in `TeaShop` |
 | where these jobs are stored | [RamMailBacklog.cs](../examples/Shop/RamMailBacklog.cs) |
 | tests for all of this, which don't need a port | [Shop.Tests](../examples/Shop.Tests/TeaShopTests.cs) |
 

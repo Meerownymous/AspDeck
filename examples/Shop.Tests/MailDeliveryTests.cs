@@ -25,16 +25,14 @@ public sealed class MailDeliveryTests
             new NewOrder(1, 2)
         );
         using var app =
-            new TestedApp(
-                new MailDelivery(
-                    new RamMailBacklog(mailsByOrder, TimeProvider.System),
-                    (mail, _) =>
-                    {
-                        sent.TrySetResult($"{mail.To}: {mail.Text}");
-                        return Task.CompletedTask;
-                    },
-                    TimeProvider.System
-                )
+            new ShopApp(
+                new RamMailBacklog(mailsByOrder, TimeProvider.System),
+                (mail, _) =>
+                {
+                    sent.TrySetResult($"{mail.To}: {mail.Text}");
+                    return Task.CompletedTask;
+                },
+                TimeProvider.System
             );
         await app.StartAsync();
 
@@ -49,28 +47,30 @@ public sealed class MailDeliveryTests
     {
         var tries = new ConcurrentQueue<Mail>();
         var sent = new TaskCompletionSource<Mail>();
-        var clock = new JumpingClock(DateTimeOffset.UnixEpoch);
+        var clock =
+            new WaitFilteringClock(
+                TimeSpan.FromSeconds(1),
+                new JumpingClock(DateTimeOffset.UnixEpoch)
+            );
         var mail = new Mail(Guid.NewGuid(), "ada", "Thank you.");
         using var app =
-            new TestedApp(
-                new MailDelivery(
-                    new RamMailBacklog(
-                        new ConcurrentDictionary<Guid, WaitingMail>
-                        {
-                            [mail.OrderId] = new(mail, 0, DateTimeOffset.UnixEpoch)
-                        },
-                        clock
-                    ),
-                    (tried, _) =>
+            new ShopApp(
+                new RamMailBacklog(
+                    new ConcurrentDictionary<Guid, WaitingMail>
                     {
-                        tries.Enqueue(tried);
-                        if (tries.Count == 1)
-                            throw new TimeoutException("The mail server is down.");
-                        sent.TrySetResult(tried);
-                        return Task.CompletedTask;
+                        [mail.OrderId] = new(mail, 0, DateTimeOffset.UnixEpoch)
                     },
                     clock
-                )
+                ),
+                (tried, _) =>
+                {
+                    tries.Enqueue(tried);
+                    if (tries.Count == 1)
+                        throw new TimeoutException("The mail server is down.");
+                    sent.TrySetResult(tried);
+                    return Task.CompletedTask;
+                },
+                clock
             );
         await app.StartAsync();
 
@@ -87,18 +87,16 @@ public sealed class MailDeliveryTests
     {
         var noted = new TaskCompletionSource<string>();
         using var app =
-            new TestedApp(
-                new MailDelivery(
-                    new OutcomeNotingBacklog<Mail>(
-                        new DueJob<Mail>(
-                            new Mail(Guid.Empty, "ada", "Thank you."),
-                            failedTries
-                        ),
-                        noted
+            new ShopApp(
+                new OutcomeNotingBacklog<Mail>(
+                    new DueJob<Mail>(
+                        new Mail(Guid.Empty, "ada", "Thank you."),
+                        failedTries
                     ),
-                    (_, _) => throw new TimeoutException("The mail server is down."),
-                    TimeProvider.System
-                )
+                    noted
+                ),
+                (_, _) => throw new TimeoutException("The mail server is down."),
+                TimeProvider.System
             );
         await app.StartAsync();
 

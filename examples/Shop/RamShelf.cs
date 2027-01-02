@@ -31,12 +31,13 @@ public sealed class RamShelf(ShelfSize size, params Product[] products) : IShelf
                     : new NoSuchProduct(productId);
     }
 
-    public void Refill()
+    public Task Refill(CancellationToken cancel = default)
     {
         lock (gate)
             foreach (var (id, product) in productsById)
                 productsById[id] =
                     product with { Stock = Math.Max(product.Stock, sizeInPieces.Value) };
+        return Task.CompletedTask;
     }
 
     public ShelfSize Size()

@@ -20,7 +20,7 @@ public interface IShelf
     /// <summary>
     /// Refills each product up to the size of the shelf.
     /// </summary>
-    void Refill();
+    Task Refill(CancellationToken cancel = default);
 
     /// <summary>
     /// Size that the next refill uses.
