@@ -26,7 +26,7 @@ public sealed class ProgramTests
     {
         await using var app = new WebApplicationFactory<Program>();
         using var client = app.CreateClient();
-        using var creation = await client.PostAsJsonAsync("/todos", new NewTodo("Buy tea"));
+        using var creation = await client.PostAsJsonAsync("/todos", new TodoCreation.Wish("Buy tea"));
         var todo = await creation.Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.Equal(
@@ -40,11 +40,11 @@ public sealed class ProgramTests
     {
         await using var app = new WebApplicationFactory<Program>();
         using var client = app.CreateClient();
-        using var creation = await client.PostAsJsonAsync("/todos", new NewTodo("Buy tea"));
+        using var creation = await client.PostAsJsonAsync("/todos", new TodoCreation.Wish("Buy tea"));
         var todo = await creation.Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.Equal(
-            $"{todo}",
+            """{"title":"Buy tea","done":false}""",
             await client.GetStringAsync($"/todos/{todo.GetProperty("id")}")
         );
     }
@@ -70,7 +70,7 @@ public sealed class ProgramTests
     {
         await using var app = new WebApplicationFactory<Program>();
         using var client = app.CreateClient();
-        using var response = await client.PostAsJsonAsync("/todos", new NewTodo(" "));
+        using var response = await client.PostAsJsonAsync("/todos", new TodoCreation.Wish(" "));
 
         Assert.Equal(
             (HttpStatusCode.UnprocessableEntity, "A todo needs a title."),
@@ -98,19 +98,19 @@ public sealed class ProgramTests
     {
         await using var app = new WebApplicationFactory<Program>();
         using var client = app.CreateClient();
-        using var creation = await client.PostAsJsonAsync("/todos", new NewTodo("Buy tea"));
+        using var creation = await client.PostAsJsonAsync("/todos", new TodoCreation.Wish("Buy tea"));
         var todo = await creation.Content.ReadFromJsonAsync<JsonElement>();
-        var answer = (Status: HttpStatusCode.Unused, Body: "");
+        var status = HttpStatusCode.Unused;
         for (var click = 0; click < clicks; click++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, $"/todos/{todo.GetProperty("id")}/done");
             using var response = await client.SendAsync(request);
-            answer = (response.StatusCode, await response.Content.ReadAsStringAsync());
+            status = response.StatusCode;
         }
 
         Assert.Equal(
-            (HttpStatusCode.OK, $$"""{"id":"{{todo.GetProperty("id")}}","title":"Buy tea","done":true}"""),
-            answer
+            (HttpStatusCode.OK, $$"""[{"id":"{{todo.GetProperty("id")}}","title":"Buy tea","done":true}]"""),
+            (status, await client.GetStringAsync("/todos"))
         );
     }
 

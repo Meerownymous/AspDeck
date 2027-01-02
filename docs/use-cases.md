@@ -18,11 +18,16 @@ We need one more package. It installs Eluvion too:
 dotnet add package AspDeck.Eluvion
 ```
 
-The input of a use case is called a wish. Here it is a `NewOrder`, and the use case has two outcomes:
+The input of a use case is called a wish. Our use case `Ordering` has two outcomes, a `PlacedOrder` and a `RefusedCount`.
+The wish and the good outcome are [records inside the use case](#a-use-case-is-a-chain-of-steps), and a refusal is a record
+of its own:
 
 ```csharp
-public sealed record NewOrder(string Item, int Count);
-public sealed record Order(Guid Id, string Item, int Count);
+// Inside the use case Ordering.
+public sealed record Wish(string Item, int Count);
+public sealed record PlacedOrder(Guid Id);
+
+// On its own, because other use cases may refuse for the same reason.
 public sealed record RefusedCount(int Count);
 ```
 
@@ -37,8 +42,8 @@ using AspDeck.Route;
 new Post("/orders",
     new Ordering(orders)
         // The JSON body is the wish.
-        .Taking(new JsonBody<NewOrder>())
-        // 201 with the Order, or 422 with the RefusedCount.
+        .Taking(new JsonBody<Ordering.Wish>())
+        // 201 with the PlacedOrder, or 422 with the RefusedCount.
         .Responding(new Created201(), new Unprocessable422())
 )
 ```
@@ -69,7 +74,7 @@ If the user leaves the page, each step of the use case is told through its `Canc
 > **Ada:** As a user, I want to be told if an item is sold out.\
 > **Dev:** As a developer, I want the build to show me every route that has no answer for a new outcome.
 
-Let's say our use case gets a third outcome. It then returns a `OneOf<Order, RefusedCount, SoldOut>`:
+Let's say our use case gets a third outcome. It then returns a `OneOf<PlacedOrder, RefusedCount, SoldOut>`:
 
 ```csharp
 public sealed record SoldOut(string Item);
@@ -84,7 +89,7 @@ Now the app doesn't compile until we add a third answer to the route:
 
 | What the use case returns | What you give to `.Responding(…)` |
 | --- | --- |
-| a plain value, such as an `Order` | one answer: `.Responding(new Ok200())` |
+| a plain value, such as a `PlacedOrder` | one answer: `.Responding(new Ok200())` |
 | a `OneOf` with two to six outcomes | one answer for each outcome, in the same order |
 | your own class that derives from `OneOfBase` | This doesn't work. Let the use case return the `OneOf` itself. |
 
@@ -103,19 +108,19 @@ AspDeck brings along the package [Replycate](https://github.com/Meerownymous/Rep
 apps need. Each of them has a usual answer, and so has a plain value. The route then only says where the wish comes from:
 
 ```csharp
-// The use case returns a OneOf<Order, NoSuch<Guid>>.
+// The use case returns a OneOf<ShownOrder, NoSuch<Guid>>.
 new Get("/orders/{id}",
     new OrderSearch(orders)
-        // 200 with the Order, or 404 with the id.
+        // 200 with the ShownOrder, or 404 with the id.
         .Taking(new RouteValue<Guid>("id"))
 )
 ```
 
 | Good outcome | Usual answer |
 | --- | --- |
-| a plain value, such as an `Order` | 200 with the value as JSON |
+| a plain value, such as a `PlacedOrder` | 200 with the value as JSON |
 | `Done` | 200 without a body |
-| `Created<Order>` | 201 with the `Order` as JSON |
+| `Created<PlacedOrder>` | 201 with the `PlacedOrder` as JSON |
 | `Accepted<Guid>` | 202 with the `Guid` as JSON |
 
 | Refusal | Usual answer |
@@ -140,8 +145,8 @@ The client gets the content of the refusal, and the
 A content only sends what its declared class has. If you put a `PricedTea` into a `NoSuch<Tea>`, its price stays in the
 app.
 
-A `OneOf` can have only one plain outcome, because the app can't tell which of two is the good one. For an `Order` beside
-a `RefusedCount`, name the answers.
+A `OneOf` can have only one plain outcome, because the app can't tell which of two is the good one. For a `PlacedOrder`
+beside a `RefusedCount`, name the answers.
 
 ### Another answer on one route
 
@@ -149,7 +154,7 @@ With `.Responding(…)`, a route names its own answers. If the refusals come las
 answers:
 
 ```csharp
-// The use case returns a OneOf<Order, NoSuch<Guid>, Conflict>.
+// The use case returns a OneOf<ShownOrder, NoSuch<Guid>, Conflict>.
 .Responding(new Ok200(), new JsonCaseAnswer(410))
 ```
 
@@ -159,9 +164,9 @@ You can also write a function for each outcome. In the function of a refusal, se
 itself is an empty object in JSON:
 
 ```csharp
-// The use case returns a OneOf<Order, NoSuch<Guid>>.
+// The use case returns a OneOf<ShownOrder, NoSuch<Guid>>.
 .Responding(
-    order => TypedResults.Created($"/orders/{order.Id}", order),
+    order => TypedResults.Ok(order.Item),
     noSuch => TypedResults.NotFound(noSuch.Content())
 )
 ```
@@ -232,7 +237,7 @@ using Microsoft.AspNetCore.Http;
 
 new Post("/orders",
     new Ordering(orders)
-        .Taking(new JsonBody<NewOrder>())
+        .Taking(new JsonBody<Ordering.Wish>())
         .Responding(
             // 201 with the order and its address.
             order => TypedResults.Created($"/orders/{order.Id}", order),
@@ -293,14 +298,32 @@ using Eluvion.UseCase;
 using OneOf;
 
 public sealed class Ordering(IOrders orders)
-    : UseCaseEnvelope<NewOrder, OneOf<Order, RefusedCount>>(wish =>
+    : UseCaseEnvelope<
+        Ordering.Wish,
+        OneOf<Ordering.PlacedOrder, RefusedCount>
+    >(wish =>
         wish
             .VerifiedAgainst(new CountBelowOne())
             .Craft(new WishAsOrder())
             .Effect(new InOrders(orders))
-            .Craft(new OrderAsOutcome())
-    );
+            .Craft(new OrderAsPlaced())
+    )
+{
+    public sealed record Wish(string Item, int Count);
+    public sealed record PlacedOrder(Guid Id);
+}
 ```
+
+You see at a glance what goes in and what comes out. What `IOrders` saves is a third record, and it never leaves the use
+case. Otherwise every client would also get each value that we add to it later:
+
+```csharp
+public sealed record Order(Guid Id, string Item, int Count);
+```
+
+The package [Eluvion.Snippers.Harsh](https://www.nuget.org/packages/Eluvion.Snippers.Harsh) checks this in the build. It
+needs the name of your stored record in the `.editorconfig`, as in
+[A todo app](todo-app.md#the-use-cases-know-nothing-about-http).
 
 Each step is a small class. If the first step refuses the wish, the others don't run:
 
@@ -311,23 +334,31 @@ using OneOf;
 using Tonga;
 
 public sealed class CountBelowOne()
-    : CraftEnvelope<NewOrder, IOptional<OneOf<Order, RefusedCount>>>(
-        new ConditionalCraft<NewOrder, OneOf<Order, RefusedCount>>(
+    : CraftEnvelope<
+        Ordering.Wish,
+        IOptional<OneOf<Ordering.PlacedOrder, RefusedCount>>
+    >(
+        new ConditionalCraft<
+            Ordering.Wish,
+            OneOf<Ordering.PlacedOrder, RefusedCount>
+        >(
             wish => wish.Count < 1,
             wish => new RefusedCount(wish.Count)
         )
     );
 
 public sealed class WishAsOrder()
-    : CraftEnvelope<NewOrder, Order>(wish =>
+    : CraftEnvelope<Ordering.Wish, Order>(wish =>
         new Order(Guid.NewGuid(), wish.Item, wish.Count)
     );
 
 public sealed class InOrders(IOrders orders)
     : EffectEnvelope<Order>(orders.Save);
 
-public sealed class OrderAsOutcome()
-    : CraftEnvelope<Order, OneOf<Order, RefusedCount>>(order => order);
+public sealed class OrderAsPlaced()
+    : CraftEnvelope<Order, OneOf<Ordering.PlacedOrder, RefusedCount>>(
+        order => new Ordering.PlacedOrder(order.Id)
+    );
 ```
 
 ## A wish comes from the path
@@ -341,12 +372,30 @@ Here the wish is the `Guid` of an order. The method `Search` of our `IOrders` re
 public sealed record NoSuchOrder(Guid Id);
 
 public sealed class OrderSearch(IOrders orders)
-    : UseCaseEnvelope<Guid, OneOf<Order, NoSuchOrder>>(id =>
-        id.Craft(new FoundOrder(orders))
-    );
+    : UseCaseEnvelope<
+        Guid,
+        OneOf<OrderSearch.ShownOrder, NoSuchOrder>
+    >(id =>
+        id
+            .Craft(new FoundOrder(orders))
+            .Craft(new OrderAsShown())
+    )
+{
+    public sealed record ShownOrder(string Item, int Count);
+}
 
 public sealed class FoundOrder(IOrders orders)
     : CraftEnvelope<Guid, OneOf<Order, NoSuchOrder>>(orders.Search);
+
+public sealed class OrderAsShown()
+    : CraftEnvelope<
+        OneOf<Order, NoSuchOrder>,
+        OneOf<OrderSearch.ShownOrder, NoSuchOrder>
+    >(found =>
+        found.MapT0(order =>
+            new OrderSearch.ShownOrder(order.Item, order.Count)
+        )
+    );
 ```
 
 In the route, we say which placeholder in the path contains the wish:
@@ -355,7 +404,7 @@ In the route, we say which placeholder in the path contains the wish:
 new Get("/orders/{id}",
     new OrderSearch(orders)
         .Taking(new RouteValue<Guid>("id"))
-        // 200 with the Order, or 404 without a body.
+        // 200 with the ShownOrder, or 404 without a body.
         .Responding(new Ok200(), new NotFound404())
 )
 ```
@@ -369,7 +418,7 @@ The placeholder can also be in the path of a `RouteGroup`.
 | The value can't be read, as in `/orders/tea`. | It answers 400, and the use case doesn't run. |
 | The path has no placeholder `{id}`. | It doesn't start, and the message tells you the route and `{id}`. |
 | The use case takes another type of value. | It doesn't compile. |
-| The type can't be read from a text, such as a `NewOrder`. | It doesn't compile. |
+| The type can't be read from a text, such as a `Wish`. | It doesn't compile. |
 
 The [description of the app](frontend.md#describe-the-routes-with-openapi) lists the 400. Your use case gets a text exactly
 as a function would get it: `Red%20Rose` becomes `Red Rose`, and `tea%2Fgreen` keeps its `%2F`.
@@ -380,7 +429,8 @@ If the wish is a record with the id in it, add a function that creates the recor
 case, so `new(…)` is enough:
 
 ```csharp
-public sealed record OrderToClose(Guid Id);
+// Inside the use case OrderClosing.
+public sealed record Wish(Guid Id);
 ```
 
 ```csharp
@@ -395,10 +445,15 @@ new Post("/orders/{id}/close",
 
 ### A wish made of a path value and a body
 
-A use case takes only one wish. If a `Put` takes an id and a body, we write a function that combines them:
+A use case takes only one wish. If a `Put` takes an id and a body, we write a function that combines them. What
+the body has is a record inside the wish:
 
 ```csharp
-public sealed record OrderEdit(Guid Id, NewOrder Content);
+// Inside the use case OrderEditing.
+public sealed record Wish(Guid Id, Wish.NewContent Content)
+{
+    public sealed record NewContent(string Item, int Count);
+}
 ```
 
 ```csharp
@@ -406,7 +461,7 @@ new Put("/orders/{id}",
     new OrderEditing(orders)
         .Taking(
             new RouteValue<Guid>("id"),
-            new JsonBody<NewOrder>(),
+            new JsonBody<OrderEditing.Wish.NewContent>(),
             // We make one wish from the id and the body.
             (id, content) => new(id, content)
         ).Responding(new Ok200(), new NotFound404())
@@ -559,7 +614,7 @@ public async Task RefusesCountWithoutServer() =>
     Assert.Equal(
         new RefusedCount(0),
         await new Ordering(new RamOrders())
-            .Yield(new NewOrder("Green tea", 0))
+            .Yield(new Ordering.Wish("Green tea", 0))
     );
 ```
 
