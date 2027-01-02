@@ -1,8 +1,6 @@
 using AspDeck.Null;
 using Eluvion;
 using Eluvion.UseCase;
-using OneOf;
-using Replycate;
 
 namespace AspDeck.Eluvion;
 
@@ -19,27 +17,11 @@ public sealed class TakingNonNull<TWish, TOutcome>(
     var made = wish();
     return
         async cancel =>
-            ThrowIfRefused(
-                await useCase.Yield(made, cancel)
-            );
-})
-{
-    private static void ThrowIfRefused(TOutcome outcome)
-    {
-        foreach (var refusal in
-            Enumerable
-                .Repeat(outcome, 1)
-                .OfType<IOneOf>()
-                .Select(union => union.Value)
-                .Concat(
-                    Enumerable
-                        .Repeat(outcome, 1)
-                        .OfType<object>()
-                ).OfType<IRefusal>()
-        )
-            throw new InvalidOperationException($"The use case refused: {refusal}");
-    }
-}
+            new UnrefusedNonNull<TOutcome>(
+                await useCase.Yield(made, cancel),
+                refusal => refusal.Content
+            ).Value();
+});
 
 /// <summary>
 /// Smarts that give a use case the same wish each time.

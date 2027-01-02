@@ -43,6 +43,7 @@ new Jobs<Mail>(
 | the work returns even though it got the signal | the job counts as done |
 | the app crashes during the work, or before the end is stored | the job runs again after the next start |
 | the work throws | AspDeck logs a warning and goes on with the other jobs. The failed job runs again after [a growing pause](#choose-how-often-a-failed-job-is-retried) |
+| the use case in `.Taking(…)` returns a [refusal](#let-a-use-case-do-the-work), such as an `Unavailable` | the same as if the work throws |
 | the work throws on the last try, by default the 14th | AspDeck logs an error, and the job stays stored as failed |
 | the storage is down when AspDeck asks for jobs | AspDeck logs an error and asks again after the pause, or when a running job ends |
 | the storage is down when AspDeck ends or postpones a job | AspDeck logs an error and tells the storage again after the pause. Until that works, it starts no other job of this kind |
@@ -56,6 +57,8 @@ it. Payment services call this an idempotency key.
 
 The log shows the name of the `Jobs` and the exception. It doesn't show what is in a job, because an email contains an
 address, for example. Keep such data out of your own exceptions too.
+
+If a use case returns a refusal, the log only shows its class.
 
 An app can have several `Jobs`, one for each kind of job. That way, slow invoices don't delay any emails:
 
@@ -71,7 +74,7 @@ above.
 
 | Your function | What you write |
 | --- | --- |
-| returns a `ValueTask` with a result | `async mail => await smtp.Send(mail)` |
+| returns a `ValueTask` with a result | `mail => smtp.Send(mail).AsTask()` |
 | takes `cancel` and returns a `ValueTask` | `(mail, cancel) => smtp.Send(mail, cancel).AsTask()` |
 
 If a lambda drops a `Task`, your code doesn't compile. Otherwise the job would end too early, and an email that fails
@@ -87,6 +90,38 @@ Await it in an async function.
 ```
 
 If nobody needs to wait for the work, say so in the code: `_ = smtp.Send(mail);`.
+
+### Let a use case do the work
+
+With the package [`AspDeck.Eluvion`](use-cases.md), a use case does each job. The function in `.Taking(…)` makes its wish
+from the job:
+
+```csharp
+new Jobs<Mail>(
+    "mails",
+    mails,
+    new Sending(smtp)
+        .Taking((Mail mail) => new(mail.To, mail.Text))
+)
+```
+
+If the job is the wish already, write `.Taking((Mail mail) => mail)`.
+
+| What the use case returns | What AspDeck does |
+| --- | --- |
+| an `IRefusal`, alone or in a `OneOf` | it logs a warning with the class of the refusal, and [tries the job again](#choose-how-often-a-failed-job-is-retried) |
+| anything else | the job ends |
+
+AspDeck can't tell if a refusal is final. A job that gets a `NoSuch` or an `Unacceptable` has 14 tries too, and then stays
+stored as failed. If another try never helps, add `.WithRetries(new SingleTry())`.
+
+**AspDeck only sees a refusal behind `.Taking(…)`.** In every other form, a refused job ends without a log entry, and the
+email is lost:
+
+| Form | What to do |
+| --- | --- |
+| `new Sending(smtp).Yield`, or a lambda that calls it | use `.Taking(…)` |
+| your own function that returns a refusal, such as `mail => mailbox.Send(mail)` | let it throw an exception instead |
 
 ## Do several jobs at once
 

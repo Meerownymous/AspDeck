@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using AspDeck.Feature;
+using AspDeck.Null;
 using AspDeck.Retry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -172,6 +173,63 @@ public sealed class Jobs<TJob> : IngredientEnvelope
             work(job);
             return Task.CompletedTask;
         },
+        features
+    )
+    { }
+
+    /// <summary>
+    /// Jobs that use the given clock and whose work is made for each job.
+    /// </summary>
+    public Jobs(
+        string name,
+        IBacklog<TJob> backlog,
+        INonNull<Func<TJob, CancellationToken, Task>> work,
+        TimeSpan pause,
+        TimeProvider clock,
+        params IFeature<IList<RetryRule>>[] features
+    ) : this(
+        name,
+        backlog,
+        (job, cancel) =>
+            work.Value()(job, cancel),
+        pause,
+        clock,
+        features
+    )
+    { }
+
+    /// <summary>
+    /// Jobs with the given pause, whose work is made for each job.
+    /// </summary>
+    public Jobs(
+        string name,
+        IBacklog<TJob> backlog,
+        INonNull<Func<TJob, CancellationToken, Task>> work,
+        TimeSpan pause,
+        params IFeature<IList<RetryRule>>[] features
+    ) : this(
+        name,
+        backlog,
+        work,
+        pause,
+        TimeProvider.System,
+        features
+    )
+    { }
+
+    /// <summary>
+    /// Jobs with a pause of five seconds, whose work is made for each job.
+    /// </summary>
+    public Jobs(
+        string name,
+        IBacklog<TJob> backlog,
+        INonNull<Func<TJob, CancellationToken, Task>> work,
+        params IFeature<IList<RetryRule>>[] features
+    ) : this(
+        name,
+        backlog,
+        work,
+        TimeSpan.FromSeconds(PAUSE_SECONDS),
         features
     )
     { }

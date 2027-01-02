@@ -308,7 +308,14 @@ and every run gets the same one. A cycle with a pause takes a use case too.
 | the use case returns a refusal, such as an `Unavailable` | it logs an error with the name of the cycle and the refusal, and the next run comes as usual |
 | the use case returns anything else | it logs nothing |
 
-So a refusal of your own needs the interface `IRefusal`. Otherwise, the cycle takes it for a good outcome.
+So a refusal of your own needs the interface `IRefusal`, or the cycle takes it for a good outcome.
+
+The cycle only sees a refusal behind `.Taking(…)`. In these forms, it is lost without a log entry:
+
+| Form | What to do |
+| --- | --- |
+| `cancel => cleanup.Yield(…)` or `new Cycle("cleanup", new Cleanup(orders))` | use `.Taking(…)` |
+| your own function that returns a refusal | let it throw an exception instead |
 
 If a use case needs no wish, write `.Taking(ValueTuple.Create)`.
 
