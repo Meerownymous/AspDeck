@@ -1016,6 +1016,7 @@ public sealed class JobsTests
     [InlineData("new Jobs<string>(\"mails\", mails).Doing(smtp.PostUntil)", "CS0315")]
     [InlineData("new Jobs<string>(\"mails\", mails).Doing((mail, cancel) => smtp.PostUntil(mail, cancel))", "CS0315")]
     [InlineData("new Jobs<string>(\"mails\", mails).Doing((mail, cancel) => smtp.Print(mail))", "CS1929")]
+    [InlineData("new Jobs<string>(\"mails\", mails).Doing(new MailCleanup())", "CS1929")]
     public void CompilesNoWorkOfAnotherForm(string ingredient, string error) =>
         Assert.Contains(
             error,
