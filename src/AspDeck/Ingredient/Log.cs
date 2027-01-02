@@ -10,7 +10,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that sends the log of an app to the given targets instead of the ASP.NET ones.
 /// </summary>
-// It throws during configuration if the app has another one.
 public sealed class Log(params IFeature<ILoggingBuilder>[] targets) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "log",

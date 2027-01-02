@@ -3,7 +3,7 @@ namespace AspDeck;
 /// <summary>
 /// Settings of an app, each read by its name.
 /// </summary>
-// Use a colon to reach into a nested object: Login:Secret.
+// A colon reaches into a nested object: Login:Secret.
 public interface ISettings
 {
     /// <summary>
@@ -30,6 +30,5 @@ public interface ISettings
     /// <summary>
     /// Values of the object with this name, each under its own name, or an exception if it is missing or isn't an object.
     /// </summary>
-    // An object with the names 0, 1, 2 counts as a list.
     IReadOnlyDictionary<string, T> ValueMap<T>(string name) where T : IParsable<T>;
 }

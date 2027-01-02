@@ -7,8 +7,6 @@ namespace AspDeck.Route;
 /// <summary>
 /// Change that makes an endpoint let in callers with the given login schemes if a function allows them.
 /// </summary>
-// ASP.NET can skip its authorization. In that case the second function decides, and the request throws if it refuses the
-// caller.
 public sealed class CallerCheckingEndpointChange(
     IEnumerable<string> schemes,
     Func<ClaimsPrincipal, CancellationToken, Task<bool>> allows,

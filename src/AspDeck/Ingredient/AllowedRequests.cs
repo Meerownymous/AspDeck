@@ -6,8 +6,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Requests that an app answers even though another website sends them.
 /// </summary>
-// It only asks the function about a request that the built-in check would refuse, and it turns that check on in every app.
-// The app doesn't start if it has a second AllowedRequests.
 public sealed class AllowedRequests(Func<HttpContext, Task<bool>> allowed) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "allowed requests",

@@ -8,7 +8,7 @@ namespace AspDeck.Tests.Route;
 /// <summary>
 /// Nested routes of an app that let in a caller they should refuse, or refuse one they should let in.
 /// </summary>
-// The path of each nested route starts with its index, such as /0.
+// The path of each route starts with its index, such as /0.
 public sealed class NestingMistakes(
     IHost app,
     string[][] nestings,

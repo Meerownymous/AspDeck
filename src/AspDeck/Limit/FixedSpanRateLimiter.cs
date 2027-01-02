@@ -7,11 +7,7 @@ namespace AspDeck.Limit;
 /// <summary>
 /// Rate limiter that gives each name a number of permits per time span.
 /// </summary>
-// The time span of a name begins with its first permit. AttemptAcquire uses permits up. AcquireAsync only holds them until
-// the lease is disposed. AcquireAsync waits while others hold the last permits, and refuses if all of them are used up.
-// AttemptAcquire may use up a permit that someone else holds. A refusal says how much of the time span is left. The first
-// refusal in a time span also has a reason phrase. It forgets a name some time after its time span ends, and it forgets all
-// names when it holds 100,000.
+// AcquireAsync only holds permits until the lease is disposed.
 public sealed class FixedSpanRateLimiter(int limit, TimeSpan span, TimeProvider clock) : PartitionedRateLimiter<string>
 {
     private const int MAX_NAMES = 100_000;

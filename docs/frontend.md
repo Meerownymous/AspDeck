@@ -371,7 +371,7 @@ let in a caller without claims? If one answer is no, the description leaves out 
 | --- | --- |
 | each route with its values and its answer | `id` in the path, `NewOrder` as the body, `Order` as the answer |
 | which values a request [must have](routes.md#missing-and-wrong-values) | `item` and `count` are required, and `note` can be missing |
-| a name for each route, made from its method and path | `getOrdersById` for `GET /orders/{id}` |
+| a name for each route, made from its method and path | `getOrdersById` for `GET /orders/{id}`. A second route with this name becomes `getOrdersById2` |
 | the [other statuses of a route](routes.md#an-answer-for-each-outcome) | 200 and 404 for `new Ok200(), new NotFound404()`, 201 for `Created201` |
 | the login that a route needs, with 401 and 403 as possible answers | `BasicAuthLogin`, `ApiKeyLogin`, or the cookie of an `OpenIdLogin` |
 

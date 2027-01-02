@@ -5,7 +5,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that throws if another one in the same app has the same purpose.
 /// </summary>
-// It throws during configuration, and the exception names every ingredient with that purpose.
 public sealed class OnePerPurposeIngredient(string purpose, string name, IIngredient inner) : IngredientEnvelope(
     new JoinedIngredient(
         new AsIngredient(

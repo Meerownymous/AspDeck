@@ -5,7 +5,6 @@ namespace AspDeck.Host;
 /// <summary>
 /// Host that behaves like the given one.
 /// </summary>
-// The function runs only once, on first use.
 public abstract class HostEnvelope(Func<IHost> inner) : IHost
 {
     private readonly Lazy<IHost> host = new(inner);

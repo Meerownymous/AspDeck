@@ -5,7 +5,7 @@ namespace AspDeck.Tests.Todos;
 /// <summary>
 /// C# code for zero to five values, each with one way to write a method that takes them.
 /// </summary>
-// The word "cases" is a placeholder for the outcomes of the method.
+// The word "cases" stands for the outcomes of the method.
 public sealed class OutcomeMethodForms : TheoryData<string, string>
 {
     public OutcomeMethodForms()

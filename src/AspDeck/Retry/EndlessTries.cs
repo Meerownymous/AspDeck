@@ -5,7 +5,6 @@ namespace AspDeck.Retry;
 /// <summary>
 /// The given pauses between tries, with the last one repeated forever.
 /// </summary>
-// An empty list stays empty, so there is no further try.
 public sealed class EndlessTries(IEnumerable<TimeSpan> pauses) : IEnumerable<TimeSpan>
 {
     private const int FIRST_PAUSE_MINUTES = 1;

@@ -8,8 +8,6 @@ namespace AspDeck.Null;
 /// <summary>
 /// Depths at which a declared list may not hold null: 0 for its own values, 1 for the values of the lists in it.
 /// </summary>
-// If the declaration is unknown, a list may not hold null. A class that doesn't name its values may. In a list that
-// contains lists of its own class, only the outermost one counts.
 public sealed class NullFreeDepths(
     Type list,
     IEnumerable<NullabilityInfo> declaration,

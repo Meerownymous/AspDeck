@@ -17,7 +17,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Page for every GET request below a path that has no route, open to everyone.
 /// </summary>
-// The path of a file that is missing, such as /app.js, still gets a 404.
+// A missing file, such as /app.js, still gets a 404.
 public sealed class FallbackPage : IngredientEnvelope
 {
     private readonly string path;
@@ -272,7 +272,7 @@ public static partial class FallbackPageSmarts
     /// <summary>
     /// Fallback page that gives the result for unknown paths below the given one.
     /// </summary>
-    // The same result answers every request, so a stream doesn't work here.
+    // The same result answers every request.
     public static FallbackPage Except(this FallbackPage page, string path, IResult answer) =>
         new FallbackPage(page, new ExceptedPath(path, answer));
 }

@@ -10,9 +10,6 @@ namespace AspDeck.OpenId;
 /// <summary>
 /// Feature that sends users back to the callback routes of a login.
 /// </summary>
-// It throws if one of the four routes of the login is missing, is there twice, or answers the wrong method. It also throws
-// if the path of one has a value in braces, or if another route has the path of a callback. Each message shows the route to
-// write.
 public sealed class CallbackPaths(
     string scheme,
     string loginName,

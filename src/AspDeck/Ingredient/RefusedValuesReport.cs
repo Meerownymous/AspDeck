@@ -15,7 +15,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that adds the missing and unreadable values of the JSON in a body to an empty 400 answer.
 /// </summary>
-// It names at most a hundred values. If the request has JSON inside another text, it names the values of that JSON.
+// It names at most a hundred values.
 public sealed class RefusedValuesReport() : IngredientEnvelope(
     new AsIngredient(
         Place.BeforeRoute,

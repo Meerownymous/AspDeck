@@ -6,7 +6,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Work on a job that throws if its outcome is a refusal.
 /// </summary>
-// The exception only names the class of the refusal, because the content can be a part of the job.
+// The exception only names the class of the refusal.
 public sealed class RefusalThrowingJobWork<TJob, TOutcome>(Func<TJob, CancellationToken, Task<TOutcome>> work)
     : ScalarEnvelope<Func<TJob, CancellationToken, Task>>(() =>
         async (job, cancel) =>

@@ -6,8 +6,6 @@ namespace AspDeck.LogLine;
 /// <summary>
 /// Logger that replaces the values the given functions find with their results.
 /// </summary>
-// If several functions find a value, the last one wins. A function also finds the elements of a list and the result of
-// another function. A scope keeps a list as it was when the scope began.
 public sealed class ValueReplacingLogger(
     ILogger inner,
     Func<object[], ILookup<object, object>>[] replacements

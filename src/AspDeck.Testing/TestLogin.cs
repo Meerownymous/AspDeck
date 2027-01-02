@@ -13,8 +13,7 @@ namespace AspDeck.Testing;
 /// <summary>
 /// Login that runs every request as one user with the given roles.
 /// </summary>
-// A Closed uses it instead of the login it was given. If a route names its own login with an [Authorize], it still asks for
-// that login. A request the user has no access to gets 403, even in an app that would redirect it.
+// An [Authorize] with its own login still asks for that login.
 public sealed class TestLogin(string userName, params string[] roles) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "test user",

@@ -11,7 +11,7 @@ namespace AspDeck.Http;
 /// <summary>
 /// Value from the query of a request, or the fallback if the query doesn't have it.
 /// </summary>
-// If the value can't be read, the request is refused with 400, just like for a function that takes the same value.
+// A value that can't be read refuses the request with 400.
 public sealed class QueryValue<T>(string name, OneOf<T, None> fallback) : RequestValueEnvelope<T>(
     new FallbackQueryValue(
         name,

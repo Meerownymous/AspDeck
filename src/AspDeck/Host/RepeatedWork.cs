@@ -5,7 +5,7 @@ namespace AspDeck.Host;
 /// <summary>
 /// Work that an app repeats from when it starts until it stops.
 /// </summary>
-// The work returns how long to pause after it. When the app stops, the work gets a signal, and a pause ends early.
+// The work returns the pause after it.
 public sealed class RepeatedWork(
     Func<CancellationToken, Task> waitAtFirst,
     Func<CancellationToken, Task<TimeSpan>> runAsNextPause,

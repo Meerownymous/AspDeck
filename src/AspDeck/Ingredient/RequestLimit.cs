@@ -13,11 +13,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Number of requests that each caller may send in a time span.
 /// </summary>
-// A caller is the user that the login of the route knows, otherwise the IP address. A 64-bit IPv6 network counts as one
-// address. A request over the limit gets 429, and its Retry-After header gives the seconds until the next time span. When
-// an address has used up its limit, nobody there reaches the login before the next time span, unless an AddressLimitBypass
-// lets its users pass. Files, routes in an Unlimited, and requests that AllowedOrigins or Https answer don't count for
-// anyone. It throws during configuration if the number or the time span isn't above zero, or if the app has another one.
+// A caller who isn't logged in counts by IP address.
 public sealed class RequestLimit(
     int requests,
     TimeSpan span,

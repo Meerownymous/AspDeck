@@ -8,9 +8,7 @@ namespace AspDeck.Route;
 /// <summary>
 /// Routes with their own middleware.
 /// </summary>
-// It runs after every login and limit, no matter where they are. With a ShortCircuit, ASP.NET skips the logins and limits,
-// but this still runs. If there are several around a route, the outer one runs first. But every function runs before every
-// filter.
+// It runs after every login and limit, no matter where they are.
 public sealed class Intercepted : RouteEnvelope
 {
     private Intercepted(Action<IEndpointConventionBuilder> intercept, IRoute[] routes) : base(
@@ -39,7 +37,6 @@ public sealed class Intercepted : RouteEnvelope
     /// <summary>
     /// Routes with an ASP.NET filter.
     /// </summary>
-    // The app doesn't start if a route inside could skip the filter, such as a file from MapStaticAssets.
     public Intercepted(IEndpointFilter filter, params IRoute[] routes) : this(
         group =>
         {

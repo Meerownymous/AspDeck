@@ -8,7 +8,6 @@ namespace AspDeck.OpenApi;
 /// <summary>
 /// Change that describes a number only as a number.
 /// </summary>
-// ASP.NET adds text here, because it also reads "3" as 3. A number that the app writes as text keeps both forms.
 public sealed class TextOmittingSchemaTransformer : IOpenApiSchemaTransformer
 {
     public Task TransformAsync(

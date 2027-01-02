@@ -5,7 +5,6 @@ namespace AspDeck.LogLine;
 /// <summary>
 /// Logger factory that keeps request values out of the log lines of AspDeck and ASP.NET.
 /// </summary>
-// In all other lines, the given functions replace values.
 public sealed class RedactingLoggers(
     ILoggerFactory inner,
     Func<object[], ILookup<object, object>>[] replacements

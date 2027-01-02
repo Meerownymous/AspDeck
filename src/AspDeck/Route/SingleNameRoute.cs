@@ -12,8 +12,6 @@ namespace AspDeck.Route;
 /// <summary>
 /// Route that only takes exactly one name for an enum without Flags from a path, a query, a header or a form.
 /// </summary>
-// It puts any other text into quotes, and ASP.NET refuses it like an unknown name. ASP.NET itself also takes a number, and
-// adds up the numbers of several names. A RouteEnum checks its text itself.
 public sealed class SingleNameRoute(IRoute inner) : RouteEnvelope(
     inner.Configure,
     endpoints =>

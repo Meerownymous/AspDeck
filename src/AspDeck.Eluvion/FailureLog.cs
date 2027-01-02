@@ -11,10 +11,7 @@ namespace AspDeck.Eluvion;
 /// <summary>
 /// Effect that writes the kinds of a failure into the log of the app that has it as an ingredient.
 /// </summary>
-// The line is an error such as "The memory health failed: PostgresException 28P01". It has the class of the exception and of
-// each one inside it, and the SQL state of a DbException, but never a message. If no app has the FailureLog yet, the effect
-// throws, and that exception has the kinds. The app doesn't start if the name is empty or if the FailureLog is already in an
-// app.
+// It never writes a message.
 public sealed class FailureLog : EffectEnvelope<Exception>, IIngredient
 {
     private readonly IIngredient inner;

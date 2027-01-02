@@ -8,7 +8,6 @@ using Snippers.Boilerplate;
 namespace AspDeck.Snippers;
 
 /// <summary>Rule that the steps of a use case stay out of the ingredients of an app.</summary>
-// A chain counts once, at its last call.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ExposedStepRule() : RuleEnvelope(
     "DECK2003_ExposedStep",

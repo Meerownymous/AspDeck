@@ -5,7 +5,6 @@ namespace AspDeck.Route;
 /// <summary>
 /// Route that answers PATCH requests.
 /// </summary>
-// The app doesn't start if one of these routes has no answer or more than one.
 public sealed class Patch(string pattern, IHttpAnswer[] answers) : RouteEnvelope(
     new HttpMethodRoute("PATCH", pattern, answers)
 )
@@ -36,7 +35,7 @@ public sealed class Patch(string pattern, IHttpAnswer[] answers) : RouteEnvelope
     /// <summary>
     /// Route that answers with the result of a function.
     /// </summary>
-    // A parameter that is a record gets the JSON body: "/orders/{id}", (Guid id, NewOrder order) => …
+    // A parameter that is a record gets the JSON body.
     public Patch(string pattern, Delegate answer) : this(pattern, new AsHttpAnswer(answer))
     { }
 }

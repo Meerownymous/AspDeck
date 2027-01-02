@@ -15,7 +15,6 @@ namespace AspDeck.Login;
 /// <summary>
 /// Login for one client that sends its credentials in the Authorization header.
 /// </summary>
-// The client is read when the app starts. The app doesn't start if another client has the same credentials.
 public sealed class AuthorizationHeaderLogin(
     string loginName,
     AuthorizationHeaderLogin.HttpScheme scheme,

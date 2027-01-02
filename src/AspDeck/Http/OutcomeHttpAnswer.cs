@@ -6,8 +6,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Answer that turns the outcome of a request into a result.
 /// </summary>
-// If the outcome is an IResult, or still has to be awaited, such as a Task or a ValueTask, it throws when its route is
-// mapped.
 public sealed class OutcomeHttpAnswer<TOutcome>(
     IRequestValue<TOutcome> outcome,
     Func<TOutcome, IResult> outcomeAsResult,

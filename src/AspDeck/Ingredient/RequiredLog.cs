@@ -7,7 +7,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that throws if the log of an app has no target that writes anything.
 /// </summary>
-// It prints a warning if a log level turns the log off.
 public sealed class RequiredLog() : IngredientEnvelope(
     new AsIngredient(
         Place.Address,

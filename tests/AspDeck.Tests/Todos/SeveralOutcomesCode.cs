@@ -7,7 +7,7 @@ namespace AspDeck.Tests.Todos;
 /// <summary>
 /// C# code with one route for each number of outcomes from two to six, with the given answer for the first one.
 /// </summary>
-// The word "cases" in the given method is a placeholder for its outcomes.
+// The word "cases" stands for the outcomes of the method.
 public sealed class SeveralOutcomesCode(string values, string method, string firstAnswer) : TextEnvelope(
     new TodoCode(
         $"new JoinedRoute({

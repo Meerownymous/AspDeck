@@ -6,9 +6,7 @@ namespace AspDeck.Login;
 /// <summary>
 /// Login for one client that sends its API key as a Bearer token.
 /// </summary>
-// The key is the setting with the name of the client. The app doesn't start if the key is missing or empty, if it
-// begins or ends with whitespace, or if another client has the same one. Two ApiKeyLogins with the same client name
-// have the same user.
+// The key is the setting with the name of the client.
 public sealed class ApiKeyLogin(string clientName, ISettings keys) : LoginEnvelope(
     new AuthorizationHeaderLogin(
         $"{nameof(ApiKeyLogin)}-{clientName.Replace(' ', '-')} {Guid.NewGuid()}",

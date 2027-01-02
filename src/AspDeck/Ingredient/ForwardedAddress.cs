@@ -11,10 +11,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Protocol, host and IP address of each request, taken from the X-Forwarded headers of a proxy.
 /// </summary>
-// Unless the function changes it, only a proxy on the same machine is trusted. If the function empties both lists of
-// proxies, every sender is trusted. A host that isn't in the setting AllowedHosts is ignored. It switches
-// ASPNETCORE_FORWARDEDHEADERS_ENABLED off, and logs a warning when the app starts if it was on. It throws during
-// configuration if the app has another one.
+// By default, it only trusts a proxy on the same machine.
 public sealed class ForwardedAddress(string name, Action<ForwardedHeadersOptions> configure) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "headers of a proxy",

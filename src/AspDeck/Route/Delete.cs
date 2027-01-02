@@ -5,7 +5,6 @@ namespace AspDeck.Route;
 /// <summary>
 /// Route that answers DELETE requests.
 /// </summary>
-// The app doesn't start if one of these routes has no answer or more than one.
 public sealed class Delete(string pattern, IHttpAnswer[] answers) : RouteEnvelope(
     new HttpMethodRoute("DELETE", pattern, answers)
 )
@@ -36,7 +35,7 @@ public sealed class Delete(string pattern, IHttpAnswer[] answers) : RouteEnvelop
     /// <summary>
     /// Route that answers with the result of a function.
     /// </summary>
-    // A parameter of the function gets the value with the same name from the path: "/orders/{id}", (Guid id) => …
+    // A parameter gets the value with its name from the path.
     public Delete(string pattern, Delegate answer) : this(pattern, new AsHttpAnswer(answer))
     { }
 }

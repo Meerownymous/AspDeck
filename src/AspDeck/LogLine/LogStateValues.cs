@@ -5,7 +5,6 @@ namespace AspDeck.LogLine;
 /// <summary>
 /// Names and values in log states, including the text pattern of a line.
 /// </summary>
-// A state without names adds nothing.
 public sealed class LogStateValues(params object[] states) : IEnumerable<KeyValuePair<string, object>>
 {
     public IEnumerator<KeyValuePair<string, object>> GetEnumerator() =>

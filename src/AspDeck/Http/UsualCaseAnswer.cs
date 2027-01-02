@@ -10,7 +10,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Answer that the whole app gives to an outcome, or to each case of a OneOf.
 /// </summary>
-// It throws if a refusal has no answer, or if two cases could be the good one.
 public sealed class UsualCaseAnswer(Func<Type, Type> classAsDeclared) : ICaseAnswer
 {
     private readonly (Type Refusal, int Status)[] usualStatuses =

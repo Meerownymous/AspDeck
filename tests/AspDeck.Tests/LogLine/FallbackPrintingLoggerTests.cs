@@ -5,7 +5,6 @@ using Xunit;
 
 namespace AspDeck.Tests.LogLine;
 
-// The tests of one collection run one after another, because they share the error output.
 [Collection("Error output")]
 public sealed class FallbackPrintingLoggerTests
 {

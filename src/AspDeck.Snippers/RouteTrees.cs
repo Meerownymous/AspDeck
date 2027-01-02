@@ -5,7 +5,6 @@ using Microsoft.CodeAnalysis;
 namespace AspDeck.Snippers;
 
 /// <summary>Trees that created routes make up, where a route class stands for the route it is made of.</summary>
-// The routes of a group make up a tree of their own. A class that creates itself stays unknown.
 public sealed class RouteTrees(CreatedRoute[] routes, ILookup<string, SyntaxNode> classBodies) : IEnumerable<RouteBranch[]>
 {
     private readonly ILookup<SyntaxNode, CreatedRoute> routesByCreation = routes.ToLookup(route => route.Creation);

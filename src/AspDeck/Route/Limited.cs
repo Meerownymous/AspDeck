@@ -7,9 +7,7 @@ namespace AspDeck.Route;
 /// <summary>
 /// Routes that share one limit on the requests each caller may send in a time span.
 /// </summary>
-// A caller is the user that the login of the route knows, otherwise the IP address. A request over the limit gets 429. A
-// request counts for each limit around its route and for the RequestLimit of the app, even if one of them refuses it. The
-// login's own routes are outside of it, so requests to them don't count here.
+// A request counts for each limit around its route, even if one of them refuses it.
 public sealed class Limited(int requests, TimeSpan span, TimeProvider clock, params IRoute[] routes) : RouteEnvelope(
     builder =>
     {

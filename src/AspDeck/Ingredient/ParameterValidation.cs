@@ -9,7 +9,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that answers 400 to a value that breaks a rule of its record or parameter, such as a Range.
 /// </summary>
-// The app's own resolvers come before the ones it adds.
 public sealed class ParameterValidation() : IngredientEnvelope(
     new AsIngredient(builder =>
         builder.Services

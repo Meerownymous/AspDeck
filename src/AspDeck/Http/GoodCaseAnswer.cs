@@ -10,8 +10,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Usual answer to a good outcome of the declared class.
 /// </summary>
-// Done gets a 200 without a body, Created a 201 and Accepted a 202 with their content, and any other outcome a 200 with the
-// outcome. The body is JSON and only shows what the declared class has.
 public sealed class GoodCaseAnswer(Type declared) : ICaseAnswer
 {
     private readonly (Type Outcome, int Status)[] usualStatuses =

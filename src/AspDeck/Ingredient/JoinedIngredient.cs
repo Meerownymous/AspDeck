@@ -5,7 +5,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Several ingredients as one, applied in the given order at each place.
 /// </summary>
-// If one of them fails to add its services, the others still add theirs before the exception is thrown.
 public sealed class JoinedIngredient(params IIngredient[] ingredients) : IngredientEnvelope(
     builder =>
     {

@@ -11,7 +11,7 @@ namespace AspDeck.Route;
 /// <summary>
 /// Result that writes a fresh copy of its problem details for each request.
 /// </summary>
-// Any other result is the same object for all requests, so a stream only answers the first one.
+// Any other result is the same object for all requests.
 public sealed class ProblemCopyingResult(IResult inner) : IResult
 {
     public Task ExecuteAsync(HttpContext httpContext) =>

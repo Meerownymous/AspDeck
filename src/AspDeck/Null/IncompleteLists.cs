@@ -5,7 +5,7 @@ namespace AspDeck.Null;
 /// <summary>
 /// The given list and the lists in it that have a null where a value has to be.
 /// </summary>
-// Depth 0 is the given list, and depth 1 are the lists that are its values. A dictionary counts as a list of its values.
+// Depth 0 is the given list, and depth 1 are the lists in it.
 public sealed class IncompleteLists(object list, IEnumerable<int> nullFreeDepths) : IEnumerable<object>
 {
     public IEnumerator<object> GetEnumerator() =>

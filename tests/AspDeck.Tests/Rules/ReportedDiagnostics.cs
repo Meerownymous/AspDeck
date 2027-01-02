@@ -9,7 +9,7 @@ namespace AspDeck.Tests.Rules;
 /// <summary>
 /// Diagnostics that an analyzer reports for a piece of C# that references the given projects.
 /// </summary>
-// It throws if the code does not compile. The code doesn't see the project of the tests.
+// It throws if the code does not compile.
 public sealed class ReportedDiagnostics(DiagnosticAnalyzer analyzer, IText code, params MetadataReference[] projects) : EnumerableEnvelope<Diagnostic>(() =>
 {
     var compilation =

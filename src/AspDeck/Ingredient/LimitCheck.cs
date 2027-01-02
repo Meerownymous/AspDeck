@@ -16,10 +16,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that answers 429 to a caller who has used up a limit of the app or of the route.
 /// </summary>
-// A caller is the user that the login of the route knows, otherwise the IP address. A 64-bit IPv6 network counts as one
-// address. A request counts for each of its limits, even if one of them refuses it. Retry-After gives the longest wait. An
-// address that has used up its requests and login checks can't reach a login until the next time span. A request waits
-// while running login checks from its address could still use up the rest of the limit.
+// A request counts for each of its limits, even if one of them refuses it.
 public sealed class LimitCheck() : IngredientEnvelope(
     new AsIngredient(
         Place.RequestLimit,

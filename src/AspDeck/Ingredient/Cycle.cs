@@ -13,13 +13,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Work that an app repeats after a fixed pause or at fixed times.
 /// </summary>
-// With a pause, the first run starts as soon as the app has started, or at the time that a feature sets. The pause begins
-// when the work ends. With fixed times, a time that passes while the work runs is left out. If there are two features of
-// a kind, the last one wins. If a run throws, the error is logged, and the next run still happens. When the app stops, the
-// work gets a signal and any wait ends. The app waits for the work as long as its ShutdownTimeout allows. It throws during
-// configuration if the pause is below a millisecond or above 49 days, or if it needs either a pause or fixed times. No
-// work, or more than one, throws too. With turns, it only works while it has the turn of its name, and it keeps the turn
-// for a while after its work.
+// A pause begins when the work ends.
 public sealed class Cycle : IngredientEnvelope
 {
     private const int MAX_WAIT_HOURS = 1;
@@ -146,7 +140,6 @@ public sealed class Cycle : IngredientEnvelope
     /// <summary>
     /// The given cycle, running on one server at a time.
     /// </summary>
-    // If there are two of these features, the last one wins.
     public Cycle(Cycle cycle, TurnFeature turns) : this(
         cycle.name,
         cycle.works,
@@ -158,7 +151,6 @@ public sealed class Cycle : IngredientEnvelope
     /// <summary>
     /// The given cycle, running at fixed times.
     /// </summary>
-    // If there are two of these features, the last one wins.
     public Cycle(Cycle cycle, IFeature<RunTimes> runTimes) : this(
         cycle.name,
         cycle.works,
@@ -307,7 +299,7 @@ public static partial class CycleSmarts
     /// <summary>
     /// Cycle that runs every month on the same day and at the same time.
     /// </summary>
-    // A month that is too short for the day has its run on its last day.
+    // In a shorter month, the work runs on the last day.
     public static Cycle MonthlyAt(this Cycle cycle, int day, TimeOnly time, TimeZoneInfo zone) =>
         new Cycle(cycle, new MonthlyRunTime(day, time, zone));
 
@@ -338,7 +330,6 @@ public static partial class DoingSmarts
     /// <summary>
     /// Cycle that does work without an outcome.
     /// </summary>
-    // Because Task is a type parameter here, an object that converts to a function can't get in and lose its outcome.
     public static Cycle Doing<TTask>(this Cycle cycle, Func<CancellationToken, TTask> work) where TTask : Task =>
         new Cycle(cycle, new CancellableWork(work));
 

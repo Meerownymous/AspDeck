@@ -6,8 +6,7 @@ namespace AspDeck.Feature;
 /// <summary>
 /// Feature that lets a browser keep the files below a path for some time without asking again.
 /// </summary>
-// If two of these features match a file, the last one wins. It throws during configuration if the path doesn't begin with
-// a slash, if the files are somewhere else, or if the span is below zero.
+// If two of these features match a file, the last one counts.
 public sealed class CachedFiles(string path, TimeSpan span) : FeatureEnvelope<StaticFileOptions>((options, _) =>
     {
         var folder =

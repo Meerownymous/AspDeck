@@ -8,9 +8,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Value of a request whose body has at most the given number of bytes.
 /// </summary>
-// A larger body gets a 413. If the route has several limits, the smallest one counts. The server also counts the bytes
-// between the chunks of a body that arrives in chunks. If the limit isn't above zero, it throws when its route is added
-// to the app.
 public sealed class SizeLimitedBody<T>(int maxBytes, IRequestValue<T> inner) : RequestValueEnvelope<T>(
     inner.Value,
     endpoint =>

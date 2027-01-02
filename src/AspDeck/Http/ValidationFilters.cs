@@ -12,7 +12,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Filters that ASP.NET uses to validate the parameters of a function.
 /// </summary>
-// There are none if no parameter has a rule, or if the endpoint turns validation off.
 public sealed class ValidationFilters(MethodInfo function, EndpointBuilder endpoint)
     : IEnumerable<Func<EndpointFilterFactoryContext, EndpointFilterDelegate, EndpointFilterDelegate>>
 {

@@ -10,8 +10,7 @@ namespace AspDeck.Http;
 /// <summary>
 /// Text that the body of a request has as Base64 of UTF-8.
 /// </summary>
-// It takes every content type. A body that isn't Base64 of UTF-8 gets a 400. If two values take the body, or if the
-// HTTP method has none, such as GET, it throws when its endpoint is built.
+// It takes every content type.
 public sealed class Base64Body() : RequestValueEnvelope<string>(
     new BodyExpectingValue<string>(
         nameof(Base64Body),

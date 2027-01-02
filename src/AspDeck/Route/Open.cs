@@ -12,10 +12,7 @@ namespace AspDeck.Route;
 /// <summary>
 /// Routes for the callers that an access allows.
 /// </summary>
-// If a route has several around it, all of them must allow the caller. Inside a Closed, callers use the login of that
-// Closed. An [Authorize] on a route still asks for the same things as it would without the Open, and outside a Closed an
-// [AllowAnonymous] opens the route to everyone. The app doesn't start if the access needs a login and the route has none to
-// ask for. It also doesn't start if a login or a policy isn't ready yet at that point.
+// If a route has several around it, all of them must allow the caller.
 public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope(
     new JoinedRoute(routes).Configure,
     endpoints =>

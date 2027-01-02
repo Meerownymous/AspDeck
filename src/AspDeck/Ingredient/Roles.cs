@@ -3,7 +3,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that gives users the roles a function finds, in addition to those from their login.
 /// </summary>
-// It asks the function on every request to a route that needs a role. The app doesn't start if it has a second one.
+// It asks the function on every request to a route that needs a role.
 public sealed class Roles(Func<User, CancellationToken, Task<string[]>> userAsRoles) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "roles of users",

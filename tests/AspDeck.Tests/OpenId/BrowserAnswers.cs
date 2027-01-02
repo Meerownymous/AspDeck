@@ -9,8 +9,7 @@ namespace AspDeck.Tests.OpenId;
 /// <summary>
 /// Answers of a browser that keeps cookies, follows redirects and submits forms.
 /// </summary>
-// It follows up to 20 redirects in a row. The app is at https://shop.example, and the provider is at
-// https://provider.example.
+// The app is at https://shop.example, and the provider is at https://provider.example.
 public sealed class BrowserAnswers(IHost app, IHost provider, CookieContainer cookies) : AnswersEnvelope(async request =>
     {
         var url = new Uri(new Uri("https://shop.example"), $"{request.RequestUri}");

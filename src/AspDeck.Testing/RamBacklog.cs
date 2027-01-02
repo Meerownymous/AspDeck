@@ -3,7 +3,7 @@ namespace AspDeck.Testing;
 /// <summary>
 /// Jobs in memory that become due according to the given clock.
 /// </summary>
-// It reads the given jobs again on each call, so a job that is added later becomes due too. Equal jobs count as one.
+// Equal jobs count as one.
 public sealed class RamBacklog<TJob>(TimeProvider clock, params IEnumerable<TJob> jobs) : IBacklog<TJob>
     where TJob : notnull
 {

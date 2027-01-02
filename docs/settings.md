@@ -56,6 +56,8 @@ A setting can also have several values:
 | `"Countries": ["DE", "AT"]` | `settings.Values<string>("Orders:Countries")` |
 | `"Limits": { "Ada": 3, "Bob": 10 }` | `settings.ValueMap<int>("Orders:Limits")["Bob"]` |
 
+A map with the keys `0`, `1` and `2` counts as a list, so `ValueMap` throws.
+
 You can put a setting in several places. AspDeck uses the first place in this table that has the value:
 
 | Place | How you write `Orders:Limit` there |

@@ -11,8 +11,6 @@ namespace AspDeck.OpenApi;
 /// <summary>
 /// Change that lists the C# names of an enum in a path, a query or a header.
 /// </summary>
-// ASP.NET lists the names of the JSON here, but only reads the ones in C#. An enum with the same names in both keeps
-// its description.
 public sealed class EnumNamingOperationTransformer : IOpenApiOperationTransformer
 {
     public Task TransformAsync(
