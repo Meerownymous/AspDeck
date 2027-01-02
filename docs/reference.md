@@ -116,7 +116,7 @@ Each of them is an `IEnumerable<TimeSpan>` of .NET, so you can also pass your ow
 | `RespondingHttpAnswer` | an answer for each of one to six outcomes |
 | `RespondingResultHttpAnswer` | a result of ASP.NET for each of one to six outcomes |
 | `RespondingMixedHttpAnswer` | a result of ASP.NET for the first of two to six outcomes, and an answer for each of the others |
-| `TakingHttpAnswer` | the usual answer to the outcome of a use case, in `AspDeck.Eluvion`. Its wish is a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
+| `TakingHttpAnswer` | the usual answer to the outcome of a use case, in `AspDeck.Eluvion`. Its wish is nothing, a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
 | `OutcomelessHttpAnswer` | an answer without a body, after a method that returns nothing is done |
 | `OutcomeHttpAnswer` | the result that a function makes from an outcome |
 | `StatusListingHttpAnswer` | the result that a function makes from an outcome. It also lists each fixed status. |

@@ -48,7 +48,7 @@ The order of the answers matters: the first answer belongs to the first outcome 
 | Answer | What it sends |
 | --- | --- |
 | `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the outcome as JSON |
-| `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
+| `NoContent204`, `NotFound404`, `Conflict409`, `Unavailable503` | 204, 404, 409 or 503 without a body |
 | [your own answer](routes.md#your-own-value-or-answer), such as `Gone` | what you choose |
 
 | What happens | What the app answers |
@@ -414,6 +414,50 @@ new Put("/orders/{id}",
 `OrderEditing` is a use case like `OrderSearch`. It has one step, which changes the order. The function takes one to five
 values, in the order of `.Taking(…)`. If the app refuses one of them, neither the function nor the use case runs. If you
 have many values, it's often clearer to put them into one record in the body.
+
+## A hoster asks if the app works
+
+> **Ada:** As a user, I want the shop to come back by itself after a failure.\
+> **Dev:** As a developer, I want a check of the database that reads like every other route.
+
+The route for your [hoster](production.md#health-checks) can also run a use case. The check needs nothing from the
+request, so `.Taking()` is empty:
+
+```csharp
+new Get("/health",
+    new DatabaseCheck(database)
+        // 200 without a body, or 503 with the text.
+        .Taking()
+).Unredirected()
+    .Unlimited()
+```
+
+The wish is an empty `ValueTuple`. If the database throws or needs more than three seconds, the outcome is an
+`Unavailable`:
+
+```csharp
+public sealed class DatabaseCheck(IDatabase database)
+    : UseCaseEnvelope<ValueTuple, OneOf<Done, Unavailable>>(wish =>
+        wish.CraftOrElse(
+            new DatabaseAnswer(database),
+            (Exception _) =>
+                new Unavailable("The database does not answer.")
+        )
+    );
+
+public sealed class DatabaseAnswer(IDatabase database)
+    : CraftEnvelope<ValueTuple, Done>(async (_, cancel) =>
+    {
+        await database.Ping(cancel)
+            .WaitAsync(
+                TimeSpan.FromSeconds(3),
+                cancel
+            );
+        return new Done();
+    });
+```
+
+`IDatabase` is our own interface, and `Ping` sends the database a small query.
 
 ## A test runs a use case without a server
 

@@ -81,6 +81,7 @@ public sealed class TodoAsOutcome()
 | What you want | Code |
 | --- | --- |
 | a wish from the path | `new Get("/todos/{id}", new TodoSearch(todos).Taking(new RouteValue<Guid>("id")))` |
+| no value from the request, for a wish that is a `ValueTuple` | `new Get("/health", new DatabaseCheck(database).Taking())` |
 | a wish made from one value | `new TodoClosing(todos).Taking(new RouteValue<Guid>("id"), id => new TodoToClose(id))` |
 | a wish made from the path and the body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>(), (id, content) => new TodoEdit(id, content))` |
 | 201 with the header `Location` | `.Responding(todo => TypedResults.Created($"/todos/{todo.Id}", todo))` |
@@ -91,8 +92,8 @@ public sealed class TodoAsOutcome()
 | one answer for each outcome, in the same order | `.Responding(new Created201(), new Unprocessable422(), new Conflict409())` |
 | a use case in a test | `await new TodoCreation(todos).Yield(new NewTodo("Buy tea"))` |
 
-`TodoSearch`, `TodoClosing` and `TodoEditing` are use cases like `TodoCreation`. `TodoToClose` and `TodoEdit` are
-records.
+`TodoSearch`, `TodoClosing`, `TodoEditing` and `DatabaseCheck` are use cases like `TodoCreation`. `TodoToClose` and
+`TodoEdit` are records.
 
 ## Rules
 
