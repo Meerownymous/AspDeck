@@ -421,7 +421,7 @@ new WebApp(
 | Feature | What it changes |
 | --- | --- |
 | `CamelCaseEnums` | The app writes the names of enums in camelCase, and reads them in any case. A number still gets a 400. Outside of JSON, as in a [path](#an-enum-in-the-path), a query or a header, clients still have to use the C# name. |
-| `UncheckedNulls` | `{"item": null}` reaches your route, although `Item` is a `string`. A missing value still gets a 400. An answer can contain such a null too, and no longer gets a 500. |
+| `UncheckedNulls` | `{"item": null}` reaches your route, although `Item` is a `string`. So does a [null in a list](#a-null-in-a-list). A missing value still gets a 400. An answer can contain such a null too, and no longer gets a 500. |
 
 If you need another rule of `System.Text.Json`, write your own feature and pass it in the same way:
 
@@ -438,9 +438,42 @@ An app has one `Json` with all its features. If you add a second one, the app
 [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md). The features and `FeatureEnvelope` are in
 `AspDeck.Feature`.
 
-.NET doesn't check the items of a list, so `["Green tea", null]` still reaches your route as a `string[]`. The same rules
-apply to what you return: if a `string` in your result is null, the client gets a 500. If you use a
-`JsonSerializerContext`, where the compiler generates the JSON code, a `struct` isn't checked.
+### A null in a list
+
+A null in a list or a dictionary counts as a missing value. Here, an order has several teas:
+
+```csharp
+public sealed record TeaOrder(
+    string[] Teas,
+    // An item of this list may be null.
+    string?[] Notes
+);
+```
+
+If a client sends `{"teas": ["Green tea", null], "notes": [null]}`, it gets a 400 with the place in the list:
+
+```json
+{
+  "errors": {
+    "teas[1]": ["The value is missing."]
+  }
+}
+```
+
+It works the same way for a list inside a list, for a `JsonBody`, a `JsonText` and a function. In these cases, .NET doesn't
+tell whether an item may be null:
+
+| Where the list is | What the app does with a null in it |
+| --- | --- |
+| The list itself is the body, as in `JsonBody<string[]>`. | It sends a 400, even for a `string?[]`. A function still gets the null. |
+| The list is a class of your own, such as `class Teas : List<string>`. | It lets the null through. |
+| The item is a `T` without `where T : notnull`. | It lets the null through. |
+
+### A null in an answer
+
+The same rules apply to what you return: if a `string` in your result is null, the client gets a 500. The app doesn't check
+the items of a list there. If you use a `JsonSerializerContext`, where the compiler generates the JSON code, a `struct`
+isn't checked.
 
 ## Rules for a value
 

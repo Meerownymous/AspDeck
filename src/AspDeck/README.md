@@ -170,7 +170,8 @@ The package also has an analyzer. It reports:
 What else you should know:
 
 - You can list the ingredients in any order. If you need to call `builder` or `app`, do it in an `AsIngredient`.
-- If a JSON value is missing or can't be read, the client gets 400 before your code runs. The same goes for a number.
+- If a JSON value is missing or can't be read, the client gets 400 before your code runs. The same goes for a number
+  and for a null in a list: `{"names": [null]}`.
   Give a value a default to make it optional: `string? Note = null`.
 - You can write rules into a record: `record NewTodo([MaxLength(80)] string Title)`. If a value breaks a rule, the
   client gets 400 before your code runs. All you need is `using System.ComponentModel.DataAnnotations;`.
