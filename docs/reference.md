@@ -240,5 +240,5 @@ own, inherit from `XmlRepositoryEnvelope`, which takes two functions. If you wri
 | `SectionSettings` | the part of other settings below one name |
 | `NonEmptySettings` | other settings. It throws if a value is an empty text. |
 
-`.Ranged(min, max)` behind a number throws if the number is outside of the range. It returns a
-`RangedNonNull`, which checks the range when it becomes a number, such as in `int limit = …`, or with `.Value()`.
+`.Ranged(min, max).Value()` behind a number returns the number, or throws if it is outside of the range. `.Ranged(…)`
+makes a `RangedNonNull`, and its `.Value()` checks the range.

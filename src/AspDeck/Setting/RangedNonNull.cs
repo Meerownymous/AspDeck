@@ -22,8 +22,6 @@ public sealed class RangedNonNull<T>(T number, T min, T max, string source) : No
 )
     where T : INumber<T>
 {
-    public static implicit operator T(RangedNonNull<T> ranged) => ranged.Value();
-
     private static string OneLine(string code) => Regex.Replace(code, @"\s*\n\s*", "");
 }
 

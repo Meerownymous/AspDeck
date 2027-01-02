@@ -87,6 +87,7 @@ public sealed class TakingNonNullTests
                                 "Green tea",
                                 settings.Value("Retention:Days", 365)
                                     .Ranged(1, 36_500)
+                                    .Value()
                             )
                         )
                 ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)

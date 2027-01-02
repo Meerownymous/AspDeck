@@ -37,9 +37,10 @@ If only some numbers make sense, say so with `Ranged`:
 
 ```csharp
 // If somebody writes 0 or 5000, the app doesn't start.
-// Write int, because with var the check runs too late.
-int limit =
-    settings.Value("Orders:Limit", 5).Ranged(1, 100);
+var limit =
+    settings.Value("Orders:Limit", 5)
+        .Ranged(1, 100)
+        .Value();
 ```
 
 `Ranged` works for every kind of number, and both ends belong to the range. The fallback has to be in the range too.

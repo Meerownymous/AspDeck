@@ -45,7 +45,7 @@ public sealed class BusyLambdaRuleTests
 
     [Theory]
     [InlineData("new Routes(new Get(\"/\", counting.Taking(new QueryValue<int>(\"days\", 1), days => new(TimeSpan.FromDays(days)))))")]
-    [InlineData("new Cycle(\"count\", counting.Taking(() => new(TimeSpan.FromDays(settings.Value(\"Days\", 1).Ranged(1, 9)))), clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)")]
+    [InlineData("new Cycle(\"count\", counting.Taking(() => new(TimeSpan.FromDays(settings.Value(\"Days\", 1).Ranged(1, 9).Value()))), clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)")]
     [InlineData("new Routes(new Get(\"/\", counting.Taking(new QueryValue<int>(\"days\", 1), days => new(TimeSpan.FromDays(days))).Responding(count => count > 0 ? Results.Ok(count) : Results.NotFound())))")]
     [InlineData("new Jobs<int>(\"count\", numbers, counting.Taking((int days) => new(TimeSpan.FromDays(days))))")]
     [InlineData("new Routes(new Get(\"/\", () => \"Hello\"))")]
