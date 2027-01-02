@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Replycate;
 
-namespace AspDeck.Eluvion;
+namespace AspDeck.Http;
 
 /// <summary>
 /// Usual answer to a good outcome of the declared class.

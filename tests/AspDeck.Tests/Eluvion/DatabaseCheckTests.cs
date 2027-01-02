@@ -1,8 +1,8 @@
 using System.Net;
-using AspDeck.Eluvion;
 using AspDeck.Ingredient;
 using AspDeck.Route;
 using AspDeck.Testing;
+using Eluvion.UseCase;
 using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
@@ -17,8 +17,9 @@ public sealed class DatabaseCheckTests
                 new TestedApp(
                     new Routes(
                         new Get("/health",
-                            new DatabaseCheck(new LambdaDatabase(_ => Task.CompletedTask))
-                                .Taking()
+                            (CancellationToken cancel) =>
+                                new DatabaseCheck(new LambdaDatabase(_ => Task.CompletedTask))
+                                    .Yield(new ValueTuple(), cancel)
                         ).Unredirected()
                             .Unlimited()
                     )
@@ -36,13 +37,14 @@ public sealed class DatabaseCheckTests
                 new TestedApp(
                     new Routes(
                         new Get("/health",
-                            new DatabaseCheck(
-                                new LambdaDatabase(cancel =>
-                                    failure == "hangs"
-                                        ? Task.Delay(Timeout.Infinite, cancel)
-                                        : throw new IOException("The line is dead.")
-                                )
-                            ).Taking()
+                            (CancellationToken cancel) =>
+                                new DatabaseCheck(
+                                    new LambdaDatabase(waiting =>
+                                        failure == "hangs"
+                                            ? Task.Delay(Timeout.Infinite, waiting)
+                                            : throw new IOException("The line is dead.")
+                                    )
+                                ).Yield(new ValueTuple(), cancel)
                         )
                     )
                 )

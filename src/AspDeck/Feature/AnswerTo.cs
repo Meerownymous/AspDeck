@@ -1,9 +1,7 @@
-using AspDeck.Feature;
-using Eluvion;
 using Microsoft.Extensions.DependencyInjection;
 using Replycate;
 
-namespace AspDeck.Eluvion;
+namespace AspDeck.Feature;
 
 /// <summary>
 /// Feature that sets the answer of the whole app to one kind of refusal.
