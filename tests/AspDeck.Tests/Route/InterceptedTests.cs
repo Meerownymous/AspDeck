@@ -390,8 +390,7 @@ public sealed class InterceptedTests
                         new OrderRoutes(),
                         new RouteGroup("/values", new ValueTakingOrderRoutes()),
                         new CaseAnswerRoutes(),
-                        new Get(
-                            "/list",
+                        new Get("/list",
                             new[] { "Green tea" }
                                 .ToAsyncEnumerable()
                         ),

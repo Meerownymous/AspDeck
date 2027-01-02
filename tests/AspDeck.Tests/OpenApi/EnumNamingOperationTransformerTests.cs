@@ -64,8 +64,7 @@ public sealed class EnumNamingOperationTransformerTests
                             new JsonRules(new CamelCaseEnums()),
                             new Routes(
                                 new OpenApiRoute(),
-                                new Get(
-                                    "/cups/{size}",
+                                new Get("/cups/{size}",
                                     (CupSize size, [FromQuery(Name = "size")] string text) => "tea"
                                 )
                             )

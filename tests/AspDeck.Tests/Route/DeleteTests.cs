@@ -18,8 +18,7 @@ public sealed class DeleteTests
             await new HostAnswers(
                 new TestedApp(
                     new Routes(
-                        new Delete(
-                            "/orders/{number}",
+                        new Delete("/orders/{number}",
                             (int number) => $"Order {number} is gone"
                         )
                     )

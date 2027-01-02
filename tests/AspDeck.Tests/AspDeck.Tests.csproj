@@ -22,6 +22,7 @@
         <ProjectReference Include="..\..\src\AspDeck.OpenId\AspDeck.OpenId.csproj" />
         <ProjectReference Include="..\..\src\AspDeck.Testing\AspDeck.Testing.csproj" />
         <ProjectReference Include="..\..\src\AspDeck.Rules\AspDeck.Rules.csproj" />
+        <ProjectReference Update="$(MSBuildThisFileDirectory)..\..\src\AspDeck.Snippers\AspDeck.Snippers.csproj" ReferenceOutputAssembly="true" />
     </ItemGroup>
 
     <ItemGroup>

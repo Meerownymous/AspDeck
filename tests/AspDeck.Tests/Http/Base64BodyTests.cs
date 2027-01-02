@@ -213,8 +213,7 @@ public sealed class Base64BodyTests
             new AbortableApp(
                 new CancellationToken(true),
                 new Routes(
-                    new Post(
-                        "/notes",
+                    new Post("/notes",
                         new WishNoting<string>(notes)
                             .Taking(new Base64Body())
                             .Responding(new Ok200(), new NotFound404())

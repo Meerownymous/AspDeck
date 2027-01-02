@@ -131,8 +131,7 @@ public sealed class OpenApiDescriptionTests
                             ),
                             new OpenApiDescription().WithClosed(),
                             new Routes(
-                                new RouteGroup(
-                                    "/shop",
+                                new RouteGroup("/shop",
                                     new OpenApiRoute(),
                                     new Get("/tea", () => "Green tea"),
                                     new Closed(new ShopTokenLogin(), new Get("/orders", () => "Green tea"))
