@@ -3,7 +3,6 @@ using System.Net;
 using System.Security.Claims;
 using AspDeck.Access;
 using AspDeck.Feature;
-using AspDeck.Check;
 using AspDeck.Ingredient;
 using AspDeck.Login;
 using AspDeck.OpenId;
@@ -532,7 +531,7 @@ public sealed class RequestLimitTests
                 new FallbackPage(),
                 new AllowedOrigins("https://shop.example"),
                 new Routes(
-                    new Get("/health", new HealthAnswer())
+                    new Get("/health", () => "ok")
                         .Unlimited(),
                     new Closed(
                         new RoleGivingCookieLogin(),
@@ -597,7 +596,7 @@ public sealed class RequestLimitTests
                     TimeSpan.FromMinutes(1)
                 ),
                 new Routes(
-                    new Get("/health", new HealthAnswer())
+                    new Get("/health", () => "ok")
                         .Unlimited(),
                     new Closed(
                         new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "tea"))),

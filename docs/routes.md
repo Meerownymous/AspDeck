@@ -138,7 +138,7 @@ If a method takes many values, it's often clearer to put them into a record.
 | Answer | What it sends |
 | --- | --- |
 | `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the value as JSON |
-| `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
+| `NoContent204`, `NotFound404`, `Conflict409`, `Unavailable503` | 204, 404, 409 or 503 without a body |
 
 ### A value from the query
 

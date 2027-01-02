@@ -654,7 +654,7 @@ days. Do not use it behind a proxy without the `ReverseProxy`, or it [redirects 
 An app can hang and still look like it is running. So we give the server a route where it can check:
 
 ```csharp
-new Get("/health", new HealthAnswer())
+new Get("/health", () => "ok")
     // The system may ask over HTTP,
     .Unredirected()
     // and as often as it wants.
@@ -662,12 +662,11 @@ new Get("/health", new HealthAnswer())
 ```
 
 The app now sends a 200 at `/health`. If the system that runs our app gets no answer there, it can restart the app. We can
-also [add checks](production.md#health-checks), for example for the disk. If one of them fails, the app sends a 503.
+also [check something there](production.md#health-checks), for example the disk, and send a 503 if it is full.
 
 | What to know | Why |
 | --- | --- |
 | do not check the database there | many systems restart the app after a 503, and a restart would not help the database |
-| `HealthAnswer` is in `AspDeck.Check` | add a `using` for it |
 | a check has to be fast | everyone can call `/health`, because the route is outside of the `Closed` |
 | the system has to use a host name from `AllowedHosts` | with any other name it gets a 400 |
 
@@ -885,7 +884,6 @@ new AsIngredient(builder => builder.Services.AddHttpClient())
 This is our `Program.cs` now, without the parts that not every app needs:
 
 ```csharp
-using AspDeck.Check;
 using AspDeck.LoginKey;
 using AspDeck.OpenId;
 
@@ -903,7 +901,7 @@ var app =
         new NoForeignFrames(),
         new StaticFiles(),
         new Routes(
-            new Get("/health", new HealthAnswer())
+            new Get("/health", () => "ok")
                 .Unredirected()
                 .Unlimited(),
             new ShopRoutes(

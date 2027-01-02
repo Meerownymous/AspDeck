@@ -53,6 +53,7 @@ public sealed class Https(params IFeature<HstsOptions>[] features) : IngredientE
 )
 {
     private const int STANDARD_PORT = 443;
+    private const string EVERY_METHOD = "*";
 
     private readonly IFeature<HstsOptions>[] features = features;
 
@@ -91,7 +92,7 @@ public sealed class Https(params IFeature<HstsOptions>[] features) : IngredientE
                 var openCalls = UnredirectedCalls(app.Services.GetRequiredService<EndpointDataSource>());
                 return async request =>
                 {
-                    if (request.Request.IsHttps || openCalls.Contains(Call(request.Request)))
+                    if (request.Request.IsHttps || IsOpen(request.Request, openCalls))
                         await next(request);
                     else
                         Redirect(
@@ -117,11 +118,14 @@ public sealed class Https(params IFeature<HstsOptions>[] features) : IngredientE
         route.Metadata
             .OfType<IHttpMethodMetadata>()
             .SelectMany(metadata => metadata.HttpMethods)
+            .DefaultIfEmpty(EVERY_METHOD)
             .SelectMany(method => Calls(method, $"/{$"{route.RoutePattern.RawText}".Trim('/')}"));
 
     private static string[] Calls(string method, string path) => [$"{method} {path}", $"{method} {path}/"];
 
-    private static string Call(HttpRequest request) => $"{request.Method} {request.Path.Value}";
+    private static bool IsOpen(HttpRequest request, HashSet<string> openCalls) =>
+        openCalls.Contains($"{request.Method} {request.Path.Value}")
+        || openCalls.Contains($"{EVERY_METHOD} {request.Path.Value}");
 
     private static bool HasStarted(WebApplication app) => app.Lifetime.ApplicationStarted.IsCancellationRequested;
 

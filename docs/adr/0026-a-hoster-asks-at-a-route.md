@@ -2,21 +2,17 @@
 
 ## Decision
 
-A `HealthAnswer` is the answer of a route, so its path stands in the list of routes. It returns 200, or 503 while a check
-fails:
+`/health` is an ordinary route. AspDeck has no class of its own for it:
 
 ```csharp
-new Get("/health", new HealthAnswer())
+new Get("/health")
+    .Taking()
+    .Responding(database.State, new Ok200(), new Unavailable503())
     .Unredirected()
-    .Unlimited(),
-new Get("/health/database",
-    new HealthAnswer(
-        new NamedCheck("database", database.Answers)
-    )
-)
+    .Unlimited()
 ```
 
-The place of the route decides who gets in, as for any route:
+The route says by itself who gets in:
 
 | The app has | What opens the route to the hoster |
 | --- | --- |
@@ -25,24 +21,22 @@ The place of the route decides who gets in, as for any route:
 | `Https`, and the hoster asks over HTTP | `.Unredirected()` |
 | a `RequestLimit` | `.Unlimited()` |
 
-A check fails if it throws or takes longer than three seconds. Requests at the same time share one run. A check that
-hangs doesn't start again until it ends.
+An app that wants the checks of ASP.NET puts `MapHealthChecks` into an `AsRoute`.
 
 ## Why
 
-You see in the app which paths it answers, and who may call them.
+You see in the app which paths it answers, and who may call them. AspDeck already has what such a route needs.
 
 ## Consequences
 
-- Without `.Unredirected()`, a hoster over HTTP gets a 307. Some count that as healthy.
+- Without `.Unredirected()`, a hoster over HTTP gets a 307. Some hosters count that as healthy.
 - `.Unredirected()` needs a path without parameters.
-- Middleware at `BeforeFiles` can answer before the route.
-- If the hoster restarts on 503, only add checks that a restart can fix.
-- The log names the failed check, and the answer doesn't.
-- `AddHealthChecks` adds a check to every `HealthAnswer`.
+- Each request runs the check, so a stranger can keep it busy.
+- A description of the API shows the route.
+- ASP.NET checks `AllowedHosts` first, and returns 400 for an IP address that isn't in it.
 
 ## Rejected
 
 - An ingredient with a path of its own: nobody sees the path in the app.
-- A `HealthAnswer` that opens its route by itself: a `Closed` around it would lie.
-- Our own `IHealthCheck`: checks from NuGet would need a wrapper.
+- An answer of its own, with named checks: ASP.NET already has health checks, and a method does the same.
+- `/health` open over HTTP by default: the app wouldn't show it.

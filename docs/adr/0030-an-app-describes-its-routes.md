@@ -35,7 +35,7 @@ If we forget a line, a partner must not see the paths of the staff.
 - A missing route leaves no schema, tag or login behind.
 - Two `Closed` with the same login count as two.
 - An access without a login must allow both the reader and a stranger.
-- The paths of a login, a `HealthAnswer`, files and the `FallbackPage` are missing.
+- The paths of a login, files and the `FallbackPage` are missing.
 - If another route has its path, the app [doesn't start](0002-an-app-put-together-wrong-does-not-start.md).
 - ASP.NET writes the description for each request, in 27 ms for 300 routes on a laptop.
 - A number is only described as a number, though a request may send `"3"`.

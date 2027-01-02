@@ -33,7 +33,7 @@ These tables list all the classes that you can build an app from.
 | `FallbackOnError` | Returns the built-in 500, even if an `OnError` fails. |
 | `RouteChoice` | Chooses the route of a request. If that fails, `OnError` answers. Built in. |
 | `RouteMap` | Gives the routes of `Routes` to ASP.NET, before any other ingredient at `Place.Routes` runs. Built in. |
-| `RouteCheck` | Stops the app from starting if ASP.NET can't build a route, or if a second route has the path of a login or of a `HealthAnswer`. Built in. |
+| `RouteCheck` | Stops the app from starting if ASP.NET can't build a route, or if a second route has the path of a login. Built in. |
 | `LimitCheck` | Returns 429 to a caller who goes over a `RequestLimit` or a `Limited`. Built in. |
 | `VerifiedLimit` | Stops the app from starting if a limit has no number or no time span above zero. `RequestLimit` and `Limited` use it. |
 | `AccessCheck` | Returns 401 without a login and 403 without access. The error handling covers it too. Built in. |
@@ -67,8 +67,6 @@ These tables list all the classes that you can build an app from.
 | `RevalidatedFiles` | `StaticFiles` | A browser asks for each file again. Built in. |
 | `ExceptedPath` | `FallbackPage` | An unknown path below the one you give gets 404 or your own result. Short form: `.Except(…)` |
 | `HttpsCompression` | `ResponseCompression` | The app also compresses answers over HTTPS. Short form: `.AlsoOverHttps()` |
-| `NamedCheck` | `HealthAnswer` | Adds a health check. The log shows its name. It is in `AspDeck.Check`. |
-| `HealthCheckTimeout` | `HealthAnswer` | Sets how long a check may take. Short form: `.Within(…)` |
 | `FirstRunTime` | `Cycle` | The first run waits for a time of day. Short form: `.FirstRunAt(…)` |
 | `FirstRunDelay` | `Cycle` | The first run waits for a span of time. Short form: `.FirstRunAfter(…)` |
 | `DailyRunTime` | `Cycle` | The work runs every day at the same time. Short form: `.DailyAt(…)` |
@@ -121,7 +119,6 @@ Each of them is an `IEnumerable<TimeSpan>` of .NET, so you can also pass your ow
 | `OutcomelessHttpAnswer` | an answer without a body, after a method that returns nothing is done |
 | `OutcomeHttpAnswer` | the result that a function makes from an outcome |
 | `StatusListingHttpAnswer` | the result that a function makes from an outcome. It also lists each fixed status. |
-| `HealthAnswer` | 200, or 503 while a [health check](production.md#health-checks) fails. It is in `AspDeck.Check`. |
 | `MissingHttpAnswer` | nothing. The app doesn't start, and the exception shows the text you pass in. |
 
 To write your own answer, implement `IHttpAnswer`. You can also inherit from `HttpAnswerEnvelope`, which takes functions or
@@ -160,7 +157,7 @@ Classes without a package here are in `AspDeck.Http`.
 | Answer | What it sends |
 | --- | --- |
 | `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the value as JSON |
-| `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
+| `NoContent204`, `NotFound404`, `Conflict409`, `Unavailable503` | 204, 404, 409 or 503 without a body |
 | `JsonCaseAnswer` | a status you choose, with the value as JSON |
 | `EmptyCaseAnswer` | a status you choose, without a body |
 | `ContentCaseAnswer` | a status you choose, with a text as it is and everything else as JSON |
@@ -201,17 +198,6 @@ own, inherit from `XmlRepositoryEnvelope`, which takes two functions. If you wri
 | --- | --- |
 | `EveryoneAccess` | everyone, with or without a login |
 | `RoleAccess` | each user who has at least one of the roles you list |
-
-## Health checks
-
-| Health check | What it reports |
-| --- | --- |
-| `AsHealthCheck` | the result of a function |
-| `OverlapRefusingHealthCheck` | the result of another check, or a failure while an earlier run still hangs. `HealthAnswer` uses it. |
-
-A check is an `IHealthCheck` of ASP.NET. To write your own, you can inherit from `HealthCheckEnvelope`, which takes a
-function. If your app adds checks with `AddHealthChecks` of ASP.NET, each `HealthAnswer` runs them too. A check that reports
-`Degraded` of ASP.NET gets 200.
 
 ## Settings
 

@@ -113,8 +113,7 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | only allow users with a role, inside a `Closed` | `new Open(new RoleAccess("admin"), new Delete("/todos/{id}", (Guid id) => todos.Remove(id)))` |
 | open a route to everyone, inside a `Closed` | `new Open(new EveryoneAccess(), new Get("/help", () => "Ask us"))` |
 | limit the requests to one route | `new Get("/report", () => todos.Report()).Limited(10, TimeSpan.FromMinutes(1))` |
-| add a health check. The route gets 503 while a check fails | `new Get("/health", new HealthAnswer(new NamedCheck("database", cancel => database.Answers(cancel))))` |
-| let a route answer over HTTP and without a limit, for a hoster | `new Get("/health", new HealthAnswer()).Unredirected().Unlimited()` |
+| let your hoster ask whether the app works, over HTTP too and without a limit | `new Get("/health", () => "ok").Unredirected().Unlimited()` |
 | let several clients log in, each with its own secret | `new Closed(new JoinedLogin(new BasicAuthLogin(settings.Section("Shop")), new BasicAuthLogin(settings.Section("Admin"))), new Get("/me", (User user) => user.Name))` |
 | let a program log in with an API key, here from the setting `Keys:Warehouse` | `new Closed(new ApiKeyLogin("Warehouse", settings.Section("Keys")), new Get("/stock", () => shop.Stock()))` |
 | put some routes into your own class | `public sealed class TodoRoutes(RamTodos todos) : RouteEnvelope(new Get("/todos", () => todos.All()));` |
@@ -126,7 +125,7 @@ You can give one or several routes to `Closed`, `Open`, `RouteGroup`, `Limited`,
 | take up to five values, in the order of the method's parameters | `RouteValue<T>`, `QueryValue<T>`, `RouteEnum<T>`, `JsonBody<T>`, `Base64Body`, `JsonText<T>`, `LoggedInUser` |
 | take 7 if the query has no `days`, and refuse a number outside of 1 to 365 with a 400 | `.Taking(new QueryValue<int>("days", 7).Ranged(1, 365))` |
 | send the outcome as JSON | `Ok200`, `Created201`, `Unprocessable422` |
-| send no body | `NoContent204`, `NotFound404`, `Conflict409` |
+| send no body | `NoContent204`, `NotFound404`, `Conflict409`, `Unavailable503` |
 | refuse a body above 10 KB with a 413 | `.Taking(new JsonBody<NewTodo>().SizeLimited(10_000))` |
 
 The method in `.Responding(…)` can return a `Task`. It can also take a `CancellationToken` as its last parameter.

@@ -1,6 +1,5 @@
 using System.Net;
 using AspDeck.Access;
-using AspDeck.Check;
 using AspDeck.Ingredient;
 using AspDeck.OpenApi;
 using AspDeck.OpenId;
@@ -161,25 +160,6 @@ public sealed class OpenApiDescriptionTests
                             new Routes(
                                 new ClosedShowingRoute(new OpenApiRoute()),
                                 new Closed(new ShopTokenLogin(), new Get("/tea", () => "Green tea"))
-                            )
-                        )
-                    )
-                ).Answer("/openapi.json")
-            ).Body
-        );
-
-    [Fact]
-    public async Task LeavesHealthAnswerOut() =>
-        Assert.Equal(
-            "/tea",
-            (
-                await new PathListingAnswers(
-                    new HostAnswers(
-                        new TestedApp(
-                            new Routes(
-                                new OpenApiRoute(),
-                                new Get("/health", new HealthAnswer()),
-                                new Get("/tea", () => "Green tea")
                             )
                         )
                     )

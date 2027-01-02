@@ -166,8 +166,8 @@ new StartWarning(
 
 ## Health checks
 
-A hoster is where your app runs, such as Azure or Kubernetes. It regularly asks the app if it still works. You give it a
-route, and a `HealthAnswer` answers there:
+A hoster is where your app runs, such as Azure or Kubernetes. It regularly asks the app if it still works. You give it an
+ordinary route for that:
 
 ```csharp
 new WebApp(
@@ -175,8 +175,8 @@ new WebApp(
     new Https(),
     new RequestLimit(100, TimeSpan.FromMinutes(1)),
     new Routes(
-        // GET /health returns 200.
-        new Get("/health", new HealthAnswer())
+        // The hoster may ask over HTTP, and as often as it wants.
+        new Get("/health", () => "ok")
             .Unredirected()
             .Unlimited(),
         new Get("/orders", () => "Two green teas")
@@ -184,64 +184,63 @@ new WebApp(
 )
 ```
 
-If the app hangs, it doesn't answer, and the hoster restarts it. You can also add your own checks. If one of them fails, the
-answer is 503:
+If the app hangs, it doesn't answer, and the hoster restarts it.
+
+### Check the database
+
+The route can also check something that the app needs, and return 503 if it fails. This method gives the database three
+seconds:
 
 ```csharp
-new Get("/health", new HealthAnswer()),
-new Get("/health/ready",
-    new HealthAnswer(
-        new NamedCheck("disk", () => disk.HasSpace()),
-        // cancel tells the check to stop when its time is over.
-        new NamedCheck("database",
-            cancel => database.Answers(cancel)
-        )
-    ).Within(TimeSpan.FromSeconds(5))
+// Success and Error are in OneOf.Types.
+public async Task<OneOf<Success, Error>> State(
+    CancellationToken cancel
 )
+{
+    var query = Ping(cancel);
+    await Task.WhenAny(
+        query,
+        Task.Delay(TimeSpan.FromSeconds(3), cancel)
+    );
+    return query.IsCompletedSuccessfully
+        ? new Success()
+        : new Error();
+}
 ```
 
-`.Within(…)` gives each check of this answer five seconds instead of three.
-
-| A check can be | Example |
-| --- | --- |
-| an async function, with or without the parameter `cancel` | `new NamedCheck("database", database.Answers)` |
-| a function that returns its result directly | `new NamedCheck("disk", () => disk.HasSpace())` |
-| an `IHealthCheck` of ASP.NET, so you can use checks from NuGet | `new NamedCheck("redis", new RedisHealthCheck("localhost"))` |
-
-If a class has two methods with the same name, one with `cancel` and one without, C# can't choose between them. Write a
-lambda in that case. If your method returns a `ValueTask`, turn it into a `Task` with `.AsTask()`.
-
-As the app grows, you can move a check into its own class. `IDatabase` is an interface that we wrote ourselves:
+In the route, each outcome has [its answer](routes.md#an-answer-for-each-outcome):
 
 ```csharp
-public sealed class DatabaseHealthCheck(IDatabase database)
-    : HealthCheckEnvelope(cancel => database.Answers(cancel));
+new Get("/health")
+    .Taking()
+    // 200, or 503 if the database throws or takes too long.
+    .Responding(database.State, new Ok200(), new Unavailable503())
+    .Unredirected()
+    .Unlimited()
 ```
+
+The client doesn't see why it failed. If you want the reason in the log, log `query.Exception`.
+
+Anyone can call this route, and each request asks the database again. So keep the check small.
+
+### Use the health checks of ASP.NET
+
+ASP.NET has its own health checks, and NuGet has ready ones for many databases. You put them into an `AsRoute`:
 
 ```csharp
-new NamedCheck("database", new DatabaseHealthCheck(database))
+new AsRoute(
+    builder => builder.Services.AddHealthChecks()
+        .AddCheck("redis", new RedisHealthCheck("localhost")),
+    endpoints => endpoints.MapHealthChecks("/health")
+).Unredirected()
+    .Unlimited()
 ```
 
-| What to know | Why |
-| --- | --- |
-| a check fails if it throws an exception or takes too long | the log has the name of the check and the reason |
-| the answer only says `Healthy`, `Degraded` or `Unhealthy` | a stranger may read it |
-| a check that you add with `AddHealthChecks` of ASP.NET counts for every `HealthAnswer` | ASP.NET has one list for the whole app. For a check at one path, write a `NamedCheck` |
-| `.Within(…)` doesn't change a check of ASP.NET with its own time limit | that limit was set for this check |
-
-`HealthAnswer`, `NamedCheck` and `HealthCheckEnvelope` are in `AspDeck.Check`. `HealthCheckTimeout`, the feature behind
-`.Within(…)`, is in `AspDeck.Feature`.
-
-In these cases, the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md):
-
-- Another route has the path of a `HealthAnswer`.
-- Two checks in one `HealthAnswer` have the same name.
-- The time limit is zero or above 49 days.
+It returns 200 or 503 too. A check has no time limit there, unless you give `AddCheck` a `timeout`.
 
 ### Let the hoster in
 
-The route of a `HealthAnswer` is a route like any other, so you see in the app
-[who may call it](adr/0026-a-hoster-asks-at-a-route.md):
+You see at the route [who may call it](adr/0026-a-hoster-asks-at-a-route.md):
 
 | If the app has | Write this, so that the hoster gets its answer |
 | --- | --- |
@@ -250,16 +249,16 @@ The route of a `HealthAnswer` is a route like any other, so you see in the app
 | `Https`, and the hoster asks over HTTP | `.Unredirected()` behind the route. Its path can't have a parameter |
 | a `RequestLimit` | `.Unlimited()` behind the route |
 
-**If you forget `.Unredirected()`, a hoster over HTTP gets a 307.** Some hosters take that for a healthy app, even if a
+**If you forget `.Unredirected()`, a hoster over HTTP gets a 307.** Some hosters take that for a healthy app, even if the
 check fails.
 
-Which checks you add to a path depends on what your hoster does when it gets a 503 there:
+What you check depends on what your hoster does when it gets a 503:
 
-| What the hoster does | Which checks to add |
+| What the hoster does | What to check |
 | --- | --- |
-| restarts the app, like a `livenessProbe` of Kubernetes | none, or only checks for problems that a restart fixes |
-| sends visitors to another server, like a `readinessProbe` | checks for problems that only affect one server, such as a full disk |
-| sends you an email | all of them, including the database |
+| restarts the app, like a `livenessProbe` of Kubernetes | nothing, or only problems that a restart fixes |
+| sends visitors to another server, like a `readinessProbe` | problems that only affect one server, such as a full disk |
+| sends you an email | everything, including the database |
 
 If the database is down, a restart doesn't fix it. It only takes your app down as well.
 
@@ -268,14 +267,8 @@ This is what you set at the hoster:
 | Setting | Value |
 | --- | --- |
 | address | the path of your route, over HTTP or HTTPS |
-| time limit | two seconds more than your checks have. The app then answers in time, and you find the reason in the log |
+| time limit | two seconds more than your check has, so the app answers in time |
 | host | a host from your setting `AllowedHosts`. With any other host, the app answers 400 |
-
-If several requests come in at the same time, the checks only run once for all of them. They keep running even if one of the
-callers disconnects.
-
-If a check ignores `cancel`, it keeps running after its time is over. Until it ends, AspDeck doesn't start it again at that
-path, and every new request sees it as failed right away.
 
 ## Limit requests
 
