@@ -65,18 +65,25 @@ sees the address of the proxy. It may also see HTTP although the visitor uses HT
 real protocol, host and IP address of the visitor:
 
 ```csharp
+var login = new OpenIdLogin(settings.Section("Login"));
+
 new WebApp(
     new Url("http://localhost:5001"),
     // nginx runs on the same machine.
     new ReverseProxy("127.0.0.1"),
     new Https(),
     new Routes(
-        new Closed(
-            // After the login, the user comes back
-            // to https://shop.example.
-            new OpenIdLogin(settings.Section("Login")),
-            new Get("/orders", () => "Two green teas")
-        )
+        // After the login, the user comes back
+        // to https://shop.example/login/callback.
+        new RouteGroup("/login",
+            new Get("/", new LoginAnswer(login)),
+            new Post("/callback", new LoginCallbackAnswer(login))
+        ),
+        new RouteGroup("/logout",
+            new Post("/", new LogoutAnswer(login)),
+            new Get("/callback", new LogoutCallbackAnswer(login))
+        ),
+        new Closed(login, new Get("/orders", () => "Two green teas"))
     )
 )
 ```
@@ -385,7 +392,7 @@ first table of [Limit requests](#limit-requests).
 | a request counts for each limit around its route and for the `RequestLimit` | if one limit refuses a request, it still counts for the others |
 | `Retry-After` has the longest wait of all limits | after that time, the next request passes all of them |
 | when an address has used up the limit of a route, it gets 429 there before the login | nobody can keep guessing passwords there. `.UsersBypassAddressLimit()` doesn't change this |
-| the paths of an `OpenIdLogin`, such as `/login`, only count for the `RequestLimit` | they are outside of [every block around a `Closed`](adr/0017-a-closed-takes-its-login.md) |
+| a limit around the [routes of an `OpenIdLogin`](logins.md#log-in-at-a-provider) counts the callbacks too | every login then counts twice, once for `/login` and once for `/login/callback` |
 | a route with a `ShortCircuit()` has no limit | ASP.NET answers it before everything else |
 
 ## Compression

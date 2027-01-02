@@ -19,16 +19,22 @@ using AspDeck.Setting;
 using Microsoft.Extensions.Hosting;
 
 var settings = new AppSettings();
+// The login reads the three settings below.
+var login = new OpenIdLogin(settings.Section("Login"));
 
 await new WebApp(
     new Url("https://localhost:5002"),
     new Routes(
         new Get("/", () => "Open /login?returnUrl=/me"),
-        new Closed(
-            // The login reads the three settings below.
-            new OpenIdLogin(settings.Section("Login")),
-            new Get("/me", (User user) => user)
-        )
+        new RouteGroup("/login",
+            new Get("/", new LoginAnswer(login)),
+            new Post("/callback", new LoginCallbackAnswer(login))
+        ),
+        new RouteGroup("/logout",
+            new Post("/", new LogoutAnswer(login)),
+            new Get("/callback", new LogoutCallbackAnswer(login))
+        ),
+        new Closed(login, new Get("/me", (User user) => user))
     )
 ).RunAsync();
 ```
@@ -49,7 +55,7 @@ await new WebApp(
 
 | You want | Code |
 | --- | --- |
-| to choose the path of the login | `new OpenIdLogin("/staff/login", settings.Section("Staff"))` |
+| a second login for other routes | `new OpenIdLogin("staff", settings.Section("Staff"))` |
 | to read the roles from a different claim than `roles` | `new OpenIdLogin(settings.Section("Login")).RolesFrom("groups")` |
 | users to stay logged in when you replace the container | `new OpenIdLogin(settings.Section("Login"), new FolderLoginKeys("/data/login-keys"))` |
 | a second login for the same routes | `new JoinedLogin(new OpenIdLogin(settings.Section("Login")), new BasicAuthLogin(settings.Section("Script")))` |
@@ -67,8 +73,11 @@ await new WebApp(
 - Without the cookie, a closed route returns 401. It doesn't redirect to the login, so put a link to `/login` on your
   page.
 - To log out, use a form with `method="post"`. A link to `/logout` does nothing.
-- If you have two `OpenIdLogin`, give them different paths. Each one has its own cookie. For example, the logout of
-  `/staff/login` is `/staff/logout`. The provider sends you back to `/staff/login/callback` and `/staff/logout/callback`.
+- Write all four routes of the login, outside of every `Closed`. You can choose their paths. If one is missing or has a
+  value in its path, the app doesn't start, and the message shows the line to write.
+- If you set the response mode `query`, write the `LoginCallbackAnswer` behind a `Get` instead of a `Post`.
+- If you have two `OpenIdLogin`, give the second one a name. Each one has its own cookie and its own four routes, for
+  example below `/staff`.
 - You can use the same login object in several `Closed` and in a `JoinedLogin`.
 - The way back from the provider needs HTTPS. If your app is behind a proxy, add a `ReverseProxy`.
 - Protect the folder of `FolderLoginKeys`. Anyone who can read it can log in as any user.

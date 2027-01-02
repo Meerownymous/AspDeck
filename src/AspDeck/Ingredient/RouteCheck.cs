@@ -20,7 +20,11 @@ public sealed class RouteCheck() : IngredientEnvelope(
             foreach (var complete in app.Services.GetKeyedServices<CancellationTokenSource>(typeof(RouteCheck)))
             {
                 complete.Cancel();
-                RefuseOwnedPath(Routes(app));
+                var routes = Routes(app);
+                RefuseOwnedPath(routes);
+                app.Services
+                    .GetRequiredKeyedService<TaskCompletionSource<RouteEndpoint[]>>(typeof(RouteCheck))
+                    .SetResult(routes);
             }
         }
     )

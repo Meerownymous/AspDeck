@@ -159,7 +159,7 @@ public sealed class AllowedRequestsTests
         var allowedRequests = new AllowedRequests(_ => false);
         var routes =
             new Routes(
-                new Closed(
+                new ProviderRoutes(
                     new OpenIdLogin(new ShopSettings()),
                     new Get("/orders", () => "Green tea")
                 )

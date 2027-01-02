@@ -51,7 +51,7 @@ public sealed class OpenApiRouteTests
                                     new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                                     new Get("/me", (User user) => user)
                                 ).Described(),
-                                new Closed(
+                                new ProviderRoutes(
                                     new OpenIdLogin(new ShopSettings()),
                                     new Open(
                                         new RoleAccess("admin"),
@@ -391,9 +391,11 @@ public sealed class OpenApiRouteTests
                             new BasicAuthLogin(new GivenSettings(("ClientId", "bob"), ("Secret", "black tea"))),
                             new Get("/partners", () => "Green tea")
                         ),
-                        new Closed(new OpenIdLogin(new ShopSettings()), new Get("/people", () => "Green tea")),
-                        new Closed(
-                            new OpenIdLogin("/staff/login", new ShopSettings()),
+                        new ProviderRoutes(new OpenIdLogin(new ShopSettings()), new Get("/people", () => "Green tea")),
+                        new ProviderRoutes(
+                            new OpenIdLogin("staff", new ShopSettings()),
+                            "/staff/login",
+                            "/staff/logout",
                             new Open(new RoleAccess("admin"), new Get("/staff", () => "Green tea"))
                         )
                     ),
@@ -409,7 +411,7 @@ public sealed class OpenApiRouteTests
     public async Task SaysHowToLogIn() =>
         Assert.Equal(
             """
-            {"BasicAuthLogin":{"type":"http","scheme":"basic"},"OpenIdLogin":{"type":"apiKey","name":".AspNetCore.OpenIdLogin%20%2Fstaff%2Flogin","in":"cookie"},"Shop_token":{"type":"apiKey","name":"Authorization","in":"header"}}
+            {"BasicAuthLogin":{"type":"http","scheme":"basic"},"OpenIdLogin":{"type":"apiKey","name":".AspNetCore.OpenIdLogin%20staff","in":"cookie"},"Shop_token":{"type":"apiKey","name":"Authorization","in":"header"}}
             """,
             (
                 await new DescriptionAnswers(
@@ -418,8 +420,10 @@ public sealed class OpenApiRouteTests
                             new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
                             new Get("/customers", () => "Green tea")
                         ),
-                        new Closed(
-                            new OpenIdLogin("/staff/login", new ShopSettings()),
+                        new ProviderRoutes(
+                            new OpenIdLogin("staff", new ShopSettings()),
+                            "/staff/login",
+                            "/staff/logout",
                             new Get("/staff", () => "Green tea")
                         ),
                         new Closed(new ShopTokenLogin(), new Get("/token", () => "Green tea"))
@@ -547,7 +551,7 @@ public sealed class OpenApiRouteTests
             "",
             (
                 await new DescriptionAnswers(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Get("/orders", () => "Green tea"),
                         new Get("/internal", [ExcludeFromDescription] () => "Green tea")
@@ -645,7 +649,7 @@ public sealed class OpenApiRouteTests
                             new Routes(
                                 new OpenApiRoute(new VersionFeature(version)),
                                 new Post("/cups", (Cup cup) => cup),
-                                new Closed(
+                                new ProviderRoutes(
                                     new OpenIdLogin(new ShopSettings()),
                                     new Get("/orders/{id}", (Guid id) => new Order(id))
                                 ).Described()

@@ -58,7 +58,7 @@ end, just as in ASP.NET.
 | What | After the routes are in a group |
 | --- | --- |
 | an address, with or without a `/` at the end | the same answer |
-| a route in a `Closed` | the same login, whose own pages keep their paths |
+| a route in a `Closed` | the same login |
 | an unknown path | still a 404 |
 
 In the description with OpenAPI, the paths may come in another order. If two routes have the same name there, the number

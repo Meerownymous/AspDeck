@@ -45,7 +45,7 @@ public sealed class OpenIdLoginTests
                 provider,
                 new Routes(
                     new Get("/", () => "The start page"),
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Get("/orders", (User user) => $"{user.Name} {user.Email}")
                     )
@@ -84,7 +84,7 @@ public sealed class OpenIdLoginTests
                             builder.Services.AddAuthorization(options => options.FallbackPolicy = options.DefaultPolicy)
                         ),
                         new Routes(
-                            new Closed(
+                            new ProviderRoutes(
                                 new OpenIdLogin(new ShopSettings()),
                                 new RouteGroup("/orders",
                                     new Get("/", () => new Answer(HttpStatusCode.OK, "Green tea")),
@@ -110,7 +110,7 @@ public sealed class OpenIdLoginTests
             (
                 await new HostAnswers(
                     new TestedApp(
-                        new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
+                        new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings())))
                     )
                 ).Answer(path)
             ).Status
@@ -128,12 +128,14 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Get("/orders", () => "Green tea")
                     ),
-                    new Closed(
-                        new OpenIdLogin("/staff/login", new ShopSettings()),
+                    new ProviderRoutes(
+                        new OpenIdLogin("staff", new ShopSettings()),
+                        "/staff/login",
+                        "/staff/logout",
                         new Get("/staff", () => "All orders")
                     )
                 )
@@ -164,7 +166,11 @@ public sealed class OpenIdLoginTests
                 new Routes(
                     new Get("/", () => "The start page"),
                     new Get("/bye", () => "Bye"),
-                    new Closed(new OpenIdLogin(loginPath, new ShopSettings()))
+                    new ProviderRoutes(
+                        new OpenIdLogin(new ShopSettings()),
+                        loginPath,
+                        logoutPath.Split('?')[0]
+                    )
                 )
             );
         await provider.StartAsync();
@@ -188,12 +194,14 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Get("/orders", () => "Green tea")
                     ),
-                    new Closed(
-                        new OpenIdLogin("/staff/login", new ShopSettings()),
+                    new ProviderRoutes(
+                        new OpenIdLogin("staff", new ShopSettings()),
+                        "/staff/login",
+                        "/staff/logout",
                         new Get("/staff", () => "All orders")
                     )
                 )
@@ -222,7 +230,7 @@ public sealed class OpenIdLoginTests
         using var app =
             new ProviderAskingApp(
                 provider,
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings())))
             );
         await provider.StartAsync();
         await app.StartAsync();
@@ -253,7 +261,7 @@ public sealed class OpenIdLoginTests
                             }
                         )
                 ),
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings())))
             );
         await provider.StartAsync();
         await app.StartAsync();
@@ -273,7 +281,7 @@ public sealed class OpenIdLoginTests
         using var app =
             new ProviderAskingApp(
                 provider,
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings())))
             );
         await provider.StartAsync();
         await app.StartAsync();
@@ -301,7 +309,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Get("/orders", () => "Green tea")
                     )
@@ -332,7 +340,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Get("/orders", () => "Green tea")
                     )
@@ -363,7 +371,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 sharedKeys,
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings())))
             );
         using var otherProvider =
             new TestedApp(
@@ -379,7 +387,7 @@ public sealed class OpenIdLoginTests
                 sharedKeys,
                 new Routes(
                     new Get("/", () => "The start page"),
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Get("/orders", () => "Green tea")
                     )
@@ -412,7 +420,7 @@ public sealed class OpenIdLoginTests
     {
         using var app =
             new TestedApp(
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings())))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -434,9 +442,11 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings())),
-                    new Closed(
-                        new OpenIdLogin("/staff/login", new ShopSettings()),
+                    new ProviderRoutes(new OpenIdLogin(new ShopSettings())),
+                    new ProviderRoutes(
+                        new OpenIdLogin("staff", new ShopSettings()),
+                        "/staff/login",
+                        "/staff/logout",
                         new Get("/staff", () => "All orders")
                     )
                 )
@@ -473,7 +483,7 @@ public sealed class OpenIdLoginTests
                         .AddCookie("Copy")
                 ),
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Get("/copy", (HttpContext request) =>
                             Results.SignIn(request.User, authenticationScheme: "Copy")
@@ -511,7 +521,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Open(new RoleAccess("editor"), new Get("/drafts", () => "Green tea")),
                         new Get("/attribute", [Authorize(Roles = "editor")] () => "Green tea"),
@@ -577,7 +587,7 @@ public sealed class OpenIdLoginTests
                     "http://[::1]:3000",
                     "https://b\u00FCcher.example"
                 ),
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings())))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -613,7 +623,7 @@ public sealed class OpenIdLoginTests
                 },
                 new Routes(
                     new Get("/{*path}", (HttpRequest request) => request.GetDisplayUrl()),
-                    new Closed(new OpenIdLogin(new ShopSettings()))
+                    new ProviderRoutes(new OpenIdLogin(new ShopSettings()))
                 )
             );
         await provider.StartAsync();
@@ -650,7 +660,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         rolesFrom switch
                         {
                             "argument" => new OpenIdLogin(new ShopSettings(), new RolesClaim("groups")),
@@ -696,14 +706,16 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings())
                             .RolesFrom("groups"),
                         new Open(new RoleAccess("editor"), new Get("/drafts", () => "Green tea"))
                     ),
-                    new Closed(
-                        new OpenIdLogin("/staff/login", new ShopSettings())
+                    new ProviderRoutes(
+                        new OpenIdLogin("staff", new ShopSettings())
                             .RolesFrom("teams"),
+                        "/staff/login",
+                        "/staff/logout",
                         new Open(new RoleAccess("editor"), new Get("/staff", () => "All orders"))
                     )
                 )
@@ -728,7 +740,7 @@ public sealed class OpenIdLoginTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings())
                             .RolesFrom("")
                     )
@@ -754,7 +766,7 @@ public sealed class OpenIdLoginTests
                 new ProviderAskingApp(
                     provider,
                     new Routes(
-                        new Closed(
+                        new ProviderRoutes(
                             each,
                             new Open(new RoleAccess("editor"), new Get("/drafts", () => "Green tea"))
                         )
@@ -774,15 +786,17 @@ public sealed class OpenIdLoginTests
     }
 
     [Fact]
-    public async Task KeepsPathKeysAndFeaturesBehindSmart()
+    public async Task KeepsNameKeysAndFeaturesBehindSmart()
     {
         var keys = new RamXmlRepository();
         using var app =
             new TestedApp(
                 new Routes(
-                    new Closed(
-                        new OpenIdLogin("/staff/login", new ShopSettings(), keys, new PhoneAskingFeature())
-                            .RolesFrom("groups")
+                    new ProviderRoutes(
+                        new OpenIdLogin("staff", new ShopSettings(), keys, new PhoneAskingFeature())
+                            .RolesFrom("groups"),
+                        "/staff/login",
+                        "/staff/logout"
                     )
                 )
             );
@@ -790,7 +804,7 @@ public sealed class OpenIdLoginTests
         var options =
             app.Services
                 .GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
-                .Get("OpenIdLogin /staff/login provider");
+                .Get("OpenIdLogin staff provider");
 
         Assert.Equal(
             ("/staff/login/callback", 1, true, "groups"),
@@ -813,7 +827,7 @@ public sealed class OpenIdLoginTests
                 provider,
                 new Roles(user => roles[user.Name]),
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Open(new RoleAccess("editor"), new Get("/drafts", () => "Green tea")),
                         new Open(new RoleAccess("admin"), new Get("/settings", () => "dark"))
@@ -845,7 +859,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings("black tea")),
                         new Get("/orders", () => "Green tea")
                     )
@@ -874,7 +888,7 @@ public sealed class OpenIdLoginTests
         using var firstApp =
             new ProviderAskingApp(
                 provider,
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings(), keys)))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings(), keys)))
             );
         using var secondApp =
             new ProviderAskingApp(
@@ -885,7 +899,7 @@ public sealed class OpenIdLoginTests
                         .UseEphemeralDataProtectionProvider()
                 ),
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(
                             new GivenSettings(
                                 ("Authority", "https://provider.example"),
@@ -923,7 +937,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(
                             new ShopSettings(),
                             new FileSystemXmlRepository(folder, NullLoggerFactory.Instance)
@@ -935,7 +949,7 @@ public sealed class OpenIdLoginTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings(), new FolderLoginKeys(folder.FullName)),
                         new Get("/orders", (User user) => user.Name)
                     )
@@ -962,13 +976,13 @@ public sealed class OpenIdLoginTests
         using var firstApp =
             new ProviderAskingApp(
                 provider,
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings(), new RamXmlRepository())))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings(), new RamXmlRepository())))
             );
         using var secondApp =
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings(), new RamXmlRepository()),
                         new Get("/orders", () => "Green tea")
                     )
@@ -998,7 +1012,7 @@ public sealed class OpenIdLoginTests
         using var firstApp =
             new ProviderAskingApp(
                 provider,
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings(), keys)))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings(), keys)))
             );
         using var secondApp =
             new ProviderAskingApp(
@@ -1009,7 +1023,7 @@ public sealed class OpenIdLoginTests
                         .UseEphemeralDataProtectionProvider()
                 ),
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings(), keys),
                         new Get("/orders", (User user) => user.Name)
                     )
@@ -1039,8 +1053,8 @@ public sealed class OpenIdLoginTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Closed(new OpenIdLogin(new ShopSettings(), customerKeys)),
-                    new Closed(new OpenIdLogin("/staff/login", new ShopSettings(), staffKeys))
+                    new ProviderRoutes(new OpenIdLogin(new ShopSettings(), customerKeys)),
+                    new ProviderRoutes(new OpenIdLogin("staff", new ShopSettings(), staffKeys), "/staff/login", "/staff/logout")
                 )
             );
         await app.StartAsync();
@@ -1062,7 +1076,7 @@ public sealed class OpenIdLoginTests
                         new GivenLoggerProvider(new MessageNotingLogger(lines))
                     )
                 ),
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings(), new UnreachableXmlRepository())))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings(), new UnreachableXmlRepository())))
             );
         await app.StartAsync();
 
@@ -1081,7 +1095,7 @@ public sealed class OpenIdLoginTests
         using var provider = new ProviderApp("ada");
         await provider.StartAsync();
         var request = new HttpRequestMessage(HttpMethod.Get, path);
-        request.Headers.Add("Cookie", $".AspNetCore.OpenIdLogin%20%2Flogin=CfDJ8{new string('A', 60)}");
+        request.Headers.Add("Cookie", $".AspNetCore.OpenIdLogin=CfDJ8{new string('A', 60)}");
 
         Assert.Equal(
             status,
@@ -1091,7 +1105,7 @@ public sealed class OpenIdLoginTests
                         provider,
                         new Routes(
                             new Get("/products", () => "Green tea"),
-                            new Closed(
+                            new ProviderRoutes(
                                 new OpenIdLogin(new ShopSettings(), new UnreachableXmlRepository()),
                                 new Get("/orders", () => "Two green teas")
                             )
@@ -1119,7 +1133,7 @@ public sealed class OpenIdLoginTests
                     )
                 ),
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings(secret)),
                         new Get("/orders", () => "Fennel")
                     )
@@ -1152,7 +1166,7 @@ public sealed class OpenIdLoginTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(
                             new GivenSettings(("Authority", authority), ("ClientId", clientId), ("Secret", secret))
                         )
@@ -1175,7 +1189,7 @@ public sealed class OpenIdLoginTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(
                             new GivenSettings(
                                 new[]
@@ -1198,23 +1212,47 @@ public sealed class OpenIdLoginTests
     }
 
     [Theory]
-    [InlineData("/login", "/login", "/login")]
-    [InlineData("/login", "/Login", "/login")]
-    [InlineData("/login", "/login/", "/login")]
-    [InlineData("staff/login", "/login", "staff/login")]
+    [InlineData("/login", "/login", "GET /login")]
+    [InlineData("/login", "/Login", "GET /login")]
+    [InlineData("/login", "/login/", "GET /login")]
     [InlineData("/{shop}/login", "/login", "/{shop}/login")]
+    [InlineData("/", "/login", "can't have the path /.")]
     public async Task RefusesUnusableLoginPathBeforeStart(string firstPath, string secondPath, string namedPath)
     {
         using var app =
             new TestedApp(
                 new Routes(
-                    new Closed(new OpenIdLogin(firstPath, new ShopSettings())),
-                    new Closed(new OpenIdLogin(secondPath, new ShopSettings()))
+                    new ProviderRoutes(new OpenIdLogin(new ShopSettings()), firstPath, "/logout"),
+                    new ProviderRoutes(new OpenIdLogin("staff", new ShopSettings()), secondPath, "/staff/logout")
                 )
             );
 
         Assert.Contains(
             namedPath,
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("", "OpenIdLogin")]
+    [InlineData("staff", "OpenIdLogin staff")]
+    [InlineData("Staff", "OpenIdLogin staff")]
+    public async Task RefusesSecondLoginWithSameNameBeforeStart(string name, string namedLogin)
+    {
+        using var app =
+            new TestedApp(
+                new Routes(
+                    new ProviderRoutes(new OpenIdLogin(name, new ShopSettings())),
+                    new ProviderRoutes(
+                        new OpenIdLogin(name.ToLowerInvariant(), new ShopSettings()),
+                        "/staff/login",
+                        "/staff/logout"
+                    )
+                )
+            );
+
+        Assert.Contains(
+            $"Two logins of the app are called {namedLogin}.",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
@@ -1230,7 +1268,11 @@ public sealed class OpenIdLoginTests
             new TestedApp(
                 new Routes(
                     new RouteGroup(group, new Get(path, () => "Our own page")),
-                    new Closed(new OpenIdLogin($"{group}/login", new ShopSettings()))
+                    new ProviderRoutes(
+                        new OpenIdLogin(new ShopSettings()),
+                        $"{group}/login",
+                        $"{group}/logout"
+                    )
                 )
             );
 
@@ -1269,7 +1311,7 @@ public sealed class OpenIdLoginTests
                                                 .RequireHost("admin.example")
                                     )
                             },
-                            new Closed(new OpenIdLogin(new ShopSettings()))
+                            new ProviderRoutes(new OpenIdLogin(new ShopSettings()))
                         )
                     )
                 ).Answer("/login")
@@ -1287,7 +1329,7 @@ public sealed class OpenIdLoginTests
                 new TestedApp(
                     new TestLogin("ada"),
                     new Routes(
-                        new Closed(
+                        new ProviderRoutes(
                             rolesFrom == "argument"
                                 ? new OpenIdLogin(new ShopSettings(), new RolesClaim("groups"))
                                 : new OpenIdLogin(new ShopSettings())
@@ -1305,7 +1347,7 @@ public sealed class OpenIdLoginTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(
                             new GivenSettings(
                                 ("Authority", "http://localhost:8080/realms/shop"),

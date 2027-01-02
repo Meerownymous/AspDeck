@@ -65,7 +65,7 @@ public sealed class HttpsTests
                 new StaticFiles(),
                 new FallbackPage(),
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Get("/orders", () => "Green tea")
                     )

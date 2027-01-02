@@ -105,7 +105,7 @@ The login and the limit always run first, even if you put them inside the `Inter
 | The function doesn't run for an unknown path, a 405 for another method or a 415 for a body without JSON. | ASP.NET finds no route inside the `Intercepted` for these requests. |
 | The function also runs around a route with a `ShortCircuit()`. There, no login, limit or check for other websites runs before it. | ASP.NET skips them for such a route. In a `Closed`, the route itself still answers 500. |
 | If a route inside passes its requests on to another endpoint, as `MapFallbackToController` does, the app doesn't start. | The function would not run for that endpoint. |
-| The function doesn't run for the paths of an `OpenIdLogin`, such as `/login`. | These paths are outside [every block around a `Closed`](adr/0017-a-closed-takes-its-login.md). |
+| The function doesn't run for the callbacks of an `OpenIdLogin`, such as `/login/callback`. | The login answers them before any route runs. |
 | If the route throws, `next` throws too. | [`OnError`](errors-and-logs.md) only answers after the exception has left your function. |
 | You find the cancellation token of the request in `context.RequestAborted`. | The function has no `cancel` parameter. |
 

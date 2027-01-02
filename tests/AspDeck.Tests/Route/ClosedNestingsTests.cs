@@ -122,7 +122,8 @@ public sealed class ClosedNestingsTests
                     .Select(IRoute (blocks, index) => new RouteGroup($"/{index}", new NestedRoute(blocks, login)))
                     .ToArray()
             ),
-            new Closed(new OpenIdLogin("/staff/login", new ShopSettings())),
+            new ProviderPages(login),
+            new ProviderRoutes(new OpenIdLogin("staff", new ShopSettings()), "/staff/login", "/staff/logout"),
             new CookieRoute("Cookies", "admin")
         ];
         using var provider = new ProviderApp("ada", "admin");

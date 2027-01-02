@@ -439,18 +439,32 @@ This login needs one more package:
 dotnet add package AspDeck.OpenId
 ```
 
-In `Program.cs` we add `using AspDeck.OpenId;` and change the login:
+In `Program.cs` we add `using AspDeck.OpenId;`. The login gets a name, because we need it in five places:
+
+```csharp
+var login = new OpenIdLogin(settings.Section("Login"));
+```
+
+Then we write its four routes next to our own:
 
 ```csharp
 new Routes(
-    new ShopRoutes(
-        new OpenIdLogin(settings.Section("Login")),
-        orders
-    )
+    new RouteGroup("/login",
+        new Get("/", new LoginAnswer(login)),
+        new Post("/callback", new LoginCallbackAnswer(login))
+    ),
+    new RouteGroup("/logout",
+        new Post("/", new LogoutAnswer(login)),
+        new Get("/callback", new LogoutCallbackAnswer(login))
+    ),
+    new ShopRoutes(login, orders)
 )
 ```
 
-The routes and the tests stay as they are. But we delete the line with `Roles`. With many providers, people can choose
+The two callbacks are for the provider, which sends the user back to them. If we forget one of the four routes, the app
+doesn't start and shows us the missing line.
+
+`ShopRoutes` and the tests stay as they are. But we delete the line with `Roles`. With many providers, people can choose
 their own name, and we do not want a stranger who is called `anna` to see all orders. There are two safe ways to give
 someone the role:
 
@@ -488,7 +502,7 @@ Then we change the address in `Program.cs`:
 new Url("https://localhost:5002")
 ```
 
-The app has two new paths now, `/login` and `/logout`. We use them in `index.html`, below the list:
+We use `/login` and `/logout` in `index.html`, below the list:
 
 ```html
 <a href="/login?returnUrl=/">Log in</a>
@@ -732,10 +746,11 @@ new version, and all users have to log in again. So we choose a folder for the k
 We add `using AspDeck.LoginKey;` to `Program.cs` and change the login:
 
 ```csharp
-new OpenIdLogin(
-    settings.Section("Login"),
-    new FolderLoginKeys(settings.Value("Shop:LoginKeys"))
-)
+var login =
+    new OpenIdLogin(
+        settings.Section("Login"),
+        new FolderLoginKeys(settings.Value("Shop:LoginKeys"))
+    );
 ```
 
 For our machine we put the folder into `appsettings.json`:
@@ -889,6 +904,11 @@ using AspDeck.OpenId;
 
 var settings = new AppSettings();
 var orders = new Orders();
+var login =
+    new OpenIdLogin(
+        settings.Section("Login"),
+        new FolderLoginKeys(settings.Value("Shop:LoginKeys"))
+    );
 
 var app =
     new WebApp(
@@ -904,13 +924,15 @@ var app =
             new Get("/health", () => "ok")
                 .Unredirected()
                 .Unlimited(),
-            new ShopRoutes(
-                new OpenIdLogin(
-                    settings.Section("Login"),
-                    new FolderLoginKeys(settings.Value("Shop:LoginKeys"))
-                ),
-                orders
-            )
+            new RouteGroup("/login",
+                new Get("/", new LoginAnswer(login)),
+                new Post("/callback", new LoginCallbackAnswer(login))
+            ),
+            new RouteGroup("/logout",
+                new Post("/", new LogoutAnswer(login)),
+                new Get("/callback", new LogoutCallbackAnswer(login))
+            ),
+            new ShopRoutes(login, orders)
         ),
         new Cycle(
             "count orders",
