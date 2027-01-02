@@ -35,7 +35,7 @@ Middleware for the whole app runs at one of three places. A request goes through
 | `BeforeLogin` | every request that isn't answered with a file |
 | `BeforeRoute` | every request that gets past the [limit](production.md#limit-requests) and the login |
 
-The ingredients that answer earlier are `Health`, [`Https`](production.md#https) and
+The ingredients that answer earlier are [`Https`](production.md#https) and
 [`AllowedOrigins`](frontend.md#call-the-app-from-another-website). `app.Use` comes from `Microsoft.AspNetCore.Builder`.
 
 If two ingredients act at the same place, AspDeck

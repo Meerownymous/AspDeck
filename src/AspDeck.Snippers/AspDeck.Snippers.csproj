@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <IsRoslynComponent>true</IsRoslynComponent>
+        <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+        <DebugType>embedded</DebugType>
+    </PropertyGroup>
+
+    <!-- Snippers.Boilerplate gives each rule this category and this page. -->
+    <PropertyGroup>
+        <SnippersRuleCategory>AspDeck.Snippers</SnippersRuleCategory>
+        <SnippersRulePage>https://github.com/Meerownymous/AspDeck/blob/main/docs/rules/{id}.md</SnippersRulePage>
+    </PropertyGroup>
+
+    <!-- One pack makes both packages: the target PackTolerant packs the project a second time. -->
+    <PropertyGroup>
+        <Strictness Condition="'$(Strictness)' == ''">Harsh</Strictness>
+        <PackageId>AspDeck.Snippers.$(Strictness)</PackageId>
+        <Description Condition="'$(Strictness)' == 'Harsh'">The rules of AspDeck for the layout of routes. Breaking one fails the build. AspDeck.Snippers.Tolerant has the same rules and warns.</Description>
+        <Description Condition="'$(Strictness)' == 'Tolerant'">The rules of AspDeck for the layout of routes. Breaking one is a warning. AspDeck.Snippers.Harsh has the same rules and fails the build.</Description>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageProjectUrl>https://github.com/Meerownymous/AspDeck</PackageProjectUrl>
+    </PropertyGroup>
+
+    <!-- The packages hold an analyzer and no library, so they bring no dependency and are passed on to nobody. -->
+    <PropertyGroup>
+        <DevelopmentDependency>true</DevelopmentDependency>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+        <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackRules</TargetsForTfmSpecificContentInPackage>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
+        <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" PrivateAssets="all" />
+        <PackageReference Include="Snippers.Boilerplate" Version="0.1.0-preview.14" PrivateAssets="all" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="/" />
+    </ItemGroup>
+
+    <!--
+      Harsh is the severity each rule has by itself, and AspDeck.Snippers.globalconfig makes Tolerant of it.
+
+      The assembly lies in build/, where AspDeck.Snippers.targets names it. NuGet hands the content of analyzers/ on to every
+      project that references the one with the package, and there the rules would run without their severities.
+    -->
+    <Target Name="PackRules">
+        <ItemGroup>
+            <TfmSpecificPackageFile Include="$(TargetPath)" PackagePath="build" />
+            <TfmSpecificPackageFile Include="AspDeck.Snippers.targets" PackagePath="build/$(PackageId).targets" />
+            <TfmSpecificPackageFile Condition="'$(Strictness)' == 'Tolerant'" Include="AspDeck.Snippers.globalconfig" PackagePath="build" />
+        </ItemGroup>
+    </Target>
+
+    <Target Name="PackTolerant" AfterTargets="Pack" Condition="'$(Strictness)' == 'Harsh'">
+        <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Pack" Properties="Strictness=Tolerant;NoBuild=true" />
+    </Target>
+
+</Project>

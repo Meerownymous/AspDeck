@@ -1266,9 +1266,10 @@ public sealed class OpenIdLoginTests
             new TestedApp(
                 new Routes(
                     new RouteGroup(group, new Get(path, () => "Our own page")),
-                    new RouteGroup(
-                        group,
-                        new ProviderRoutes(new OpenIdLogin(new ShopSettings()))
+                    new ProviderRoutes(
+                        new OpenIdLogin(new ShopSettings()),
+                        $"{group}/login",
+                        $"{group}/logout"
                     )
                 )
             );

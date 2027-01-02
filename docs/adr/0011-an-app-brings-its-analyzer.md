@@ -13,6 +13,8 @@ new Get("/orders").Taking(new JsonBody<NewOrder>())
 [`DECK1002_DroppedTask`](0052-work-is-waited-for-or-stops-the-build.md) stops the build if your code drops a `Task`,
 and [`DECK1003_UnansweredRefusal`](0057-a-common-refusal-has-a-usual-answer.md) if a refusal has no answer.
 
+Rules of style are in [`AspDeck.Snippers`](../../src/AspDeck.Snippers/README.md).
+
 An app can turn a warning into an error in `.editorconfig`:
 `dotnet_diagnostic.DECK1001_UnfillableRecord.severity = error`.
 
@@ -32,7 +34,7 @@ Nobody installs a package they don't know.
   its start.
 - Nor does it see a `JsonBody` created outside its route, or in an `HttpMethodRoute`.
 
-The analyzer stays on a version of Roslyn that every SDK of .NET 10 can load.
+Its version of Roslyn loads in every SDK of .NET 10.
 
 ## Rejected
 

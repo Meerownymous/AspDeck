@@ -17,8 +17,7 @@ public sealed class PutTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Put(
-                        "/orders/{number}",
+                    new Put("/orders/{number}",
                         (int number, NewOrder order) => $"Order {number} is {order.Item}"
                     )
                 )

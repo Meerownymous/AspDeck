@@ -13,7 +13,7 @@ An app does not start in twelve cases:
 - A login or a policy isn't ready when the app starts.
 - A `JoinedLogin` is empty.
 - A route that is open to everyone [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md).
-- A route answers the path of a login, [a `Health`](0026-a-hoster-asks-at-health.md) or
+- A route answers the path of a login or of
   [the description](0030-an-app-describes-its-routes.md).
 - A file [answers the path of a route](0038-a-file-leaves-a-fixed-path-to-its-route.md).
 - ASP.NET would open a route in a `Closed`, for example because of `[AllowAnonymous]`, or
@@ -28,7 +28,7 @@ An app does not start in twelve cases:
 | `ReverseProxy` | [an address](0025-an-app-names-its-proxy.md) |
 | `AllowedOrigins` | [an origin](0027-an-app-names-the-websites-that-may-call-it.md) |
 | a limit | [a number](0029-a-caller-has-a-limit-of-requests.md) |
-| `OpenIdLogin` | [one of its four routes](0019-an-app-writes-the-routes-of-a-login.md) |
+| `OpenIdLogin` | [one of its four routes](../logins.md#log-in-at-a-provider) |
 | `Cycle` | [a pause](0031-a-cycle-runs-as-the-app-starts.md) |
 
 The exception names the ingredients at fault.

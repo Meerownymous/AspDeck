@@ -66,8 +66,7 @@ public sealed class LateRouteChangeTests
                     new TestedApp(
                         new LateChangedRoutes(
                             group =>
-                                new RouteGroup(
-                                    target == "a group in a RouteGroup" ? "/shop" : "",
+                                new RouteGroup(target == "a group in a RouteGroup" ? "/shop" : "",
                                     new GivenClientLogin("ada", "green tea")
                                         .Route(),
                                     group

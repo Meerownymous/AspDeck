@@ -28,8 +28,7 @@ public sealed class LargeFileTests
             new WebApp(
                 new Url(url),
                 new Routes(
-                    new Post(
-                        "/large",
+                    new Post("/large",
                         [RequestSizeLimit(40_000_000)] (Stream body) => body.CopyToAsync(Stream.Null)
                     ),
                     new Post("/usual", (Stream body) => body.CopyToAsync(Stream.Null))
@@ -56,8 +55,7 @@ public sealed class LargeFileTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Post(
-                        "/videos",
+                    new Post("/videos",
                         async (Stream video) =>
                         {
                             firstByte.TrySetResult(await video.ReadAsync(new byte[1]));
@@ -93,12 +91,10 @@ public sealed class LargeFileTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Post(
-                        "/videos",
+                    new Post("/videos",
                         (Stream video, CancellationToken cancel) => videos.Save(video, cancel)
                     ),
-                    new Get(
-                        "/videos/{id}",
+                    new Get("/videos/{id}",
                         Results<PhysicalFileHttpResult, NotFound> (Guid id) =>
                             videos.Has(id)
                                 ? TypedResults.PhysicalFile(

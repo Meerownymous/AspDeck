@@ -28,17 +28,14 @@ public sealed class CallbackPathsTests
             new ProviderAskingApp(
                 provider,
                 new Routes(
-                    new RouteGroup(
-                        "/team",
-                        new RouteGroup(
-                            "/enter",
+                    new RouteGroup("/team",
+                        new RouteGroup("/enter",
                             [
                                 new Get("/", new LoginAnswer(login)),
                                 .. callbacks.Where((_, index) => methods == "both" || index == (methods == "post" ? 1 : 0))
                             ]
                         ),
-                        new RouteGroup(
-                            "/leave",
+                        new RouteGroup("/leave",
                             new Post("/", new LogoutAnswer(login)),
                             new Get("/back", new LogoutCallbackAnswer(login))
                         )

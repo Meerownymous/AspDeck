@@ -61,8 +61,7 @@ public sealed class RoleAccessTests
                         new Routes(
                             new Open(
                                 new RoleAccess("editor"),
-                                new RouteGroup(
-                                    "/articles",
+                                new RouteGroup("/articles",
                                     new Open(
                                         new RoleAccess("admin"),
                                         new Get("/drafts", () => "Green tea")

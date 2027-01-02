@@ -37,7 +37,7 @@ An app may have one login for customers, one for staff and one for programs, eac
 - The login of a `Closed` and its schemes are never the default of the app. A sign-in must name its scheme.
 - An app doesn't start if a `Closed` is inside another, or if ASP.NET would open a route inside it.
 - If ASP.NET skips the check of a caller, a closed route answers 500.
-- The routes [of an `OpenIdLogin`](0019-an-app-writes-the-routes-of-a-login.md) are outside each `Closed`.
+- The routes [of an `OpenIdLogin`](../logins.md#log-in-at-a-provider) are outside each `Closed`.
 - An unknown path gets 404 or [a page](0023-an-unknown-path-gets-the-page.md).
 - A test calls each nesting of AspDeck's routes, and fails if it lacks a new route or login.
 

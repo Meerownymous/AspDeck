@@ -16,6 +16,8 @@ public sealed class NestedRoute(string[] blocks, int requests, ILogin login) : R
         "OpenForEveryone" => new Open(new EveryoneAccess(), new NestedRoute(blocks[1..], requests, login)),
         "OpenForAdmin" => new Open(new RoleAccess("admin"), new NestedRoute(blocks[1..], requests, login)),
         "Uncompressed" => new Uncompressed(new NestedRoute(blocks[1..], requests, login)),
+        "Unlimited" => new Unlimited(new NestedRoute(blocks[1..], requests, login)),
+        "Unredirected" => new Unredirected(new NestedRoute(blocks[1..], requests, login)),
         "Intercepted" =>
             new Intercepted(
                 (context, next) => next(context),

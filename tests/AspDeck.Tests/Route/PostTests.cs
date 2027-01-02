@@ -18,8 +18,7 @@ public sealed class PostTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Post(
-                        "/orders",
+                    new Post("/orders",
                         (NewOrder order) => $"Ordered {order.Item}"
                     )
                 )

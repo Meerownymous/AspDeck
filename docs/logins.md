@@ -129,7 +129,8 @@ Link to the login from a page, and say where the user should go after it:
 ```
 
 The user logs in at the provider and comes back to `/orders`. A cookie keeps them logged in until they close the browser or
-stay away for 14 days. Without that cookie, every route in the `Closed` returns 401.
+stay away for 14 days. Without that cookie, every route in the `Closed` [returns
+401](adr/0019-a-closed-route-does-not-redirect.md).
 
 The `returnUrl` can be a page of your app or of a [website that you allow](frontend.md#call-the-app-from-another-website).
 With any other address, the user goes to `/`.
@@ -186,15 +187,16 @@ The app doesn't start if something is wrong with these routes. The message shows
 | one of the four routes is missing | the route from the message |
 | an answer has two paths | one of them |
 | a path has a value, such as `/{shop}/login` | a fixed path, because the provider has to know it |
-| a route is in a `Closed` | the route next to the `Closed`, because nobody is logged in yet |
+| one of the routes is in a `Closed` | the route next to the `Closed`, because nobody is logged in yet |
 | another route has the path of a callback | another path for one of them |
 
-Most providers send a user back with a `POST`. If you set the response mode `query` with a
-[feature](errors-and-logs.md#features), the user comes back with a `GET`. Then the `LoginCallbackAnswer` needs a `Get`. If
-your provider may do both, write a `Get` and a `Post` with the same path.
+A provider sends a user back with a `POST`, so the code of the login never gets into a log of URLs. If the provider refuses
+a login, the `LoginCallbackAnswer` returns 401, and the log has the reason.
 
-If your app has customers and staff, give it two logins. The second one needs a name, which
-[also names its cookie](adr/0019-an-app-writes-the-routes-of-a-login.md):
+If you set the response mode `query` with a [feature](errors-and-logs.md#features), the user comes back with a `GET`. Then
+the `LoginCallbackAnswer` needs a `Get`. If your provider may do both, write a `Get` and a `Post` with the same path.
+
+If your app has customers and staff, give it two logins. The second one needs a name, which also names its cookie:
 
 ```csharp
 var login = new OpenIdLogin(settings.Section("Login"));
@@ -357,8 +359,7 @@ new Closed(
     // GET /me returns the user as JSON.
     new Get("/me", (User user) => user),
     // POST /orders saves the order for this user.
-    new Post(
-        "/orders",
+    new Post("/orders",
         (User user, NewOrder order) =>
             orders.Save(user.Id, order.Item)
     )

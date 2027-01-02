@@ -13,6 +13,7 @@ public sealed class BodyRefusingCaseAnswerTests
     [InlineData("no content", HttpStatusCode.NoContent)]
     [InlineData("not found", HttpStatusCode.NotFound)]
     [InlineData("conflict", HttpStatusCode.Conflict)]
+    [InlineData("unavailable", HttpStatusCode.ServiceUnavailable)]
     [InlineData("own", HttpStatusCode.Gone)]
     public async Task SendsAnswerWithoutBody(string name, HttpStatusCode status) =>
         Assert.Equal(
@@ -29,6 +30,7 @@ public sealed class BodyRefusingCaseAnswerTests
                                     ["no content"] = new NoContent204(),
                                     ["not found"] = new NotFound404(),
                                     ["conflict"] = new Conflict409(),
+                                    ["unavailable"] = new Unavailable503(),
                                     ["own"] = new Gone()
                                 }[name]
                             )

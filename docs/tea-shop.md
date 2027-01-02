@@ -665,20 +665,23 @@ days. Do not use it behind a proxy without the `ReverseProxy`, or it [redirects 
 > **Ada:** As a user, I want the shop back soon if it hangs.\
 > **Dev:** As a developer, I want the server to notice this and restart the app.
 
-An app can hang and still look like it is running. So we give the server an address where it can check:
+An app can hang and still look like it is running. So we give the server a route where it can check:
 
 ```csharp
-new Health()
+new Get("/health", () => "ok")
+    // The system may ask over HTTP,
+    .Unredirected()
+    // and as often as it wants.
+    .Unlimited()
 ```
 
-The app now sends a 200 at `/health`, and the system that runs our app can ask there. If it gets no answer, it can
-restart the app. We can also [add checks](production.md#health-checks), for example for the disk. If one of them fails,
-the app sends a 503.
+The app now sends a 200 at `/health`. If the system that runs our app gets no answer there, it can restart the app. We can
+also [check something there](production.md#health-checks), for example the disk, and send a 503 if it is full.
 
 | What to know | Why |
 | --- | --- |
 | do not check the database there | many systems restart the app after a 503, and a restart would not help the database |
-| a check has to be fast | everyone can call `/health`, even without a login |
+| a check has to be fast | everyone can call `/health`, because the route is outside of the `Closed` |
 | the system has to use a host name from `AllowedHosts` | with any other name it gets a 400 |
 
 ## A limit stops a caller who asks too often
@@ -912,13 +915,15 @@ var app =
         new Url(settings.Value("Shop:Url")),
         new ReverseProxy("127.0.0.1"),
         new Https(),
-        new Health(),
         new RequestLimit(100, TimeSpan.FromMinutes(1)),
         new ResponseCompression()
             .AlsoOverHttps(),
         new NoForeignFrames(),
         new StaticFiles(),
         new Routes(
+            new Get("/health", () => "ok")
+                .Unredirected()
+                .Unlimited(),
             new RouteGroup("/login",
                 new Get("/", new LoginAnswer(login)),
                 new Post("/callback", new LoginCallbackAnswer(login))

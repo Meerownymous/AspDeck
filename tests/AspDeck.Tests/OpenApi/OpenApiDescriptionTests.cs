@@ -12,6 +12,7 @@ using AspDeck.Tests.OpenId;
 using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -130,8 +131,7 @@ public sealed class OpenApiDescriptionTests
                             ),
                             new OpenApiDescription().WithClosed(),
                             new Routes(
-                                new RouteGroup(
-                                    "/shop",
+                                new RouteGroup("/shop",
                                     new OpenApiRoute(),
                                     new Get("/tea", () => "Green tea"),
                                     new Closed(new ShopTokenLogin(), new Get("/orders", () => "Green tea"))
@@ -176,7 +176,7 @@ public sealed class OpenApiDescriptionTests
                 new OpenApiDescription(new ShopTitleFeature()),
                 new Routes(new Get("/tea", () => "Green tea")),
                 new JsonRules(new GivenJsonRules(options => options.WriteIndented = true)),
-                new Health()
+                new OnError(_ => Results.Text("Sorry"))
             )
         )
             names.Add(

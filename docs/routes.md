@@ -14,8 +14,7 @@ public sealed record Order(Guid Id, string Item);
 ```csharp
 new Routes(
     // GET /orders/{id} returns the order as JSON.
-    new Get(
-        "/orders/{id}",
+    new Get("/orders/{id}",
         (Guid id) => new Order(id, "Green tea")
     )
 )
@@ -51,14 +50,12 @@ public sealed record NewOrder(string Item);
 ```csharp
 new Routes(
     // POST /orders reads {"item": "Green tea"} as a NewOrder.
-    new Post(
-        "/orders",
+    new Post("/orders",
         (NewOrder order) => new Order(Guid.NewGuid(), order.Item)
     ),
     // PUT /orders/{id} reads the id from the path
     // and the order from the body.
-    new Put(
-        "/orders/{id}",
+    new Put("/orders/{id}",
         (Guid id, NewOrder order) => new Order(id, order.Item)
     ),
     // DELETE /orders/{id} only needs the id.
@@ -138,7 +135,7 @@ If a method takes many values, it's often clearer to put them into a record.
 | Answer | What it sends |
 | --- | --- |
 | `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the value as JSON |
-| `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
+| `NoContent204`, `NotFound404`, `Conflict409`, `Unavailable503` | 204, 404, 409 or 503 without a body |
 
 ### A value from the query
 

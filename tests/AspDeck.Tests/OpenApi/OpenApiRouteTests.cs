@@ -38,8 +38,7 @@ public sealed class OpenApiRouteTests
                         new TestedApp(
                             new Routes(
                                 new OpenApiRoute(),
-                                new RouteGroup(
-                                    "/orders",
+                                new RouteGroup("/orders",
                                     new Get("/", (int page, string? word) => new Order(Guid.Empty)),
                                     new Get("/{id:guid}", (Guid id) => new Order(id)),
                                     new Put("/{id:guid}", (Guid id, NewOrder order) => order),
@@ -150,8 +149,7 @@ public sealed class OpenApiRouteTests
                 await new DescriptionAnswers(
                     new JoinedRoute(
                         new Get("/tea", () => "Green tea"),
-                        new RouteGroup(
-                            "/shop",
+                        new RouteGroup("/shop",
                             new Post("/", () => "Green tea"),
                             new Uncompressed(
                                 new RouteGroup("/orders/{id}",
@@ -163,8 +161,7 @@ public sealed class OpenApiRouteTests
                         ),
                         new Closed(
                             new ShopTokenLogin(),
-                            new RouteGroup(
-                                "/closed",
+                            new RouteGroup("/closed",
                                 new Get("/", () => "Green tea"),
                                 new Open(new EveryoneAccess(), new Get("/open", () => "Green tea"))
                             )

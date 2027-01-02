@@ -26,8 +26,6 @@ see it.
 ## Consequences
 
 - An `IAccess` takes the token. If an app has written one without the parameter, it no longer compiles.
-- For a health check, the token says that its time is over, because [several requests](0026-a-hoster-asks-at-health.md)
-  wait for it.
 - A decorator has to pass the token on. The compiler doesn't tell you if you forget it.
 - If the browser goes away, an `OperationCanceledException` ends the request. The route stays closed, and the log has no
   error.

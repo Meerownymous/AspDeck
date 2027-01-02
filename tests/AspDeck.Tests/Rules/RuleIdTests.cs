@@ -1,4 +1,5 @@
 using AspDeck.Rules;
+using AspDeck.Snippers;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Xunit;
 
@@ -12,10 +13,16 @@ public sealed class RuleIdTests
             [
                 $"DECK1001_{nameof(UnfillableRecordRule)}",
                 $"DECK1002_{nameof(DroppedTaskRule)}",
-                $"DECK1003_{nameof(UnansweredRefusalRule)}"
+                $"DECK1003_{nameof(UnansweredRefusalRule)}",
+                $"DECK2001_{nameof(RoutePathLineRule)}"
             ],
-            new DiagnosticAnalyzer[] { new UnfillableRecordRule(), new DroppedTaskRule(), new UnansweredRefusalRule() }
-                .SelectMany(rule => rule.SupportedDiagnostics)
+            new DiagnosticAnalyzer[]
+                {
+                    new UnfillableRecordRule(),
+                    new DroppedTaskRule(),
+                    new UnansweredRefusalRule(),
+                    new RoutePathLineRule()
+                }.SelectMany(rule => rule.SupportedDiagnostics)
                 .Select(diagnostic => $"{diagnostic.Id}Rule")
         );
 }

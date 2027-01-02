@@ -32,8 +32,7 @@ public sealed class ClosedTests
                             new Get("/products", () => "Green tea"),
                             new Closed(
                                 new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
-                                new RouteGroup(
-                                    "/orders",
+                                new RouteGroup("/orders",
                                     new Get("/", () => "Two green teas"),
                                     new Get("/{id}", (int id) => id),
                                     new Open(
@@ -289,8 +288,7 @@ public sealed class ClosedTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new RouteGroup(
-                        "/shop",
+                    new RouteGroup("/shop",
                         new Open(
                             new EveryoneAccess(),
                             new Closed(
