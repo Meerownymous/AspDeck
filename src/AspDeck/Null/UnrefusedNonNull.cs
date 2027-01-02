@@ -16,17 +16,17 @@ public sealed class UnrefusedNonNull<TOutcome>(
     return
         declared.IsAssignableTo(typeof(IRefusal))
             ? throw new InvalidOperationException(
-                $"The work refused: {refusalAsText((declared.Name.Split('`')[0], content))}"
+                $"The work refused: {refusalAsText((declared.Name.Split('`')[0], content()))}"
             )
             : outcome;
 })
 {
-    private static (Type Declared, string Content) DeclaredCase(TOutcome outcome) =>
+    private static (Type Declared, Func<string> Content) DeclaredCase(TOutcome outcome) =>
         Enumerable
             .Repeat(outcome, 1)
             .OfType<IOneOf>()
-            .Select(union => (Cases(typeof(TOutcome))[union.Index], $"{union.Value}"))
-            .Append((typeof(TOutcome), $"{outcome}"))
+            .Select<IOneOf, (Type, Func<string>)>(union => (Cases(typeof(TOutcome))[union.Index], () => $"{union.Value}"))
+            .Append((typeof(TOutcome), () => $"{outcome}"))
             .First();
 
     private static Type[] Cases(Type union) =>

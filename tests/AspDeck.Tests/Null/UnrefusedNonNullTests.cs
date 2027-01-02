@@ -16,6 +16,16 @@ public sealed class UnrefusedNonNullTests
         );
 
     [Fact]
+    public void WritesNoTextOfGoodOutcome()
+    {
+        var texts = new List<string>();
+        new UnrefusedNonNull<IFormattable>(new NotingFormattable(texts), refusal => refusal.Kind)
+            .Value();
+
+        Assert.Empty(texts);
+    }
+
+    [Fact]
     public void RefusesRefusalWithKindAndContent() =>
         Assert.Equal(
             "The work refused: NoSuch, NoSuch { 7 }",
