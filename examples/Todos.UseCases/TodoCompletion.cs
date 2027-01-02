@@ -8,6 +8,6 @@ namespace Todos.UseCases;
 /// Marks a todo as done.
 /// </summary>
 public sealed class TodoCompletion(ITodos todos)
-    : UseCaseEnvelope<Guid, OneOf<Todo, NoSuch<Guid>>>(id =>
+    : UseCaseEnvelope<Guid, OneOf<Done, NoSuch<Guid>>>(id =>
         id.Craft(new CompletedTodo(todos))
     );

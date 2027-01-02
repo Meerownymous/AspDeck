@@ -12,14 +12,14 @@ await new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
         new RouteGroup("/todos",
-            new Get("/", () => todos.All()),
+            new Get("/", new AllTodos(todos)),
             new Get("/{id}",
                 new TodoSearch(todos)
                     .Taking(new RouteValue<Guid>("id"))
             ),
             new Post("/",
                 new TodoCreation(todos)
-                    .Taking(new JsonBody<NewTodo>())
+                    .Taking(new JsonBody<TodoCreation.Wish>())
             ),
             new Post("/{id}/done",
                 new TodoCompletion(todos)

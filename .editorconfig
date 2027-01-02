@@ -8,3 +8,7 @@ root = true
 # A class of IScalar is named after the value it returns: RangedNumber, UnrefusedOutcome.
 # WebApp says more than its IHost, and an object of Tonga is named as Tonga names its own.
 snippers.interfaces_without_noun = IIngredient, IRoute, IFeature, IHost, IText, ICaseAnswer, IRequestValue, IUseCase, ICraft, IEffect, IScalar
+
+# The stored record of this example. ELV28_StoredRecord reports a use case that hands it out.
+[examples/Todos.UseCases/**.cs]
+eluvion.stored_types = Todo

@@ -7,7 +7,7 @@ A function of a route and a use case after `.Taking(…)` give each outcome its
 
 ```csharp
 new Get("/todos/{id}", (Guid id) => todos.Search(id))
-new Post("/todos", new TodoCreation(todos).Taking(new JsonBody<NewTodo>()))
+new Post("/todos", new TodoCreation(todos).Taking(new JsonBody<TodoCreation.Wish>()))
 ```
 
 The common outcomes come from [Replycate](https://github.com/Meerownymous/Replycate). `Incomplete` gets a 409, like
