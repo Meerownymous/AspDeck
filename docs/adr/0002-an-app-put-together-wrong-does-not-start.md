@@ -28,6 +28,7 @@ An app does not start in twelve cases:
 | `ReverseProxy` | [an address](0025-an-app-names-its-proxy.md) |
 | `AllowedOrigins` | [an origin](0027-an-app-names-the-websites-that-may-call-it.md) |
 | a limit | [a number](0029-a-caller-has-a-limit-of-requests.md) |
+| `OpenIdLogin` | [one of its four routes](0019-an-app-writes-the-routes-of-a-login.md) |
 | `Cycle` | [a pause](0031-a-cycle-runs-as-the-app-starts.md) |
 
 The exception names the ingredients at fault.

@@ -208,7 +208,7 @@ public sealed class ReverseProxyTests
                 new Https(),
                 new AllowedRequests(_ => false),
                 new Routes(
-                    new Closed(
+                    new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
                         new Get("/orders", (HttpRequest request) =>
                             $"{request.Scheme}://{request.Host} {request.HttpContext.Connection.RemoteIpAddress}"
@@ -247,7 +247,7 @@ public sealed class ReverseProxyTests
                 new ReverseProxy("10.0.0.4"),
                 new Routes(
                     new Get("/", () => "The start page"),
-                    new Closed(new OpenIdLogin(new ShopSettings()))
+                    new ProviderRoutes(new OpenIdLogin(new ShopSettings()))
                 )
             );
         await app.StartAsync();

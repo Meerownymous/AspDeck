@@ -176,10 +176,21 @@ answer. Classes without a package here are in `AspDeck.Http`.
 | --- | --- |
 | `BasicAuthLogin` | with a client id and a secret |
 | `ApiKeyLogin` | with an [API key](logins.md#let-programs-in-with-an-api-key) |
-| `OpenIdLogin` | at a provider with OpenID Connect. It is in `AspDeck.OpenId`. |
+| `OpenIdLogin` | at a provider with OpenID Connect. It needs the four routes below and is in `AspDeck.OpenId`. |
 | `JoinedLogin` | with any of [several logins](logins.md#several-logins-for-the-same-routes) |
 | `AuthorizationHeaderLogin` | with credentials in the header `Authorization`. `BasicAuthLogin` and `ApiKeyLogin` use it. |
 | `MarkReadingLogin` | with an identity that has a `LoginMark`. You use it to build your own login. |
+
+An `OpenIdLogin` needs [a route for each of these answers](logins.md#log-in-at-a-provider):
+
+| Answer | Route | What it does |
+| --- | --- | --- |
+| `LoginAnswer` | `Get` | sends the user to the provider |
+| `LoginCallbackAnswer` | `Post`, or `Get` with the response mode `query` | lets in the user who comes back from the provider |
+| `LogoutAnswer` | `Post` | logs the user out of the app and at the provider |
+| `LogoutCallbackAnswer` | `Get` | sends the user to the page after the logout |
+
+They use `LoginPartAnswer`, `PageVerifyingAnswer` and `CallbackPaths`.
 
 To write your own login, implement `ILogin`. You can also inherit from `LoginEnvelope`, which takes functions. It is in
 `AspDeck.Login`, like `BasicAuthLogin`, `ApiKeyLogin` and `JoinedLogin`.

@@ -2,10 +2,14 @@
 
 ## Decision
 
-An `OpenIdLogin` adds a second path that logs you out. For `/login` it is `/logout`, and for `/staff/login` it is
-`/staff/logout`. Any other path gets `/logout` below it. Everyone may call it.
+The route with the `LogoutAnswer` of an `OpenIdLogin` logs you out. Everyone may call it. With a `Get`, the app
+doesn't start:
 
-The path only accepts a `POST`:
+```csharp
+new Post("/logout", new LogoutAnswer(login))
+```
+
+A page calls it with a form:
 
 ```html
 <form method="post" action="/logout?returnUrl=/bye">
@@ -19,15 +23,15 @@ them back.
 ## Why
 
 Another website could log our user out with a link or an image. The browser leaves our cookie out of a `POST` from
-there, and without the cookie the path changes nothing.
+there, and without the cookie the route changes nothing.
 
 At a shared computer, the next person could get in with the open session at the provider.
 
 ## Consequences
 
 - Without the ID token, a provider asks the person first. So the cookie keeps the token, and grows by its size.
-- `returnUrl` follows the rule of the [login](0019-a-login-at-a-provider-has-its-own-path.md).
-- The provider has to know `/logout/callback`.
+- `returnUrl` follows the rule of the [login](0019-an-app-writes-the-routes-of-a-login.md).
+- The provider has to know the path of the `LogoutCallbackAnswer`.
 - If the provider has no logout or can't be reached, the login of the app still ends.
 - If you log out at the provider, you stay logged in to the app.
 - Two logins at one provider share its session, but each has its own cookie.

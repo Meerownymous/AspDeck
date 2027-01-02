@@ -224,7 +224,7 @@ public sealed class FallbackPageTests
                     [("wwwroot/index.html", "<h1>Tea</h1>")],
                     new StaticFiles(),
                     new FallbackPage(),
-                    new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
+                    new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings())))
                 )
             ).Answer("/login/callback?error=access_denied")
         );

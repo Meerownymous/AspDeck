@@ -14,7 +14,7 @@ new WebApp(
     new StaticFiles(),
     new Routes(
         new Closed(
-            new OpenIdLogin(settings.Section("Login")),
+            new BasicAuthLogin(settings.Section("Login")),
             new Get("/orders", () => "Two green teas")
         )
     )
@@ -302,7 +302,7 @@ doesn't let anybody call it:
 
 ```csharp
 new Closed(
-    new OpenIdLogin(settings.Section("Login")),
+    new BasicAuthLogin(settings.Section("Login")),
     new Get("/prices", () => prices.All())
         .Described(),
     // Partners don't see this one.
@@ -331,8 +331,8 @@ let in a caller without claims? If one answer is no, the description leaves out 
 | the [other statuses of a route](routes.md#an-answer-for-each-outcome) | 200 and 404 for `new Ok200(), new NotFound404()`, 201 for `Created201` |
 | the login that a route needs, with 401 and 403 as possible answers | `BasicAuthLogin`, `ApiKeyLogin`, or the cookie of an `OpenIdLogin` |
 
-The description leaves out a `User`, because no caller sends one. It also leaves out `/login`, `/logout`, `/health` and
-files, because a browser or a hoster asks for them. If a function returns a plain `IResult`, for example from
+The description leaves out a `User`, because no caller sends one. It also leaves out the routes of an `OpenIdLogin`,
+`/health` and files, because a browser or a hoster asks for them. If a function returns a plain `IResult`, for example from
 `Results.NotFound()`, the description says 200, whatever the function really returns.
 
 With an attribute you can give a route another name, or keep it out of the description:

@@ -97,15 +97,32 @@ dotnet add package AspDeck.OpenId
 ```
 
 ```csharp
-new Closed(
-    // Reads Login:Authority, Login:ClientId and Login:Secret.
-    new OpenIdLogin(settings.Section("Login")),
-    new Get("/orders", () => "Two green teas")
+// Reads Login:Authority, Login:ClientId and Login:Secret.
+var login = new OpenIdLogin(settings.Section("Login"));
+
+new Routes(
+    new RouteGroup("/login",
+        new Get("/", new LoginAnswer(login)),
+        new Post("/callback", new LoginCallbackAnswer(login))
+    ),
+    new RouteGroup("/logout",
+        new Post("/", new LogoutAnswer(login)),
+        new Get("/callback", new LogoutCallbackAnswer(login))
+    ),
+    new Closed(login, new Get("/orders", () => "Two green teas"))
 )
 ```
 
-The app now has a path `/login`, which is open to everyone. Link to it from a page, and say where the user should go after
-the login:
+The login needs four routes, and you choose their paths. They are open to everyone:
+
+| Answer | Who asks for it |
+| --- | --- |
+| `LoginAnswer` | a user who wants to log in |
+| `LoginCallbackAnswer` | the provider, which sends the user back after the login |
+| `LogoutAnswer` | a user who wants to log out |
+| `LogoutCallbackAnswer` | the provider, which sends the user back after the logout |
+
+Link to the login from a page, and say where the user should go after it:
 
 ```html
 <a href="/login?returnUrl=/orders">Log in</a>
@@ -123,8 +140,8 @@ With any other address, the user goes to `/`.
 | `ClientId` | the id that the provider gave your app |
 | `Secret` | the secret that the provider gave your app |
 
-The provider has to know where to send users after the login. Enter the address of your app there, followed by
-`/login/callback`.
+The provider has to know where to send users after the login. Enter the address of your app there, followed by the path of
+the `LoginCallbackAnswer`, here `/login/callback`.
 
 AspDeck reads the roles of a user from the claim `roles`. Microsoft already uses this name. In Keycloak, add a mapper with
 that name to the ID token.
@@ -160,25 +177,54 @@ After that, they come back to `/` or to the page in `returnUrl`. You need a form
 anyone out. Otherwise, [another website could log your users out with a link](adr/0020-a-logout-is-a-post.md).
 
 The provider also has to know where to send users after the logout. Enter the address of your app there, followed by
-`/logout/callback`.
+the path of the `LogoutCallbackAnswer`, here `/logout/callback`.
 
-If your app has customers and staff, give it two logins. Each one has
-[its own path and its own cookie](adr/0019-a-login-at-a-provider-has-its-own-path.md):
+The app doesn't start if something is wrong with these routes. The message shows the line to write:
+
+| What is wrong | What to write |
+| --- | --- |
+| one of the four routes is missing | the route from the message |
+| an answer has two paths | one of them |
+| a path has a value, such as `/{shop}/login` | a fixed path, because the provider has to know it |
+| a route is in a `Closed` | the route next to the `Closed`, because nobody is logged in yet |
+| another route has the path of a callback | another path for one of them |
+
+Most providers send a user back with a `POST`. If you set the response mode `query` with a
+[feature](errors-and-logs.md#features), the user comes back with a `GET`. Then the `LoginCallbackAnswer` needs a `Get`. If
+your provider may do both, write a `Get` and a `Post` with the same path.
+
+If your app has customers and staff, give it two logins. The second one needs a name, which
+[also names its cookie](adr/0019-an-app-writes-the-routes-of-a-login.md):
 
 ```csharp
+var login = new OpenIdLogin(settings.Section("Login"));
+var staff = new OpenIdLogin("staff", settings.Section("Staff"));
+
 new Routes(
-    new Closed(
-        new OpenIdLogin(settings.Section("Login")),
-        new OrderRoutes(orders)
+    new RouteGroup("/login",
+        new Get("/", new LoginAnswer(login)),
+        new Post("/callback", new LoginCallbackAnswer(login))
     ),
-    new Closed(
-        // Staff log in at /staff/login
-        // and log out at /staff/logout.
-        new OpenIdLogin("/staff/login", settings.Section("Staff")),
-        new StaffRoutes(orders)
+    new RouteGroup("/logout",
+        new Post("/", new LogoutAnswer(login)),
+        new Get("/callback", new LogoutCallbackAnswer(login))
+    ),
+    new Closed(login, new OrderRoutes(orders)),
+    new RouteGroup("/staff",
+        new RouteGroup("/login",
+            new Get("/", new LoginAnswer(staff)),
+            new Post("/callback", new LoginCallbackAnswer(staff))
+        ),
+        new RouteGroup("/logout",
+            new Post("/", new LogoutAnswer(staff)),
+            new Get("/callback", new LogoutCallbackAnswer(staff))
+        ),
+        new Closed(staff, new StaffRoutes(orders))
     )
 )
 ```
+
+If you change a path later, nobody is logged out. If you change the name, everyone has to log in again.
 
 Users can only come back from the provider over HTTPS, although some browsers accept `http://localhost`. If your app is
 behind a proxy, [tell the app about it](production.md#behind-a-proxy). Otherwise the provider sends users back to an HTTP
@@ -195,7 +241,8 @@ A `JoinedLogin` combines several logins into one. A caller only needs one of the
 new Closed(
     new JoinedLogin(
         // People log in at the provider.
-        new OpenIdLogin(settings.Section("Login")),
+        // This login also needs its four routes.
+        login,
         // A script sends a client id and a secret.
         // The app sees it as a separate user.
         new BasicAuthLogin(settings.Section("Script"))
@@ -255,7 +302,7 @@ new OpenIdLogin(
 )
 ```
 
-If several servers have the same keys, login path and settings, they accept each other's logins. A user can even start to log
+If several servers have the same keys, login name and settings, they accept each other's logins. A user can even start to log
 in on one server and finish on another. If your app has two logins, they
 [can share the keys](adr/0008-an-app-brings-what-its-servers-share.md) or have separate ones.
 

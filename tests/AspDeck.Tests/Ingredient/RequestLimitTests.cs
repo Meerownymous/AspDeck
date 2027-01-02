@@ -566,7 +566,7 @@ public sealed class RequestLimitTests
                     1,
                     TimeSpan.FromMinutes(1)
                 ),
-                new Routes(new Closed(new OpenIdLogin(new ShopSettings())))
+                new Routes(new ProviderRoutes(new OpenIdLogin(new ShopSettings())))
             );
         await provider.StartAsync();
         await app.StartAsync();

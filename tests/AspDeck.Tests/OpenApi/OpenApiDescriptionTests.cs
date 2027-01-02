@@ -83,7 +83,7 @@ public sealed class OpenApiDescriptionTests
                             },
                             new Routes(
                                 new Get("/tea", () => "Green tea"),
-                                new Closed(
+                                new ProviderRoutes(
                                     new OpenIdLogin(new ShopSettings()),
                                     new Get("/orders", () => "Green tea"),
                                     new Open(new RoleAccess("editor"), new Get("/articles", () => "Green tea"))

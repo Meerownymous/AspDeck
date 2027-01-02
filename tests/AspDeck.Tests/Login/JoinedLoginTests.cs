@@ -156,6 +156,7 @@ public sealed class JoinedLoginTests
     public async Task TakesRepeatedAndNestedLogins(string clientId, string secret, HttpStatusCode status)
     {
         var login = new GivenClientLogin("ada", "green tea");
+        var providerLogin = new OpenIdLogin(new ShopSettings());
 
         Assert.Equal(
             status,
@@ -255,13 +256,15 @@ public sealed class JoinedLoginTests
     )
     {
         using var provider = new ProviderApp("ada");
+        var login = new OpenIdLogin(new ShopSettings());
         using var app =
             new ProviderAskingApp(
                 provider,
                 new Routes(
+                    new ProviderPages(login),
                     new Closed(
                         new JoinedLogin(
-                            new OpenIdLogin(new ShopSettings()),
+                            login,
                             new GivenClientLogin("bob", "black tea")
                         ),
                         new Get("/me", (User user) => user.Name)
@@ -286,11 +289,13 @@ public sealed class JoinedLoginTests
     public async Task TakesUserOfLastLoginWithRolesOfEach(bool clientIsLast, string userName)
     {
         using var provider = new ProviderApp("ada", "admin");
-        ILogin[] logins = [new OpenIdLogin(new ShopSettings()), new GivenClientLogin("bob", "black tea")];
+        var providerLogin = new OpenIdLogin(new ShopSettings());
+        ILogin[] logins = [providerLogin, new GivenClientLogin("bob", "black tea")];
         using var app =
             new ProviderAskingApp(
                 provider,
                 new Routes(
+                    new ProviderPages(providerLogin),
                     new Closed(
                         new JoinedLogin(
                             clientIsLast ? logins : [.. logins.Reverse()]
@@ -367,18 +372,18 @@ public sealed class JoinedLoginTests
     public async Task DescribesEachLoginOnce(string path, string logins)
     {
         var login = new GivenClientLogin("ada", "green tea");
+        var providerLogin = new OpenIdLogin(new ShopSettings());
 
         Assert.Equal(
             logins,
             (
                 await new DescriptionAnswers(
-                    new Closed(
-                        new JoinedLogin(
-                            login,
-                            new OpenIdLogin(new ShopSettings()),
-                            login
-                        ),
-                        new Get("/orders", () => "Green tea")
+                    new JoinedRoute(
+                        new ProviderPages(providerLogin),
+                        new Closed(
+                            new JoinedLogin(login, providerLogin, login),
+                            new Get("/orders", () => "Green tea")
+                        )
                     ),
                     "paths",
                     path,

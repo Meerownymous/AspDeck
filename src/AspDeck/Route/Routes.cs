@@ -24,6 +24,7 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
                 builder.Services
                     .AddKeyedSingleton<string>(typeof(Routes), nameof(Routes))
                     .AddKeyedSingleton(typeof(RouteCheck), (_, _) => new CancellationTokenSource())
+                    .AddKeyedSingleton(typeof(RouteCheck), (_, _) => new TaskCompletionSource<RouteEndpoint[]>())
                     .AddKeyedSingleton<IRoute>(typeof(RouteMap), (services, _) => AllRoutes(services, routes));
                 AddUser(builder.Services);
                 new JoinedRoute(routes)
