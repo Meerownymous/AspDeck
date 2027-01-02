@@ -83,7 +83,7 @@ public sealed class TodoAsOutcome()
 | What you want | Code |
 | --- | --- |
 | a wish from the path | `new Get("/todos/{id}", new TodoSearch(todos).Taking(new RouteValue<Guid>("id")))` |
-| no value from the request, for a wish that is a `ValueTuple` | `new Get("/health", (CancellationToken cancel) => new DatabaseCheck(database).Yield(new ValueTuple(), cancel))` |
+| a use case without a wish | `new Get("/health", new DatabaseCheck(database))` |
 | a wish made from one value | `new TodoClosing(todos).Taking(new RouteValue<Guid>("id"), id => new(id))` |
 | a wish made from the path and the body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>(), (id, content) => new(id, content))` |
 | a use case every night, with a setting | `new Cycle("old todos").DailyAt(new TimeOnly(3, 0), zone).Doing(new TodoDeletion(todos).Taking(() => new(settings.Value("Todos:Days", 365).Ranged(1, 3_650).Value())))` |
@@ -102,8 +102,9 @@ Their wishes are records, and C# knows which one `new(…)` makes.
 
 ## Rules
 
-- A use case takes one wish. It returns a plain value or a `OneOf` with two to six outcomes. You can't use a
-  `OneOfBase`.
+- A use case takes one wish, or none as a `UseCaseEnvelope<TOutcome>`. Without a wish, hand it to the route or to
+  `.Doing(…)` without `.Taking(…)`.
+- A use case returns a plain value or a `OneOf` with two to six outcomes. You can't use a `OneOfBase`.
 - Without `.Responding(…)`, each outcome gets its usual answer. A plain value gets 200 as JSON.
   The table below shows the outcomes of Replycate, which AspDeck brings along.
 - The body is the content of the outcome as JSON. In a refusal, a text is sent as it is. `Done` has no body.
@@ -117,7 +118,7 @@ Their wishes are records, and C# knows which one `new(…)` makes.
 - `Ok200`, `Created201` and `Unprocessable422` send the outcome as JSON. `NoContent204`, `NotFound404` and `Conflict409`
   have no body.
 - In a `Cycle`, `.Taking(…)` takes a function. The app calls it once, when it starts, and a wrong setting keeps the app from
-  starting. A use case without a wish goes into `.Doing(…)` as it is. If it returns an `IRefusal`, the cycle logs an error.
+  starting. If the use case returns an `IRefusal`, the cycle logs an error.
 - In `Jobs`, `.Taking(…)` takes a function with the class of the job: `(Mail mail) => …`. If the use case returns an `IRefusal`,
   the job counts as failed and is tried again.
 - If a value can't be read, the app returns 400, and the use case doesn't run.

@@ -430,25 +430,22 @@ The package [AspDeck.Snippers](../src/AspDeck.Snippers/README.md) checks two thi
 > **Dev:** As a developer, I want a check of the database that reads like every other route.
 
 The route for your [hoster](production.md#health-checks) can also run a use case. The check needs nothing from the
-request, so the route gets a function instead of `.Taking(…)`:
+request, so it has no wish, and the route takes it as it is:
 
 ```csharp
-new Get("/health",
-    // 200 without a body, or 503 with the text.
-    (CancellationToken cancel) =>
-        new DatabaseCheck(database)
-            .Yield(new ValueTuple(), cancel)
-).Unredirected()
+// 200 without a body, or 503 with the text.
+new Get("/health", new DatabaseCheck(database))
+    .Unredirected()
     .Unlimited()
 ```
 
-The wish is an empty `ValueTuple`, and `Yield` comes from `Eluvion.UseCase`. If the database throws or needs more than three seconds, the outcome is an
+A use case without a wish only names its outcome. If the database throws or needs more than three seconds, that is an
 `Unavailable`:
 
 ```csharp
 public sealed class DatabaseCheck(IDatabase database)
-    : UseCaseEnvelope<ValueTuple, OneOf<Done, Unavailable>>(wish =>
-        wish.CraftOrElse(
+    : UseCaseEnvelope<OneOf<Done, Unavailable>>(start =>
+        start.CraftOrElse(
             new DatabaseAnswer(database),
             (Exception _) =>
                 new Unavailable("The database does not answer.")
@@ -479,7 +476,6 @@ add it to the app and pass it to the use case:
 
 ```csharp
 using AspDeck.Eluvion;
-using Eluvion.UseCase;
 
 var log = new FailureLog("database check");
 
@@ -487,11 +483,8 @@ new WebApp(
     new Url("http://localhost:5001"),
     log,
     new Routes(
-        new Get("/health",
-            (CancellationToken cancel) =>
-                new DatabaseCheck(database, log)
-                    .Yield(new ValueTuple(), cancel)
-        ).Unredirected()
+        new Get("/health", new DatabaseCheck(database, log))
+            .Unredirected()
             .Unlimited()
     )
 )
@@ -503,8 +496,8 @@ For the use case, the log is an effect that takes an exception. So the check kee
 public sealed class DatabaseCheck(
     IDatabase database, IEffect<Exception> log
 )
-    : UseCaseEnvelope<ValueTuple, OneOf<Done, Unavailable>>(wish =>
-        wish
+    : UseCaseEnvelope<OneOf<Done, Unavailable>>(start =>
+        start
             .CraftOrElse(
                 new DatabaseAnswer(database),
                 (Exception failure) => failure

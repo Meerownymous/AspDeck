@@ -36,6 +36,7 @@ It looks at everything you pass to a `WebApp`, and at what a class of yours pass
 ## What passes
 
 - A use case with `.Taking(…)` and `.Responding(…)`, or one in `.Doing(…)`
+- A use case without a wish, such as `new Get("/health", new DatabaseCheck(database))`
 - The chain inside a use case
 - An app without Eluvion
 - A part that you create outside of these places, such as in a variable or a method

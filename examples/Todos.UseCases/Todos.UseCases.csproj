@@ -2,7 +2,7 @@
 
     <!-- Without AspDeck and ASP.NET, so a use case that names one of them does not compile. -->
     <ItemGroup>
-        <PackageReference Include="Eluvion" Version="0.6.0" />
+        <PackageReference Include="Eluvion" Version="0.7.0" />
         <PackageReference Include="OneOf" Version="3.0.271" />
         <PackageReference Include="Replycate" Version="0.2.0" />
     </ItemGroup>
