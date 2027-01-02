@@ -9,8 +9,8 @@ These tables list all the classes that you can build an app from.
 | `Url` | Sets an address that the app listens on. An app can have several. |
 | `Routes` | Adds routes: `Get`, `Post`, `Put`, `Patch`, `Delete` or `OpenApiRoute`. You can put them into a `RouteGroup`, an `Open`, a `Closed`, a `Limited`, an `Unlimited`, an `Unredirected`, an `Uncompressed`, a `Described` or an `Intercepted`. |
 | `OpenApiDescription` | Describes the routes at `/openapi.json` in development. `.WithClosed()` adds the closed ones. It is in `AspDeck.OpenApi`. |
-| `StaticFiles` | Serves the files of `wwwroot` to everyone. A browser asks for each file again. |
-| `FallbackPage` | Returns `index.html` for each path without a route. It needs `StaticFiles`. |
+| `StaticFiles` | Serves the files of a folder below a path to everyone: `new StaticFiles("/", "wwwroot")`. A browser asks for each file again. |
+| `FallbackPage` | Returns a file for each path without a route: `new FallbackPage("/", "index.html")`. It needs `StaticFiles`. |
 | `ResponseCompression` | Compresses text and JSON over HTTP if the browser asks for it. `.AlsoOverHttps()` does the same over HTTPS. |
 | `Https` | Redirects from HTTP to HTTPS, except for an `Unredirected`, and tells browsers to stay there. |
 | `ReverseProxy` | Reads protocol, host and IP address of the visitor from the headers of the proxies you list. |
@@ -85,7 +85,8 @@ These tables list all the classes that you can build an app from.
 | `RolesClaim` | `OpenIdLogin` | Sets the claim that has the roles. It is in `AspDeck.OpenId`. Short form: `.RolesFrom(…)` |
 | `JoinedFeature` | every ingredient with features | Combines several features into one. |
 
-`StaticFiles` and `FallbackPage` use `ProblemCopyingResult`, `FileHiddenRoutes` and `NormalizedPaths`.
+`StaticFiles` and `FallbackPage` use `ProblemCopyingResult`, `FileHiddenRoutes`, `NormalizedPaths`, `DeeperPaths`,
+`ServedFolder` and `FolderFileProvider`.
 
 ## Storages for tests
 

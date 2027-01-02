@@ -61,8 +61,8 @@ public sealed class HttpsTests
         foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new Https(),
-                new StaticFiles(),
-                new FallbackPage(),
+                new StaticFiles("/", "wwwroot"),
+                new FallbackPage("/", "index.html"),
                 new Routes(
                     new ProviderRoutes(
                         new OpenIdLogin(new ShopSettings()),
