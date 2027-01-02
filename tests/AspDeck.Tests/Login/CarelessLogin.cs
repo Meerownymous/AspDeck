@@ -20,8 +20,7 @@ public sealed class CarelessLogin() : LoginEnvelope(
                     .AddCookie("Staff")
                     .AddCookie("Provider")
             ),
-            new Get(
-                "/cookie",
+            new Get("/cookie",
                 () =>
                     Results.SignIn(
                         new ClaimsPrincipal(new ClaimsIdentity("Provider")),

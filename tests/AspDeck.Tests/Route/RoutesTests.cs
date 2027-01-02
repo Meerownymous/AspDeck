@@ -46,10 +46,8 @@ public sealed class RoutesTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new RouteGroup(
-                        "/orders/{id}",
-                        new RouteGroup(
-                            "/lines",
+                    new RouteGroup("/orders/{id}",
+                        new RouteGroup("/lines",
                             new Get("/{id}", (int id) => id)
                         )
                     )
@@ -83,8 +81,7 @@ public sealed class RoutesTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new RouteGroup(
-                        "/orders",
+                    new RouteGroup("/orders",
                         new Get("/lines", ([FromRoute] int number) => number)
                     )
                 )
@@ -191,8 +188,7 @@ public sealed class RoutesTests
             new TestedApp(
                 new Routes(
                     new Get("/orders", () => "orders"),
-                    new RouteGroup(
-                        "/shop",
+                    new RouteGroup("/shop",
                         kind == "of AspDeck"
                             ? new Get("/price", () => new TwiceNamedPrice(1m, 2m))
                             : new AsRoute(

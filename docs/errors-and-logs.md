@@ -25,8 +25,7 @@ logs the exception:
 new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
-        new Get(
-            "/orders",
+        new Get("/orders",
             string () => throw new TimeoutException()
         )
     ),

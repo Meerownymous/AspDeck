@@ -197,7 +197,9 @@ What else you should know:
   [AspDeck.OpenApi](https://www.nuget.org/packages/AspDeck.OpenApi) to describe the routes,
   [AspDeck.Eluvion](https://www.nuget.org/packages/AspDeck.Eluvion) for use cases,
   [AspDeck.Azure](https://www.nuget.org/packages/AspDeck.Azure) to write the log to Azure App Service,
-  [AspDeck.Testing](https://www.nuget.org/packages/AspDeck.Testing) to test an app in memory
+  [AspDeck.Testing](https://www.nuget.org/packages/AspDeck.Testing) to test an app in memory,
+  [AspDeck.Snippers.Harsh](https://www.nuget.org/packages/AspDeck.Snippers.Harsh) or
+  [AspDeck.Snippers.Tolerant](https://www.nuget.org/packages/AspDeck.Snippers.Tolerant) to check the layout of the routes
 - [Reference of all classes](https://github.com/Meerownymous/AspDeck/blob/main/docs/reference.md) and a [guide for a first app](https://github.com/Meerownymous/AspDeck/blob/main/README.md)
 - [Routes](https://github.com/Meerownymous/AspDeck/blob/main/docs/routes.md), [logins and roles](https://github.com/Meerownymous/AspDeck/blob/main/docs/logins.md), [settings](https://github.com/Meerownymous/AspDeck/blob/main/docs/settings.md),
   [errors and logs](https://github.com/Meerownymous/AspDeck/blob/main/docs/errors-and-logs.md), [frontend](https://github.com/Meerownymous/AspDeck/blob/main/docs/frontend.md)

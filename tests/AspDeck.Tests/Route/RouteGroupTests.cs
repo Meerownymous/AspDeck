@@ -16,8 +16,7 @@ public sealed class RouteGroupTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new RouteGroup(
-                        "/settings",
+                    new RouteGroup("/settings",
                         new Get("/theme", () => "dark"),
                         new Get("/language", () => "German")
                     )
@@ -43,11 +42,9 @@ public sealed class RouteGroupTests
             await new HostAnswers(
                 new TestedApp(
                     new Routes(
-                        new RouteGroup(
-                            "/settings",
+                        new RouteGroup("/settings",
                             new Get("/theme", () => "dark"),
-                            new RouteGroup(
-                                "/mail",
+                            new RouteGroup("/mail",
                                 new Get("/sender", () => "Ada")
                             )
                         )
@@ -65,8 +62,7 @@ public sealed class RouteGroupTests
             await new HostAnswers(
                 new TestedApp(
                     new Routes(
-                        new RouteGroup(
-                            "/orders/{number}",
+                        new RouteGroup("/orders/{number}",
                             new Get("/lines", ([FromRoute] int number) => $"Lines of order {number}")
                         )
                     )
@@ -81,8 +77,7 @@ public sealed class RouteGroupTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new RouteGroup(
-                        "/settings",
+                    new RouteGroup("/settings",
                         new Get("/theme", (NewOrder order) => order.Item)
                     )
                 )
@@ -102,8 +97,7 @@ public sealed class RouteGroupTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new RouteGroup(
-                        groupPath,
+                    new RouteGroup(groupPath,
                         new Get(routePath, () => "Green tea")
                     )
                 )
@@ -123,10 +117,8 @@ public sealed class RouteGroupTests
             await new HostAnswers(
                 new TestedApp(
                     new Routes(
-                        new RouteGroup(
-                            "/orders/{number}",
-                            new RouteGroup(
-                                "/lines",
+                        new RouteGroup("/orders/{number}",
+                            new RouteGroup("/lines",
                                 new Get("/price", ([FromRoute] int number) => $"Price of order {number}")
                             )
                         )

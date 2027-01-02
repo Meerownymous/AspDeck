@@ -151,8 +151,7 @@ public sealed class OpenIdLogin : LoginEnvelope
                 keysRoute,
                 new Open(
                     new EveryoneAccess(),
-                    new Get(
-                        loginPath,
+                    new Get(loginPath,
                         (HttpContext request, string returnUrl = "/") =>
                             Results.Challenge(
                                 new AuthenticationProperties
@@ -166,8 +165,7 @@ public sealed class OpenIdLogin : LoginEnvelope
                                 [providerScheme]
                             )
                     ),
-                    new Post(
-                        LogoutPath(loginPath),
+                    new Post(LogoutPath(loginPath),
                         (HttpContext request, string returnUrl = "/") =>
                             LogOut(
                                 request,

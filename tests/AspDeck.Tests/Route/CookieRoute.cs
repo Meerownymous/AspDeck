@@ -15,8 +15,7 @@ public sealed class CookieRoute(params ClaimsIdentity[] identities) : RouteEnvel
                 .AddAuthentication("Cookies")
                 .AddCookie("Cookies")
         ),
-        new Get(
-            "/cookie",
+        new Get("/cookie",
             () =>
                 Results.SignIn(
                     new ClaimsPrincipal(identities),

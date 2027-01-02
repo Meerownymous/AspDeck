@@ -15,4 +15,12 @@
         <PackageReference Include="Snippers.Harsh" Version="0.1.0-preview.14" PrivateAssets="all" />
     </ItemGroup>
 
+    <!-- A project can't analyze itself, so the two with analyzers build without the rules of AspDeck.Snippers. -->
+    <ItemGroup Condition="'$(MSBuildProjectName)' != 'AspDeck.Snippers' And '$(MSBuildProjectName)' != 'AspDeck.Rules'">
+        <ProjectReference Include="$(MSBuildThisFileDirectory)src/AspDeck.Snippers/AspDeck.Snippers.csproj"
+                          OutputItemType="Analyzer"
+                          ReferenceOutputAssembly="false"
+                          PrivateAssets="all" />
+    </ItemGroup>
+
 </Project>

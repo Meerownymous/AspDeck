@@ -39,15 +39,13 @@ public sealed class SeveralReadersApp(ILogin login) : HostEnvelope(
                 new Closed(
                     login,
                     new UnmarkedGroup("/staff", new OpenApiRoute()),
-                    new RouteGroup(
-                        "/staff",
+                    new RouteGroup("/staff",
                         new Get("/wages", () => new Price("EUR", 1, 1))
                     ),
                     new Get("/plans", () => "Green tea")
                         .Described()
                 ),
-                new RouteGroup(
-                    "/box",
+                new RouteGroup("/box",
                     new Closed(login, new OpenApiRoute(), new Get("/inner", () => "Green tea")),
                     new Get("/outer", () => "Green tea")
                 ),
