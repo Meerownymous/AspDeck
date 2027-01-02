@@ -43,13 +43,6 @@ public sealed class RangedNonNullTests
         );
 
     [Fact]
-    public void RefusesNumberWhereItBecomesAnInt() =>
-        Assert.Throws<InvalidOperationException>(() =>
-        {
-            int _ = 11.Ranged(1, 10);
-        });
-
-    [Fact]
     public void RefusesWhatIsNoNumber() =>
         Assert.Throws<InvalidOperationException>(() =>
             double.NaN.Ranged(0, 1)

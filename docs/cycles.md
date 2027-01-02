@@ -294,6 +294,7 @@ new Cycle(
             new(
                 settings.Value("Orders:Days", 365)
                     .Ranged(1, 3_650)
+                    .Value()
             )
         )
 ).DailyAt(new TimeOnly(3, 0), berlin)

@@ -86,7 +86,7 @@ public sealed class TodoAsOutcome()
 | no value from the request, for a wish that is a `ValueTuple` | `new Get("/health", (CancellationToken cancel) => new DatabaseCheck(database).Yield(new ValueTuple(), cancel))` |
 | a wish made from one value | `new TodoClosing(todos).Taking(new RouteValue<Guid>("id"), id => new(id))` |
 | a wish made from the path and the body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>(), (id, content) => new(id, content))` |
-| a use case every night, with a setting | `new Cycle("old todos", new TodoDeletion(todos).Taking(() => new(settings.Value("Todos:Days", 365).Ranged(1, 3_650)))).DailyAt(new TimeOnly(3, 0), zone)` |
+| a use case every night, with a setting | `new Cycle("old todos", new TodoDeletion(todos).Taking(() => new(settings.Value("Todos:Days", 365).Ranged(1, 3_650).Value()))).DailyAt(new TimeOnly(3, 0), zone)` |
 | 201 with the header `Location` | `.Responding(todo => TypedResults.Created($"/todos/{todo.Id}", todo))` |
 | another answer to a refusal on one route | `.Responding(new Ok200(), new NotFound404())` |
 | another answer to a refusal in the whole app | `new RefusalAnswers(new AnswerTo<NoSuch>(new NotFound404()))` |
