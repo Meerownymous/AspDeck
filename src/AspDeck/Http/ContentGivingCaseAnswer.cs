@@ -21,9 +21,7 @@ public sealed class ContentGivingCaseAnswer(ICaseAnswer inner, Func<Type, Type> 
     { }
 
     public IResult Result<T>(T value) =>
-        Enumerable
-            .Repeat(value, 1)
-            .OfType<IRefusal>()
+        new ValuesOfClass<T, IRefusal>(value)
             .Select(refusal =>
                 ContentResult(
                     refusal.Content(),

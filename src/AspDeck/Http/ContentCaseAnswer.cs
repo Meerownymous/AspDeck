@@ -14,9 +14,7 @@ public sealed class ContentCaseAnswer(int status) : ICaseAnswer
     private const string JSON = "application/json";
 
     public IResult Result<T>(T value) =>
-        Enumerable
-            .Repeat(value, 1)
-            .OfType<string>()
+        new ValuesOfClass<T, string>(value)
             .Select(text =>
                 text.Length > 0
                     ? Results.Text(text, TEXT, Encoding.UTF8, status)

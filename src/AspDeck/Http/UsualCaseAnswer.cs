@@ -34,9 +34,7 @@ public sealed class UsualCaseAnswer(Func<Type, Type> classAsDeclared) : ICaseAns
 
     public IResult Result<T>(T value) =>
         new ServiceResult(services =>
-            Enumerable
-                .Repeat(value, 1)
-                .OfType<IOneOf>()
+            new ValuesOfClass<T, IOneOf>(value)
                 .Select(outcome =>
                     AnswerOrThrow(
                         Cases(classAsDeclared(typeof(T)))[outcome.Index],
