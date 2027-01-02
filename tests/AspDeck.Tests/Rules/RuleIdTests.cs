@@ -15,7 +15,9 @@ public sealed class RuleIdTests
                 $"DECK1002_{nameof(DroppedTaskRule)}",
                 $"DECK1003_{nameof(UnansweredRefusalRule)}",
                 $"DECK2001_{nameof(RoutePathLineRule)}",
-                $"DECK2002_{nameof(ScatteredRoutesRule)}"
+                $"DECK2002_{nameof(ScatteredRoutesRule)}",
+                $"DECK2003_{nameof(ExposedStepRule)}",
+                $"DECK2004_{nameof(BusyLambdaRule)}"
             ],
             new DiagnosticAnalyzer[]
                 {
@@ -23,7 +25,9 @@ public sealed class RuleIdTests
                     new DroppedTaskRule(),
                     new UnansweredRefusalRule(),
                     new RoutePathLineRule(),
-                    new ScatteredRoutesRule()
+                    new ScatteredRoutesRule(),
+                    new ExposedStepRule(),
+                    new BusyLambdaRule()
                 }.SelectMany(rule => rule.SupportedDiagnostics)
                 .Select(diagnostic => $"{diagnostic.Id}Rule")
         );

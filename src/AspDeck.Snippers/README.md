@@ -1,7 +1,7 @@
 # AspDeck.Snippers
 
-The rules for the style of routes in an app with [AspDeck](https://www.nuget.org/packages/AspDeck). If you break a
-rule, the build shows you the line.
+The rules for the style of an app with [AspDeck](https://www.nuget.org/packages/AspDeck) and its routes. If you break
+a rule, the build shows you the line.
 
 There are two packages with the same rules. Install one of them:
 
@@ -20,6 +20,8 @@ dotnet add package AspDeck.Snippers.Harsh
 | --- | --- |
 | [DECK2001_RoutePathLine](https://github.com/Meerownymous/AspDeck/blob/main/docs/rules/DECK2001_RoutePathLine.md) | A path stands on the line of its route |
 | [DECK2002_ScatteredRoutes](https://github.com/Meerownymous/AspDeck/blob/main/docs/rules/DECK2002_ScatteredRoutes.md) | Routes with the same first part are in one group |
+| [DECK2003_ExposedStep](https://github.com/Meerownymous/AspDeck/blob/main/docs/rules/DECK2003_ExposedStep.md) | An app shows use cases, and none of their steps |
+| [DECK2004_BusyLambda](https://github.com/Meerownymous/AspDeck/blob/main/docs/rules/DECK2004_BusyLambda.md) | A lambda of an app only fills a wish |
 
 ```csharp
 // Breaks the rule

@@ -220,6 +220,8 @@ own, inherit from `XmlRepositoryEnvelope`, which takes two functions. If you wri
 | [`DECK1003_UnansweredRefusal`](adr/0057-a-common-outcome-has-a-usual-answer.md) | `AspDeck` | a route leaves an `IRefusal` of your app without an answer |
 | [`DECK2001_RoutePathLine`](rules/DECK2001_RoutePathLine.md) | `AspDeck.Snippers` | the path of a route stands on a line below it |
 | [`DECK2002_ScatteredRoutes`](rules/DECK2002_ScatteredRoutes.md) | `AspDeck.Snippers` | routes begin with the same part, and no `RouteGroup` holds them |
+| [`DECK2003_ExposedStep`](rules/DECK2003_ExposedStep.md) | `AspDeck.Snippers` | a part of the app contains a step, a chain or a retry of Eluvion |
+| [`DECK2004_BusyLambda`](rules/DECK2004_BusyLambda.md) | `AspDeck.Snippers` | a lambda in `.Taking(…)` does more than fill the wish, or a lambda asks a memory of Apia |
 
 `AspDeck.Snippers` comes as two packages. With `AspDeck.Snippers.Harsh` a broken rule fails the build, and with
 `AspDeck.Snippers.Tolerant` it is a warning.
