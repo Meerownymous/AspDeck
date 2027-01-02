@@ -88,8 +88,8 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | --- | --- |
 | choose one or several addresses for the app | `new Url("http://localhost:5001")` |
 | add routes | `new Routes(new Get("/hello", () => "Hello!"))` |
-| let everyone read the files in `wwwroot` | `new StaticFiles()` |
-| send `index.html` if no route has the path | `new FallbackPage().Except("/api")` |
+| let everyone read the files in `wwwroot` | `new StaticFiles("/", "wwwroot")` |
+| send `index.html` if no route has the path | `new FallbackPage("/", "index.html").Except("/api")` |
 | redirect to HTTPS, and turn on HSTS | `new Https()` |
 | trust the forwarded headers of this proxy | `new ReverseProxy("10.0.0.4")` |
 | write enums in camelCase in the JSON | `new JsonRules(new CamelCaseEnums())` |

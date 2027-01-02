@@ -42,7 +42,7 @@ public sealed class TeaShop(
 ) : IngredientEnvelope(
     new JoinedIngredient(
         new Url("http://localhost:5002"),
-        new StaticFiles(),
+        new StaticFiles("/", "wwwroot"),
         new Routes(
             new Get("/health", () => "ok")
                 .Unlimited(),

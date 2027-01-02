@@ -5,13 +5,13 @@ This page has the details for an app that shows pages in the browser. The [tea s
 ## Serve files
 
 A frontend is the part of the app that runs in the browser: pages, scripts and pictures. Put its files into the folder
-`wwwroot` of your project. One line serves them:
+`wwwroot` of your project. One line serves them. It says which path the files are under, and which folder they are in:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
     // GET / returns wwwroot/index.html.
-    new StaticFiles(),
+    new StaticFiles("/", "wwwroot"),
     new Routes(
         new Closed(
             new BasicAuthLogin(settings.Section("Login")),
@@ -36,6 +36,17 @@ If a file and a route have the same path, the file wins. So
 
 The app only checks this when it starts. If you add a file later, it wins and you get no warning.
 
+An app can have several folders, each under its own path:
+
+```csharp
+new StaticFiles("/", "wwwroot"),
+// GET /assets/app.js returns dist/app.js.
+new StaticFiles("/assets", "dist")
+```
+
+If a request fits both, only the one with the longer path answers. So `/assets/tea.js` never comes from
+`wwwroot/assets/tea.js`, even if `dist` has no such file. The order of the lines doesn't matter.
+
 `StaticFiles` doesn't serve the paths below. If no route has such a path and the app has no
 [`FallbackPage`](#answer-unknown-paths-with-the-page), it returns 404:
 
@@ -47,15 +58,24 @@ The app only checks this when it starts. If you add a file later, it wins and yo
 
 The app looks for the folder in three places, and uses the first one that exists:
 
-| Folder | When it exists |
+| Place | When the folder is there |
 | --- | --- |
-| `wwwroot` in the folder where you start the app | on your own machine with `dotnet run` |
-| `wwwroot` next to the program | after `dotnet publish` of a project with `Sdk="Microsoft.NET.Sdk.Web"` |
-| `wwwroot` of the project, wherever you start the app | after you build such a project |
+| the folder where you start the app | on your own machine with `dotnet run` |
+| next to the program | after `dotnet publish`. A project with `Sdk="Microsoft.NET.Sdk.Web"` only copies `wwwroot` |
+| the project, wherever you start the app | after you build such a project, and only for `wwwroot` |
 
-If your project has `Sdk="Microsoft.NET.Sdk"`, it has to copy the folder itself. Add
-`<Content Include="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />` to it. If there is no folder at all, the app
-[doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md).
+For any other folder or project, add `<None Include="dist/**" CopyToOutputDirectory="PreserveNewest" />` to the
+project, with the name of your folder.
+
+The app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md) in these cases, and the message names the
+part:
+
+| Mistake | What to do |
+| --- | --- |
+| there is no such folder | If a tool such as Vite builds it, run the tool before you start the app. A file that comes into the folder later is served right away. |
+| the program itself is in the folder, as in `new StaticFiles("/", ".")` | Name a folder that only has files for everyone. Otherwise everyone could read your settings. |
+| the path doesn't begin with a slash | Write `/assets`, not `assets`. |
+| two `StaticFiles` have the same path | Give one of them another path. |
 
 ## Show new files after a deployment
 
@@ -69,16 +89,17 @@ Tools such as Vite give a script a new name whenever it changes, such as `/asset
 a file and never ask again:
 
 ```csharp
-new StaticFiles()
+new StaticFiles("/", "wwwroot")
     .Cached("/assets", TimeSpan.FromDays(365))
 ```
 
-You can also write it in the constructor: `new StaticFiles(new CachedFiles("/assets", TimeSpan.FromDays(365)))`. You can add
+You can also write it in the constructor: `new StaticFiles("/", "wwwroot", new CachedFiles("/assets", TimeSpan.FromDays(365)))`. You can add
 several of these paths. If two of them match a file, the last one counts. **If a browser keeps a file for a year, it doesn't
 see your changes to it.** So keep `index.html` out of such a path.
 
 The path has to begin with a slash, or the app doesn't start. It only matches whole parts: `/assets` matches
-`/assets/app.js`, but it doesn't match `/assets-old/app.js`.
+`/assets/app.js`, but it doesn't match `/assets-old/app.js`. It is the whole path in the browser,
+so for `new StaticFiles("/assets", "dist")` it begins with `/assets` too, or the app doesn't start.
 
 ## Answer unknown paths with the page
 
@@ -86,16 +107,16 @@ The path has to begin with a slash, or the app doesn't start. It only matches wh
 > **Dev:** As a developer, I want the frontend to draw its own pages.
 
 Many frontends have a single file, `index.html`, and draw a page such as `/orders/7` in the browser. The app has no route
-for that path, so you get a 404 when you reload the page. With a `FallbackPage`, the app returns `index.html`, and the
-frontend draws the page:
+for that path, so you get a 404 when you reload the page. A `FallbackPage` returns a file for each unknown path below the
+one you name. Here it is `index.html`, and the frontend draws the page:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
-    new StaticFiles(),
+    new StaticFiles("/", "wwwroot"),
     // GET /orders/7 returns wwwroot/index.html.
     // Unknown paths below /api still return 404.
-    new FallbackPage()
+    new FallbackPage("/", "index.html")
         .Except("/api"),
     new Routes(
         // GET /api/orders returns the orders.
@@ -119,7 +140,7 @@ Everyone can load the page, even if the app has a login. If a file or a route ma
 If the script on your page expects errors as JSON, you can choose the answer:
 
 ```csharp
-new FallbackPage()
+new FallbackPage("/", "index.html")
     .Except(
         "/api",
         Results.Problem(
@@ -131,11 +152,32 @@ new FallbackPage()
 
 The app uses this one object for every request. That works with `Results.Json`, `Results.Text` and `Results.Problem`.
 **It doesn't work with a stream in `Results.Stream`, because the first request uses it up.** You can add several `Except`.
-If two of them match a path, the last one counts. In the constructor you write `new FallbackPage(new ExceptedPath("/api"))`.
+If two of them match a path, the last one counts. In the constructor you write `new FallbackPage("/", "index.html", new ExceptedPath("/api"))`.
 
 In the page, start the path of each file with a slash: `<script src="/app.js">`. With only `app.js`, the browser would look
-for `/orders/app.js` here. An app without `StaticFiles` or `index.html`
-[doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md).
+for `/orders/app.js` here.
+
+An app with two frontends has a page for each one:
+
+```csharp
+new StaticFiles("/", "wwwroot"),
+new StaticFiles("/admin", "admin"),
+new FallbackPage("/", "index.html")
+    .Except("/api"),
+// GET /admin/users/7 returns admin/index.html.
+new FallbackPage("/admin", "index.html")
+```
+
+Of several pages, only the one with the longest path answers. The app finds the file like this:
+
+| `StaticFiles` of the app | Folder of the file |
+| --- | --- |
+| some serve the path of the page, as `/` and `/admin` do here | the one with the longest path |
+| none serves it, as with `new StaticFiles("/assets", "dist")` and a page at `/` | the only one that has the file |
+
+The app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md) without such a file or without
+`StaticFiles`. The same goes for an `.Except(…)` that isn't below the path of its page, and for two pages with the same
+path.
 
 ## Call the app from another website
 

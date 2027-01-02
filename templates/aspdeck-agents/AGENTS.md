@@ -101,7 +101,7 @@ kinds of objects belong there:
 
 | Kind | Examples |
 | --- | --- |
-| a trigger: a path or a time | `Get`, `Post`, `RouteGroup`, `Cycle`, `Jobs` |
+| a trigger: a path or a time | `Get`, `Post`, `RouteGroup`, `StaticFiles("/", "wwwroot")`, `FallbackPage("/", "index.html")`, `Cycle`, `Jobs` |
 | the access: who may use it, and how often | `Closed`, `Open`, `ApiKeyLogin`, `.Limited(…)`, `.Unlimited()` |
 | the work, with what it takes from the request | a method such as `orders.Search`, or a use case with `.Taking(…)` |
 | a setting of the whole app | `Url`, `Https`, `JsonRules`, `RequestLimit` |

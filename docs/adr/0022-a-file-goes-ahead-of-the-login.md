@@ -2,11 +2,11 @@
 
 ## Decision
 
-`StaticFiles` serves the folder `wwwroot` at the place `Files`, ahead of the routes and the login. It takes the first
-folder that exists:
+`StaticFiles` serves a folder at the place `Files`, ahead of the routes and the login. It takes the first folder that
+exists:
 
-1. the web root of ASP.NET, which is `wwwroot` in the folder where the app starts
-2. `wwwroot` next to the program
+1. the one in the folder where the app starts
+2. the one next to the program
 3. `wwwroot` of the project
 
 An app doesn't start if a file answers the fixed path of a `GET` route.

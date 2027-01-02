@@ -116,7 +116,7 @@ public sealed class AllowedOriginsTests
             new AllPermutations<IIngredient>(
                 new AllowedOrigins("https://shop.example"),
                 new Https(),
-                new StaticFiles(),
+                new StaticFiles("/", "wwwroot"),
                 new Routes(
                     new Closed(
                         new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "tea"))),

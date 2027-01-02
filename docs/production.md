@@ -391,7 +391,7 @@ new WebApp(
     // The app sends pages, scripts and JSON compressed.
     new ResponseCompression()
         .AlsoOverHttps(),
-    new StaticFiles(),
+    new StaticFiles("/", "wwwroot"),
     new Routes(new Get("/orders", () => orders.All()))
 )
 ```
