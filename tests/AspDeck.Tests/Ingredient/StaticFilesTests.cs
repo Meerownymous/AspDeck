@@ -265,6 +265,38 @@ public sealed class StaticFilesTests
         );
     }
 
+    [Theory]
+    [InlineData("//assets/old.js")]
+    [InlineData("/teas//old.js")]
+    public async Task RefusesDoubleSlash(string path)
+    {
+        using var folder = new TempDirectory();
+        using var app =
+            new FrontendApp(
+                folder,
+                [
+                    ("wwwroot/assets/old.js", "wwwroot"),
+                    ("wwwroot/teas/old.js", "wwwroot"),
+                    ("dist/tea.js", "dist")
+                ],
+                new StaticFiles("/", "wwwroot"),
+                new StaticFiles("/assets", "dist")
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            404,
+            (
+                await app.GetTestServer()
+                    .SendAsync(request =>
+                    {
+                        request.Request.Method = "GET";
+                        request.Request.Path = path;
+                    })
+            ).Response.StatusCode
+        );
+    }
+
     [Fact]
     public async Task FindsFolderBesideProgram()
     {
