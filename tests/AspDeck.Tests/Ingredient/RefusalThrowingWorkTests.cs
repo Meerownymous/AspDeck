@@ -5,7 +5,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
 
-public sealed class WorkNonNullTests
+public sealed class RefusalThrowingWorkTests
 {
     [Theory]
     [InlineData(1, "The work refused: Unavailable { The database does not answer. }")]
@@ -19,7 +19,7 @@ public sealed class WorkNonNullTests
             expected,
             (
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    new WorkNonNull<OneOf<Done, Unavailable, NoSuch<int>>>(() => outcomes[position])
+                    new RefusalThrowingWork<OneOf<Done, Unavailable, NoSuch<int>>>(() => outcomes[position])
                         .Value()(CancellationToken.None)
                 )
             ).Message
@@ -32,7 +32,7 @@ public sealed class WorkNonNullTests
             "The work refused: Conflict { Busy }",
             (
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    new WorkNonNull<Conflict>(() => new Conflict("Busy"))
+                    new RefusalThrowingWork<Conflict>(() => new Conflict("Busy"))
                         .Value()(CancellationToken.None)
                 )
             ).Message

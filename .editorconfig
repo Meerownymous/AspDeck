@@ -5,5 +5,6 @@ root = true
 # and new OnError(new NoLogging()).
 # So does an answer: .Taking(new JsonBody<NewOrder>()).Responding(orders.Add, new Created201(), new Conflict409())
 # Eluvion names a use case and its steps for their result: Ordering, WishAsOrder, InOrders.
+# A class of IScalar is named after the value it returns: RangedNumber, UnrefusedOutcome.
 # WebApp says more than its IHost, and an object of Tonga is named as Tonga names its own.
-snippers.interfaces_without_noun = IIngredient, IRoute, IFeature, IHost, IText, ICaseAnswer, IRequestValue, IUseCase, ICraft, IEffect
+snippers.interfaces_without_noun = IIngredient, IRoute, IFeature, IHost, IText, ICaseAnswer, IRequestValue, IUseCase, ICraft, IEffect, IScalar

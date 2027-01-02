@@ -5,7 +5,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
 
-public sealed class JobWorkNonNullTests
+public sealed class RefusalThrowingJobWorkTests
 {
     [Fact]
     public async Task ThrowsForRefusalWithoutItsContent() =>
@@ -13,7 +13,7 @@ public sealed class JobWorkNonNullTests
             "The work refused: NoSuch",
             (
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    new JobWorkNonNull<string, OneOf<Done, NoSuch<string>>>(name => new NoSuch<string>(name))
+                    new RefusalThrowingJobWork<string, OneOf<Done, NoSuch<string>>>(name => new NoSuch<string>(name))
                         .Value()("ada", CancellationToken.None)
                 )
             ).Message
@@ -25,7 +25,7 @@ public sealed class JobWorkNonNullTests
             "The work refused: Conflict",
             (
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    new JobWorkNonNull<string, Conflict>(_ => new Conflict("Busy"))
+                    new RefusalThrowingJobWork<string, Conflict>(_ => new Conflict("Busy"))
                         .Value()("ada", CancellationToken.None)
                 )
             ).Message

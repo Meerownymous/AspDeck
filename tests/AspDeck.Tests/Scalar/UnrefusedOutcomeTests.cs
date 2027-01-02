@@ -1,17 +1,17 @@
-using AspDeck.Null;
+using AspDeck.Scalar;
 using OneOf;
 using Replycate;
 using Xunit;
 
-namespace AspDeck.Tests.Null;
+namespace AspDeck.Tests.Scalar;
 
-public sealed class UnrefusedNonNullTests
+public sealed class UnrefusedOutcomeTests
 {
     [Fact]
     public void GivesGoodOutcome() =>
         Assert.Equal<OneOf<string, NoSuch>>(
             "tea",
-            new UnrefusedNonNull<OneOf<string, NoSuch>>("tea", refusal => refusal.Kind)
+            new UnrefusedOutcome<OneOf<string, NoSuch>>("tea", refusal => refusal.Kind)
                 .Value()
         );
 
@@ -19,7 +19,7 @@ public sealed class UnrefusedNonNullTests
     public void WritesNoTextOfGoodOutcome()
     {
         var texts = new List<string>();
-        new UnrefusedNonNull<IFormattable>(new NotingFormattable(texts), refusal => refusal.Kind)
+        new UnrefusedOutcome<IFormattable>(new NotingFormattable(texts), refusal => refusal.Kind)
             .Value();
 
         Assert.Empty(texts);
@@ -30,7 +30,7 @@ public sealed class UnrefusedNonNullTests
         Assert.Equal(
             "The work refused: NoSuch, NoSuch { 7 }",
             Assert.Throws<InvalidOperationException>(() =>
-                new UnrefusedNonNull<OneOf<string, NoSuch<int>>>(
+                new UnrefusedOutcome<OneOf<string, NoSuch<int>>>(
                     new NoSuch<int>(7),
                     refusal => $"{refusal.Kind}, {refusal.Content}"
                 ).Value()

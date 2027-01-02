@@ -1,9 +1,9 @@
-namespace AspDeck.Null;
+namespace AspDeck.Scalar;
 
 /// <summary>
-/// Value that is never null.
+/// One value.
 /// </summary>
-public interface INonNull<out T>
+public interface IScalar<out T>
 {
     /// <summary>
     /// The value.

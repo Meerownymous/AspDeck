@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
-using AspDeck.Null;
+using AspDeck.Scalar;
 
 namespace AspDeck.Setting;
 
@@ -9,7 +9,7 @@ namespace AspDeck.Setting;
 /// Number that throws if it is outside of a range.
 /// </summary>
 // Both ends belong to the range. The exception shows the source of the number instead of the number itself.
-public sealed class RangedNonNull<T>(T number, T min, T max, string source) : NonNullEnvelope<T>(() =>
+public sealed class RangedNumber<T>(T number, T min, T max, string source) : ScalarEnvelope<T>(() =>
     number >= min && number <= max
         ? number
         : throw new InvalidOperationException(
@@ -34,11 +34,11 @@ public static partial class NumberSmarts
     /// Number that throws if it is below the first or above the second given one.
     /// </summary>
     // The compiler fills in the source: the code that the number comes from.
-    public static RangedNonNull<T> Ranged<T>(
+    public static RangedNumber<T> Ranged<T>(
         this T number,
         T min,
         T max,
         [CallerArgumentExpression(nameof(number))] string source = ""
     ) where T : INumber<T> =>
-        new RangedNonNull<T>(number, min, max, source);
+        new RangedNumber<T>(number, min, max, source);
 }

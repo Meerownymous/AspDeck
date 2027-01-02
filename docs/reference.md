@@ -16,8 +16,8 @@ These tables list all the classes that you can build an app from.
 | `ReverseProxy` | Reads protocol, host and IP address of the visitor from the headers of the proxies you list. |
 | `UncheckedReverseProxy` | Reads protocol and IP address of the visitor from the headers of any sender. |
 | `ForwardedAddress` | Reads protocol, host and IP address of the visitor. You set it up with options of ASP.NET. The two above use it. |
-| `Cycle` | Repeats some work after a fixed pause or at [fixed times](cycles.md#run-at-fixed-times). An app can have several. The work is a function or [a use case](cycles.md#let-a-use-case-do-the-work), which `TakingNonNull` or `WishlessNonNull` of `AspDeck.Eluvion` turns into one. |
-| `Jobs` | Does each waiting job of one kind, even after a restart. The app keeps the jobs in an `IBacklog`. The work is a function or [a use case](jobs.md#let-a-use-case-do-the-work), which `TakingJobNonNull` of `AspDeck.Eluvion` turns into one. |
+| `Cycle` | Repeats some work after a fixed pause or at [fixed times](cycles.md#run-at-fixed-times). An app can have several. The work is a function or [a use case](cycles.md#let-a-use-case-do-the-work), which `TakingWork` or `WishlessWork` of `AspDeck.Eluvion` turns into one. |
+| `Jobs` | Does each waiting job of one kind, even after a restart. The app keeps the jobs in an `IBacklog`. The work is a function or [a use case](jobs.md#let-a-use-case-do-the-work), which `TakingJobWork` of `AspDeck.Eluvion` turns into one. |
 | `TurnTakingWork` | Repeats some work. If it has turns, only one server works at a time. `Cycle`, `Jobs` and `FixedTimesWork` use it. |
 | `FixedTimesWork` | Does some work at fixed times. If it has turns, only one server works at a time. `Cycle` uses it. |
 | `VerifiedPause` | Stops the app from starting if a pause is below a millisecond or above 49 days. `Cycle` and `Jobs` use it. |
@@ -242,4 +242,4 @@ own, inherit from `XmlRepositoryEnvelope`, which takes two functions. If you wri
 | `NonEmptySettings` | other settings. It throws if a value is an empty text. |
 
 `.Ranged(min, max).Value()` behind a number returns the number, or throws if it is outside of the range. `.Ranged(…)`
-makes a `RangedNonNull`, and its `.Value()` checks the range.
+makes a `RangedNumber`, and its `.Value()` checks the range.

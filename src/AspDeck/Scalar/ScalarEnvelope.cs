@@ -1,9 +1,9 @@
-namespace AspDeck.Null;
+namespace AspDeck.Scalar;
 
 /// <summary>
 /// Value that the given function returns.
 /// </summary>
-public abstract class NonNullEnvelope<T>(Func<T> value) : INonNull<T>
+public abstract class ScalarEnvelope<T>(Func<T> value) : IScalar<T>
 {
     public T Value() => value();
 }

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
 
-public sealed class WishlessNonNullTests
+public sealed class WishlessWorkTests
 {
     [Theory]
     [InlineData("pause")]

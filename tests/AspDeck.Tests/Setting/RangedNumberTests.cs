@@ -4,7 +4,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Setting;
 
-public sealed class RangedNonNullTests
+public sealed class RangedNumberTests
 {
     [Theory]
     [InlineData("1")]
