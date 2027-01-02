@@ -27,6 +27,7 @@
 
     <ItemGroup>
         <None Update="Setting\App\*.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\templates\aspdeck-agents\AGENTS.md" Link="Readme\AspDeck.Templates\AGENTS.md" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\src\**\README.md" Link="Readme\%(RecursiveDir)README.md" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 

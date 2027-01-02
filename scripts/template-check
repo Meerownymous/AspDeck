@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Packs AspDeck, its packages and its template, starts a web app with the AGENTS.md of the template and builds it.
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+version="0.0.0-check"
+# The physical path, for the compiler matches an .editorconfig to a source by it, and macOS links /var to /private/var.
+made="$(mktemp -d)"
+work="$(cd "${made:?mktemp made no folder}" && pwd -P)"
+trap 'rm -rf "$work"' EXIT
+export DOTNET_CLI_UI_LANGUAGE=en
+advice="$repo/templates/aspdeck-agents/AGENTS.md"
+
+failed() {
+    echo "FAILED: $1" >&2
+    exit 1
+}
+
+# Runs dotnet and only shows what it says if it fails.
+quietly() {
+    dotnet "$@" > "$work/last.log" 2>&1 || { cat "$work/last.log" >&2; failed "dotnet $*"; }
+}
+
+# A cache of its own keeps the packages of this check out of the cache of the machine.
+export NUGET_PACKAGES="$work/cache"
+
+# A copy of the sources keeps the restore and the build of this check out of the folders of the repo.
+mkdir "$work/sources"
+tar -C "$repo" --exclude bin --exclude obj -cf - .editorconfig Directory.Build.props snippers.exceptions src templates |
+    tar -C "$work/sources" -xf -
+for project in src/AspDeck src/AspDeck.Eluvion src/AspDeck.OpenId src/AspDeck.Snippers src/AspDeck.Testing \
+    templates/AspDeck.Templates.csproj; do
+    quietly pack "$work/sources/$project" --configuration Release --output "$work/packages" -p:Version="$version"
+done
+
+# The projects of this check don't see the settings of the sources.
+mkdir "$work/projects"
+cd "$work/projects"
+cat > nuget.config <<CONFIG
+<configuration>
+    <packageSources><add key="check" value="$work/packages" /></packageSources>
+</configuration>
+CONFIG
+hive=(--debug:custom-hive "$work/hive")
+quietly new install "$work/packages/AspDeck.Templates.$version.nupkg" "${hive[@]}"
+
+quietly new web --name Shop --output Shop "${hive[@]}"
+before="$(ls -A Shop)"
+quietly new aspdeck-agents --output Shop "${hive[@]}"
+[ "$(comm -13 <(echo "$before") <(ls -A Shop))" = "AGENTS.md" ] || failed "aspdeck-agents was to write only an AGENTS.md"
+cmp "$advice" Shop/AGENTS.md || failed "the AGENTS.md was to be the one of the repo"
+grep -qx "Status: not asked yet." Shop/AGENTS.md || failed "the AGENTS.md was to have the line 'Status: not asked yet.'"
+echo "aspdeck-agents writes the AGENTS.md"
+
+mkdir Existing
+echo "ours" > Existing/AGENTS.md
+! dotnet new aspdeck-agents --output Existing "${hive[@]}" > /dev/null 2>&1 || failed "aspdeck-agents was to refuse a folder with an AGENTS.md"
+grep -qx "ours" Existing/AGENTS.md || failed "aspdeck-agents changed an AGENTS.md"
+echo "aspdeck-agents keeps an AGENTS.md that is already there"
+
+# The first block is a whole program. AspDeck.Tests checks the others.
+awk '/^```csharp$/ { inside = 1; next } /^```$/ && inside { exit } inside' "$advice" > Shop/Program.cs
+quietly add Shop package AspDeck --version "$version"
+quietly build Shop -warnaserror
+echo "the program of the AGENTS.md builds"
+
+# An agent can add each package that the AGENTS.md names. Harsh and Tolerant exclude each other.
+for package in $(grep -oE 'AspDeck\.[A-Za-z.]+`' "$advice" | tr -d '`' | grep -v Tolerant | sort -u); do
+    [ -f "$work/packages/$package.$version.nupkg" ] || failed "the AGENTS.md names $package, and this check doesn't pack it"
+    quietly add Shop package "$package" --version "$version"
+    quietly build Shop -warnaserror
+    echo "the program builds with $package"
+done

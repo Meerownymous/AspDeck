@@ -73,6 +73,18 @@ has no story and no steps:
 
 If you change a public name, a rule or a namespace, update the package README in the same pull request.
 
+### The template for agents
+
+The package `AspDeck.Templates` writes `templates/aspdeck-agents/AGENTS.md` into a project. The file tells an agent what it
+needs to write an app, in about one page. If a change affects what it shows, update it in the same pull request.
+
+| Check | What it does |
+| --- | --- |
+| `AdviceTests` | compiles each C# block and runs the rules of `AspDeck.Snippers` on it |
+| `scripts/template-check` | starts a project from the template and builds it |
+
+NuGet shows `templates/README.md` for this package.
+
 ### A rule of the analyzer
 
 The id of a rule is `DECK`, four digits and the name of its class without `Rule`. Snippers does the same. For example,
