@@ -194,21 +194,22 @@ If the app hangs, it doesn't answer, and the hoster restarts it.
 
 ### Check the database
 
-The route can also run a use case that checks what the app needs. With the package `AspDeck.Eluvion`, you put it into the
-route like every other use case:
+The route can also run a use case that checks what the app needs. A health check needs nothing from the request, so the
+route gets a function:
 
 ```csharp
 new Get("/health",
-    new DatabaseCheck(database)
-        // 200, or 503 if the database throws or takes too long.
-        .Taking()
+    // 200, or 503 if the database throws or takes too long.
+    (CancellationToken cancel) =>
+        new DatabaseCheck(database)
+            .Yield(new ValueTuple(), cancel)
 ).Unredirected()
     .Unlimited()
 ```
 
 `DatabaseCheck` returns `Done` or `Unavailable`, and [you can copy it](use-cases.md#a-hoster-asks-if-the-app-works).
-Without the package, use a method that returns a `OneOf`, and
-[an answer for each outcome](routes.md#an-answer-for-each-outcome).
+Without Eluvion, any function that returns these outcomes gets their
+[usual answer](routes.md#the-usual-answer-to-an-outcome).
 
 The client doesn't see the exception, but a [`FailureLog`](use-cases.md#the-log-says-why-it-failed) can write its kind into
 the log. Anyone can call this route, so keep the check small.
@@ -392,7 +393,7 @@ new WebApp(
     // The app sends pages, scripts and JSON compressed.
     new ResponseCompression()
         .AlsoOverHttps(),
-    new StaticFiles(),
+    new StaticFiles("/", "wwwroot"),
     new Routes(new Get("/orders", () => orders.All()))
 )
 ```

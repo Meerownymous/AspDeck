@@ -27,7 +27,7 @@ public sealed class StrictJson() : IngredientEnvelope(
     {
         options.RespectNullableAnnotations = true;
         options.RespectRequiredConstructorParameters = true;
-        options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+        options.Converters.Add(new SingleNameEnums(options, new JsonStringEnumConverter(allowIntegerValues: false)));
         foreach (var resolver in Resolvers(options))
             options.TypeInfoResolver =
                 resolver

@@ -8,7 +8,15 @@ namespace AspDeck.Http;
 public sealed class AsHttpAnswer(
     Delegate function,
     Action<RouteHandlerBuilder> configure
-) : HttpAnswerEnvelope(() => function, configure)
+) : HttpAnswerEnvelope(
+    () => function,
+    endpoint =>
+    {
+        configure(endpoint);
+        new UsualHttpAnswer(function)
+            .Configure(endpoint);
+    }
+)
 {
     /// <summary>
     /// Answer that needs nothing from its endpoint.

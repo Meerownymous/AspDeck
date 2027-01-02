@@ -217,7 +217,7 @@ public sealed class WebAppTests
             );
 
         Assert.Equal(
-            ["OneOf"],
+            ["OneOf", "Replycate"],
             libraries.RootElement
                 .GetProperty("targets")
                 .GetProperty(".NETCoreApp,Version=v10.0")

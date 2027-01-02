@@ -101,7 +101,7 @@ kinds of objects belong there:
 
 | Kind | Examples |
 | --- | --- |
-| a trigger: a path or a time | `Get`, `Post`, `RouteGroup`, `Cycle`, `Jobs` |
+| a trigger: a path or a time | `Get`, `Post`, `RouteGroup`, `StaticFiles("/", "wwwroot")`, `FallbackPage("/", "index.html")`, `Cycle`, `Jobs` |
 | the access: who may use it, and how often | `Closed`, `Open`, `ApiKeyLogin`, `.Limited(…)`, `.Unlimited()` |
 | the work, with what it takes from the request | a method such as `orders.Search`, or a use case with `.Taking(…)` |
 | a setting of the whole app | `Url`, `Https`, `JsonRules`, `RequestLimit` |
@@ -158,7 +158,7 @@ new Routes(
 ```
 
 **Leave out `.Responding(…)` if the usual answers fit.** Each outcome of the package Replycate has one. It comes with
-Eluvion:
+AspDeck:
 
 | Outcome | Usual answer |
 | --- | --- |
@@ -179,9 +179,22 @@ new Cycle(
             new(
                 settings.Value("Orders:Days", 365)
                     .Ranged(1, 3_650)
+                    .Value()
             )
         )
 ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+```
+
+Work that must survive a restart is a use case in `Jobs`. The function makes its wish from each job, and a refusal counts
+as a failed try:
+
+```csharp
+new Jobs<Order>(
+    "order mails",
+    newOrders,
+    new OrderMailing(orders)
+        .Taking((Order order) => order.Id)
+)
 ```
 
 A step, a chain or a retry of Eluvion belongs in the use case. A health check of the database is a use case too. It

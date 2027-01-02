@@ -191,19 +191,21 @@ new Get("/orders/{state}")
 ```
 
 Your method only gets states that are defined in the enum. The
-[description](frontend.md#describe-the-routes-with-openapi) lists them. A function accepts more than that:
+[description](frontend.md#describe-the-routes-with-openapi) lists them. A function `(OrderState state) => …` reads the same
+names, also from a query, a header or a form:
 
-| Path | `RouteEnum` | Function `(OrderState state) => …` |
-| --- | --- | --- |
-| `/orders/Paid` | `Paid` | `Paid` |
-| `/orders/paid`, `/orders/Lost` | 400 | 400 |
-| `/orders/1` | 400 | `Paid` |
-| `/orders/99` | 400 | a state that does not exist |
-| `/orders/Open,Paid` | 400 | both numbers combined into one, here `Paid` |
+| Path | Result |
+| --- | --- |
+| `/orders/Paid` | `Paid` |
+| `/orders/paid`, `/orders/Lost` | 400 |
+| `/orders/1`, `/orders/99` | 400 |
+| `/orders/Open,Paid` | 400 |
 
-Even if the enum has `[Flags]`, the path can only contain one name. A `RouteValue` with an enum doesn't compile, and neither
-does a `RouteEnum` with any other type. If you rename a state with `JsonStringEnumMemberName`, clients still have to use the
-C# name in the path, as they do with a function. The description lists the C# name there.
+If the enum has `[Flags]`, a function takes a list of names and a number too. A `RouteEnum` still only takes one name. A
+`RouteValue` with an enum doesn't compile, and neither does a `RouteEnum` with any other type.
+
+If you rename a state with `JsonStringEnumMemberName`, clients still have to use the C# name in the path, as they do with a
+function. The description lists the C# name there.
 
 ### The address of a new todo
 
@@ -244,6 +246,21 @@ new Post("/orders")
 You can't use one function for a whole `OneOf`, because that doesn't compile. A method that returns nothing needs
 [an answer](#a-method-that-returns-nothing), because there is no value to give to a function. `TypedResults` comes from
 `Microsoft.AspNetCore.Http`.
+
+### The usual answer to an outcome
+
+AspDeck brings along the package [Replycate](https://github.com/Meerownymous/Replycate), which has the outcomes that most
+apps need. If your function returns one, the route knows the answer:
+
+```csharp
+// OneOf<Order, NoSuch<Guid>> Search(Guid id)
+// 200 with the order, or 404 with the id.
+new Get("/orders/{id}", (Guid id) => orders.Search(id))
+```
+
+It doesn't matter if the function returns a `Task`. This table shows [every usual answer](use-cases.md#the-usual-answer-to-an-outcome),
+and with `RefusalAnswers` you [change one for the whole app](use-cases.md#another-answer-for-the-whole-app). If an outcome
+has no answer, the app doesn't start. A function with any other result answers as in ASP.NET.
 
 ### A method that returns nothing
 
@@ -438,8 +455,11 @@ If a client sends `{"item": null, "size": "Huge"}`, it gets a 400, and the answe
 }
 ```
 
-If a value has a default, such as `Note`, the client can leave it out. Enums are read and written by their names. The answer
-lists at most a hundred values.
+If a value has a default, such as `Note`, the client can leave it out. The answer lists at most a
+hundred values.
+
+Enums are read and written by their names. An enum takes exactly one name. Only an enum with `[Flags]` takes a list, such as
+`"Read, Write"`.
 
 If you want other rules, add `JsonRules`. They start with the strict rules, and each [feature](errors-and-logs.md#features)
 changes one of them:

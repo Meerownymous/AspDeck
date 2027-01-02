@@ -83,10 +83,11 @@ public sealed class TodoAsOutcome()
 | What you want | Code |
 | --- | --- |
 | a wish from the path | `new Get("/todos/{id}", new TodoSearch(todos).Taking(new RouteValue<Guid>("id")))` |
-| no value from the request, for a wish that is a `ValueTuple` | `new Get("/health", new DatabaseCheck(database).Taking())` |
+| no value from the request, for a wish that is a `ValueTuple` | `new Get("/health", (CancellationToken cancel) => new DatabaseCheck(database).Yield(new ValueTuple(), cancel))` |
 | a wish made from one value | `new TodoClosing(todos).Taking(new RouteValue<Guid>("id"), id => new(id))` |
 | a wish made from the path and the body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>(), (id, content) => new(id, content))` |
-| a use case every night, with a setting | `new Cycle("old todos", new TodoDeletion(todos).Taking(() => new(settings.Value("Todos:Days", 365).Ranged(1, 3_650)))).DailyAt(new TimeOnly(3, 0), zone)` |
+| a use case every night, with a setting | `new Cycle("old todos", new TodoDeletion(todos).Taking(() => new(settings.Value("Todos:Days", 365).Ranged(1, 3_650).Value()))).DailyAt(new TimeOnly(3, 0), zone)` |
+| a use case for each job, which makes the wish | `new Jobs<Mail>("mails", mails, new Sending(smtp).Taking((Mail mail) => new(mail.To, mail.Text)))` |
 | 201 with the header `Location` | `.Responding(todo => TypedResults.Created($"/todos/{todo.Id}", todo))` |
 | another answer to a refusal on one route | `.Responding(new Ok200(), new NotFound404())` |
 | another answer to a refusal in the whole app | `new RefusalAnswers(new AnswerTo<NoSuch>(new NotFound404()))` |
@@ -95,7 +96,7 @@ public sealed class TodoAsOutcome()
 | one answer for each outcome, in the same order | `.Responding(new Created201(), new Unprocessable422(), new Conflict409())` |
 | a use case in a test | `await new TodoCreation(todos).Yield(new NewTodo("Buy tea"))` |
 
-`TodoSearch`, `TodoClosing`, `TodoEditing`, `TodoDeletion` and `DatabaseCheck` are use cases like `TodoCreation`.
+`TodoSearch`, `TodoClosing`, `TodoEditing`, `TodoDeletion`, `Sending` and `DatabaseCheck` are use cases like `TodoCreation`.
 Their wishes are records, and C# knows which one `new(…)` makes.
 
 ## Rules
@@ -103,7 +104,7 @@ Their wishes are records, and C# knows which one `new(…)` makes.
 - A use case takes one wish. It returns a plain value or a `OneOf` with two to six outcomes. You can't use a
   `OneOfBase`.
 - Without `.Responding(…)`, each outcome gets its usual answer. A plain value gets 200 as JSON.
-  The table below shows the outcomes of Replycate, which Eluvion brings along.
+  The table below shows the outcomes of Replycate, which AspDeck brings along.
 - The body is the content of the outcome as JSON. In a refusal, a text is sent as it is. `Done` has no body.
 - If a `OneOf` has two plain outcomes, such as a `Todo` and a `SoldOut` that is no `IRefusal`, name the answers with
   `.Responding(…)`. Without it, the compiler reports `DECK1003_UnansweredRefusal`, and the app doesn't start.
@@ -116,6 +117,8 @@ Their wishes are records, and C# knows which one `new(…)` makes.
   have no body.
 - In a `Cycle`, `.Taking(…)` takes a function. The app calls it once, when it starts, and a wrong setting keeps the app from
   starting. If the use case returns an `IRefusal`, the cycle logs an error.
+- In `Jobs`, `.Taking(…)` takes a function with the class of the job: `(Mail mail) => …`. If the use case returns an `IRefusal`,
+  the job counts as failed and is tried again.
 - If a value can't be read, the app returns 400, and the use case doesn't run.
 - If you use a `JsonBody` in a `Get` or `Delete`, the compiler warns you with `DECK1001_UnfillableRecord`, and the app
   doesn't start.

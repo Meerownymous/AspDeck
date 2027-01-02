@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Eluvion;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Json;
@@ -8,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Replycate;
 
-namespace AspDeck.Eluvion;
+namespace AspDeck.Http;
 
 /// <summary>
 /// Answer that gets the content of a refusal instead of the refusal.

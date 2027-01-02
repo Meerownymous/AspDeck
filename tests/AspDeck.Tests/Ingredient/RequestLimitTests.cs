@@ -525,8 +525,8 @@ public sealed class RequestLimitTests
                     1,
                     TimeSpan.FromMinutes(1)
                 ),
-                new StaticFiles(),
-                new FallbackPage(),
+                new StaticFiles("/", "wwwroot"),
+                new FallbackPage("/", "index.html"),
                 new AllowedOrigins("https://shop.example"),
                 new Routes(
                     new Get("/health", () => "ok")
@@ -600,7 +600,7 @@ public sealed class RequestLimitTests
                         new Get("/orders", () => "Green tea")
                     )
                 ),
-                new StaticFiles(),
+                new StaticFiles("/", "wwwroot"),
                 new OnError(_ => Results.Text("Sorry"))
             )
         )

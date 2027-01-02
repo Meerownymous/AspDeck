@@ -42,7 +42,7 @@ new TestedApp(
     () => WebApplication.CreateBuilder(
         new WebApplicationOptions { ApplicationName = "Shop" }
     ),
-    new StaticFiles()
+    new StaticFiles("/", "wwwroot")
 )
 ```
 

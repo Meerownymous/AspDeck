@@ -99,7 +99,7 @@ an order that exists.
 > **Ada:** As a user, I want to read why the shop refuses my order.\
 > **Dev:** As a developer, I don't want to repeat the same 404 at each route.
 
-Eluvion brings along the package [Replycate](https://github.com/Meerownymous/Replycate), which has the outcomes that most
+AspDeck brings along the package [Replycate](https://github.com/Meerownymous/Replycate), which has the outcomes that most
 apps need. Each of them has a usual answer, and so has a plain value. The route then only says where the wish comes from:
 
 ```csharp
@@ -171,8 +171,9 @@ itself is an empty object in JSON:
 The ingredient `RefusalAnswers` changes the answer on every route that doesn't name its own:
 
 ```csharp
-using AspDeck.Eluvion;
+using AspDeck.Feature;
 using AspDeck.Http;
+using AspDeck.Ingredient;
 using Replycate;
 
 new RefusalAnswers(
@@ -429,18 +430,19 @@ The package [AspDeck.Snippers](../src/AspDeck.Snippers/README.md) checks two thi
 > **Dev:** As a developer, I want a check of the database that reads like every other route.
 
 The route for your [hoster](production.md#health-checks) can also run a use case. The check needs nothing from the
-request, so `.Taking()` is empty:
+request, so the route gets a function instead of `.Taking(…)`:
 
 ```csharp
 new Get("/health",
-    new DatabaseCheck(database)
-        // 200 without a body, or 503 with the text.
-        .Taking()
+    // 200 without a body, or 503 with the text.
+    (CancellationToken cancel) =>
+        new DatabaseCheck(database)
+            .Yield(new ValueTuple(), cancel)
 ).Unredirected()
     .Unlimited()
 ```
 
-The wish is an empty `ValueTuple`. If the database throws or needs more than three seconds, the outcome is an
+The wish is an empty `ValueTuple`, and `Yield` comes from `Eluvion.UseCase`. If the database throws or needs more than three seconds, the outcome is an
 `Unavailable`:
 
 ```csharp

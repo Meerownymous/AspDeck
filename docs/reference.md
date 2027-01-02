@@ -9,15 +9,15 @@ These tables list all the classes that you can build an app from.
 | `Url` | Sets an address that the app listens on. An app can have several. |
 | `Routes` | Adds routes: `Get`, `Post`, `Put`, `Patch`, `Delete` or `OpenApiRoute`. You can put them into a `RouteGroup`, an `Open`, a `Closed`, a `Limited`, an `Unlimited`, an `Unredirected`, an `Uncompressed`, a `Described` or an `Intercepted`. |
 | `OpenApiDescription` | Describes the routes at `/openapi.json` in development. `.WithClosed()` adds the closed ones. It is in `AspDeck.OpenApi`. |
-| `StaticFiles` | Serves the files of `wwwroot` to everyone. A browser asks for each file again. |
-| `FallbackPage` | Returns `index.html` for each path without a route. It needs `StaticFiles`. |
+| `StaticFiles` | Serves the files of a folder below a path to everyone: `new StaticFiles("/", "wwwroot")`. A browser asks for each file again. |
+| `FallbackPage` | Returns a file for each path without a route: `new FallbackPage("/", "index.html")`. It needs `StaticFiles`. |
 | `ResponseCompression` | Compresses text and JSON over HTTP if the browser asks for it. `.AlsoOverHttps()` does the same over HTTPS. |
 | `Https` | Redirects from HTTP to HTTPS, except for an `Unredirected`, and tells browsers to stay there. |
 | `ReverseProxy` | Reads protocol, host and IP address of the visitor from the headers of the proxies you list. |
 | `UncheckedReverseProxy` | Reads protocol and IP address of the visitor from the headers of any sender. |
 | `ForwardedAddress` | Reads protocol, host and IP address of the visitor. You set it up with options of ASP.NET. The two above use it. |
 | `Cycle` | Repeats some work after a fixed pause or at [fixed times](cycles.md#run-at-fixed-times). An app can have several. The work is a function or [a use case](cycles.md#let-a-use-case-do-the-work), which `TakingNonNull` of `AspDeck.Eluvion` turns into one. |
-| `Jobs` | Does each waiting job of one kind, even after a restart. The app keeps the jobs in an `IBacklog`. |
+| `Jobs` | Does each waiting job of one kind, even after a restart. The app keeps the jobs in an `IBacklog`. The work is a function or [a use case](jobs.md#let-a-use-case-do-the-work), which `TakingJobNonNull` of `AspDeck.Eluvion` turns into one. |
 | `TurnTakingWork` | Repeats some work. If it has turns, only one server works at a time. `Cycle`, `Jobs` and `FixedTimesWork` use it. |
 | `FixedTimesWork` | Does some work at fixed times. If it has turns, only one server works at a time. `Cycle` uses it. |
 | `VerifiedPause` | Stops the app from starting if a pause is below a millisecond or above 49 days. `Cycle` and `Jobs` use it. |
@@ -88,7 +88,8 @@ These tables list all the classes that you can build an app from.
 | `RolesClaim` | `OpenIdLogin` | Sets the claim that has the roles. It is in `AspDeck.OpenId`. Short form: `.RolesFrom(…)` |
 | `JoinedFeature` | every ingredient with features | Combines several features into one. |
 
-`StaticFiles` and `FallbackPage` use `ProblemCopyingResult`, `FileHiddenRoutes` and `NormalizedPaths`.
+`StaticFiles` and `FallbackPage` use `ProblemCopyingResult`, `FileHiddenRoutes`, `NormalizedPaths`, `DeeperPaths`,
+`ServedFolder` and `FolderFileProvider`.
 
 ## Storages for tests
 
@@ -115,11 +116,12 @@ Each of them is an `IEnumerable<TimeSpan>` of .NET, so you can also pass your ow
 
 | Answer | What a route sends |
 | --- | --- |
-| `AsHttpAnswer` | the result of a function |
+| `AsHttpAnswer` | the result of a function. An outcome of Replycate gets its usual answer. |
+| `UsualHttpAnswer` | the same, without anything else at the endpoint. `AsHttpAnswer` uses it by itself. |
 | `RespondingHttpAnswer` | an answer for each of one to six outcomes |
 | `RespondingResultHttpAnswer` | a result of ASP.NET for each of one to six outcomes |
 | `RespondingMixedHttpAnswer` | a result of ASP.NET for the first of two to six outcomes, and an answer for each of the others |
-| `TakingHttpAnswer` | the usual answer to the outcome of a use case, in `AspDeck.Eluvion`. Its wish is nothing, a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
+| `TakingHttpAnswer` | the usual answer to the outcome of a use case, in `AspDeck.Eluvion`. Its wish is a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
 | `OutcomelessHttpAnswer` | an answer without a body, after a method that returns nothing is done |
 | `OutcomeHttpAnswer` | the result that a function makes from an outcome |
 | `StatusListingHttpAnswer` | the result that a function makes from an outcome. It also lists each fixed status. |
@@ -164,9 +166,9 @@ Classes without a package here are in `AspDeck.Http`.
 | `JsonCaseAnswer` | a status you choose, with the value as JSON |
 | `EmptyCaseAnswer` | a status you choose, without a body |
 | `ContentCaseAnswer` | a status you choose, with a text as it is and everything else as JSON |
-| `UsualCaseAnswer` | the [usual answer](use-cases.md#the-usual-answer-to-an-outcome) to an outcome, or to each case of a `OneOf`. It is in `AspDeck.Eluvion`, and a route uses it by itself. |
-| `GoodCaseAnswer` | the usual answer to an outcome of a class that is no refusal. It is in `AspDeck.Eluvion`, and a route uses it by itself. |
-| `ContentGivingCaseAnswer` | another answer, with the content of a refusal instead of the refusal. It is in `AspDeck.Eluvion`, and a route uses it by itself. |
+| `UsualCaseAnswer` | the [usual answer](use-cases.md#the-usual-answer-to-an-outcome) to an outcome, or to each case of a `OneOf`. A route uses it by itself. |
+| `GoodCaseAnswer` | the usual answer to an outcome of a class that is no refusal. A route uses it by itself. |
+| `ContentGivingCaseAnswer` | another answer, with the content of a refusal instead of the refusal. A route uses it by itself. |
 | `BodyRefusingCaseAnswer` | the same as the answer you give it. If that answer has a body, the app doesn't start. |
 
 To write your own answer, implement `ICaseAnswer`. You can also inherit from `CaseAnswerEnvelope`, which takes another
@@ -239,5 +241,5 @@ own, inherit from `XmlRepositoryEnvelope`, which takes two functions. If you wri
 | `SectionSettings` | the part of other settings below one name |
 | `NonEmptySettings` | other settings. It throws if a value is an empty text. |
 
-`.Ranged(min, max)` behind a number throws if the number is outside of the range. It returns a
-`RangedNonNull`, which checks the range when it becomes a number, such as in `int limit = …`, or with `.Value()`.
+`.Ranged(min, max).Value()` behind a number returns the number, or throws if it is outside of the range. `.Ranged(…)`
+makes a `RangedNonNull`, and its `.Value()` checks the range.

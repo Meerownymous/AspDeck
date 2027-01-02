@@ -23,7 +23,8 @@ public sealed class ExposedStepRuleTests
     [Theory]
     [InlineData("new Routes(new Get(\"/\", new Doubling().Taking(new QueryValue<int>(\"id\", 1))))")]
     [InlineData("new Routes(new Get(\"/\", counting.Taking(new QueryValue<int>(\"days\", 1), days => new(TimeSpan.FromDays(days))).Responding(new Ok200())))")]
-    [InlineData("new Cycle(\"count\", counting.Taking(() => new(TimeSpan.FromDays(settings.Value(\"Days\", 1).Ranged(1, 9)))), clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)")]
+    [InlineData("new Cycle(\"count\", counting.Taking(() => new(TimeSpan.FromDays(settings.Value(\"Days\", 1).Ranged(1, 9).Value()))), clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)")]
+    [InlineData("new Jobs<int>(\"numbers\", numbers, new Doubling().Taking((int number) => number))")]
     [InlineData("new Routes(new Get(\"/\", () => \"Hello\"))")]
     [InlineData("new Routes(new Get(\"/\", (int id) => orders.Found(id)))")]
     public void PassesUseCaseAndPlainCode(string part) =>

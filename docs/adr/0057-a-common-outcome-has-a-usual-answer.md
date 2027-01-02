@@ -2,10 +2,11 @@
 
 ## Decision
 
-A use case after `.Taking(…)` is an HTTP answer. It gives each outcome its
+A function of a route and a use case after `.Taking(…)` give each outcome its
 [usual answer](../use-cases.md#the-usual-answer-to-an-outcome):
 
 ```csharp
+new Get("/todos/{id}", (Guid id) => todos.Search(id))
 new Post("/todos", new TodoCreation(todos).Taking(new JsonBody<NewTodo>()))
 ```
 
@@ -31,7 +32,7 @@ A 409 says that the request is fine but doesn't fit the state of the thing. An u
 - The same happens for an `IRefusal` without an answer. The rule only reports it in an app of a single project, because
   it can't see every answer of another app.
 - A new outcome in Replycate needs an answer in `GoodCaseAnswer`, or in `UsualCaseAnswer` and `UnansweredRefusalRule`.
-- `AspDeck` references neither Eluvion nor Replycate. Its rule only compares names.
+- `AspDeck` references Replycate, but not Eluvion.
 
 ## Rejected
 

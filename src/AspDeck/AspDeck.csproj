@@ -12,6 +12,7 @@
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="OneOf" Version="3.0.271" />
+        <PackageReference Include="Replycate" Version="0.2.0" />
     </ItemGroup>
 
     <!-- The package carries the analyzer, by docs/adr/0011-an-app-brings-its-analyzer.md. -->

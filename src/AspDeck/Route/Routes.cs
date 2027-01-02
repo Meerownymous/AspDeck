@@ -37,11 +37,13 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     private static StickyRoute AllRoutes(IServiceProvider services, IRoute[] routes) =>
         new(
             new UserLoginVerifyingRoute(
-                new JoinedRoute(
-                    [
-                        .. services.GetKeyedServices<IRoute>(typeof(Routes)),
-                        .. routes
-                    ]
+                new SingleNameRoute(
+                    new JoinedRoute(
+                        [
+                            .. services.GetKeyedServices<IRoute>(typeof(Routes)),
+                            .. routes
+                        ]
+                    )
                 )
             ),
             services

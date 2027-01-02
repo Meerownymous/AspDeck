@@ -31,7 +31,7 @@ public sealed class StaticFilesTests
                 new FrontendApp(
                     folder,
                     [("wwwroot/index.html", "<h1>Tea</h1>")],
-                    new StaticFiles()
+                    new StaticFiles("/", "wwwroot")
                 )
             ).Answer("/")
         );
@@ -45,7 +45,7 @@ public sealed class StaticFilesTests
         var answers = new List<Answer>();
         foreach (var ingredients in
             new AllPermutations<IIngredient>(
-                new StaticFiles(),
+                new StaticFiles("/", "wwwroot"),
                 new Routes(
                     new Closed(
                         new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "green tea"))),
@@ -93,14 +93,138 @@ public sealed class StaticFilesTests
                 new FrontendApp(
                     folder,
                     [("wwwroot/.well-known/security.txt", "Contact: ada@shop.example")],
-                    new StaticFiles()
+                    new StaticFiles("/", "wwwroot")
                 )
             ).Answer("/.well-known/security.txt")
         );
     }
 
     [Theory]
+    [InlineData("/assets/tea.js", "200 tea()")]
+    [InlineData("/assets/", "200 <h1>Assets</h1>")]
+    [InlineData("/ASSETS/tea.js", "200 tea()")]
+    [InlineData("/tea.js", "404 ")]
+    [InlineData("/assetsold/tea.js", "404 ")]
+    [InlineData("/assets/none.js", "404 ")]
+    public async Task AnswersBelowItsPath(string path, string answer)
+    {
+        using var folder = new TempDirectory();
+        var given =
+            await new HostAnswers(
+                new FrontendApp(
+                    folder,
+                    [("dist/tea.js", "tea()"), ("dist/index.html", "<h1>Assets</h1>")],
+                    new StaticFiles("/assets/", "dist")
+                )
+            ).Answer(path);
+
+        Assert.Equal(answer, $"{(int)given.Status} {given.Body}");
+    }
+
+    [Theory]
+    [InlineData("/tea.js", "200 wwwroot")]
+    [InlineData("/assets/tea.js", "200 dist")]
+    [InlineData("/assets/old.js", "404 ")]
+    public async Task LetsLongestPathAnswerInEveryOrder(string path, string answer)
+    {
+        using var folder = new TempDirectory();
+        var answers = new List<string>();
+        foreach (var ingredients in
+            new AllPermutations<IIngredient>(
+                new StaticFiles("/", "wwwroot"),
+                new StaticFiles("/assets", "dist")
+            )
+        )
+        {
+            var given =
+                await new HostAnswers(
+                    new FrontendApp(
+                        folder,
+                        [
+                            ("wwwroot/tea.js", "wwwroot"),
+                            ("wwwroot/assets/tea.js", "wwwroot"),
+                            ("wwwroot/assets/old.js", "wwwroot"),
+                            ("dist/tea.js", "dist")
+                        ],
+                        ingredients
+                    )
+                ).Answer(path);
+            answers.Add($"{(int)given.Status} {given.Body}");
+        }
+
+        Assert.Equal([answer, answer], answers);
+    }
+
+    [Fact]
+    public async Task StartsIfDeeperPathHidesFileOnPathOfRoute()
+    {
+        using var folder = new TempDirectory();
+
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "route"),
+            await new HostAnswers(
+                new FrontendApp(
+                    folder,
+                    [("wwwroot/assets/tea.js", "wwwroot"), ("dist/app.js", "dist")],
+                    new StaticFiles("/", "wwwroot"),
+                    new StaticFiles("/assets", "dist"),
+                    new Routes(new Get("/assets/tea.js", () => "route"))
+                )
+            ).Answer("/assets/tea.js")
+        );
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("/")]
+    [InlineData("wwwroot/..")]
+    public async Task RefusesFolderWithProgram(string name)
+    {
+        using var folder = new TempDirectory();
+        using var app =
+            new FrontendApp(
+                folder,
+                [("appsettings.json", "{}"), ("wwwroot/index.html", "<h1>Tea</h1>")],
+                new StaticFiles("/", name)
+            );
+
+        Assert.StartsWith(
+            $"The StaticFiles of the folder \"{name}\" would show everyone the program",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("assets")]
+    [InlineData("")]
+    [InlineData("/assets/*")]
+    public async Task RefusesPathWithoutSlash(string path)
+    {
+        using var folder = new TempDirectory();
+        using var app =
+            new FrontendApp(
+                folder,
+                [("dist/app.js", "tea()")],
+                new StaticFiles(path, "dist")
+            );
+
+        Assert.StartsWith(
+            $"\"{path}\" is no path.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
     [InlineData("/../secret.txt")]
+    [InlineData("/assets/../secret.txt")]
+    [InlineData("/assets/..%2fsecret.txt")]
+    [InlineData("/assets/..\\secret.txt")]
+    [InlineData("/assets//secret.txt")]
+    [InlineData("/assets/../../secret.txt")]
+    [InlineData("/assets/.env")]
+    [InlineData("/assets/.git/config.txt")]
     [InlineData("/..%2fsecret.txt")]
     [InlineData("/..\\secret.txt")]
     [InlineData("//secret.txt")]
@@ -123,7 +247,8 @@ public sealed class StaticFilesTests
                     ("wwwroot/orders.db", "secret"),
                     ("wwwroot/pictures/tea.txt", "tea")
                 ],
-                new StaticFiles()
+                new StaticFiles("/", "wwwroot"),
+                new StaticFiles("/assets", "wwwroot")
             );
         await app.StartAsync();
 
@@ -149,7 +274,7 @@ public sealed class StaticFilesTests
 
         Assert.Equal(
             new Answer(HttpStatusCode.OK, "Published"),
-            await new HostAnswers(new FrontendApp(elsewhere, [], new StaticFiles()))
+            await new HostAnswers(new FrontendApp(elsewhere, [], new StaticFiles("/", "wwwroot")))
                 .Answer("/")
         );
     }
@@ -179,20 +304,56 @@ public sealed class StaticFilesTests
                         builder.Configuration[WebHostDefaults.StaticWebAssetsKey] =
                             $"{elsewhere.Value().FullName}/shop.staticwebassets.runtime.json"
                     ),
-                    new StaticFiles()
+                    new StaticFiles("/", "wwwroot")
                 )
             ).Answer("/")
         );
     }
 
     [Fact]
-    public async Task RefusesMissingFolder()
+    public async Task FindsNamedFolderBesideProgram()
+    {
+        using var elsewhere = new TempDirectory();
+        using var folder = new TempDirectory($"{AppContext.BaseDirectory}/published");
+        await File.WriteAllTextAsync($"{folder.Value().FullName}/index.html", "Published");
+
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "Published"),
+            await new HostAnswers(new FrontendApp(elsewhere, [], new StaticFiles("/", "published")))
+                .Answer("/")
+        );
+    }
+
+    [Fact]
+    public async Task ServesFileBuiltAfterStart()
     {
         using var folder = new TempDirectory();
-        using var app = new FrontendApp(folder, [], new StaticFiles());
+        using var app =
+            new FrontendApp(
+                folder,
+                [("dist/app.js", "tea()")],
+                new StaticFiles("/", "dist")
+            );
+        await app.StartAsync();
+        await File.WriteAllTextAsync($"{folder.Value().FullName}/dist/late.js", "late()");
 
-        Assert.Contains(
-            "wwwroot",
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "late()"),
+            await new RunningAnswers(app)
+                .Answer("/late.js")
+        );
+    }
+
+    [Theory]
+    [InlineData("wwwroot")]
+    [InlineData("dist")]
+    public async Task RefusesMissingFolder(string name)
+    {
+        using var folder = new TempDirectory();
+        using var app = new FrontendApp(folder, [], new StaticFiles("/", name));
+
+        Assert.StartsWith(
+            $"The app has StaticFiles and no folder {name} in",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
@@ -224,6 +385,8 @@ public sealed class StaticFilesTests
                         ("wwwroot/fonts/tea.txt", "tea")
                     ],
                     new StaticFiles(
+                        "/",
+                        "wwwroot",
                         new CachedFiles(
                             "/assets",
                             TimeSpan.FromDays(365)
@@ -252,7 +415,7 @@ public sealed class StaticFilesTests
                 new FrontendApp(
                     folder,
                     [("wwwroot/index.html", "<h1>Tea</h1>")],
-                    new StaticFiles()
+                    new StaticFiles("/", "wwwroot")
                         .Cached(
                             "/",
                             TimeSpan.FromMinutes(1)
@@ -274,7 +437,7 @@ public sealed class StaticFilesTests
                     folder,
                     [("wwwroot/assets/tea.js", "tea()")],
                     new AsIngredient(Place.BeforeFiles, app => app.UsePathBase("/shop")),
-                    new StaticFiles()
+                    new StaticFiles("/", "wwwroot")
                         .Cached(
                             "/assets",
                             TimeSpan.FromMinutes(1)
@@ -294,7 +457,7 @@ public sealed class StaticFilesTests
             new FrontendApp(
                 folder,
                 [("wwwroot/index.html", "<h1>Tea</h1>")],
-                new StaticFiles()
+                new StaticFiles("/", "wwwroot")
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -318,7 +481,7 @@ public sealed class StaticFilesTests
             new FrontendApp(
                 folder,
                 [("wwwroot/index.html", "<h1>Tea</h1>")],
-                new StaticFiles()
+                new StaticFiles("/", "wwwroot")
                     .Cached(
                         path,
                         TimeSpan.FromSeconds(seconds)
@@ -332,15 +495,39 @@ public sealed class StaticFilesTests
     }
 
     [Fact]
-    public async Task RefusesSecondOne()
+    public async Task RefusesCacheForOtherFiles()
+    {
+        using var folder = new TempDirectory();
+        using var app =
+            new FrontendApp(
+                folder,
+                [("dist/app.js", "tea()")],
+                new StaticFiles("/assets", "dist")
+                    .Cached(
+                        "/fonts",
+                        TimeSpan.FromDays(1)
+                    )
+            );
+
+        Assert.StartsWith(
+            "The CachedFiles at /fonts match no file",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("/", "/")]
+    [InlineData("/assets", "/assets/")]
+    [InlineData("/assets", "/Assets")]
+    public async Task RefusesSecondOneOnSamePath(string first, string second)
     {
         using var folder = new TempDirectory();
         using var app =
             new FrontendApp(
                 folder,
                 [("wwwroot/index.html", "<h1>Tea</h1>")],
-                new StaticFiles(),
-                new StaticFiles()
+                new StaticFiles(first, "wwwroot"),
+                new StaticFiles(second, "wwwroot")
                     .Cached(
                         "/assets",
                         TimeSpan.FromDays(365)
@@ -368,7 +555,7 @@ public sealed class StaticFilesTests
                 folder,
                 [(file, "<h1>Tea</h1>")],
                 new Routes(new Get(pattern, () => "Green tea")),
-                new StaticFiles()
+                new StaticFiles("/", "wwwroot")
             );
 
         Assert.StartsWith(
@@ -385,7 +572,7 @@ public sealed class StaticFilesTests
             new FrontendApp(
                 folder,
                 [("wwwroot/teas/green/index.html", "<h1>Tea</h1>")],
-                new StaticFiles(),
+                new StaticFiles("/", "wwwroot"),
                 new Routes(
                     new RouteGroup("/teas",
                         new RouteGroup("/green", new Get("/", () => "Green tea"))
@@ -407,7 +594,7 @@ public sealed class StaticFilesTests
             new FrontendApp(
                 folder,
                 [("wwwroot/about.html", "<h1>Tea</h1>")],
-                new StaticFiles(),
+                new StaticFiles("/", "wwwroot"),
                 new AsIngredient(Place.Routes, webApp => webApp.Map("/about.html", () => "Green tea"))
             );
 
@@ -418,14 +605,14 @@ public sealed class StaticFilesTests
     }
 
     [Fact]
-    public async Task RefusesFileBelowRequestPath()
+    public async Task RefusesFileOnPathOfRouteBelowItsPath()
     {
         using var folder = new TempDirectory();
         using var app =
             new FrontendApp(
                 folder,
                 [("wwwroot/about.html", "<h1>Tea</h1>")],
-                new StaticFiles(new FilesBelowPath("/static")),
+                new StaticFiles("/static", "wwwroot"),
                 new Routes(
                     new Get("/about.html", () => "Green tea"),
                     new Get("/static/about.html", () => "Green tea")
@@ -433,7 +620,7 @@ public sealed class StaticFilesTests
             );
 
         Assert.Contains(
-            "answers GET /static/about.html",
+            "The file wwwroot/about.html answers GET /static/about.html",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
@@ -446,7 +633,7 @@ public sealed class StaticFilesTests
             new FrontendApp(
                 folder,
                 [("wwwroot/about.html", "<h1>Tea</h1>")],
-                new StaticFiles(),
+                new StaticFiles("/", "wwwroot"),
                 new Routes(new Get("/About.html", () => "Green tea"))
             );
         var failure = await Record.ExceptionAsync(() => app.StartAsync());
@@ -478,7 +665,7 @@ public sealed class StaticFilesTests
                         ("wwwroot/orders.db", "file"),
                         ("wwwroot/.env", "file")
                     ],
-                    new StaticFiles(),
+                    new StaticFiles("/", "wwwroot"),
                     new Routes(new HttpMethodRoute(method, pattern, () => "route"))
                 )
             ).Answer(path)

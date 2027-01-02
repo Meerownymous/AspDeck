@@ -56,8 +56,8 @@ public sealed class ResponseCompressionTests
                 folder,
                 [("wwwroot/index.html", "Tea"), ("wwwroot/shop.js", "Tea")],
                 new ResponseCompression(),
-                new StaticFiles(),
-                new FallbackPage(),
+                new StaticFiles("/", "wwwroot"),
+                new FallbackPage("/", "index.html"),
                 new OnError(_ => Results.Text("Tea")),
                 new Routes(
                     new Get("/orders", () => "Tea"),
@@ -162,8 +162,8 @@ public sealed class ResponseCompressionTests
         foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new ResponseCompression().AlsoOverHttps(),
-                new StaticFiles(),
-                new FallbackPage(),
+                new StaticFiles("/", "wwwroot"),
+                new FallbackPage("/", "index.html"),
                 new Routes(
                     new Get("/orders", () => "Green tea"),
                     new Get("/failing", string () => throw new InvalidOperationException("No tea"))
@@ -225,7 +225,7 @@ public sealed class ResponseCompressionTests
             new FrontendApp(
                 folder,
                 [($"wwwroot/{file}", "Green tea")],
-                new StaticFiles(),
+                new StaticFiles("/", "wwwroot"),
                 new ResponseCompression()
             );
         await app.StartAsync();
@@ -295,7 +295,7 @@ public sealed class ResponseCompressionTests
                 folder,
                 [("wwwroot/shop.js", "order()")],
                 new ResponseCompression(),
-                new StaticFiles(),
+                new StaticFiles("/", "wwwroot"),
                 new AllowedOrigins("https://www.shop.example"),
                 new Routes(new Get("/orders", () => "Green tea"))
             );
@@ -318,7 +318,7 @@ public sealed class ResponseCompressionTests
                 folder,
                 [("wwwroot/shop.js", "order()")],
                 new ResponseCompression(),
-                new StaticFiles()
+                new StaticFiles("/", "wwwroot")
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -337,7 +337,7 @@ public sealed class ResponseCompressionTests
                 folder,
                 [("wwwroot/shop.js", "order()")],
                 new ResponseCompression(),
-                new StaticFiles()
+                new StaticFiles("/", "wwwroot")
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -361,7 +361,7 @@ public sealed class ResponseCompressionTests
                 folder,
                 [("wwwroot/shop.js", "order()")],
                 new ResponseCompression(),
-                new StaticFiles()
+                new StaticFiles("/", "wwwroot")
             );
         await app.StartAsync();
 
@@ -386,7 +386,7 @@ public sealed class ResponseCompressionTests
                 folder,
                 [("wwwroot/shop.js", "order()")],
                 new ResponseCompression(),
-                new StaticFiles()
+                new StaticFiles("/", "wwwroot")
             );
         await app.StartAsync();
         using var client = app.GetTestClient();

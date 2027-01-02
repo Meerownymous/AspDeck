@@ -396,10 +396,11 @@ Now we add a page. We create a folder `wwwroot` in `TeaShop` and put an `index.h
 </script>
 ```
 
-We add one more ingredient to `TeaShop`. It sends the files in this folder to the browser:
+We add one more ingredient to `TeaShop`. It sends the files in the folder `wwwroot` to the browser, and their paths
+begin with `/`:
 
 ```csharp
-new StaticFiles()
+new StaticFiles("/", "wwwroot")
 ```
 
 A test runs in the folder of the test project, which has no `wwwroot`. So both tests now name the project that has it,
@@ -423,7 +424,7 @@ Many frontends draw their own pages in the browser, for example `/cart`. When a 
 request for `/cart` and has no route for it. If our frontend works like this, we answer with `index.html`:
 
 ```csharp
-new FallbackPage()
+new FallbackPage("/", "index.html")
 ```
 
 But then our script also gets this page instead of a 404 if it asks for `/api/prodcts` by mistake. If all our routes
@@ -948,7 +949,7 @@ public sealed class TeaShop(
         new ResponseCompression()
             .AlsoOverHttps(),
         new NoForeignFrames(),
-        new StaticFiles(),
+        new StaticFiles("/", "wwwroot"),
         new Routes(
             new Get("/health", () => "ok")
                 .Unredirected()

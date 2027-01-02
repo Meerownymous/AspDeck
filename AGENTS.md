@@ -23,12 +23,12 @@ line.
 
 | What we add | Where it goes |
 | --- | --- |
-| an ingredient that needs nothing but .NET and `OneOf` | `AspDeck` |
+| an ingredient that needs nothing but .NET, `OneOf` and `Replycate` | `AspDeck` |
 | an ingredient that needs another foreign package | a package of its own, such as `AspDeck.Azure`, so only the apps that use it get the foreign package |
 | what connects AspDeck with Eluvion or another library | a package of its own, such as `AspDeck.Eluvion`. `AspDeck` itself references neither Apia nor Eluvion |
 | something that has to be stored | an interface in `AspDeck`, which the app implements |
 
-AspDeck comes with `OneOf` and needs no other library. Apart from that, the README, the guide and every example only use
+AspDeck comes with `OneOf` and `Replycate` and needs no other library. Apart from that, the README, the guide and every example only use
 plain C#. They never call Eluvion, Apia or Tonga. Only these places may:
 
 - [ADR 0057](docs/adr/0057-a-common-outcome-has-a-usual-answer.md)
