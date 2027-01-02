@@ -19,7 +19,8 @@ namespace AspDeck.Ingredient;
 /// </summary>
 // The work returns the pause that comes after it. It gets two signals: the first when the app stops or the turn is lost,
 // the second only when the app stops. A turn lasts for the given time after the work, and at least a minute while the work
-// runs. Slow work keeps its turn. If there are two features with turns, the last one wins.
+// runs. Slow work keeps its turn. If there are two features with turns, the last one wins. It throws during configuration
+// if other work in the same app has turns with the same name.
 public sealed class TurnTakingWork(
     (string Title, string TurnName) names,
     TimeProvider clock,
@@ -33,6 +34,8 @@ public sealed class TurnTakingWork(
         var allTurns = new List<ITurns>();
         new JoinedFeature<IList<ITurns>>(turnFeatures)
             .Configure(allTurns, builder.Environment);
+        if (allTurns.Count > 0)
+            AddTurnOrThrow(names, builder.Services);
         builder.Services.AddSingleton<IHostedService>(services =>
         {
             var logger =
@@ -88,6 +91,16 @@ public sealed class TurnTakingWork(
         }
     )
     { }
+
+    private static void AddTurnOrThrow((string Title, string TurnName) names, IServiceCollection services)
+    {
+        if (services.Any(service => service.ServiceType == typeof(OwnedTurn) && names.TurnName.Equals(service.ServiceKey)))
+            throw new InvalidOperationException(
+                $"The {names.Title} has the turn \"{names.TurnName}\", and so does other work in this app. They would stop "
+                + "each other from working. Give each a name of its own."
+            );
+        services.AddKeyedSingleton(names.TurnName, new OwnedTurn(names.Title));
+    }
 
     private static WorkInTurn InTurn(
         (string Title, string TurnName) names,
@@ -252,6 +265,8 @@ public sealed class TurnTakingWork(
             logger.LogError(exception, "The {Work} got an exception as it gave the signal of a stop.", title);
         }
     }
+
+    private sealed record OwnedTurn(string Owner);
 
     private enum TurnAnswer
     {
