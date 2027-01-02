@@ -10,7 +10,7 @@ namespace AspDeck.Eluvion;
 /// </summary>
 public sealed class WishlessWork<TOutcome>(IUseCase<ValueTuple, TOutcome> useCase)
     : ScalarEnvelope<Func<CancellationToken, Task<TOutcome>>>(() =>
-        cancel => useCase.Yield(new ValueTuple(), cancel)
+        cancel => useCase.Yield(cancel)
     );
 
 /// <summary>
