@@ -3,6 +3,7 @@ using System.Net;
 using System.Security.Claims;
 using AspDeck.Access;
 using AspDeck.Feature;
+using AspDeck.Check;
 using AspDeck.Ingredient;
 using AspDeck.Login;
 using AspDeck.OpenId;
@@ -528,9 +529,10 @@ public sealed class RequestLimitTests
                 ),
                 new StaticFiles(),
                 new FallbackPage(),
-                new Health(),
                 new AllowedOrigins("https://shop.example"),
                 new Routes(
+                    new Get("/health", new HealthAnswer())
+                        .Unlimited(),
                     new Closed(
                         new RoleGivingCookieLogin(),
                         new Get("/orders", () => "Green tea")
@@ -583,7 +585,7 @@ public sealed class RequestLimitTests
     [Fact]
     public async Task LimitsAlikeInEveryOrder()
     {
-        const int PERMUTATIONS_OF_FIVE = 5 * 4 * 3 * 2;
+        const int PERMUTATIONS_OF_FOUR = 4 * 3 * 2;
         var courses = new List<string>();
         using var folder = new TempDirectory();
         foreach (
@@ -594,13 +596,14 @@ public sealed class RequestLimitTests
                     TimeSpan.FromMinutes(1)
                 ),
                 new Routes(
+                    new Get("/health", new HealthAnswer())
+                        .Unlimited(),
                     new Closed(
                         new BasicAuthLogin(new GivenSettings(("ClientId", "ada"), ("Secret", "tea"))),
                         new Get("/orders", () => "Green tea")
                     )
                 ),
                 new StaticFiles(),
-                new Health(),
                 new OnError(_ => Results.Text("Sorry"))
             )
         )
@@ -631,7 +634,7 @@ public sealed class RequestLimitTests
         }
 
         Assert.Equal(
-            Enumerable.Repeat("200 200 429 401 401 429 200 200", PERMUTATIONS_OF_FIVE),
+            Enumerable.Repeat("200 200 429 401 401 429 200 200", PERMUTATIONS_OF_FOUR),
             courses
         );
     }

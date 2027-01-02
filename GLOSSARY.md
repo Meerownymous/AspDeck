@@ -103,8 +103,8 @@ proxy.
 _Avoid_: gateway, load balancer, forwarder
 
 **Health check**:
-Tells you whether something that the app needs is working right now, such as its disk. The hoster asks at `/health`, or
-at a path you choose, whether all checks pass.
+Tells you whether something that the app needs is working right now, such as its disk. The hoster asks at a
+route, such as `/health`, whether all checks pass.
 _Avoid_: probe, heartbeat, monitor
 
 **Description**:

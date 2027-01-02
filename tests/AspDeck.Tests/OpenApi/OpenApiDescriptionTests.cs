@@ -1,5 +1,6 @@
 using System.Net;
 using AspDeck.Access;
+using AspDeck.Check;
 using AspDeck.Ingredient;
 using AspDeck.OpenApi;
 using AspDeck.OpenId;
@@ -12,6 +13,7 @@ using AspDeck.Tests.OpenId;
 using AspDeck.Tests.Route;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -167,6 +169,25 @@ public sealed class OpenApiDescriptionTests
         );
 
     [Fact]
+    public async Task LeavesHealthAnswerOut() =>
+        Assert.Equal(
+            "/tea",
+            (
+                await new PathListingAnswers(
+                    new HostAnswers(
+                        new TestedApp(
+                            new Routes(
+                                new OpenApiRoute(),
+                                new Get("/health", new HealthAnswer()),
+                                new Get("/tea", () => "Green tea")
+                            )
+                        )
+                    )
+                ).Answer("/openapi.json")
+            ).Body
+        );
+
+    [Fact]
     public async Task WorksInAnyOrder()
     {
         var names = new List<string>();
@@ -176,7 +197,7 @@ public sealed class OpenApiDescriptionTests
                 new OpenApiDescription(new ShopTitleFeature()),
                 new Routes(new Get("/tea", () => "Green tea")),
                 new Json(new GivenJsonRules(options => options.WriteIndented = true)),
-                new Health()
+                new OnError(_ => Results.Text("Sorry"))
             )
         )
             names.Add(

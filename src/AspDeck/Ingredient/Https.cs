@@ -1,4 +1,5 @@
 using AspDeck.Feature;
+using AspDeck.Route;
 using AspDeck.Setting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -6,7 +7,9 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,10 +18,11 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that redirects each request over HTTP to HTTPS, and tells browsers to stay there.
 /// </summary>
-// Browsers stay with HTTPS for 30 days, unless an HstsMaxAge sets another time. On localhost, 127.0.0.1 and [::1], browsers
-// aren't told to stay. It redirects to the port in the setting HTTPS_PORT, otherwise to the lowest HTTPS port of the app,
-// otherwise to 443. If neither of the first two gives a port, it logs a warning when the app starts, unless the app has a
-// ForwardedAddress. It throws during configuration if the app has another one.
+// Routes in an Unredirected answer over HTTP too. Browsers stay with HTTPS for 30 days, unless an HstsMaxAge sets another
+// time. On localhost, 127.0.0.1 and [::1], browsers aren't told to stay. It redirects to the port in the setting HTTPS_PORT,
+// otherwise to the lowest HTTPS port of the app, otherwise to 443. If neither of the first two gives a port, it logs a
+// warning when the app starts, unless the app has a ForwardedAddress. It throws during configuration if the app has another
+// one.
 public sealed class Https(params IFeature<HstsOptions>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "redirect to HTTPS",
@@ -82,18 +86,42 @@ public sealed class Https(params IFeature<HstsOptions>[] features) : IngredientE
     {
         var namedPort = NamedPort(app.Configuration);
         var portAfterStart = new Lazy<int>(() => NamedOrLowestPort(app, namedPort));
-        app.Use(async (HttpContext request, RequestDelegate next) =>
+        app.Use(next =>
             {
-                if (request.Request.IsHttps)
-                    await next(request);
-                else
-                    Redirect(
-                        request,
-                        HasStarted(app) ? portAfterStart.Value : NamedOrLowestPort(app, namedPort)
-                    );
+                var openCalls = UnredirectedCalls(app.Services.GetRequiredService<EndpointDataSource>());
+                return async request =>
+                {
+                    if (request.Request.IsHttps || openCalls.Contains(Call(request.Request)))
+                        await next(request);
+                    else
+                        Redirect(
+                            request,
+                            HasStarted(app) ? portAfterStart.Value : NamedOrLowestPort(app, namedPort)
+                        );
+                };
             }
         );
     }
+
+    private static HashSet<string> UnredirectedCalls(EndpointDataSource routes) =>
+        routes.Endpoints
+            .OfType<RouteEndpoint>()
+            .Where(route =>
+                route.Metadata
+                    .GetOrderedMetadata<RedirectRule>()
+                    .Any(rule => rule.AllowsRedirect is false)
+            ).SelectMany(Calls)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static IEnumerable<string> Calls(RouteEndpoint route) =>
+        route.Metadata
+            .OfType<IHttpMethodMetadata>()
+            .SelectMany(metadata => metadata.HttpMethods)
+            .SelectMany(method => Calls(method, $"/{$"{route.RoutePattern.RawText}".Trim('/')}"));
+
+    private static string[] Calls(string method, string path) => [$"{method} {path}", $"{method} {path}/"];
+
+    private static string Call(HttpRequest request) => $"{request.Method} {request.Path.Value}";
 
     private static bool HasStarted(WebApplication app) => app.Lifetime.ApplicationStarted.IsCancellationRequested;
 

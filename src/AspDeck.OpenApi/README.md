@@ -73,7 +73,7 @@ npx openapi-typescript http://localhost:5001/openapi.json -o api.ts
 - If you put an `OpenApiRoute` into a `RouteGroup`, it only describes the routes of that group.
 - If you want the right status in the description, use `TypedResults` or classes such as `Ok200`. The description can't
   see the status of `Results` and `TypedResults.Json`.
-- The description never shows `/login`, `/logout`, `/health` and files.
+- The description never shows `/login`, `/logout`, a `HealthAnswer` and files.
 
 ## Links
 

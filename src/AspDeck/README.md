@@ -90,7 +90,6 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | send `index.html` if no route has the path | `new FallbackPage().Except("/api")` |
 | redirect to HTTPS, and turn on HSTS | `new Https()` |
 | trust the forwarded headers of this proxy | `new ReverseProxy("10.0.0.4")` |
-| add a health check. If you leave out the path, it is at `/health` | `new Health("/ready").Check("database", cancel => database.Answers(cancel))` |
 | write enums in camelCase in the JSON | `new Json(new CamelCaseEnums())` |
 | choose what the app sends after an exception, instead of a 500 | `new OnError(exception => Results.Text("Try again.", statusCode: 503))` |
 | do some work when the app starts, and again after each pause | `new Cycle("cleanup", TimeSpan.FromMinutes(10), cancel => todos.CleanUp(cancel))` |
@@ -114,11 +113,13 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | only allow users with a role, inside a `Closed` | `new Open(new RoleAccess("admin"), new Delete("/todos/{id}", (Guid id) => todos.Remove(id)))` |
 | open a route to everyone, inside a `Closed` | `new Open(new EveryoneAccess(), new Get("/help", () => "Ask us"))` |
 | limit the requests to one route | `new Get("/report", () => todos.Report()).Limited(10, TimeSpan.FromMinutes(1))` |
+| add a health check. The route gets 503 while a check fails | `new Get("/health", new HealthAnswer(new NamedCheck("database", cancel => database.Answers(cancel))))` |
+| let a route answer over HTTP and without a limit, for a hoster | `new Get("/health", new HealthAnswer()).Unredirected().Unlimited()` |
 | let several clients log in, each with its own secret | `new Closed(new JoinedLogin(new BasicAuthLogin(settings.Section("Shop")), new BasicAuthLogin(settings.Section("Admin"))), new Get("/me", (User user) => user.Name))` |
 | let a program log in with an API key, here from the setting `Keys:Warehouse` | `new Closed(new ApiKeyLogin("Warehouse", settings.Section("Keys")), new Get("/stock", () => shop.Stock()))` |
 | put some routes into your own class | `public sealed class TodoRoutes(RamTodos todos) : RouteEnvelope(new Get("/todos", () => todos.All()));` |
 
-You can give one or several routes to `Closed`, `Open`, `RouteGroup` and `Limited`.
+You can give one or several routes to `Closed`, `Open`, `RouteGroup`, `Limited`, `Unlimited` and `Unredirected`.
 
 | For `.Taking(…)` and `.Responding(…)` | Classes |
 | --- | --- |

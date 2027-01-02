@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using AspDeck.Limit;
 using AspDeck.Login;
+using AspDeck.Route;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -41,9 +42,21 @@ public sealed class LimitCheck() : IngredientEnvelope(
 
     private static CallerLimit[] Limits(HttpContext request, CallerLimit[] appLimits) =>
         request.GetEndpoint() is Endpoint route
-        && route.Metadata.GetOrderedMetadata<CallerLimit>() is { Count: > 0 } routeLimits
-            ? [.. appLimits, .. routeLimits]
+            ? LimitsOfRoute(route.Metadata, appLimits)
             : appLimits;
+
+    private static CallerLimit[] LimitsOfRoute(EndpointMetadataCollection metadata, CallerLimit[] appLimits) =>
+        AllowsLimit(metadata)
+            ? AllLimits(appLimits, metadata.GetOrderedMetadata<CallerLimit>())
+            : [];
+
+    private static bool AllowsLimit(EndpointMetadataCollection metadata) =>
+        metadata
+            .GetOrderedMetadata<LimitRule>()
+            .All(rule => rule.AllowsLimit);
+
+    private static CallerLimit[] AllLimits(CallerLimit[] appLimits, IReadOnlyList<CallerLimit> routeLimits) =>
+        routeLimits.Count > 0 ? [.. appLimits, .. routeLimits] : appLimits;
 
     private static async Task PassOrRefuse(HttpContext request, RequestDelegate next, CallerLimit[] limits)
     {

@@ -27,7 +27,7 @@ One caller could slow the app down for everyone, or guess passwords forever.
 - A burst from one address waits for its running logins.
 - A request counts for every limit, even if one refuses it.
 - Around the end of a span, a caller can send twice the number.
-- Files, a `Health`, redirects, preflights and a `ShortCircuit()` don't count. Unknown paths do.
+- Files, redirects, preflights, a `ShortCircuit()` and an `Unlimited` don't count. Unknown paths do.
 - Each server [counts by itself](0008-an-app-brings-what-its-servers-share.md).
 - At 100,000 callers, 60 MB at most, a limit starts from zero.
 - If an app doesn't name its [proxy](0025-an-app-names-its-proxy.md), all visitors count as one.

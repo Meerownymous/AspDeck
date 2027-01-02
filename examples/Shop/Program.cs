@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using AspDeck;
 using AspDeck.Access;
+using AspDeck.Check;
 using AspDeck.Ingredient;
 using AspDeck.Login;
 using AspDeck.OpenApi;
@@ -38,6 +39,8 @@ public sealed class TeaShop(ISettings settings, IShelf shelf, IOrders orders) : 
     new JoinedIngredient(
         new StaticFiles(),
         new Routes(
+            new Get("/health", new HealthAnswer())
+                .Unlimited(),
             new Get("/products", shelf.Products()),
             new Closed(
                 new JoinedLogin(
@@ -55,7 +58,6 @@ public sealed class TeaShop(ISettings settings, IShelf shelf, IOrders orders) : 
         ),
         new Roles(user => user.Name == settings.Value("Admin:ClientId") ? ["admin"] : []),
         new OpenApiDescription().WithClosed(),
-        new Health(),
         new RequestLimit(
             100,
             TimeSpan.FromMinutes(1)
