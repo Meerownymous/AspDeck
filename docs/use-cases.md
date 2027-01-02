@@ -348,7 +348,8 @@ new Get("/orders/{id}",
 )
 ```
 
-A `RouteValue` reads a `Guid`, a number, a date or a text. For an enum, use a [`RouteEnum`](routes.md#an-enum-in-the-path).
+A `RouteValue` reads a `Guid`, a number, a date or a text, and a [`QueryValue`](routes.md#a-value-from-the-query) does the
+same for the query. For an enum, use a [`RouteEnum`](routes.md#an-enum-in-the-path).
 The placeholder can also be in the path of a `RouteGroup`.
 
 | What happens | What the app does |

@@ -134,12 +134,14 @@ another answer. Classes without a package here are in `AspDeck.Http`. You can al
 | `Base64Body` | the text that the body has as Base64 |
 | `JsonText` | the record in the JSON of another value's text, checked like a `JsonBody` |
 | `RouteValue` | the value at a placeholder of the path |
+| `QueryValue` | the value at a name of the [query](routes.md#a-value-from-the-query), or a fallback |
 | `RouteEnum` | the value of an [enum](routes.md#an-enum-in-the-path), by its name at a placeholder of the path |
 | `TextMappingRouteValue` | the value at a placeholder of the path. A function changes the text before it is read. |
 | `LoggedInUser` | the `User` who sent the request |
-| `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a value of the query |
+| `ParameterRequestValue` | what ASP.NET reads for the parameter of a function, such as a header |
 | `JoinedRequestValue` | two to five values as one |
 | `SizeLimitedBody` | another value, from a body of limited size. For a `JsonBody`, you also get it with `.SizeLimited(bytes)`. |
+| `RangedRequestValue` | a number of another value, if it is in a range. For a `QueryValue` or a `RouteValue`, you also get it with `.Ranged(min, max)`. |
 | `EmptyRequestValue` | nothing |
 | `BodyExpectingValue` | another value. The app doesn't start if the HTTP method has no body. |
 | `IncompleteListRefusingValue` | another value that was read from JSON. It refuses a [null in a list](routes.md#a-null-in-a-list). |

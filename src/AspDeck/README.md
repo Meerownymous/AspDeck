@@ -122,7 +122,8 @@ You can give one or several routes to `Closed`, `Open`, `RouteGroup` and `Limite
 
 | For `.Taking(…)` and `.Responding(…)` | Classes |
 | --- | --- |
-| take up to five values, in the order of the method's parameters | `RouteValue<T>`, `RouteEnum<T>`, `JsonBody<T>`, `Base64Body`, `JsonText<T>`, `LoggedInUser` |
+| take up to five values, in the order of the method's parameters | `RouteValue<T>`, `QueryValue<T>`, `RouteEnum<T>`, `JsonBody<T>`, `Base64Body`, `JsonText<T>`, `LoggedInUser` |
+| take 7 if the query has no `days`, and refuse a number outside of 1 to 365 with a 400 | `.Taking(new QueryValue<int>("days", 7).Ranged(1, 365))` |
 | send the outcome as JSON | `Ok200`, `Created201`, `Unprocessable422` |
 | send no body | `NoContent204`, `NotFound404`, `Conflict409` |
 | refuse a body above 10 KB with a 413 | `.Taking(new JsonBody<NewTodo>().SizeLimited(10_000))` |

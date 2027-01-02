@@ -126,6 +126,7 @@ other route, and the method doesn't run.
 | a text that the client sends as Base64, with any content type. A body that isn't Base64 of UTF-8 gets a 400. | `new Base64Body()`, once per route, in a `Post`, `Put` or `Patch` |
 | JSON in a text, such as a Base64 body. It gets the same 400 as a `JsonBody`. | `new JsonText<NewTodo>(new Base64Body())` |
 | a value from the path, including the path of a `RouteGroup` | `new RouteValue<Guid>("id")`, for a `Guid`, a number, a date or a text |
+| a [value from the query](#a-value-from-the-query) | `new QueryValue<int>("page", 1)`, with the same types as a `RouteValue` |
 | an [enum in the path](#an-enum-in-the-path) | `new RouteEnum<OrderState>("state")` |
 | the [`User`](logins.md#the-user) who is logged in | `new LoggedInUser()`, inside a `Closed` |
 | a JSON body of at most 100,000 bytes. A larger one gets a [413](files.md#a-smaller-limit). | `new JsonBody<NewTodo>().SizeLimited(100_000)` |
@@ -138,6 +139,36 @@ If a method takes many values, it's often clearer to put them into a record.
 | --- | --- |
 | `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the value as JSON |
 | `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
+
+### A value from the query
+
+`/orders/recent?days=30` returns the orders of the last 30 days, and `/orders/recent` those of the last seven:
+
+```csharp
+// Order[] Recent(int days)
+new Get("/orders/recent")
+    .Taking(new QueryValue<int>("days", 7).Ranged(1, 365))
+    .Responding(orders.Recent, new Ok200())
+```
+
+The second value is the fallback for a request without `days`. If you leave it out, as in `new QueryValue<int>("days")`,
+such a request gets a 400. So does one with a value that can't be read, such as `?days=tea`.
+
+With `Ranged`, both limits are allowed. A number outside of them gets a 400 that names them:
+
+```json
+{
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "days": ["The field days must be between 1 and 365."]
+  }
+}
+```
+
+The [description](frontend.md#describe-the-routes-with-openapi) shows the fallback and the limits. If the fallback is
+outside of them, the app doesn't start. A number from the path works the same way:
+`new RouteValue<int>("shelf").Ranged(1, 9)`.
 
 ### An enum in the path
 
@@ -244,26 +275,29 @@ single outcome: `.Responding(todoRepo.All, new Ok200())`. If the method returns 
 
 | Namespace | What you use from it |
 | --- | --- |
-| `AspDeck.Http` | `JsonBody`, `RouteValue`, `RouteEnum`, `LoggedInUser`, `Ok200`, `NotFound404` and the other answers |
-| `Microsoft.AspNetCore.Mvc` | `FromQuery`, if you write your own value |
+| `AspDeck.Http` | `JsonBody`, `RouteValue`, `QueryValue`, `RouteEnum`, `LoggedInUser`, `Ok200`, `NotFound404` and the other answers |
+| `Microsoft.AspNetCore.Mvc` | `FromHeader`, if you write your own value |
 | `OneOf` | `OneOf` |
 
 ### Your own value or answer
 
-With a `ParameterRequestValue`, you can take everything that a route function could take, such as a value from the query:
+With a `ParameterRequestValue`, you can take everything that a route function could take, such as a header:
 
 ```csharp
-// 3 for /todos?page=3, and 1 for /todos.
-public sealed class PageNumber()
-    : RequestValueEnvelope<int>(
-        new ParameterRequestValue<int>(keep =>
-            (HttpContext request, [FromQuery] int page = 1) =>
-                keep(request, page)
+// "de" for a request with the header Accept-Language: de.
+public sealed class Language()
+    : RequestValueEnvelope<string>(
+        new ParameterRequestValue<string>(keep =>
+            (
+                HttpContext request,
+                [FromHeader(Name = "Accept-Language")]
+                string language = "en"
+            ) => keep(request, language)
         )
     );
 ```
 
-`.Taking(new PageNumber())` then passes the number to your method. If the page isn't a number, the client gets a 400, as it
+`.Taking(new Language())` then passes the text to your method. If ASP.NET can't read the value, the client gets a 400, as it
 does with a function.
 
 You can also write your own answer and choose its status:
@@ -510,7 +544,8 @@ for a dictionary.
 | --- | --- |
 | a rule about several values | Let the record implement `IValidatableObject`. |
 | a rule for a number or a text in a function | `([Range(1, 9)] int shelf) => …` |
-| a rule for a value from the path in `Taking` | Write [your own value](#your-own-value-or-answer) with `([FromRoute, Range(1, 9)] int shelf, HttpContext request) => …` |
+| limits for a number from the path or the query in `Taking` | `new RouteValue<int>("shelf").Ranged(1, 9)` |
+| another rule for a value in `Taking` | Write [your own value](#your-own-value-or-answer) with `([FromQuery, MaxLength(20)] string word, HttpContext request) => …` |
 | a route without the check | Call `DisableValidation` on its endpoint or its group. |
 | a value or record without the check | Add `[SkipValidation]` from `Microsoft.Extensions.Validation`. In .NET 10, it needs `<NoWarn>$(NoWarn);ASP0029</NoWarn>`. |
 | to use AspDeck in an app that already calls `AddValidation` | Remove the call, or keep it. If you keep it, its options and resolvers still work. |
