@@ -35,13 +35,15 @@ public sealed class RamTodos(params Todo[] todos) : ITodos
         return Task.CompletedTask;
     }
 
-    public Task<OneOf<Todo, NoSuch<Guid>>> Complete(Guid id)
+    public Task<OneOf<Done, NoSuch<Guid>>> Complete(Guid id)
     {
+        OneOf<Done, NoSuch<Guid>> outcome = new NoSuch<Guid>(id);
         lock (gate)
-            return Task.FromResult<OneOf<Todo, NoSuch<Guid>>>(
-                todosById.TryGetValue(id, out var todo)
-                    ? todosById[id] = todo with { Done = true }
-                    : new NoSuch<Guid>(id)
-            );
+            if (todosById.TryGetValue(id, out var todo))
+            {
+                todosById[id] = todo with { Done = true };
+                outcome = new Done();
+            }
+        return Task.FromResult(outcome);
     }
 }

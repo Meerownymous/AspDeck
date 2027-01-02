@@ -31,6 +31,8 @@ public sealed class TurnTakingWork(
         var allTurns = new List<ITurns>();
         new JoinedFeature<IList<ITurns>>(turnFeatures)
             .Configure(allTurns, builder.Environment);
+        if (allTurns.Count > 0)
+            AddTurnOrThrow(names, builder.Services);
         builder.Services.AddSingleton<IHostedService>(services =>
         {
             var logger =
@@ -85,6 +87,16 @@ public sealed class TurnTakingWork(
         }
     )
     { }
+
+    private static void AddTurnOrThrow((string Title, string TurnName) names, IServiceCollection services)
+    {
+        if (services.Any(service => service.ServiceType == typeof(OwnedTurn) && names.TurnName.Equals(service.ServiceKey)))
+            throw new InvalidOperationException(
+                $"The {names.Title} has the turn \"{names.TurnName}\", and so does other work in this app. They would stop "
+                + "each other from working. Give each a name of its own."
+            );
+        services.AddKeyedSingleton(names.TurnName, new OwnedTurn(names.Title));
+    }
 
     private static WorkInTurn InTurn(
         (string Title, string TurnName) names,
@@ -249,6 +261,8 @@ public sealed class TurnTakingWork(
             logger.LogError(exception, "The {Work} got an exception as it gave the signal of a stop.", title);
         }
     }
+
+    private sealed record OwnedTurn(string Owner);
 
     private enum TurnAnswer
     {

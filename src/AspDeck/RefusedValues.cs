@@ -40,6 +40,41 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
 
     private static IEnumerable<RefusedValue> RefusedMembers(string path, JsonElement json, JsonTypeInfo shape)
     {
+        var refusesMember = false;
+        foreach (var refused in SentMembers(path, json, shape))
+        {
+            refusesMember = true;
+            yield return refused;
+        }
+        if (refusesMember is false)
+            foreach (var unset in UnsetMembers(path, json, shape))
+                yield return unset;
+    }
+
+    private static IEnumerable<RefusedValue> UnsetMembers(string path, JsonElement json, JsonTypeInfo shape)
+    {
+        IDictionary reasonsByName = new Dictionary<string, string>();
+        try
+        {
+            json.Deserialize(shape);
+        }
+        catch (JsonException refusal)
+        {
+            reasonsByName = refusal.Data;
+        }
+        catch (Exception)
+        {
+        }
+        foreach (DictionaryEntry reason in reasonsByName)
+            yield return
+                new(
+                    MemberPath(path, $"{reason.Key}"),
+                    $"{reason.Value}"
+                );
+    }
+
+    private static IEnumerable<RefusedValue> SentMembers(string path, JsonElement json, JsonTypeInfo shape)
+    {
         var valuesByName =
             json.EnumerateObject()
                 .ToLookup(

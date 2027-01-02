@@ -12,7 +12,7 @@ public sealed class TodoCreationTests
         Assert.Equal(
             new Unacceptable("A todo needs a title."),
             await new TodoCreation(new RamTodos())
-                .Yield(new NewTodo(" "))
+                .Yield(new TodoCreation.Wish(" "))
         );
 
     [Fact]
@@ -20,7 +20,7 @@ public sealed class TodoCreationTests
     {
         var todos = new RamTodos();
         await new TodoCreation(todos)
-            .Yield(new NewTodo(" "));
+            .Yield(new TodoCreation.Wish(" "));
 
         Assert.Empty(await todos.All());
     }

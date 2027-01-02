@@ -225,7 +225,8 @@ If you give jobs turns twice, the last ones count.
 
 The servers take turns with [the same `ITurns` as a cycle](cycles.md#keep-the-turns-in-a-database). The server that has
 the turn asks for due jobs, does them and gives the turn back. The others ask again after five seconds. AspDeck tells
-the turns apart by name, so give each of your `Jobs` a different one.
+the turns apart by name. If two `Jobs` with turns have the same one, the app
+[doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md).
 
 | What happens | What AspDeck does |
 | --- | --- |

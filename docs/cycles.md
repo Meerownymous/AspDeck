@@ -180,8 +180,9 @@ new Cycle("reminders", TimeSpan.FromDays(1))
 If you give a cycle turns twice, the last ones count.
 
 The server that has the turn does the work. After the work, it keeps the turn for one more pause. The others ask again
-every minute, or after the pause if that is shorter. AspDeck tells the turns apart by name, so give each cycle a
-different one. [`Jobs`](jobs.md#share-the-jobs-among-several-servers) with the same name have a separate turn.
+every minute, or after the pause if that is shorter. AspDeck tells the turns apart by name. If two cycles with turns have
+the same one, the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md).
+[`Jobs`](jobs.md#share-the-jobs-among-several-servers) with the same name have a separate turn.
 
 | What happens | What the cycle does |
 | --- | --- |

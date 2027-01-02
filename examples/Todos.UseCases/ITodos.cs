@@ -24,7 +24,7 @@ public interface ITodos
     Task Save(Todo todo);
 
     /// <summary>
-    /// Todo marked as done, even if it already was, or NoSuch if there is none.
+    /// Marks a todo as done, even if it already was, or answers NoSuch if there is none.
     /// </summary>
-    Task<OneOf<Todo, NoSuch<Guid>>> Complete(Guid id);
+    Task<OneOf<Done, NoSuch<Guid>>> Complete(Guid id);
 }

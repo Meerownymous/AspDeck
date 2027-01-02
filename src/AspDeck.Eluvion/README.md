@@ -13,6 +13,7 @@ dotnet add package AspDeck.Eluvion
 ```csharp
 using System;
 using System.Collections.Concurrent;
+using System.Linq;
 using AspDeck;
 using AspDeck.Eluvion;
 using AspDeck.Http;
@@ -33,48 +34,81 @@ await new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
         new RouteGroup("/todos",
-            new Get("/", () => todos.ToArray()),
+            new Get("/", new AllTodos(todos)),
             new Post("/",
                 new TodoCreation(todos)
-                    // 201 with the Todo, or 422 with the text.
-                    .Taking(new JsonBody<NewTodo>())
+                    // 201 with the id, or 422 with the text.
+                    .Taking(new JsonBody<TodoCreation.Wish>())
             )
         )
     )
 ).RunAsync();
 
-public sealed record NewTodo(string Title);
+// What the app stores. No use case gives it out.
 public sealed record Todo(Guid Id, string Title);
 
+public sealed class AllTodos(ConcurrentQueue<Todo> todos)
+    : UseCaseEnvelope<AllTodos.ListedTodo[]>(start =>
+        start.Craft(new TodosAsList(todos))
+    )
+{
+    public sealed record ListedTodo(string Title);
+}
+
+public sealed class TodosAsList(ConcurrentQueue<Todo> todos)
+    : CraftEnvelope<ValueTuple, AllTodos.ListedTodo[]>(_ =>
+        todos
+            .Select(todo => new AllTodos.ListedTodo(todo.Title))
+            .ToArray()
+    );
+
 public sealed class TodoCreation(ConcurrentQueue<Todo> todos)
-    : UseCaseEnvelope<NewTodo, OneOf<Created<Todo>, Unacceptable>>(wish =>
+    : UseCaseEnvelope<
+        TodoCreation.Wish,
+        OneOf<Created<TodoCreation.SavedTodo>, Unacceptable>
+    >(wish =>
         wish
             .VerifiedAgainst(new BlankTitle())
             .Craft(new WishAsTodo())
             .Effect(new InTodos(todos))
-            .Craft(new TodoAsOutcome())
-    );
+            .Craft(new TodoAsSaved())
+    )
+{
+    public sealed record Wish(string Title);
+    public sealed record SavedTodo(Guid Id);
+}
 
 // If the title is blank, the use case ends with an Unacceptable.
 public sealed class BlankTitle()
-    : CraftEnvelope<NewTodo, IOptional<OneOf<Created<Todo>, Unacceptable>>>(
-        new ConditionalCraft<NewTodo, OneOf<Created<Todo>, Unacceptable>>(
+    : CraftEnvelope<
+        TodoCreation.Wish,
+        IOptional<OneOf<Created<TodoCreation.SavedTodo>, Unacceptable>>
+    >(
+        new ConditionalCraft<
+            TodoCreation.Wish,
+            OneOf<Created<TodoCreation.SavedTodo>, Unacceptable>
+        >(
             wish => string.IsNullOrWhiteSpace(wish.Title),
             _ => new Unacceptable("A todo needs a title.")
         )
     );
 
 public sealed class WishAsTodo()
-    : CraftEnvelope<NewTodo, Todo>(wish =>
+    : CraftEnvelope<TodoCreation.Wish, Todo>(wish =>
         new Todo(Guid.NewGuid(), wish.Title)
     );
 
 public sealed class InTodos(ConcurrentQueue<Todo> todos)
     : EffectEnvelope<Todo>(todo => todos.Enqueue(todo));
 
-public sealed class TodoAsOutcome()
-    : CraftEnvelope<Todo, OneOf<Created<Todo>, Unacceptable>>(todo =>
-        new Created<Todo>(todo)
+public sealed class TodoAsSaved()
+    : CraftEnvelope<
+        Todo,
+        OneOf<Created<TodoCreation.SavedTodo>, Unacceptable>
+    >(todo =>
+        new Created<TodoCreation.SavedTodo>(
+            new TodoCreation.SavedTodo(todo.Id)
+        )
     );
 ```
 
@@ -85,7 +119,7 @@ public sealed class TodoAsOutcome()
 | a wish from the path | `new Get("/todos/{id}", new TodoSearch(todos).Taking(new RouteValue<Guid>("id")))` |
 | a use case without a wish | `new Get("/health", new DatabaseCheck(database))` |
 | a wish made from one value | `new TodoClosing(todos).Taking(new RouteValue<Guid>("id"), id => new(id))` |
-| a wish made from the path and the body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>(), (id, content) => new(id, content))` |
+| a wish made from the path and the body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<TodoEditing.Wish.NewContent>(), (id, content) => new(id, content))` |
 | a use case every night, with a setting | `new Cycle("old todos").DailyAt(new TimeOnly(3, 0), zone).Doing(new TodoDeletion(todos).Taking(() => new(settings.Value("Todos:Days", 365).Ranged(1, 3_650).Value())))` |
 | a use case for each job, which makes the wish | `new Jobs<Mail>("mails", mails).Doing(new Sending(smtp).Taking((Mail mail) => new(mail.To, mail.Text)))` |
 | a use case without a wish after each pause | `new Cycle("check", TimeSpan.FromMinutes(10)).Doing(new DatabaseCheck(database))` |
@@ -95,20 +129,22 @@ public sealed class TodoAsOutcome()
 | an answer to a refusal of your own | `new RefusalAnswers(new AnswerTo<SoldOut>(new ContentCaseAnswer(409)))` |
 | another answer to a single outcome | `.Responding(new NoContent204())` |
 | one answer for each outcome, in the same order | `.Responding(new Created201(), new Unprocessable422(), new Conflict409())` |
-| a use case in a test | `await new TodoCreation(todos).Yield(new NewTodo("Buy tea"))` |
+| a use case in a test | `await new TodoCreation(todos).Yield(new TodoCreation.Wish("Buy tea"))` |
 
 `TodoSearch`, `TodoClosing`, `TodoEditing`, `TodoDeletion`, `Sending` and `DatabaseCheck` are use cases like `TodoCreation`.
-Their wishes are records, and C# knows which one `new(…)` makes.
+Each of them has its wish as a nested record, and C# knows which one `new(…)` makes.
 
 ## Rules
 
+- A use case gives out a record of its own, never the one you store. Otherwise a client gets each value that you add to it
+  later.
 - A use case takes one wish, or none as a `UseCaseEnvelope<TOutcome>`. Without a wish, hand it to the route or to
   `.Doing(…)` without `.Taking(…)`.
 - A use case returns a plain value or a `OneOf` with two to six outcomes. You can't use a `OneOfBase`.
 - Without `.Responding(…)`, each outcome gets its usual answer. A plain value gets 200 as JSON.
   The table below shows the outcomes of Replycate, which AspDeck brings along.
 - The body is the content of the outcome as JSON. In a refusal, a text is sent as it is. `Done` has no body.
-- If a `OneOf` has two plain outcomes, such as a `Todo` and a `SoldOut` that is no `IRefusal`, name the answers with
+- If a `OneOf` has two plain outcomes, such as a `SavedTodo` and a `SoldOut` that is no `IRefusal`, name the answers with
   `.Responding(…)`. Without it, the compiler reports `DECK1003_UnansweredRefusal`, and the app doesn't start.
 - In `.Responding(…)`, you can leave out the answers to the refusals at the end of the `OneOf`.
 - If an `IRefusal` of your own has no answer, the compiler reports the error `DECK1003_UnansweredRefusal`, and the app

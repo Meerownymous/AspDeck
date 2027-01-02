@@ -165,6 +165,7 @@ The app doesn't start in these cases, and the exception tells you why:
 - A route takes a `User` and is open to everyone.
 - A `RouteValue` asks for a placeholder that the path doesn't have.
 - A `Cycle` or `Jobs` has no `.Doing(…)`, or more than one.
+- Two `Cycle` with `.WithTurns(…)` have the same name, or two `Jobs`.
 
 The package also has an analyzer. It reports:
 
@@ -177,7 +178,8 @@ What else you should know:
 - You can list the ingredients in any order. If you need to call `builder` or `app`, do it in an `AsIngredient`.
 - If a JSON value is missing or can't be read, the client gets 400 before your code runs. The same goes for a number
   and for a null in a list: `{"names": [null]}`.
-  Give a value a default to make it optional: `string? Note = null`.
+  Give a value a default to make it optional: `string? Note = null`. A number in a property with `init` is 0 if it is
+  missing, so mark it `required`.
 - You can write rules into a record: `record NewTodo([MaxLength(80)] string Title)`. If a value breaks a rule, the
   client gets 400 before your code runs. All you need is `using System.ComponentModel.DataAnnotations;`.
 - `settings.Value("Shop:Url")` reads a text, and the setting has to exist. `settings.Value("Orders:Limit", 5)` reads a

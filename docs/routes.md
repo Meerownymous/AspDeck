@@ -458,6 +458,21 @@ If a client sends `{"item": null, "size": "Huge"}`, it gets a 400, and the answe
 If a value has a default, such as `Note`, the client can leave it out. The answer lists at most a
 hundred values.
 
+The check works the same way for a property that your constructor doesn't set:
+
+```csharp
+public sealed record NewOrder(string Item)
+{
+    // The client has to send a guest.
+    public string Guest { get; init; }
+    // A number is 0 if it is missing. With required, the client gets a 400.
+    public required int Count { get; init; }
+    public string Note { get; init; } = "";
+}
+```
+
+`Guest` only appears in the answer if every other value of the order can be read.
+
 Enums are read and written by their names. An enum takes exactly one name. Only an enum with `[Flags]` takes a list, such as
 `"Read, Write"`.
 
@@ -476,7 +491,7 @@ new WebApp(
 | Feature | What it changes |
 | --- | --- |
 | `CamelCaseEnums` | The app writes the names of enums in camelCase, and reads them in any case. A number still gets a 400. Outside of JSON, as in a [path](#an-enum-in-the-path), a query or a header, clients still have to use the C# name. |
-| `UncheckedNulls` | `{"item": null}` reaches your route, although `Item` is a `string`. So does a [null in a list](#a-null-in-a-list). A missing value still gets a 400. An answer can contain such a null too, and no longer gets a 500. |
+| `UncheckedNulls` | `{"item": null}` reaches your route, although `Item` is a `string`. So does a [null in a list](#a-null-in-a-list). A missing value still gets a 400, except for a property like [`Guest`](#missing-and-wrong-values). An answer can contain such a null too, and no longer gets a 500. |
 
 If you need another rule of `System.Text.Json`, write your own feature and pass it in the same way:
 
