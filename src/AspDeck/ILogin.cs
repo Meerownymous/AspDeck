@@ -10,19 +10,18 @@ public interface ILogin
     /// <summary>
     /// What this login adds to the routes of an app.
     /// </summary>
-    // A sign-in has to name its scheme, and a provider has to name it as its SignInScheme, because no login of a Closed is
-    // a default.
+    // A sign-in has to name its scheme, because no login of a Closed is a default.
     IRoute Route();
 
     /// <summary>
     /// Names of this login in ASP.NET.
     /// </summary>
-    // The last one decides how the app answers a caller who isn't logged in.
+    // The last one answers a caller who isn't logged in.
     string[] Schemes();
 
     /// <summary>
     /// Whether this caller used this login.
     /// </summary>
-    // The caller may have only one of the several identities of a request.
+    // The caller may have only one of the identities of a request.
     bool Knows(ClaimsPrincipal caller);
 }

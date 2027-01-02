@@ -9,7 +9,7 @@ namespace AspDeck.Tests.Host;
 /// <summary>
 /// App that reads the IP address of a visitor from the header Visitor.
 /// </summary>
-// Without the header, the sender has no address, as with a Unix socket.
+// Without the header, the visitor has no address.
 public sealed class VisitedApp(params IIngredient[] ingredients) : HostEnvelope(
     () =>
         new TestedApp(

@@ -5,7 +5,6 @@ namespace AspDeck.Tests.Host;
 /// <summary>
 /// Answers to the last of several identical requests, sent one after another.
 /// </summary>
-// The requests have no body.
 public sealed class RepeatingAnswers(int count, IAnswers inner) : AnswersEnvelope(async request =>
     {
         foreach (var _ in Enumerable.Range(1, count - 1))

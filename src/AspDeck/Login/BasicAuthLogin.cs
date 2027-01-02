@@ -8,8 +8,7 @@ namespace AspDeck.Login;
 /// <summary>
 /// Login for one client with Basic authentication.
 /// </summary>
-// It reads the settings ClientId and Secret. The app doesn't start if one of them is missing or empty, or if the id
-// contains a colon. Two BasicAuthLogins with the same client id have the same user.
+// It reads the settings ClientId and Secret.
 public sealed class BasicAuthLogin(ISettings settings) : LoginEnvelope(
     new AuthorizationHeaderLogin(
         $"{nameof(BasicAuthLogin)} {Guid.NewGuid()}",

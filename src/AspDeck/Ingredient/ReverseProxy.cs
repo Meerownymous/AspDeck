@@ -7,9 +7,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Protocol, host and IP address of the visitor, taken from the headers of the given proxies.
 /// </summary>
-// You name a proxy by its IP address or its network, such as 10.0.0.4 or 10.0.0.0/24. Behind a chain of named proxies, the
-// address in front of all of them counts. A host that isn't in the setting AllowedHosts is ignored. It throws during
-// configuration if no proxy is named or a name can't be read, or if the app has another one or an UncheckedReverseProxy.
+// A proxy is an IP address or a network, such as 10.0.0.0/24.
 public sealed class ReverseProxy(params string[] proxies) : IngredientEnvelope(
     new ForwardedAddress(
         nameof(ReverseProxy),

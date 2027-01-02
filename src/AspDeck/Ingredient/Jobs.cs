@@ -14,15 +14,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Waiting jobs of one kind, done one after another or several at once.
 /// </summary>
-// An app asks for due jobs as soon as it has started, and again after the pause if there are none. A job only ends when its
-// work is done, so a job that is cut off by a stop or a crash runs again. A job that throws gets 14 tries with growing
-// pauses, or the tries that a feature sets. The other jobs go on in the meantime. If there are two of these features, the
-// last one wins. A job fails for good if its next pause is below a millisecond or above 49 days. If several jobs run at
-// once, a slow job doesn't hold up the others, and the order isn't kept. If the storage fails, the error is logged, and the
-// app asks again after the pause or when a running job ends. If the storage can't save the outcome of a job, the app tries
-// to save it again after the pause, before it does other jobs. With turns, a server takes the turn named after the jobs,
-// does the due jobs and gives the turn back. A pause below a millisecond or above 49 days throws during configuration.
-// Fewer than one job at once, no work, or more than one throws too.
+// A job that is cut off by a stop or a crash runs again.
 public sealed class Jobs<TJob> : IngredientEnvelope
 {
     private const int PAUSE_SECONDS = 5;
@@ -145,7 +137,6 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     /// <summary>
     /// The given jobs, done on one server at a time.
     /// </summary>
-    // If there are two of these features, the last one wins.
     public Jobs(Jobs<TJob> jobs, TurnFeature turns) : this(
         jobs.name,
         jobs.duty,
@@ -157,7 +148,6 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     /// <summary>
     /// The given jobs, done several at once.
     /// </summary>
-    // If there are two of these features, the last one wins.
     public Jobs(Jobs<TJob> jobs, ParallelFeature parallelism) : this(
         jobs.name,
         jobs.duty,
@@ -546,7 +536,7 @@ public static partial class DoingSmarts
     /// <summary>
     /// Jobs whose work has no outcome.
     /// </summary>
-    // Because Task is a type parameter here, an object that converts to a function can't get in and lose its outcome.
+    // An object that converts to a function doesn't compile here.
     public static Jobs<TJob> Doing<TJob, TTask>(this Jobs<TJob> jobs, Func<TJob, CancellationToken, TTask> work) where TTask : Task =>
         new Jobs<TJob>(jobs, new CancellableJobWork<TJob>(work));
 

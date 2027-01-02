@@ -9,7 +9,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that logs an exception and answers with the result of a function.
 /// </summary>
-// It throws during configuration if the app has another one.
 public sealed class OnError(
     Func<Exception, IResult> exceptionAsAnswer,
     params IFeature<ExceptionHandlerOptions>[] features

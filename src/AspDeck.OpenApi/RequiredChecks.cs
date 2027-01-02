@@ -8,8 +8,6 @@ namespace AspDeck.OpenApi;
 /// <summary>
 /// Checks that each caller of a route has to pass, each with the login that identifies the caller.
 /// </summary>
-// Outside a Closed, that login is the app's own, shown here as AppSchemes. The fallback policies apply to a route that has
-// no rule of its own.
 public sealed class RequiredChecks(
     IEnumerable<object> metadata,
     params AuthorizationPolicy[] fallbackPolicies

@@ -11,7 +11,7 @@ namespace AspDeck.Tests.Host;
 /// <summary>
 /// App that answers GET / with the protocol, host and IP address it sees, as if each request came from the given address.
 /// </summary>
-// If the given address is not a valid IP address, the sender has none, as with a Unix socket.
+// If the given address is not a valid IP address, the sender has none.
 public sealed class AddressTellingApp(string senderAddress, params IIngredient[] ingredients) : HostEnvelope(
     () =>
         new TestedApp(

@@ -7,7 +7,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Value of a request that throws if the HTTP method of its endpoint has no body, such as GET.
 /// </summary>
-// It throws when its endpoint is built.
 public sealed class BodyExpectingValue<T>(string valueName, IRequestValue<T> inner) : RequestValueEnvelope<T>(
     inner.Value,
     endpoint =>

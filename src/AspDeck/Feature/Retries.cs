@@ -3,8 +3,7 @@ namespace AspDeck.Feature;
 /// <summary>
 /// Feature that gives failed work one more try after each pause.
 /// </summary>
-// The function gets the exception of the latest try. After the third failure, the third pause counts, no matter what the
-// earlier exceptions were.
+// The function gets the exception of the latest try.
 public sealed class Retries(Func<Exception, IEnumerable<TimeSpan>> failureAsPauses)
     : FeatureEnvelope<IList<Func<Exception, IEnumerable<TimeSpan>>>>((rules, _) => rules.Add(failureAsPauses))
 {

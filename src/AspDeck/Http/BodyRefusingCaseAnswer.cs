@@ -7,7 +7,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Answer that refuses to send a body.
 /// </summary>
-// If the given answer describes a body, it throws when it is described.
 public sealed class BodyRefusingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
 {
     public IResult Result<T>(T value) => inner.Result(value);

@@ -9,7 +9,7 @@ namespace AspDeck.Tests.Http;
 /// <summary>
 /// Routes at /cases/{number} that answer the case with this number, with a function for the first one.
 /// </summary>
-// The first case is number 0 with status 201 and an address, the next one is number 1 with status 231, and so on.
+// Case 0 has status 201, case 1 has 231, and so on.
 public sealed class FunctionFirstCaseRoutes : TheoryData<int, IRoute>
 {
     public FunctionFirstCaseRoutes()

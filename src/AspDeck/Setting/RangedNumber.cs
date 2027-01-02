@@ -8,7 +8,7 @@ namespace AspDeck.Setting;
 /// <summary>
 /// Number that throws if it is outside of a range.
 /// </summary>
-// Both ends belong to the range. The exception shows the source of the number instead of the number itself.
+// Both ends belong to the range.
 public sealed class RangedNumber<T>(T number, T min, T max, string source) : ScalarEnvelope<T>(() =>
     number >= min && number <= max
         ? number
@@ -33,7 +33,6 @@ public static partial class NumberSmarts
     /// <summary>
     /// Number that throws if it is below the first or above the second given one.
     /// </summary>
-    // The compiler fills in the source: the code that the number comes from.
     public static RangedNumber<T> Ranged<T>(
         this T number,
         T min,

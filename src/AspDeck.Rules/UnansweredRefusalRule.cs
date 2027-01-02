@@ -9,8 +9,6 @@ namespace AspDeck.Rules;
 /// <summary>
 /// Analyzer that reports an error if a route leaves an outcome of its function or use case without an answer.
 /// </summary>
-// It only looks for the answer to a refusal in an app that is a single project. In any other app, only the start finds that it is
-// missing.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
 {

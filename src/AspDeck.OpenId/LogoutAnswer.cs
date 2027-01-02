@@ -9,7 +9,7 @@ namespace AspDeck.OpenId;
 /// <summary>
 /// Answer that ends the given login in the app and at its provider, and then leads to the page in returnUrl.
 /// </summary>
-// It only works behind a Post. Otherwise another website could log a user out with a link.
+// It only works behind a Post.
 public sealed class LogoutAnswer(OpenIdLogin login) : HttpAnswerEnvelope(
     new LoginPartAnswer(
         login,

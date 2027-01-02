@@ -6,7 +6,6 @@ namespace AspDeck.Route;
 /// <summary>
 /// Routes that answer over HTTP too, even if the app redirects to HTTPS.
 /// </summary>
-// The app doesn't start if the path of one of them has a parameter.
 public sealed class Unredirected(params IRoute[] routes) : RouteEnvelope(
     new JoinedRoute(routes).Configure,
     endpoints =>

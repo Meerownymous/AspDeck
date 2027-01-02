@@ -8,7 +8,7 @@ namespace AspDeck.Tests.Http;
 /// <summary>
 /// Routes at /cases/{number} that answer the case with this number, each with how many cases it has.
 /// </summary>
-// The first case is number 0 with status 230, the next one is number 1 with status 231, and so on.
+// Case 0 has status 230, case 1 has 231, and so on.
 public sealed class CaseRoutes : TheoryData<int, IRoute>
 {
     public CaseRoutes()

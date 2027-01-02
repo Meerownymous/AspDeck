@@ -7,12 +7,7 @@ namespace AspDeck;
 /// <summary>
 /// Web app made of ingredients, in any order.
 /// </summary>
-// If you don't add an OnError, it answers an exception with 500 and no details. If JSON lacks a value, it answers 400 and
-// names the missing values. If a value breaks a rule of its record, such as a Range, it answers 400. With a login by cookie
-// or Basic Auth, it answers 403 to a change that a browser sends for another website. It does not start if its log has no
-// target that writes. It prints a warning if a level turns the log off. It logs each StartWarning as soon as it listens.
-// With a StopAtWarnings, it stops there instead. It logs why it does not start, or prints the reason to the error output if
-// the log fails too.
+// It logs the reason if it doesn't start.
 public sealed class WebApp(Func<WebApplicationBuilder> builder, params IIngredient[] ingredients) : HostEnvelope(
     () =>
         new StartFailureLoggingHost(

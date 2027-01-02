@@ -464,7 +464,8 @@ If your app has no login and your own access refuses a caller, the caller gets 5
 
 With `new Open(new ClientAccess("shop-frontend"), …)`, every other client gets 403, and a caller without a login gets 401. If
 there are several `Open` around a route,
-[each of them has to let the caller in](adr/0004-a-route-is-closed-until-it-is-opened.md).
+[each of them has to let the caller in](adr/0004-a-route-is-closed-until-it-is-opened.md). An `IAccess` in the metadata of
+a route opens nothing, because only an `Open` asks it.
 
 | Routes without any login around them | What happens |
 | --- | --- |

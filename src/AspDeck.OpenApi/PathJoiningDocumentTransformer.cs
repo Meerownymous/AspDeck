@@ -11,8 +11,7 @@ namespace AspDeck.OpenApi;
 /// <summary>
 /// Change that describes /orders/{id} and /orders/{number} as one path.
 /// </summary>
-// The values get their names from the first path. If several of these routes have the same method, it keeps one of them,
-// and the log names them all.
+// If several of these routes have the same method, it keeps one of them.
 public sealed class PathJoiningDocumentTransformer : IOpenApiDocumentTransformer
 {
     private const string VALUE_PATTERN = "{([^}]*)}";

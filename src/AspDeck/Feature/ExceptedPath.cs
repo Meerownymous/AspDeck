@@ -6,8 +6,7 @@ namespace AspDeck.Feature;
 /// <summary>
 /// Feature that answers unknown paths below the given one with a result.
 /// </summary>
-// The same result answers every request, so a stream doesn't work here. If the path doesn't begin with a slash, it throws
-// during configuration.
+// The same result answers every request.
 public sealed class ExceptedPath(
     string path,
     IResult answer

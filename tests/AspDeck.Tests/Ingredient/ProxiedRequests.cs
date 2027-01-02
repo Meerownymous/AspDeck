@@ -8,7 +8,7 @@ namespace AspDeck.Tests.Ingredient;
 /// <summary>
 /// Ingredient that changes each request as if it came through a proxy at 10.0.0.4.
 /// </summary>
-// The visitor has the address 203.0.113.7. The proxy turns HTTPS into HTTP and changes the host.
+// The visitor has the address 203.0.113.7.
 public sealed class ProxiedRequests() : IngredientEnvelope(
     new AsIngredient(
         Place.OnError,

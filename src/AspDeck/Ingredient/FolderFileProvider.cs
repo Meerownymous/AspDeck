@@ -9,9 +9,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Files in a folder of an app.
 /// </summary>
-// It looks for the folder where the app runs and next to its program. It also finds the web root of ASP.NET, usually
-// wwwroot, in the project the app was built from. The first read throws if there is no such folder, or if the app itself
-// is in it.
 public sealed class FolderFileProvider(
     string folder, IWebHostEnvironment environment, IConfiguration configuration
 ) : IFileProvider

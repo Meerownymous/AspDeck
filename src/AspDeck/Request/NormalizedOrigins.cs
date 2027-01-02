@@ -6,7 +6,6 @@ namespace AspDeck.Request;
 /// <summary>
 /// Origins the way a browser writes them, made from names such as https://Shop.example:443/.
 /// </summary>
-// It throws if a name isn't an origin, for example because it has a path or a *, or lacks http or https.
 public sealed class NormalizedOrigins(params string[] names) : IEnumerable<string>
 {
     public IEnumerator<string> GetEnumerator() =>

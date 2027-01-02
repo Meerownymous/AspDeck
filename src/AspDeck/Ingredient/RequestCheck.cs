@@ -14,10 +14,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that answers 403 if a browser sends a change on behalf of another website.
 /// </summary>
-// It checks an app if browsers send its login along on their own, as a cookie or with Basic Auth, or if the app has
-// AllowedRequests. Every GET, HEAD and OPTIONS request passes, and so does a request without browser headers. Requests from
-// the websites in AllowedOrigins pass. If those websites may not send cookies, only their requests without a browser login
-// pass.
+// A request without browser headers passes.
 public sealed class RequestCheck() : IngredientEnvelope(
     new AsIngredient(
         Place.Login,

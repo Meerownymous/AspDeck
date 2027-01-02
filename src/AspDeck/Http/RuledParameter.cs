@@ -6,7 +6,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Parameter like the given one, with another default and further rules.
 /// </summary>
-// It has no default if the list of defaults is empty. It only names the further rules if it is asked for every rule.
 public sealed class RuledParameter(
     ParameterInfo inner,
     IReadOnlyList<object> defaults,

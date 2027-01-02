@@ -12,7 +12,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Answer that gets the content of a refusal instead of the refusal.
 /// </summary>
-// Any other value stays as it is. The content only shows what its declared class has.
 public sealed class ContentGivingCaseAnswer(ICaseAnswer inner, Func<Type, Type> classAsDeclared) : ICaseAnswer
 {
     /// <summary>

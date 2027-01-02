@@ -6,7 +6,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that refuses a limit if its number or its time span isn't above zero.
 /// </summary>
-// It lets pages of the other websites that the app allows read the Retry-After header.
+// It lets pages of allowed websites read the Retry-After header.
 public sealed class VerifiedLimit(string name, int requests, TimeSpan span) : IngredientEnvelope(
     new AsIngredient(builder =>
     {

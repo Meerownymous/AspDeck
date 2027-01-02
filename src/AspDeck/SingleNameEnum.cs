@@ -8,7 +8,6 @@ namespace AspDeck;
 /// <summary>
 /// Converter that refuses a list of names for an enum, and does everything else like the given options.
 /// </summary>
-// A name given by JsonStringEnumMemberName may have a comma.
 public sealed class SingleNameEnum(
     Type names, JsonSerializerOptions inner, JsonSerializerOptions keys
 ) : JsonConverter<object>

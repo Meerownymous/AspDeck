@@ -8,7 +8,6 @@ namespace AspDeck.Feature;
 /// <summary>
 /// Logging of an answered exception with the given function.
 /// </summary>
-// If there is already another logging, it throws during configuration.
 public sealed class GivenLogging(Action<HttpContext, Exception> log) : FeatureEnvelope<ExceptionHandlerOptions>(
     (options, environment) =>
     {

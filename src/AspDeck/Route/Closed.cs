@@ -11,8 +11,7 @@ namespace AspDeck.Route;
 /// <summary>
 /// Routes that only callers with the given login can use.
 /// </summary>
-// An Open inside it decides on its own who may use its routes. The app doesn't start if a Closed is inside another one, or
-// if ASP.NET would open a route inside it.
+// An Open inside it decides on its own who may use its routes.
 public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope(
     new JoinedRoute(
         new LoginRoute(login),

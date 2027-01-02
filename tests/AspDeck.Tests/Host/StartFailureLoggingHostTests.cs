@@ -10,7 +10,6 @@ using Xunit;
 
 namespace AspDeck.Tests.Host;
 
-// The tests of one collection run one after another, because they share the error output.
 [Collection("Error output")]
 public sealed class StartFailureLoggingHostTests
 {

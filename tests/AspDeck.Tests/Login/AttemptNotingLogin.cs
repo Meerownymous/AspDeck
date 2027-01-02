@@ -13,8 +13,7 @@ namespace AspDeck.Tests.Login;
 /// <summary>
 /// Login with the header Password that notes each password it checks in the given queue.
 /// </summary>
-// The password "tea" lets in the user ada, and "crash" throws. A password that begins with "slow" takes a while. If it
-// begins with "slow tea", it lets in a user who has the password as their name.
+// "tea" lets in the user ada, "crash" throws, and a password that begins with "slow" takes a while.
 public sealed class AttemptNotingLogin(ConcurrentQueue<string> passwords) : LoginEnvelope(
     new MarkReadingLogin(
         nameof(AttemptNotingLogin),

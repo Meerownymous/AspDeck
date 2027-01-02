@@ -18,11 +18,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that redirects each request over HTTP to HTTPS, and tells browsers to stay there.
 /// </summary>
-// Routes in an Unredirected answer over HTTP too. Browsers stay with HTTPS for 30 days, unless an HstsMaxAge sets another
-// time. On localhost, 127.0.0.1 and [::1], browsers aren't told to stay. It redirects to the port in the setting HTTPS_PORT,
-// otherwise to the lowest HTTPS port of the app, otherwise to 443. If neither of the first two gives a port, it logs a
-// warning when the app starts, unless the app has a ForwardedAddress. It throws during configuration if the app has another
-// one.
+// By default, browsers stay for 30 days.
 public sealed class Https(params IFeature<HstsOptions>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "redirect to HTTPS",
@@ -177,7 +173,6 @@ public static partial class HttpsSmarts
     /// <summary>
     /// Redirect that tells browsers to stay with HTTPS on every subdomain too.
     /// </summary>
-    // Such a browser can no longer reach a subdomain without HTTPS.
     public static Https WithSubdomains(this Https https) =>
         new Https(https, new Subdomains());
 }

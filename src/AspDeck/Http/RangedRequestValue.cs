@@ -11,8 +11,7 @@ namespace AspDeck.Http;
 /// <summary>
 /// Number of a request that is refused with 400 if it is outside of a range.
 /// </summary>
-// The 400 names both ends of the range, which belong to it. If the range has no number or leaves out the fallback of the
-// value, it throws when its endpoint is built.
+// Both ends belong to the range.
 public sealed class RangedRequestValue<T>(RangeAttribute range, IRequestValue<T> inner) : RequestValueEnvelope<T>(
     async request =>
     {

@@ -3,8 +3,7 @@ namespace AspDeck.Http;
 /// <summary>
 /// Enum value whose name is in a placeholder of the path.
 /// </summary>
-// It reads a single name, spelled exactly as in the enum. Any other text, even a number, refuses the request with 400. If
-// the path doesn't have the placeholder, it throws when its endpoint is built.
+// The name has to be spelled exactly as in the enum.
 public sealed class RouteEnum<T>(string name) : RequestValueEnvelope<T>(
     new TextMappingRouteValue<T>(name, NameOrQuotedText)
 )

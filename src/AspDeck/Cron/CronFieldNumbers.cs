@@ -6,7 +6,6 @@ namespace AspDeck.Cron;
 /// <summary>
 /// Numbers that one field of a cron pattern lists.
 /// </summary>
-// It throws if the text is not a valid field.
 public sealed class CronFieldNumbers(
     string title,
     string text,

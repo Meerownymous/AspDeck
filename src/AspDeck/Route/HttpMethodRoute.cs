@@ -8,8 +8,6 @@ namespace AspDeck.Route;
 /// <summary>
 /// Route with one answer for one HTTP method.
 /// </summary>
-// It throws when it is mapped if the answer fails, or if ASP.NET can't fill the parameters of its function. It also throws
-// if it has no answer or more than one.
 public sealed class HttpMethodRoute(string method, string pattern, IHttpAnswer[] answers) : RouteEnvelope(
     endpoints =>
     {

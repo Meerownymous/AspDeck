@@ -8,7 +8,7 @@ namespace AspDeck.Tests.OpenApi;
 /// <summary>
 /// Nested routes for one client, in three groups: own, shared and none.
 /// </summary>
-// The group says which Closed is around a nesting. The path of a nesting ends with its index, such as /ada/own/0.
+// The path of a nesting ends with its index, such as /ada/own/0.
 public sealed class ClientNestingsRoute(string client, string[][] nestings, ILogin login) : RouteEnvelope(
     new UnmarkedGroup(
         $"/{client}",

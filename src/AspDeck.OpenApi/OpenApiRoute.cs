@@ -14,9 +14,7 @@ namespace AspDeck.OpenApi;
 /// <summary>
 /// Description of the routes next to it, at /openapi.json in the OpenAPI format.
 /// </summary>
-// In a RouteGroup, it only has the routes of that group. A route is left out if a reader may not call it, such as one in
-// another Closed, unless a Described names it. Anyone who may use this route may read the description: everyone, or inside
-// a Closed only callers with its login.
+// It leaves out a route that a reader may not call.
 public sealed class OpenApiRoute(params IFeature<OpenApiOptions>[] features) : RouteEnvelope(
     new DescribingRoute(new JoinedFeature<OpenApiOptions>(features))
 )

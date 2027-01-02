@@ -10,8 +10,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Answer with the result of a function, and the usual one to an outcome of Replycate.
 /// </summary>
-// An outcome is a refusal, a good outcome of Replycate, or a OneOf with one of them. Any other result goes to ASP.NET as it
-// is, and so does a request that ASP.NET refuses. It throws when its endpoint is built if a case has no answer.
 public sealed class UsualHttpAnswer(Delegate function) : HttpAnswerEnvelope(
     () => function,
     endpoint =>

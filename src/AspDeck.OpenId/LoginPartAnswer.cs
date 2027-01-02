@@ -9,7 +9,6 @@ namespace AspDeck.OpenId;
 /// <summary>
 /// Answer that is a part of a login and open to everyone.
 /// </summary>
-// The app doesn't start if the route is inside a Closed, or if no Closed has the login.
 public sealed class LoginPartAnswer(ILogin login, string answerName, IHttpAnswer inner) : HttpAnswerEnvelope(
     inner.Function,
     endpoint =>

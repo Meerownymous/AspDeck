@@ -6,7 +6,7 @@ namespace AspDeck.Scalar;
 /// <summary>
 /// Outcome of some work, as long as it is no refusal.
 /// </summary>
-// It throws for a refusal. Only the declared class of the outcome, or of its case in a OneOf, decides if it is one.
+// It throws for a refusal.
 public sealed class UnrefusedOutcome<TOutcome>(
     TOutcome outcome,
     Func<(string Kind, string Content), string> refusalAsText

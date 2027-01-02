@@ -5,7 +5,7 @@ namespace AspDeck.Testing;
 /// <summary>
 /// Clock that jumps to the end of each wait.
 /// </summary>
-// Its local time is UTC on every machine. It only jumps for the first tick of a timer. Later ticks follow the system clock.
+// It only jumps for the first tick of a timer.
 public sealed class JumpingClock(DateTimeOffset start) : TimeProvider
 {
     private readonly StrongBox<long> jumpedTicks = new();

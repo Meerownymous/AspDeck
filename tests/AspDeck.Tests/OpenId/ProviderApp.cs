@@ -14,8 +14,7 @@ namespace AspDeck.Tests.OpenId;
 /// <summary>
 /// OpenID Connect provider that logs everyone in as the same user, with the roles in the given claim.
 /// </summary>
-// The cookie "session" represents the provider's own session, which ends when a logout request brings a valid ID token. The
-// provider is at https://provider.example, and its client is shop with the secret "green tea".
+// Its client is shop with the secret "green tea".
 public sealed class ProviderApp(string userName, string rolesClaim, string[] roles) : HostEnvelope(
     () =>
     {

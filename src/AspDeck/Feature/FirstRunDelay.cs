@@ -3,7 +3,6 @@ namespace AspDeck.Feature;
 /// <summary>
 /// Feature that delays the first run of repeated work by the given time.
 /// </summary>
-// The app doesn't start if the span is below zero or above 49 days.
 public sealed class FirstRunDelay(TimeSpan span) : FeatureEnvelope<IList<Func<DateTimeOffset, DateTimeOffset>>>(
     (firstRuns, _) =>
     {

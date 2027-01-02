@@ -8,8 +8,7 @@ namespace AspDeck.Validation;
 /// <summary>
 /// Properties that a class or record declares and whose values can be validated.
 /// </summary>
-// A property that computes its value is included if it has its own rule. Two properties with the same name are left out,
-// for example when one hides another from its base class.
+// Two properties with the same name are left out.
 [Experimental("ASP0029")]
 public sealed class ValidatedProperties(Type record, Func<Type, bool> isService) : IEnumerable<PropertyInfo>
 {

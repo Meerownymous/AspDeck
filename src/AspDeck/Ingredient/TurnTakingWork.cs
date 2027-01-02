@@ -17,10 +17,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Work that an app repeats, on one server at a time if it has turns.
 /// </summary>
-// The work returns the pause that comes after it. It gets two signals: the first when the app stops or the turn is lost,
-// the second only when the app stops. A turn lasts for the given time after the work, and at least a minute while the work
-// runs. Slow work keeps its turn. If there are two features with turns, the last one wins. It throws during configuration
-// if other work in the same app has turns with the same name.
+// Slow work keeps its turn.
 public sealed class TurnTakingWork(
     (string Title, string TurnName) names,
     TimeProvider clock,
@@ -62,7 +59,6 @@ public sealed class TurnTakingWork(
     /// <summary>
     /// Work that an app repeats after a pause.
     /// </summary>
-    // If it doesn't get the turn, it asks again after a minute, or after the pause if that is shorter.
     public TurnTakingWork(
         (string Title, string TurnName) names,
         (TimeSpan Pause, TimeSpan TurnAfterWork, TimeProvider Clock) timing,

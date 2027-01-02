@@ -11,7 +11,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that throws if ASP.NET cannot build a route, or if two routes answer the path of a login.
 /// </summary>
-// It checks the path of every PathOwner. In an app without Routes it never throws.
 public sealed class RouteCheck() : IngredientEnvelope(
     new AsIngredient(
         Place.Routes,

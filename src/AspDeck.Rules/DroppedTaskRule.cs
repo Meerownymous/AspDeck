@@ -8,7 +8,6 @@ namespace AspDeck.Rules;
 /// <summary>
 /// Analyzer that reports an error if the work of a Cycle or of Jobs drops a Task.
 /// </summary>
-// A Task that the code assigns to a variable or to _ is allowed.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DroppedTaskRule() : RuleEnvelope(
     new DiagnosticDescriptor(

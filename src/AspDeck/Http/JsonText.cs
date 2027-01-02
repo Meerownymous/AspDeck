@@ -12,7 +12,6 @@ namespace AspDeck.Http;
 /// <summary>
 /// Record in the JSON of another value's text.
 /// </summary>
-// It has the same rules for JSON and refuses the same values as a JsonBody.
 public sealed class JsonText<T>(IRequestValue<string> json) : RequestValueEnvelope<T>(
     new ProblemDescribingValue<T>(
         new TextReadingValue(

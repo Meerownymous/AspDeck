@@ -7,7 +7,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that refuses a request without the login or the access it needs.
 /// </summary>
-// In an app without ASP.NET authentication, it doesn't ask for a login.
 public sealed class AccessCheck() : IngredientEnvelope(
     new AsIngredient(
         builder => builder.Services.AddAuthorization(),

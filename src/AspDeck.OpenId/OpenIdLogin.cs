@@ -23,10 +23,7 @@ namespace AspDeck.OpenId;
 /// <summary>
 /// Login for people through an OpenID Connect provider, remembered in a cookie.
 /// </summary>
-// It reads the settings Authority, ClientId and Secret. The Routes need four answers that take this login: LoginAnswer,
-// LoginCallbackAnswer, LogoutAnswer and LogoutCallbackAnswer. The provider has to know the paths of both callbacks. The app
-// doesn't start if a route or a setting is missing, if a setting is empty, or if the authority is on another machine and
-// has no HTTPS.
+// It reads the settings Authority, ClientId and Secret.
 public sealed class OpenIdLogin : LoginEnvelope
 {
     private readonly string name;
@@ -47,7 +44,6 @@ public sealed class OpenIdLogin : LoginEnvelope
     /// <summary>
     /// Login with the given name.
     /// </summary>
-    // Each login of an app needs its own name, which also names its cookie.
     public OpenIdLogin(string name, ISettings settings, params IFeature<OpenIdConnectOptions>[] features) : this(
         name,
         settings,
@@ -69,7 +65,7 @@ public sealed class OpenIdLogin : LoginEnvelope
     /// <summary>
     /// Login with the given name and with keys for its cookies.
     /// </summary>
-    // Another app with the same keys, name, authority and client id can read the cookies too.
+    // Another app with the same keys and settings can read the cookies too.
     public OpenIdLogin(
         string name,
         ISettings settings,

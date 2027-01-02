@@ -8,7 +8,6 @@ namespace AspDeck.LoginKey;
 /// <summary>
 /// ASP.NET data protection that uses the given login keys.
 /// </summary>
-// Two of them with the same keys and application name can read each other's texts, on any server.
 public sealed class LoginDataProtectionProvider(IXmlRepository keys, string applicationName, ILoggerFactory log) : IDataProtectionProvider
 {
     private readonly Lazy<IDataProtectionProvider> protection = new(() => Protection(keys, applicationName, log));

@@ -9,7 +9,7 @@ namespace AspDeck.Validation;
 /// <summary>
 /// Class or record, together with all those in its properties and lists, at any depth.
 /// </summary>
-// It skips the types that come with .NET and ASP.NET, and every record with SkipValidation.
+// It skips the types that come with .NET and ASP.NET.
 [Experimental("ASP0029")]
 public sealed class ReachableRecords(Type record, Func<Type, bool> isService) : IEnumerable<Type>
 {

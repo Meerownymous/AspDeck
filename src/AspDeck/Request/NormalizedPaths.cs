@@ -6,7 +6,6 @@ namespace AspDeck.Request;
 /// <summary>
 /// Paths without a slash at the end, made from names such as /assets/.
 /// </summary>
-// It throws if a name does not begin with a slash, or if it has a pattern, a query or an encoded character.
 public sealed class NormalizedPaths(params string[] names) : IEnumerable<PathString>
 {
     public IEnumerator<PathString> GetEnumerator() =>

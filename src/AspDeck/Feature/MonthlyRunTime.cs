@@ -3,8 +3,7 @@ namespace AspDeck.Feature;
 /// <summary>
 /// Feature that runs repeated work every month on the same day and at the same time.
 /// </summary>
-// A month that is too short for the day has its run on its last day. The app doesn't start if the day is not between 1
-// and 31.
+// In a shorter month, the work runs on the last day.
 public sealed class MonthlyRunTime(
     int day,
     TimeOnly time,

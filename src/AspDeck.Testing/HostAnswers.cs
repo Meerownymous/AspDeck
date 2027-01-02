@@ -6,7 +6,7 @@ namespace AspDeck.Testing;
 /// <summary>
 /// Answers of a host that runs in memory.
 /// </summary>
-// It starts the host for one request and disposes it afterwards, so a second request fails.
+// A second request fails.
 public sealed class HostAnswers(IHost host) : AnswersEnvelope(async request =>
     {
         using (host)

@@ -8,8 +8,7 @@ namespace AspDeck;
 /// <summary>
 /// Values that are missing in a JSON document or can't be read.
 /// </summary>
-// A member with its own converter or number handling counts as readable. A property that no constructor sets is only
-// named if every other value of its record can be read.
+// A member with its own converter or number handling counts as readable.
 public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnumerable<RefusedValue>
 {
     private const string MISSING = "The value is missing.";

@@ -13,8 +13,6 @@ namespace AspDeck.Route;
 /// <summary>
 /// All routes of an app.
 /// </summary>
-// It throws during configuration if an app has a second Routes. Reading its endpoints throws if ASP.NET can't build one of
-// them, or if a route takes a User and is open to everyone.
 public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "routes",

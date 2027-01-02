@@ -10,8 +10,7 @@ namespace AspDeck.Http;
 /// <summary>
 /// Value from a placeholder in the path, read after the function has converted its text.
 /// </summary>
-// For an enum, this also accepts a number or a list of names as its changed text. RouteEnum refuses both. If the path
-// doesn't have the placeholder, it throws when its endpoint is built.
+// For an enum, the converted text may also be a number or a list of names.
 public sealed class TextMappingRouteValue<T>(
     string name,
     Func<string, string> textAsReadableText

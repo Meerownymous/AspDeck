@@ -8,9 +8,7 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that gives a role to the user with the given name.
 /// </summary>
-// Upper and lower case count. The name has to be the one the app itself knows the user by, such as the client id of a
-// BasicAuthLogin. A name from a provider, where people may choose it, gets no role. The app doesn't start if the name is
-// empty, and the exception shows the source of the name.
+// A name from a provider gets no role.
 public sealed class NamedRole(
     string role,
     string userName,

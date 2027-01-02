@@ -6,7 +6,6 @@ namespace AspDeck.OpenId;
 /// <summary>
 /// Feature that says which claim contains the roles of a user.
 /// </summary>
-// If the name is empty, it throws when the app starts.
 public sealed class RolesClaim(string name) : FeatureEnvelope<OpenIdConnectOptions>(
     (options, _) => options.TokenValidationParameters.RoleClaimType = NonEmptyOrThrow(name)
 )

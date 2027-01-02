@@ -5,8 +5,6 @@ namespace AspDeck.Feature;
 /// <summary>
 /// Feature that runs repeated work at the times of a cron pattern, such as "0 3 * * MON".
 /// </summary>
-// The pattern has five fields: minute, hour, day of the month, month and weekday. The app doesn't start if the pattern is
-// invalid or names only days that don't exist. As in cron, one of the two days is enough if neither begins with a star.
 public sealed class CronRunTimes(
     string pattern,
     TimeZoneInfo zone

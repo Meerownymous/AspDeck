@@ -5,7 +5,6 @@ namespace AspDeck.Route;
 /// <summary>
 /// Route that takes a value from each request and passes it to a method.
 /// </summary>
-// The app doesn't start if one of these routes has no method.
 public sealed class TakingRoute<T> : RouteEnvelope
 {
     private readonly Func<IHttpAnswer, IRoute> answerAsRoute;

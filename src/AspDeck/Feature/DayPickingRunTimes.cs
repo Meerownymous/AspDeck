@@ -5,8 +5,6 @@ namespace AspDeck.Feature;
 /// <summary>
 /// Feature that runs repeated work at fixed times on the days that a function picks.
 /// </summary>
-// If the clock skips a time, the run moves by the same amount: 02:30 becomes 03:30. If a time comes twice, the run comes
-// at the first one. Work that runs in every hour of the day runs in both.
 public sealed class DayPickingRunTimes(
     Func<DateOnly, bool> isRunDay,
     TimeZoneInfo zone,

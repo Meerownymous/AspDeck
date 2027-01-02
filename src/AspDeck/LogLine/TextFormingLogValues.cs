@@ -7,7 +7,6 @@ namespace AspDeck.LogLine;
 /// <summary>
 /// Names and values of a log line, with the text that .NET makes from them.
 /// </summary>
-// If there is no pattern in {OriginalFormat}, the text lists each name with its value.
 public sealed class TextFormingLogValues(params KeyValuePair<string, object>[] values)
     : IReadOnlyList<KeyValuePair<string, object>>
 {

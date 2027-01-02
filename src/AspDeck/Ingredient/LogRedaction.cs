@@ -9,7 +9,6 @@ namespace AspDeck.Ingredient;
 /// <summary>
 /// Ingredient that redacts personal data before it reaches any log target, if the app has a RedactedLog.
 /// </summary>
-// It throws during configuration if another logger factory is added to the app later.
 public sealed class LogRedaction() : IngredientEnvelope(
     new AsIngredient(
         builder =>

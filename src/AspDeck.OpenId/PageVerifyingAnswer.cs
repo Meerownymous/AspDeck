@@ -8,8 +8,7 @@ namespace AspDeck.OpenId;
 /// <summary>
 /// Answer made of a function that gets the page to go back to.
 /// </summary>
-// The page comes from returnUrl. It has to belong to the app, or to a website in AllowedOrigins that may send cookies. Any
-// other page becomes /.
+// A page of an unknown website becomes /.
 public sealed class PageVerifyingAnswer(Func<HttpContext, string, Task> answer) : HttpAnswerEnvelope(
     () =>
         (HttpContext request, string returnUrl = "/") =>
