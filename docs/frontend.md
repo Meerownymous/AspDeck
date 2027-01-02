@@ -246,8 +246,6 @@ own package:
 dotnet add package AspDeck.OpenApi
 ```
 
-The package comes with version 0.7.0. Until then, you can [take the code from GitHub](../README.md#starting-from-scratch).
-
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
