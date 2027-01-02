@@ -185,6 +185,18 @@ new Cycle(
 ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
 ```
 
+Work that must survive a restart is a use case in `Jobs`. The function makes its wish from each job, and a refusal counts
+as a failed try:
+
+```csharp
+new Jobs<Order>(
+    "order mails",
+    newOrders,
+    new OrderMailing(orders)
+        .Taking((Order order) => order.Id)
+)
+```
+
 A step, a chain or a retry of Eluvion belongs in the use case. A health check of the database is a use case too. It
 returns `Done` or `Unavailable`.
 

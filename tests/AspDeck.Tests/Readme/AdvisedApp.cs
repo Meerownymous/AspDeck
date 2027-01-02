@@ -43,9 +43,18 @@ public sealed class AdvisedApp(string part) : TextEnvelope(
             wish.Craft(_ => new Done())
         );
 
+        public sealed class OrderMailing(Orders orders) : UseCaseEnvelope<Guid, OneOf<Done, Unavailable>>(wish =>
+            wish.Craft(_ => (OneOf<Done, Unavailable>)new Done())
+        );
+
         public static class Shop
         {
-            public static WebApp App(ISettings settings, OpenIdLogin login, Orders orders) => new({{part}});
+            public static WebApp App(
+                ISettings settings,
+                OpenIdLogin login,
+                Orders orders,
+                IBacklog<Order> newOrders
+            ) => new({{part}});
         }
         """
     )

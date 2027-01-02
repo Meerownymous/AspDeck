@@ -17,7 +17,7 @@ These tables list all the classes that you can build an app from.
 | `UncheckedReverseProxy` | Reads protocol and IP address of the visitor from the headers of any sender. |
 | `ForwardedAddress` | Reads protocol, host and IP address of the visitor. You set it up with options of ASP.NET. The two above use it. |
 | `Cycle` | Repeats some work after a fixed pause or at [fixed times](cycles.md#run-at-fixed-times). An app can have several. The work is a function or [a use case](cycles.md#let-a-use-case-do-the-work), which `TakingNonNull` of `AspDeck.Eluvion` turns into one. |
-| `Jobs` | Does each waiting job of one kind, even after a restart. The app keeps the jobs in an `IBacklog`. |
+| `Jobs` | Does each waiting job of one kind, even after a restart. The app keeps the jobs in an `IBacklog`. The work is a function or [a use case](jobs.md#let-a-use-case-do-the-work), which `TakingJobNonNull` of `AspDeck.Eluvion` turns into one. |
 | `TurnTakingWork` | Repeats some work. If it has turns, only one server works at a time. `Cycle`, `Jobs` and `FixedTimesWork` use it. |
 | `FixedTimesWork` | Does some work at fixed times. If it has turns, only one server works at a time. `Cycle` uses it. |
 | `VerifiedPause` | Stops the app from starting if a pause is below a millisecond or above 49 days. `Cycle` and `Jobs` use it. |
