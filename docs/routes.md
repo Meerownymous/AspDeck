@@ -14,8 +14,7 @@ public sealed record Order(Guid Id, string Item);
 ```csharp
 new Routes(
     // GET /orders/{id} returns the order as JSON.
-    new Get(
-        "/orders/{id}",
+    new Get("/orders/{id}",
         (Guid id) => new Order(id, "Green tea")
     )
 )
@@ -51,14 +50,12 @@ public sealed record NewOrder(string Item);
 ```csharp
 new Routes(
     // POST /orders reads {"item": "Green tea"} as a NewOrder.
-    new Post(
-        "/orders",
+    new Post("/orders",
         (NewOrder order) => new Order(Guid.NewGuid(), order.Item)
     ),
     // PUT /orders/{id} reads the id from the path
     // and the order from the body.
-    new Put(
-        "/orders/{id}",
+    new Put("/orders/{id}",
         (Guid id, NewOrder order) => new Order(id, order.Item)
     ),
     // DELETE /orders/{id} only needs the id.

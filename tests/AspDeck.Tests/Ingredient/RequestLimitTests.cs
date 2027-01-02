@@ -450,8 +450,7 @@ public sealed class RequestLimitTests
                 new TestLogin("bob"),
                 new Routes(
                     new Closed(new AttemptNotingLogin([])),
-                    new Get(
-                        "/name",
+                    new Get("/name",
                         [Authorize(AuthenticationSchemes = "TestLogin,AttemptNotingLogin")] (User user) => $"\"{user.Name}\""
                     ),
                     new Get("/bob", (HttpContext request) => $"{request.User.Identity?.Name}")

@@ -14,6 +14,7 @@ into a package of its own:
 | `AspDeck.Azure` | logging to Azure |
 | `AspDeck.Eluvion` | [an answer with a use case](0050-a-package-answers-with-a-use-case.md) of Eluvion |
 | `AspDeck.Testing` | an app that runs in memory for a test, with a user the test chooses, and with turns and jobs in memory |
+| `AspDeck.Snippers.Harsh`, `AspDeck.Snippers.Tolerant` | the [rules for the style of routes](0011-an-app-brings-its-analyzer.md), as an error or as a warning |
 
 ## Why
 

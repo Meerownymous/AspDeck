@@ -1,0 +1,30 @@
+<Project>
+
+    <!-- Both packages carry this file, each under its own name. -->
+    <ItemGroup>
+        <AspDeckSnippersPackage Include="$(MSBuildThisFileName)" />
+        <Analyzer Include="$(MSBuildThisFileDirectory)AspDeck.Snippers.dll" />
+        <EditorConfigFiles Include="$(MSBuildThisFileDirectory)*.globalconfig" />
+    </ItemGroup>
+
+    <!-- With Harsh an analyzer that did not load fails the build, for silence would look like code without a breach. -->
+    <PropertyGroup Condition="'$(MSBuildThisFileName)' == 'AspDeck.Snippers.Harsh'">
+        <WarningsAsErrors>$(WarningsAsErrors);CS8032;CS8033;CS8034;CS9057</WarningsAsErrors>
+    </PropertyGroup>
+
+    <!-- A build without analyzers would look like code without a breach. -->
+    <Target Name="RunAspDeckSnippers"
+            BeforeTargets="CoreCompile"
+            Condition="'$(MSBuildThisFileName)' == 'AspDeck.Snippers.Harsh' And ('$(RunAnalyzers)' == 'false' Or ('$(RunAnalyzers)' == '' And '$(RunAnalyzersDuringBuild)' == 'false'))">
+        <Error Code="DECK902_SkippedRules"
+               Text="RunAnalyzers or RunAnalyzersDuringBuild switches every rule off. Remove it: AspDeck.Snippers.Harsh runs in each build." />
+    </Target>
+
+    <!-- Both packages at once would report each breach twice. -->
+    <Target Name="ChooseOneAspDeckSnippers" BeforeTargets="CoreCompile">
+        <Error Code="DECK901_PackageChoice"
+               Condition="'@(AspDeckSnippersPackage->Count())' != '1'"
+               Text="This project references @(AspDeckSnippersPackage, ' and '). Choose one: AspDeck.Snippers.Tolerant warns, AspDeck.Snippers.Harsh fails the build." />
+    </Target>
+
+</Project>

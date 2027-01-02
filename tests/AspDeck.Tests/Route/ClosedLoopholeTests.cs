@@ -152,8 +152,7 @@ public sealed class ClosedLoopholeTests
                                         .AddCookie("App"),
                                 _ => { }
                             ),
-                            new Get(
-                                "/cookie",
+                            new Get("/cookie",
                                 () =>
                                     Results.SignIn(new ClaimsPrincipal(new ClaimsIdentity("App")))
                             ),
@@ -177,8 +176,7 @@ public sealed class ClosedLoopholeTests
                 await new CookieSendingAnswers(
                     new TestedApp(
                         new Routes(
-                            new RouteGroup(
-                                "/shop",
+                            new RouteGroup("/shop",
                                 new Open(
                                     new RoleAccess("admin"),
                                     new Closed(

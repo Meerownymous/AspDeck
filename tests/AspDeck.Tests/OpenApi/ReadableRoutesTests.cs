@@ -40,8 +40,7 @@ public sealed class ReadableRoutesTests
                             new Routes(
                                 new OpenApiRoute(),
                                 new Get("/tea", () => "Green tea"),
-                                new RouteGroup(
-                                    "/a",
+                                new RouteGroup("/a",
                                     new OpenApiRoute(),
                                     new Get("/tea", () => "Green tea"),
                                     new RouteGroup("/b", new OpenApiRoute(), new Get("/tea", () => "Green tea"))

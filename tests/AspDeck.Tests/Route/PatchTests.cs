@@ -17,8 +17,7 @@ public sealed class PatchTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Patch(
-                        "/orders/{number}",
+                    new Patch("/orders/{number}",
                         (int number, NewOrder order) => $"Order {number} is {order.Item}"
                     )
                 )

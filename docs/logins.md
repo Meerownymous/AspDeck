@@ -310,8 +310,7 @@ new Closed(
     // GET /me returns the user as JSON.
     new Get("/me", (User user) => user),
     // POST /orders saves the order for this user.
-    new Post(
-        "/orders",
+    new Post("/orders",
         (User user, NewOrder order) =>
             orders.Save(user.Id, order.Item)
     )

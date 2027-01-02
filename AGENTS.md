@@ -57,6 +57,15 @@ If you change a public name, a rule or a namespace, update the package README in
 The id of a rule is `DECK`, four digits and the name of its class without `Rule`. Snippers does the same. For example,
 `DECK1002_DroppedTask` is the id of `DroppedTaskRule`.
 
+| Ids | Project | What goes in |
+| --- | --- | --- |
+| `DECK1…` | `src/AspDeck.Rules`, part of the package `AspDeck` | a mistake that keeps an app from working |
+| `DECK2…` | `src/AspDeck.Snippers`, packed as `AspDeck.Snippers.Harsh` and `AspDeck.Snippers.Tolerant` | the style of the routes |
+
+A rule of `AspDeck.Snippers` has a page in `docs/rules` and a file in `tests/AspDeck.Canary` that breaks it once.
+`scripts/package-check` proves with both that the rule runs in each package. The build checks AspDeck itself with these
+rules.
+
 ### Exceptions of this repo
 
 [Snippers](https://github.com/Meerownymous/Snippers) checks the C# rules in the build of every project, and a review
