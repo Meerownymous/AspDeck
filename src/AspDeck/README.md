@@ -99,6 +99,7 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | do stored jobs. The app looks for new ones every 5 s and tries each job up to 14 times | `new Jobs<Mail>("mails", mails, (mail, cancel) => smtp.Send(mail, cancel))` |
 | allow other websites to call the app (CORS) | `new AllowedOrigins("https://www.shop.example")` |
 | limit the requests of each user or IP address | `new RequestLimit(100, TimeSpan.FromMinutes(1))` |
+| give a role to one client of a `BasicAuthLogin` or an `ApiKeyLogin` | `new NamedRole("admin", settings.Value("Admin:ClientId"))` |
 | add roles from your own data to those of the login | `new Roles((user, cancel) => team.Roles(user.Id, cancel))` |
 | read a setting for an ingredient when the app starts, so that the log gets an error | `new LazyIngredient(() => new RequestLimit(settings.Value("Limit", 100), TimeSpan.FromMinutes(1)))` |
 | add a service of ASP.NET | `new AsIngredient(builder => builder.Services.AddHttpClient())` |
@@ -185,7 +186,7 @@ What else you should know:
 - `User` is a record with `Guid Id`, `string Name` and `string Email`. If you have your own class called `User`, it
   hides this one.
 - `BasicAuthLogin` only knows one client. The id of the client is the `Name` of the `User`. The login has no roles, but
-  you can add them with `Roles`.
+  you can add them with `NamedRole` or `Roles`.
 - With `BasicAuthLogin` and `ApiKeyLogin`, the client sends the secret with each request. So you need HTTPS in production.
 - If your proxy handles HTTPS and talks to the app over HTTP, add a `ReverseProxy`. Otherwise `Https` redirects forever.
 - If you have several servers, each one runs every `Cycle` and all `Jobs`. To let the servers take turns, add

@@ -312,11 +312,12 @@ Basic authentication knows nothing about roles, so we add an ingredient that doe
 for example after the `Url`:
 
 ```csharp
-new Roles(user => user.Name == "anna" ? ["staff"] : [])
+new NamedRole("staff", "anna")
 ```
 
-In a real app this function would ask the database. AspDeck calls it on each request to a route that needs a role. If
-Anna leaves the team and we take her role away, her next request gets a 403. For now she still has it:
+If the roles are in a database, we use [`Roles`](logins.md#roles-from-your-own-app) with a function instead. AspDeck calls
+it on each request to a route that needs a role. If Anna leaves the team and we take her role away, her next request gets
+a 403. For now she still has it:
 
 ```bash
 $ curl -u anna:i-like-green-tea http://localhost:5001/orders/all
@@ -491,14 +492,14 @@ new OpenIdLogin(
 )
 ```
 
-We also delete the line with `Roles`. With many providers, people can choose
-their own name, and we do not want a stranger who is called `anna` to see all orders. There are two safe ways to give
-someone the role:
+We also delete the line with `NamedRole`, because it gives no role to people from a provider. With many providers, people
+can choose their own name, and we do not want a stranger who is called `anna` to see all orders. There are two safe ways
+to give someone the role:
 
 | Who knows the roles | When a change takes effect |
 | --- | --- |
 | the provider, which sends them under the name `roles` or [another one](logins.md#log-in-at-a-provider) | after the next login, because they are in the login cookie |
-| our app, if we keep `Roles` and check the `Id` of the user | at the next request |
+| our app, if we add `Roles` and check the `Id` of the user | at the next request |
 
 We register our app with the provider and get three values for the settings:
 

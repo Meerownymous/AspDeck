@@ -1,7 +1,3 @@
-using AspDeck.Role;
-using Microsoft.AspNetCore.Authorization.Policy;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace AspDeck.Ingredient;
 
 /// <summary>
@@ -12,13 +8,15 @@ public sealed class Roles(Func<User, CancellationToken, Task<string[]>> userAsRo
     new OnePerPurposeIngredient(
         "roles of users",
         nameof(Roles),
-        new AsIngredient(builder =>
-            builder.Services.AddTransient<IPolicyEvaluator>(services =>
-                new RoleAddingPolicyEvaluator(
-                    userAsRoles,
-                    ActivatorUtilities.CreateInstance<PolicyEvaluator>(services)
+        new RoleAddingIngredient(async request =>
+            (
+                await Task.WhenAll(
+                    new LoggedInUsers(request)
+                        .Take(1)
+                        .Select(user => userAsRoles(user, request.RequestAborted))
                 )
-            )
+            ).SelectMany(roles => roles)
+                .ToArray()
         )
     )
 )
