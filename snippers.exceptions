@@ -3,4 +3,5 @@ SNIP1016_NullLiteral  src/AspDeck/Null/NullFallback.cs  a third-party API answer
 SNIP1026_NullableSignature  src/AspDeck/Null/NullFallback.cs  a third-party API answers null, and this class takes it
 SNIP1022_ClassQuestion  src/AspDeck/Route/CallerCheckingEndpointChange.cs  ASP.NET hands over the request as an object
 SNIP1022_ClassQuestion  src/AspDeck/Null/IncompleteLists.cs  System.Text.Json hands over a list as an object
+SNIP1022_ClassQuestion  src/AspDeck/ValuesOfClass.cs  a route takes outcomes of any class, and this class alone asks for it
 SNIP1028_Inheritance  tests/AspDeck.Tests/Route/Coffee.cs  a route of an app may take a record that inherits

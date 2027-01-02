@@ -22,9 +22,7 @@ public sealed class UnrefusedOutcome<TOutcome>(
 })
 {
     private static (Type Declared, Func<string> Content) DeclaredCase(TOutcome outcome) =>
-        Enumerable
-            .Repeat(outcome, 1)
-            .OfType<IOneOf>()
+        new ValuesOfClass<TOutcome, IOneOf>(outcome)
             .Select<IOneOf, (Type, Func<string>)>(union => (Cases(typeof(TOutcome))[union.Index], () => $"{union.Value}"))
             .Append((typeof(TOutcome), () => $"{outcome}"))
             .First();
