@@ -44,6 +44,10 @@ public sealed class AppCode(string parts) : TextEnvelope(
             number.Craft(new Doubled())
         );
 
+        public sealed class Tidying() : UseCaseEnvelope<int>(start =>
+            start.Craft(new AsCraft<ValueTuple, int>(_ => 1))
+        );
+
         public sealed class Orders
         {
             public int Count(int days) => days;

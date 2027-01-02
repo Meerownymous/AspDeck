@@ -10,8 +10,8 @@ namespace AspDeck.Tests.Eluvion;
 /// Done if the database answers, or Unavailable with the failure in the given log.
 /// </summary>
 public sealed class LoggedDatabaseCheck(IDatabase database, IEffect<Exception> log)
-    : UseCaseEnvelope<ValueTuple, OneOf<Done, Unavailable>>(wish =>
-        wish
+    : UseCaseEnvelope<OneOf<Done, Unavailable>>(start =>
+        start
             .CraftOrElse(
                 new DatabaseAnswer(database),
                 (Exception failure) => failure

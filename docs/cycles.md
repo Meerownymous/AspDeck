@@ -317,7 +317,7 @@ and every run gets the same one. A cycle with a pause takes a use case too.
 
 So a refusal of your own needs the interface `IRefusal`, or the cycle takes it for a good outcome.
 
-If a use case needs no wish, hand it over as it is:
+A use case without a wish needs no `.Taking(…)`:
 
 ```csharp
 new Cycle("cleanup", TimeSpan.FromDays(1))

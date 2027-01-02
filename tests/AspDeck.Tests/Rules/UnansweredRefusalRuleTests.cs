@@ -31,6 +31,22 @@ public sealed class UnansweredRefusalRuleTests
         );
 
     [Fact]
+    public void ReportsRefusalOfUseCaseWithoutWish() =>
+        Assert.Single(
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(
+                    "new WebApp(), new Get(\"/sale\", new Sale())",
+                    """
+                    public sealed class Sale() : UseCaseEnvelope<OneOf<string, SoldOut>>(start =>
+                        start.Craft(new global::Eluvion.Craft.AsCraft<ValueTuple, OneOf<string, SoldOut>>(_ => "tea"))
+                    );
+                    """
+                )
+            )
+        );
+
+    [Fact]
     public void ReportsRefusalOfObjectThatConvertsToFunction() =>
         Assert.Single(
             new ReportedMessages(

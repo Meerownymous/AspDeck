@@ -8,7 +8,6 @@ using AspDeck.Route;
 using AspDeck.Testing;
 using AspDeck.Tests.Host;
 using AspDeck.Tests.Logger;
-using Eluvion.UseCase;
 using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
@@ -26,11 +25,10 @@ public sealed class FailureLogTests
                 log,
                 new Routes(
                     new Get("/health",
-                        (CancellationToken cancel) =>
-                            new LoggedDatabaseCheck(
-                                new LambdaDatabase(_ => throw new DatabaseRefusal("", "28P01", new IOException())),
-                                log
-                            ).Yield(new ValueTuple(), cancel)
+                        new LoggedDatabaseCheck(
+                            new LambdaDatabase(_ => throw new DatabaseRefusal("", "28P01", new IOException())),
+                            log
+                        )
                     )
                 )
             )
@@ -54,11 +52,10 @@ public sealed class FailureLogTests
                     log,
                     new Routes(
                         new Get("/health",
-                            (CancellationToken cancel) =>
-                                new LoggedDatabaseCheck(
-                                    new LambdaDatabase(_ => throw new IOException()),
-                                    log
-                                ).Yield(new ValueTuple(), cancel)
+                            new LoggedDatabaseCheck(
+                                new LambdaDatabase(_ => throw new IOException()),
+                                log
+                            )
                         )
                     )
                 )
@@ -178,11 +175,10 @@ public sealed class FailureLogTests
                     new TestedApp(
                         new Routes(
                             new Get("/health",
-                                (CancellationToken cancel) =>
-                                    new LoggedDatabaseCheck(
-                                        new LambdaDatabase(_ => throw new IOException()),
-                                        new FailureLog("memory health")
-                                    ).Yield(new ValueTuple(), cancel)
+                                new LoggedDatabaseCheck(
+                                    new LambdaDatabase(_ => throw new IOException()),
+                                    new FailureLog("memory health")
+                                )
                             )
                         )
                     )
@@ -231,11 +227,10 @@ public sealed class FailureLogTests
                         log,
                         new Routes(
                             new Get("/health",
-                                (CancellationToken cancel) =>
-                                    new LoggedDatabaseCheck(
-                                        new LambdaDatabase(_ => throw new IOException()),
-                                        log
-                                    ).Yield(new ValueTuple(), cancel)
+                                new LoggedDatabaseCheck(
+                                    new LambdaDatabase(_ => throw new IOException()),
+                                    log
+                                )
                             )
                         )
                     )

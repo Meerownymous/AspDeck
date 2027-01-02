@@ -2,6 +2,9 @@ using AspDeck.Eluvion;
 using AspDeck.Ingredient;
 using AspDeck.Setting;
 using AspDeck.Testing;
+using Eluvion.Craft;
+using Eluvion.Seed;
+using Eluvion.UseCase;
 using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
@@ -31,13 +34,9 @@ public sealed class TakingNonNullTests
     {
         var run = new TaskCompletionSource();
         var work =
-            new DatabaseCheck(
-                new LambdaDatabase(_ =>
-                {
-                    run.TrySetResult();
-                    return Task.CompletedTask;
-                })
-            ).Taking(ValueTuple.Create);
+            new AsUseCase<TaskCompletionSource, bool>(wish =>
+                wish.Craft(new AsCraft<TaskCompletionSource, bool>(awaited => awaited.TrySetResult()))
+            ).Taking(() => run);
         using var app =
             new TestedApp(
                 form switch
