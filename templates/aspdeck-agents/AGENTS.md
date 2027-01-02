@@ -168,7 +168,8 @@ AspDeck:
 | `Conflict`, `Incomplete` | 409 |
 | `TooMany`, `Unavailable` | 429, 503 |
 
-Work that repeats is a use case in a `Cycle`. The app makes the wish once, when it starts:
+Work that repeats is a use case in a `Cycle`. The app makes a new wish for each run, and one more when
+it starts, so an unusable setting stops the start:
 
 ```csharp
 new Cycle("old orders")

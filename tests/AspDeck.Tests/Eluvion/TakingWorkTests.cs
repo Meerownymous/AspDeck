@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using AspDeck.Eluvion;
 using AspDeck.Ingredient;
 using AspDeck.Setting;
@@ -12,10 +13,10 @@ namespace AspDeck.Tests.Eluvion;
 public sealed class TakingWorkTests
 {
     [Fact]
-    public async Task HandsSameWishToEachRun()
+    public async Task MakesWishForEachRun()
     {
         var notes = new List<int>();
-        var wishes = new Queue<int>([7, 8]);
+        var wishes = new Queue<int>([7, 8, 9]);
         var work =
             new WishNoting<int>(notes)
                 .Taking(wishes.Dequeue)
@@ -23,7 +24,35 @@ public sealed class TakingWorkTests
         await work(CancellationToken.None);
         await work(CancellationToken.None);
 
-        Assert.Equal([7, 7], notes);
+        Assert.Equal([8, 9], notes);
+    }
+
+    [Fact]
+    public async Task MovesDateAlongBetweenTwoRuns()
+    {
+        var clock = new JumpingClock(new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero));
+        var days = Channel.CreateUnbounded<int>();
+        using var app =
+            new TestedApp(
+                new Cycle(
+                    "cleanup",
+                    TimeSpan.FromDays(1),
+                    clock
+                ).Doing(
+                    new AsUseCase<int, bool>(wish => wish.Craft(new AsCraft<int, bool>(days.Writer.TryWrite)))
+                        .Taking(() => clock.GetUtcNow().Day)
+                )
+            );
+        await app.StartAsync();
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(
+            new[] { 10, 11 },
+            await days.Reader
+                .ReadAllAsync(patience.Token)
+                .Take(2)
+                .ToArrayAsync()
+        );
     }
 
     [Theory]
