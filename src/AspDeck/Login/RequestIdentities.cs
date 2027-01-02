@@ -16,8 +16,7 @@ public sealed class RequestIdentities(HttpContext request) : IAsyncEnumerable<Cl
             await new RouteSchemes(request)
                 .ToArrayAsync();
         var logins = new List<AuthenticateResult>();
-        foreach (
-            var scheme in
+        foreach (var scheme in
             askedSchemes.Length > 0
                 ? askedSchemes
                 : await new AppSchemes(request.RequestServices)
@@ -27,8 +26,7 @@ public sealed class RequestIdentities(HttpContext request) : IAsyncEnumerable<Cl
                 0,
                 await request.AuthenticateAsync(scheme)
             );
-        foreach (
-            var identity in
+        foreach (var identity in
             logins
                 .Select(login => login.Principal)
                 .OfType<ClaimsPrincipal>()

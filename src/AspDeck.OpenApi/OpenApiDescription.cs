@@ -65,8 +65,7 @@ public sealed class OpenApiDescription(
 
     private static void RefuseMissingRoutes(IServiceProvider services)
     {
-        if (
-            services
+        if (services
                 .GetKeyedServices<string>(typeof(Routes))
                 .Any() is false
         )

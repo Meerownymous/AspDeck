@@ -102,8 +102,7 @@ public sealed class AllowedOrigins(string[] origins, params IFeature<CorsPolicy>
 
     private static void NameOriginInVary(IHeaderDictionary headers)
     {
-        if (
-            headers
+        if (headers
                 .GetCommaSeparatedValues("Vary")
                 .Contains("Origin", StringComparer.OrdinalIgnoreCase) is false
         )

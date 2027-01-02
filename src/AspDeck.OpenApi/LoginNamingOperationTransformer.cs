@@ -31,8 +31,7 @@ public sealed class LoginNamingOperationTransformer : IOpenApiOperationTransform
                             [new OpenApiSecuritySchemeReference(name, context.Document)] = []
                         }
                     ).ToList();
-            foreach (
-                var responses in
+            foreach (var responses in
                 new[] { operation.Responses }
                     .OfType<OpenApiResponses>()
             )

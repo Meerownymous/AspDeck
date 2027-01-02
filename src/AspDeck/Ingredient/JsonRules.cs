@@ -32,8 +32,7 @@ public sealed class JsonRules(params IFeature<JsonSerializerOptions>[] features)
         {
             var converterSnapshot = options.Converters.ToArray();
             inner.Configure(options, environment);
-            foreach (
-                var converter in
+            foreach (var converter in
                 converterSnapshot
                     .Where(options.Converters.Remove)
                     .ToArray()

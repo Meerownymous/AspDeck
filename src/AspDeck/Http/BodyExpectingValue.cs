@@ -20,8 +20,7 @@ public sealed class BodyExpectingValue<T>(string valueName, IRequestValue<T> inn
 {
     private static void RefuseBodilessMethod(string valueName, EndpointBuilder endpoint)
     {
-        foreach (
-            var method in
+        foreach (var method in
             new BodilessHttpMethods(
                 endpoint.Metadata
                     .OfType<IHttpMethodMetadata>()

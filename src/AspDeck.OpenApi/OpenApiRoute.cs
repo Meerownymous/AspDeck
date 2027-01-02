@@ -102,8 +102,7 @@ public sealed class OpenApiRoute(params IFeature<OpenApiOptions>[] features) : R
 
         private static void PrepareRequests(EndpointBuilder endpoint, string documentName)
         {
-            foreach (
-                var answer in
+            foreach (var answer in
                 new[] { endpoint.RequestDelegate }
                     .OfType<RequestDelegate>()
             )

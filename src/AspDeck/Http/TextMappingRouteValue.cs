@@ -33,8 +33,7 @@ public sealed class TextMappingRouteValue<T>(
 {
     private static void RefuseMissingPlaceholder(string name, EndpointBuilder endpoint)
     {
-        if (
-            Placeholders(endpoint)
+        if (Placeholders(endpoint)
                 .All(placeholder => IsNamed(placeholder, name) is false)
         )
             throw new InvalidOperationException($"Its path has no placeholder {{{name}}}.");
@@ -57,8 +56,7 @@ public sealed class TextMappingRouteValue<T>(
                 valueAsParameter.Method.GetParameters()[0]
             )
         );
-        if (
-            endpoint.Metadata
+        if (endpoint.Metadata
                 .OfType<IProducesResponseTypeMetadata>()
                 .All(answer => answer.StatusCode != StatusCodes.Status400BadRequest)
         )

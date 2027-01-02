@@ -25,8 +25,7 @@ public sealed class EnumNamingOperationTransformer : IOpenApiOperationTransforme
             context.ApplicationServices
                 .GetRequiredService<IOptions<JsonOptions>>()
                 .Value.SerializerOptions;
-        foreach (
-            var (parameter, value) in
+        foreach (var (parameter, value) in
             new[] { operation.Parameters }
                 .OfType<IList<IOpenApiParameter>>()
                 .SelectMany(parameters => parameters)
@@ -90,8 +89,7 @@ public sealed class EnumNamingOperationTransformer : IOpenApiOperationTransforme
     private static OpenApiSchema DefaultingSchema(Type value, string fallback)
     {
         var schema = NamesSchema(value);
-        if (
-            Enum
+        if (Enum
                 .GetNames(value)
                 .Contains(fallback)
         )

@@ -29,8 +29,7 @@ public sealed class ProblemDescribingValue<T>(IRequestValue<T> inner) : RequestV
 {
     private static void RemoveEmptyRefusal(EndpointBuilder endpoint)
     {
-        foreach (
-            var refusal in
+        foreach (var refusal in
             endpoint.Metadata
                 .OfType<IProducesResponseTypeMetadata>()
                 .Where(answer => answer.StatusCode == StatusCodes.Status400BadRequest)

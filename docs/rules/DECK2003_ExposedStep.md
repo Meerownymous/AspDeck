@@ -10,14 +10,14 @@ contain no step, no chain and no retry of [Eluvion](https://github.com/Meerownym
 ```csharp
 // Breaks the rule
 new Post("/orders",
-    new Ordering(orders)
-        .RetryingWhen(
-            outcome => outcome is { Value: Conflict },
-            attempts: 2
-        ).Taking(new JsonBody<NewOrder>())
+    (NewOrder wish, CancellationToken cancel) =>
+        new AsSeed<NewOrder>(wish)
+            .Craft(new WishAsOrder())
+            .Effect(new InOrders(orders))
+            .Yield(cancel)
 )
 
-// Follows it, because Ordering contains the retry
+// Follows it, because Ordering contains the chain
 new Post("/orders",
     new Ordering(orders)
         .Taking(new JsonBody<NewOrder>())
@@ -26,7 +26,7 @@ new Post("/orders",
 
 ## What it reports
 
-- A method of Eluvion, such as `Craft`, `Effect`, `RetryingWhen` or `Yield`
+- A method of Eluvion, such as `Craft`, `Effect`, `RetriedOn` or `Yield`
 - An object of Eluvion, such as `new AsSeed<int>(1)`
 - A step of your own, such as `new WishAsOrder()`
 

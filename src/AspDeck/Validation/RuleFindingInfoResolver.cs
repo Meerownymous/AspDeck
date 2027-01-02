@@ -228,8 +228,7 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
         public override async Task ValidateAsync(object? value, ValidateContext context, CancellationToken cancel)
         {
             var contextSnapshot = context.ValidationContext;
-            foreach (
-                var found in
+            foreach (var found in
                 new[] { value }
                     .OfType<object>()
                     .Where(ValidatedObjects(context).Add)
@@ -275,8 +274,7 @@ public sealed class RuleFindingInfoResolver(Func<Type, bool> isService) : IValid
         {
             var pathSnapshot = context.CurrentValidationPath;
             context.CurrentValidationPath = "";
-            if (
-                new[] { value }
+            if (new[] { value }
                     .OfType<object>()
                     .Any(IsDefault) is false
             )

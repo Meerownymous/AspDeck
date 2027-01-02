@@ -40,8 +40,7 @@ public sealed class Log(params IFeature<ILoggingBuilder>[] targets) : Ingredient
             typeof(EventSourceLoggerProvider),
             typeof(EventLogLoggerProvider)
         ];
-        foreach (
-            var service in
+        foreach (var service in
             services
                 .Where(service => service.ServiceType == typeof(ILoggerProvider))
                 .Where(service => providers.Contains(service.ImplementationType))

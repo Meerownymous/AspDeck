@@ -159,8 +159,7 @@ public sealed class FallbackPage : IngredientEnvelope
 
     private static void RefuseMissingFiles(WebApplication app)
     {
-        if (
-            app.Services
+        if (app.Services
                 .GetKeyedServices<string>(typeof(StaticFiles))
                 .Any() is false
         )
@@ -171,8 +170,7 @@ public sealed class FallbackPage : IngredientEnvelope
 
     private static void RefuseMissingPage(WebApplication app)
     {
-        if (
-            app.Environment
+        if (app.Environment
                 .WebRootFileProvider
                 .GetFileInfo(PAGE)
                 .Exists is false

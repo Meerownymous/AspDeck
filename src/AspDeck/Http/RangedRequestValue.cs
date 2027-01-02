@@ -51,8 +51,7 @@ public sealed class RangedRequestValue<T>(RangeAttribute range, IRequestValue<T>
 
     private static async Task<OneOf<T, RefusedRequest>> Refusal(RangeAttribute range, HttpContext request)
     {
-        foreach (
-            var name in
+        foreach (var name in
             new[] { request.GetEndpoint() }
                 .OfType<Endpoint>()
                 .SelectMany(endpoint => endpoint.Metadata.GetOrderedMetadata<IParameterBindingMetadata>())
@@ -100,8 +99,7 @@ public sealed class RangedRequestValue<T>(RangeAttribute range, IRequestValue<T>
 
     private static void RefuseUselessRange(RangeAttribute range, string name, object[] defaults)
     {
-        if (
-            defaults
+        if (defaults
                 .Append(range.Minimum)
                 .Any(number => range.IsValid(number) is false)
         )

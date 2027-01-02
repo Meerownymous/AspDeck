@@ -41,8 +41,7 @@ public sealed class OutcomeHttpAnswer<TOutcome>(
             throw new InvalidOperationException(
                 "Its outcome is itself a Task. If the method returns nothing, name an answer without a body, such as NoContent204."
             );
-        if (
-            typeof(TOutcome).GetMethods()
+        if (typeof(TOutcome).GetMethods()
                 .Any(method => method.Name == "GetAwaiter")
         )
             throw new InvalidOperationException("Its outcome is still to be awaited, such as a ValueTask. Let its method give a Task.");

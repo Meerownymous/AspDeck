@@ -69,8 +69,7 @@ public sealed class FallbackPageTests
         const int PERMUTATIONS_OF_FIVE = 5 * 4 * 3 * 2;
         using var folder = new TempDirectory();
         var answers = new List<Answer>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new StaticFiles(),
                 new FallbackPage(),

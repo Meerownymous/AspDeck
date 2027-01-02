@@ -170,8 +170,7 @@ public sealed class OpenApiDescriptionTests
     public async Task WorksInAnyOrder()
     {
         var names = new List<string>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new OpenApiDescription(new ShopTitleFeature()),
                 new Routes(new Get("/tea", () => "Green tea")),

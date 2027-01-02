@@ -16,8 +16,7 @@ public sealed class RouteSchemes(HttpContext request) : IAsyncEnumerable<string>
                 .OfType<Endpoint>()
                 .Select(route => route.Metadata)
                 .FirstOrDefault(EndpointMetadataCollection.Empty);
-        foreach (
-            var rule in
+        foreach (var rule in
             new[]
             {
                 await AuthorizationPolicy.CombineAsync(

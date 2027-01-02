@@ -16,8 +16,7 @@ public sealed class StopAtWarningsTests
     {
         const int PERMUTATIONS_OF_THREE = 3 * 2;
         var messages = new List<string>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new StopAtWarnings(),
                 new Https(),
@@ -40,8 +39,7 @@ public sealed class StopAtWarningsTests
     {
         const int PERMUTATIONS_OF_THREE = 3 * 2;
         var messages = new List<string>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new StopAtWarnings(),
                 new ReverseProxy("10.0.0.4"),

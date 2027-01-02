@@ -51,8 +51,7 @@ public sealed class Base64Body() : RequestValueEnvelope<string>(
 
         private static void RefuseSecondBody(IEnumerable<object> metadata)
         {
-            if (
-                metadata
+            if (metadata
                     .OfType<IAcceptsMetadata>()
                     .Any()
             )

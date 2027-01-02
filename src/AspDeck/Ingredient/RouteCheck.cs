@@ -48,8 +48,7 @@ public sealed class RouteCheck() : IngredientEnvelope(
                         .SelectMany(_ => Calls(endpoint), (owner, call) => (Call: call, Owner: owner))
                 ).GroupBy(owned => owned.Call, owned => owned.Owner)
                 .ToDictionary(owners => owners.Key, owners => owners.First());
-        foreach (
-            var call in
+        foreach (var call in
             endpoints
                 .SelectMany(Calls)
                 .Where(ownersByCall.ContainsKey)

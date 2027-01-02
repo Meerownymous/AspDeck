@@ -45,8 +45,7 @@ public sealed class QueryValue<T>(string name, OneOf<T, None> fallback) : Reques
                 )
             )
         );
-        if (
-            endpoint.Metadata
+        if (endpoint.Metadata
                 .OfType<IProducesResponseTypeMetadata>()
                 .All(answer => answer.StatusCode != StatusCodes.Status400BadRequest)
         )

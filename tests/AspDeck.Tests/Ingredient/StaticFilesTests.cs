@@ -43,8 +43,7 @@ public sealed class StaticFilesTests
         const int PERMUTATIONS_OF_FOUR = 4 * 3 * 2;
         using var folder = new TempDirectory();
         var answers = new List<Answer>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new StaticFiles(),
                 new Routes(

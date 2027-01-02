@@ -390,8 +390,7 @@ public sealed class RequestLimitTests
                 )
             );
         await app.StartAsync();
-        foreach (
-            var (index, blocks) in
+        foreach (var (index, blocks) in
             nestings
                 .Index()
                 .Prepend((0, nestings[0]))
@@ -587,8 +586,7 @@ public sealed class RequestLimitTests
         const int PERMUTATIONS_OF_FOUR = 4 * 3 * 2;
         var courses = new List<string>();
         using var folder = new TempDirectory();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new RequestLimit(
                     2,
@@ -610,8 +608,7 @@ public sealed class RequestLimitTests
             using var app = new FrontendApp(folder, [("wwwroot/app.js", "tea()")], ingredients);
             await app.StartAsync();
             var statuses = new List<int>();
-            foreach (
-                var (path, secret) in
+            foreach (var (path, secret) in
                 new[]
                 {
                     ("/orders", "tea"), ("/orders", "tea"), ("/orders", "tea"), ("/orders", "milk"), ("/orders", "milk"),

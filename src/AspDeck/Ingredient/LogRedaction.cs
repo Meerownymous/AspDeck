@@ -62,8 +62,7 @@ public sealed class LogRedaction() : IngredientEnvelope(
 
     private static void RefuseOtherFactory(WebApplication app)
     {
-        if (
-            app.Services
+        if (app.Services
                 .GetKeyedServices<ILoggerFactory>(typeof(RedactingLoggers))
                 .Any(hiding => ReferenceEquals(hiding, app.Services.GetRequiredService<ILoggerFactory>()) is false)
         )

@@ -19,8 +19,7 @@ public sealed class DynamicEndpointRefusingRoute(string ownerName, IRoute inner)
     private static void RefuseDynamicEndpoints(IEndpointConventionBuilder group, string ownerName) =>
         group.Finally(endpoint =>
         {
-            if (
-                endpoint.Metadata
+            if (endpoint.Metadata
                     .OfType<IDynamicEndpointMetadata>()
                     .Any(metadata => metadata.IsDynamic)
             )

@@ -267,8 +267,7 @@ public sealed class OpenIdLogin : LoginEnvelope
 
     private static Task MarkIdentities(CookieValidatePrincipalContext context, string scheme)
     {
-        foreach (
-            var identity in
+        foreach (var identity in
             new[] { context.Principal }
                 .OfType<ClaimsPrincipal>()
                 .SelectMany(caller => caller.Identities)
@@ -314,8 +313,7 @@ public sealed class OpenIdLogin : LoginEnvelope
 
     private static void KeepIdToken(TokenValidatedContext context)
     {
-        foreach (
-            var properties in
+        foreach (var properties in
             new[] { context.Properties }
                 .OfType<AuthenticationProperties>()
         )

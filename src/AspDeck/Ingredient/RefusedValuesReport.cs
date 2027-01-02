@@ -27,8 +27,7 @@ public sealed class RefusedValuesReport() : IngredientEnvelope(
                     context.Request.EnableBuffering();
                 await next(context);
                 if (IsEmpty400(context.Response))
-                    foreach (
-                        var (json, shape) in
+                    foreach (var (json, shape) in
                         TextJsons(context)
                             .Concat(shapes.Select(shape => (context.Request.Body, shape)))
                             .Take(1)

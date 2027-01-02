@@ -37,8 +37,7 @@ public sealed class LimitedTests
             );
         await app.StartAsync();
         var statuses = new List<int>();
-        foreach (
-            var path in
+        foreach (var path in
             new[] { "/login", "/shop/orders", "/login", "/shop/orders", "/report", "/report", "/products", "/products" }
         )
             statuses.Add(

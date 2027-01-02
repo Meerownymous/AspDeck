@@ -72,8 +72,7 @@ public sealed class ClosedNestingsTests
         await app.StartAsync();
         using var guest = app.GetTestClient();
         using var signedIn = await guest.GetAsync("/cookie");
-        foreach (
-            var caller in
+        foreach (var caller in
             new (string, IEnumerable<string>, bool)[]
             {
                 ("", [], false),
@@ -141,8 +140,7 @@ public sealed class ClosedNestingsTests
             );
         await provider.StartAsync();
         await app.StartAsync();
-        foreach (
-            var (loginPath, isOwnCaller) in
+        foreach (var (loginPath, isOwnCaller) in
             new[] { ("/unknown", false), ("/login", true), ("/staff/login", false), ("/cookie", false) }
         )
         {

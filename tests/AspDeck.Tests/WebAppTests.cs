@@ -92,8 +92,7 @@ public sealed class WebAppTests
     {
         const int PERMUTATIONS_OF_FIVE = 5 * 4 * 3 * 2;
         var answers = new List<Answer>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new PlaceNotingIngredient(Place.BeforeFiles),
                 new PlaceNotingIngredient(Place.BeforeLogin),

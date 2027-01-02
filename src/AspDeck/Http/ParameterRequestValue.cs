@@ -85,8 +85,7 @@ public sealed class ParameterRequestValue<T>(
 
     private static void RefuseSecondBody(IEnumerable<object> known, IEnumerable<object> added)
     {
-        if (
-            new[] { known, added }
+        if (new[] { known, added }
                 .All(metadata =>
                     metadata
                         .OfType<IAcceptsMetadata>()

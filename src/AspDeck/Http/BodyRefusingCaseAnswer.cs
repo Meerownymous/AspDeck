@@ -16,8 +16,7 @@ public sealed class BodyRefusingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
     {
         var metadataCountSnapshot = endpoint.Metadata.Count;
         inner.Describe<T>(endpoint);
-        if (
-            endpoint.Metadata
+        if (endpoint.Metadata
                 .Skip(metadataCountSnapshot)
                 .OfType<IProducesResponseTypeMetadata>()
                 .SelectMany(answer =>

@@ -80,8 +80,7 @@ public sealed class ClosedTests
     [Fact]
     public async Task ClosesEveryKindOfRoute()
     {
-        foreach (
-            var (method, route) in
+        foreach (var (method, route) in
             new (HttpMethod, IRoute)[]
             {
                 (HttpMethod.Get, new Get("/orders", () => "Green tea")),
