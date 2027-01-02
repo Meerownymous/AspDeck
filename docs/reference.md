@@ -31,6 +31,7 @@ These tables list all the classes that you can build an app from.
 | `OnError` | Returns your own answer to an exception. It replaces the built-in 500, and the 413 for a body that is too large. |
 | `Log` | Writes the log to the targets you choose. They replace those of ASP.NET. |
 | `RedactedLog` | Keeps the path, query, user and IP address of a request out of the log. If you list a type, the log only shows the fields you choose. |
+| `FailureLog` | Writes the kinds of a failure into the log, such as `PostgresException 28P01`, but never its message. A use case [calls it](use-cases.md#the-log-says-why-it-failed). It is in `AspDeck.Eluvion`. |
 | `LogRedaction` | Does the work of a `RedactedLog` before a line reaches any target. Built in. |
 | `FallbackOnError` | Returns the built-in 500, even if an `OnError` fails. |
 | `RouteChoice` | Chooses the route of a request. If that fails, `OnError` answers. Built in. |
