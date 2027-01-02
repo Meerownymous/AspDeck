@@ -279,6 +279,41 @@ write an `ITurns` for another storage, it has to keep these promises:
 
 For your tests, the package `AspDeck.Testing` has [turns in memory](tests.md#test-work-that-several-servers-share).
 
+## Let a use case do the work
+
+> **Ada:** As a user, I want the shop to forget my old orders.\
+> **Dev:** As a developer, I want a job that reads like a route.
+
+With the package [`AspDeck.Eluvion`](use-cases.md), a cycle runs a use case. In `.Taking(…)`, you say which wish it gets:
+
+```csharp
+new Cycle(
+    "old orders",
+    new OrderDeletion(orders)
+        .Taking(() =>
+            new(
+                settings.Value("Orders:Days", 365)
+                    .Ranged(1, 3_650)
+            )
+        )
+).DailyAt(new TimeOnly(3, 0), berlin)
+```
+
+C# knows the class of the wish from the use case, so `new(…)` is enough. The app makes the wish once, when it starts,
+and every run gets the same one. A cycle with a pause takes a use case too.
+
+| What happens | What the app does |
+| --- | --- |
+| a setting has an unusable value | it doesn't start, and the message names the setting |
+| the use case returns a refusal, such as an `Unavailable` | it logs an error with the name of the cycle and the refusal, and the next run comes as usual |
+| the use case returns anything else | it logs nothing |
+
+So a refusal of your own needs the interface `IRefusal`. Otherwise, the cycle takes it for a good outcome.
+
+If a use case needs no wish, write `.Taking(ValueTuple.Create)`.
+
+Without a use case, a [`LazyIngredient`](settings.md#read-a-value) reads the setting when the app starts.
+
 ## Grow
 
 As your app grows, you can put the cycle into a class with a name. Its constructor takes what the cycle needs:

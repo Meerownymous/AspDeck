@@ -329,7 +329,7 @@ public sealed class TakingHttpAnswerTests
     [Fact]
     public void RefusesNumberForId() =>
         Assert.Equal(
-            ["CS1929"],
+            ["CS1503"],
             new CompilerErrors(
                 new OrderingCode(
                     """
@@ -342,8 +342,8 @@ public sealed class TakingHttpAnswerTests
         );
 
     [Theory]
-    [InlineData("new Ordering(orders).Taking(new JsonBody<Order>())", "CS1929")]
-    [InlineData("new Ordering(orders).Taking(new RouteValue<Guid>(\"id\"))", "CS1929")]
+    [InlineData("new Ordering(orders).Taking(new JsonBody<Order>())", "CS1503")]
+    [InlineData("new Ordering(orders).Taking(new RouteValue<Guid>(\"id\"))", "CS1503")]
     [InlineData("orders.Taking(new JsonBody<NewOrder>())", "CS1929")]
     public void RefusesMistakeAtCompileTime(string useCase, string error) =>
         Assert.Equal(
@@ -362,7 +362,7 @@ public sealed class TakingHttpAnswerTests
                 new Routes(
                     new Get("/orders/{id}",
                         new WishNoting<OrderToClose>(notes)
-                            .Taking(new RouteValue<Guid>("id"), id => new OrderToClose(id))
+                            .Taking(new RouteValue<Guid>("id"), id => new(id))
                             .Responding(new Ok200(), new NotFound404())
                     )
                 )
@@ -402,7 +402,7 @@ public sealed class TakingHttpAnswerTests
                         new Routes(
                             new Get("/orders/{id}",
                                 new WishNoting<OrderToClose>([])
-                                    .Taking(new RouteValue<Guid>("id"), id => new OrderToClose(id))
+                                    .Taking(new RouteValue<Guid>("id"), id => new(id))
                                     .Responding(new Ok200(), new NotFound404())
                             )
                         )
@@ -446,7 +446,7 @@ public sealed class TakingHttpAnswerTests
                 await new DescriptionAnswers(
                     new Get("/orders/{id}",
                         new WishNoting<OrderToClose>([])
-                            .Taking(new RouteValue<Guid>("id"), id => new OrderToClose(id))
+                            .Taking(new RouteValue<Guid>("id"), id => new(id))
                             .Responding(new Ok200(), new NotFound404())
                     ),
                     "paths",
@@ -497,7 +497,7 @@ public sealed class TakingHttpAnswerTests
 
     [Theory]
     [InlineData("new RouteValue<Guid>(\"id\"), a => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
-    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
+    [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b) => new(a, new(\"Green tea\", 2))")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b, c) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b, c, d) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
     [InlineData("new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), new RouteValue<Guid>(\"id\"), (a, b, c, d, e) => new OrderEdit(a, new NewOrder(\"Green tea\", 2))")]
