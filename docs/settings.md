@@ -44,8 +44,9 @@ int limit =
 
 `Ranged` works for every kind of number, and both ends belong to the range. The fallback has to be in the range too.
 
-The exception says `The number settings.Value("Orders:Limit", 5) is outside of 1 to 100.` It shows your code instead of the
-number, so put `Ranged` directly behind `Value`. Then you see the name of the setting.
+The exception says `The number settings.Value("Orders:Limit", 5) is outside of 1 to 100.` It shows your code instead of
+the number, because a setting may be a secret. Put `Ranged` directly behind `Value`, so that you see the name of the
+setting.
 
 A setting can also have several values:
 
@@ -82,9 +83,8 @@ new LazyIngredient(() =>
 )
 ```
 
-If you write your own ingredient, let it [take an `ISettings`](adr/0013-an-ingredient-reads-its-settings-by-name.md).
-With `settings.Section("Orders")`, you give it only the settings that begin with `Orders:`. In a test, you give it a
-`GivenSettings`:
+If you write your own ingredient, let it take an `ISettings`. With `settings.Section("Orders")`, you give it only the
+settings that begin with `Orders:`. In a test, you give it a `GivenSettings`:
 
 ```csharp
 new GivenSettings(("Orders:Limit", "3"))

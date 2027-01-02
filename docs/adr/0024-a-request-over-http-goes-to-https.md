@@ -4,11 +4,11 @@
 
 `Https` redirects each request over HTTP with status 307. It runs at the place `Https`, before everything except the
 error handling and the [proxy](0025-an-app-names-its-proxy.md). Only an
-[`Unredirected`](0026-a-hoster-asks-at-a-route.md) answers over HTTP. It takes the first port that exists:
+[`Unredirected`](../production.md#let-the-hoster-in) answers over HTTP. It takes the first port that exists:
 
 1. the setting `HTTPS_PORT`
 2. the lowest one among the HTTPS addresses of the app
-3. 443, with [a warning](0039-a-start-tells-what-looks-wrong.md) unless the app has an ingredient for its proxy
+3. 443, with [a warning](../production.md#dont-start-with-a-warning) unless the app has an ingredient for its proxy
 
 An answer over HTTPS has the header `Strict-Transport-Security` with 30 days. Exceptions are `localhost`, `127.0.0.1`,
 `[::1]` and the answer to an exception, whose headers ASP.NET clears.

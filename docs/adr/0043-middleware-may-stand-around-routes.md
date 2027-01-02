@@ -11,14 +11,16 @@ new Intercepted(
             ? next(context)
             : Results.Text("We are closed.", statusCode: 503)
                 .ExecuteAsync(context),
-    new OrderRoutes(orders)
+    new RouteGroup("/orders",
+        new Get("/", …)
+    )
 )
 ```
 
 It also takes an `IEndpointFilter` of ASP.NET, which runs right around the function of a route:
 
 ```csharp
-new Intercepted(new IdempotencyKeyRequiringFilter(), new OrderRoutes(orders))
+new Intercepted(new IdempotencyKeyRequiringFilter(), new Post("/orders", …))
 ```
 
 If a route has two around it, the outer one runs first, but every function runs before every filter. The request check,
@@ -38,10 +40,9 @@ needs the status of the answer. Packages bring filters, and nobody wants to rewr
   another endpoint, or could skip a filter, as `MapControllers` could.
 - With a `ShortCircuit()`, ASP.NET skips the request check, limits and logins. Middleware around a `Closed` then still
   runs and may answer. The route itself answers 500.
-- The function has no form with [`cancel`](0032-a-call-takes-its-cancellation-token.md), because its `HttpContext` has
-  the token.
+- The function has no form with `cancel`, because its `HttpContext` has the token.
 
 ## Rejected
 
 - Only filters: a filter returns before the answer has its status.
-- Our own interface: [one function](0036-an-interface-names-a-concept.md) is enough.
+- Our own interface: one function is enough.

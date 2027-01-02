@@ -17,22 +17,43 @@ line.
 | `docs/workflow.md` | how we work on a change, from the first question to the push |
 | `docs/dotnet-sandbox.md` | building and testing .NET in the agent sandbox |
 
-`docs/csharp-stack.md` is only for apps. AspDeck itself references neither Apia nor Eluvion, as
-[ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md) decides.
+`docs/csharp-stack.md` is only for apps.
+
+### Packages
+
+| What we add | Where it goes |
+| --- | --- |
+| an ingredient that needs nothing but .NET and `OneOf` | `AspDeck` |
+| an ingredient that needs another foreign package | a package of its own, such as `AspDeck.Azure`, so only the apps that use it get the foreign package |
+| what connects AspDeck with Eluvion or another library | a package of its own, such as `AspDeck.Eluvion`. `AspDeck` itself references neither Apia nor Eluvion |
+| something that has to be stored | an interface in `AspDeck`, which the app implements |
 
 AspDeck comes with `OneOf` and needs no other library. Apart from that, the README, the guide and every example only use
 plain C#. They never call Eluvion, Apia or Tonga. Only these places may:
 
-- [ADR 0003](docs/adr/0003-an-app-joins-aspdeck-apia-and-eluvion.md) and
-  [ADR 0050](docs/adr/0050-a-package-answers-with-a-use-case.md)
-- [docs/use-cases.md](docs/use-cases.md) and [docs/todo-app.md](docs/todo-app.md)
+- [ADR 0057](docs/adr/0057-a-common-outcome-has-a-usual-answer.md)
+- [docs/use-cases.md](docs/use-cases.md), [docs/todo-app.md](docs/todo-app.md), and the database check in
+  [docs/production.md](docs/production.md#check-the-database)
 - the [README of AspDeck.Eluvion](src/AspDeck.Eluvion/README.md)
 - the projects `examples/Todos*`
 
+### What every ingredient keeps to
+
+| Rule | Example |
+| --- | --- |
+| a sure mistake in the composition [keeps the app from starting](docs/adr/0002-an-app-put-together-wrong-does-not-start.md), and the message names the ingredients. A likely mistake is a `StartWarning` | an app with two `OnError` doesn't start, and `Https` without a port warns |
+| [protection is on from the start](docs/adr/0009-an-app-has-protection-built-in.md), and the code shows each opening | `Open`, `AllowedRequests` |
+| an error names a setting and never its value, because it may be a secret. A `RedactedLog` [only shows the fields that the app names](docs/adr/0040-a-log-names-what-it-shows.md) | `The number settings.Value("Orders:Limit", 5) is outside of 1 to 100.` |
+
 ### A new feature
 
-A new feature must work for a simple app and for a complex one, with the same objects. It follows the three rules of
-[ADR 0018](docs/adr/0018-an-app-grows-without-a-rewrite.md).
+A new feature must work for a simple app and for a complex one, with the same objects:
+
+| Who uses it | What must be true |
+| --- | --- |
+| a simple app | the feature takes one more line at most |
+| a complex app | it puts the same objects together, and nobody has to rewrite a route |
+| an app without the feature | it doesn't notice the feature, except for [protection that every app needs](docs/adr/0009-an-app-has-protection-built-in.md) |
 
 It gets at most one short step with a user story in `docs/tea-shop.md`. Everything else about it goes into the page in
 `docs/` that covers its topic. The README stays the guide for a first app.

@@ -6,7 +6,7 @@ An app builds the endpoints of `Routes` while it is configured,
 [after every ingredient](0054-an-app-builds-its-routes-last.md). It checks them and gives the same ones to ASP.NET. The
 `CompositeEndpointDataSource` of ASP.NET keeps them, and builds them again if one of its sources reports a change.
 
-`HttpMethodRoute` checks the function of its [answer](0048-a-route-takes-its-answer-as-an-object.md) with
+`HttpMethodRoute` checks the function of its [answer](../routes.md#write-your-own-answer) with
 `RequestDelegateFactory.InferMetadata`. That reads the parameters and compiles nothing.
 
 ## Why
@@ -16,7 +16,6 @@ four times, and an app in production would be offline just as long.
 
 ## Consequences
 
-- An app [refuses](0002-an-app-put-together-wrong-does-not-start.md) the same routes as before.
 - `InferMetadata` misses a value that JSON cannot read or write, but the one build finds it. If that build fails,
   `Routes` checks each function in full, so the message can name the route at fault.
 - Each convention runs once.

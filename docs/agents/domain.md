@@ -35,4 +35,10 @@ If your output contradicts an existing ADR, say so in your output:
 
 > _Contradicts ADR-0004 (a route is closed until it is opened), but worth reopening because…_
 
-If a design departs from an accepted ADR, write a new ADR for it and put an amended line into the old one. The section "Verifying" of the Home repo's `docs/workflow.md` explains this.
+If a design departs from an accepted ADR, rewrite the ADR so that it says what holds today. Keep its measurements and its reasons about security. An ADR has no note about its old form, because git has it.
+
+Only write a new ADR if all three are true:
+
+- we had good reasons for the option that we rejected
+- no rule covers the decision
+- without the ADR, somebody would undo the decision, because the code doesn't show its reason

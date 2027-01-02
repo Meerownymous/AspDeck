@@ -2,8 +2,7 @@
 
 ## Decision
 
-`Log` takes the targets of a log as features, by [ADR 0012](0012-a-feature-changes-an-ingredient.md). They replace the
-targets of ASP.NET:
+`Log` takes the targets of a log as [features](../errors-and-logs.md#features). They replace the targets of ASP.NET:
 
 ```csharp
 new Log(
@@ -35,5 +34,5 @@ If log lines got lost, nobody would know why an app fails.
 ## Rejected
 
 - Targets in addition to those of ASP.NET: an app couldn't leave out the console.
-- An `ILogger` as a target, as in 0.6.0: the lines of ASP.NET never reach it.
+- An `ILogger` as a target: the lines of ASP.NET never reach it.
 - An interface for targets: we would write `InDevelopment` twice.

@@ -30,7 +30,7 @@ If the app believed everyone, a visitor could fake an address.
 - A visitor inside a named network can fake an address.
 - A proxy must set all three headers. A visitor could write the one it leaves out.
 - `ASPNETCORE_FORWARDEDHEADERS_ENABLED` believes every sender. Both switch it off and
-  [warn](0039-a-start-tells-what-looks-wrong.md).
+  [warn](../production.md#dont-start-with-a-warning).
 
 ## Rejected
 

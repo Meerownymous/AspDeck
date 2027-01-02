@@ -24,8 +24,8 @@ new WebApp(
 **Don't put anything secret into this folder, because everyone can read it**, even if the app has a login. That includes
 `appsettings.json` and source maps such as `app.js.map`.
 
-If a file and a route have the same path, [the file wins](adr/0022-a-file-goes-ahead-of-the-login.md). So
-[use each path for only one of them](adr/0038-a-file-leaves-a-fixed-path-to-its-route.md):
+If a file and a route have the same path, the file wins. So
+[use each path for only one of them](adr/0022-a-file-goes-ahead-of-the-login.md):
 
 | File in `wwwroot` | Route | What happens |
 | --- | --- | --- |
@@ -62,9 +62,8 @@ If your project has `Sdk="Microsoft.NET.Sdk"`, it has to copy the folder itself.
 > **Ada:** As a user, I want to see the new page without clearing my browser.\
 > **Dev:** As a developer, I want the browser to load a file only once if it never changes.
 
-A browser keeps each file, but [asks the app each time](adr/0037-a-browser-asks-for-each-file.md) whether it is still the
-same. So your users see a new page right after a deployment. If the file hasn't changed, the app only sends a short 304
-without the file.
+A browser keeps each file, but asks the app each time whether it is still the same. So your users see a new page right
+after a deployment. If the file hasn't changed, the app only sends a short 304 without the file.
 
 Tools such as Vite give a script a new name whenever it changes, such as `/assets/app.3f2a.js`. The browser can keep such
 a file and never ask again:
@@ -105,8 +104,7 @@ new WebApp(
 )
 ```
 
-Everyone can load the page, even if the app has a login. If a file or a route matches the path,
-[the app uses that first](adr/0023-an-unknown-path-gets-the-page.md):
+Everyone can load the page, even if the app has a login. If a file or a route matches the path, the app uses that first:
 
 | Request | Answer |
 | --- | --- |

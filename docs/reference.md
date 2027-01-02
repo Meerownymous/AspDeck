@@ -216,8 +216,8 @@ own, inherit from `XmlRepositoryEnvelope`, which takes two functions. If you wri
 | Rule | Package | What it reports |
 | --- | --- | --- |
 | [`DECK1001_UnfillableRecord`](adr/0011-an-app-brings-its-analyzer.md) | `AspDeck` | a `Get` or `Delete` takes a record that only a body could fill |
-| [`DECK1002_DroppedTask`](adr/0052-work-is-waited-for-or-stops-the-build.md) | `AspDeck` | the work of a `Cycle` or `Jobs` ignores a `Task` |
-| [`DECK1003_UnansweredRefusal`](adr/0057-a-common-refusal-has-a-usual-answer.md) | `AspDeck` | a route leaves an `IRefusal` of your app without an answer |
+| [`DECK1002_DroppedTask`](adr/0011-an-app-brings-its-analyzer.md) | `AspDeck` | the work of a `Cycle` or `Jobs` ignores a `Task` |
+| [`DECK1003_UnansweredRefusal`](adr/0057-a-common-outcome-has-a-usual-answer.md) | `AspDeck` | a route leaves an `IRefusal` of your app without an answer |
 | [`DECK2001_RoutePathLine`](rules/DECK2001_RoutePathLine.md) | `AspDeck.Snippers` | the path of a route stands on a line below it |
 | [`DECK2002_ScatteredRoutes`](rules/DECK2002_ScatteredRoutes.md) | `AspDeck.Snippers` | routes begin with the same part, and no `RouteGroup` holds them |
 

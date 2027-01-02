@@ -19,11 +19,11 @@ One email that hangs could hold up all others for an hour. No email should go ou
 
 ## Consequences
 
-- Without `.AtOnce(…)`, jobs run [one after another](0045-a-job-ends-once-its-work-is-done.md).
+- Without `.AtOnce(…)`, jobs run [one after another](0007-an-app-keeps-its-jobs.md).
 - A record with a list in it does not equal its copy. Such jobs, and those of a backlog that hides running ones, wait
   until the whole list is done.
 - If the storage can't store an outcome, the running jobs go on, and no other one starts.
-- A server keeps its [turn](0047-servers-take-turns-at-jobs-of-a-kind.md) while any job runs. If it loses the turn, all
+- A server keeps its [turn](0044-a-cycle-keeps-its-turn-for-its-pause.md) while any job runs. If it loses the turn, all
   get the signal.
 - An `End` of 2 ms allows about 500 jobs a second, however many run at once.
 

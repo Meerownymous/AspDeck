@@ -154,7 +154,7 @@ counts.
 | you add `.FirstRunAfter(…)` or `.FirstRunAt(…)` | it leaves out all times before that moment |
 
 The features behind these smarts are `DailyRunTime`, `WeeklyRunTime`, `MonthlyRunTime` and `CronRunTimes`, in
-`AspDeck.Feature`. [ADR 0056](adr/0056-a-cycle-may-run-at-fixed-times.md) explains the reasons.
+`AspDeck.Feature`. [ADR 0031](adr/0031-a-cycle-runs-as-the-app-starts.md) explains the reasons.
 
 ## Take turns on several servers
 

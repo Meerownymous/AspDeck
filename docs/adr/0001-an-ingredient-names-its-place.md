@@ -10,8 +10,7 @@ one ingredient, which fixes their order.
 
 ## Why
 
-A wrong order could break an app without a hint. In 0.6.0 a valid login gets 401 if `BasicAuth` comes after `Routes`.
-`ConsoleErrorLog` after `Routes` logs no error.
+A wrong order could break an app without a hint. If the login came after the routes, a valid login would get 401.
 
 ## Consequences
 

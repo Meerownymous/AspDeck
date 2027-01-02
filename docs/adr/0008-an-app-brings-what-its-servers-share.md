@@ -3,10 +3,10 @@
 ## Decision
 
 An app that runs on several servers gives its ingredients an object for what the servers share. A
-[`Cycle`](0044-a-cycle-keeps-its-turn-for-its-pause.md) and [`Jobs`](0047-servers-take-turns-at-jobs-of-a-kind.md) take
-one that says whose turn it is. A login takes one that stores the keys of its cookies. Each is optional, and without it
-an ingredient works for one server. The keys are an [`IXmlRepository`](0036-an-interface-names-a-concept.md) of ASP.NET,
-and AspDeck declares the interface `ITurns`.
+[`Cycle`](0044-a-cycle-keeps-its-turn-for-its-pause.md) and [`Jobs`](../jobs.md#share-the-jobs-among-several-servers)
+take one that says whose turn it is. A login takes one that stores the keys of its cookies. Each is optional, and
+without it an ingredient works for one server. The keys are an `IXmlRepository` of ASP.NET, and AspDeck declares the
+interface `ITurns`.
 
 ```csharp
 new Cycle("reminders", TimeSpan.FromDays(1), () => …)

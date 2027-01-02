@@ -142,8 +142,7 @@ ingredients turn this off. If the variable was on, the app logs a warning when i
 ## Don't start with a warning
 
 When the app starts, it logs a warning for each thing that looks wrong, and then it runs anyway. If you add
-`StopAtWarnings`, the app [doesn't start](adr/0039-a-start-tells-what-looks-wrong.md). You then notice the problem while
-you deploy a new version:
+`StopAtWarnings`, the app doesn't start. You then notice the problem while you deploy a new version:
 
 ```csharp
 new WebApp(
@@ -195,40 +194,23 @@ If the app hangs, it doesn't answer, and the hoster restarts it.
 
 ### Check the database
 
-The route can also check something that the app needs, and return 503 if it fails. This method gives the database three
-seconds:
+The route can also run a use case that checks what the app needs. With the package `AspDeck.Eluvion`, you put it into the
+route like every other use case:
 
 ```csharp
-// Success and Error are in OneOf.Types.
-public async Task<OneOf<Success, Error>> State(
-    CancellationToken cancel
-)
-{
-    var query = Ping(cancel);
-    await Task.WhenAny(
-        query,
-        Task.Delay(TimeSpan.FromSeconds(3), cancel)
-    );
-    return query.IsCompletedSuccessfully
-        ? new Success()
-        : new Error();
-}
-```
-
-In the route, each outcome has [its answer](routes.md#an-answer-for-each-outcome):
-
-```csharp
-new Get("/health")
-    .Taking()
-    // 200, or 503 if the database throws or takes too long.
-    .Responding(database.State, new Ok200(), new Unavailable503())
-    .Unredirected()
+new Get("/health",
+    new DatabaseCheck(database)
+        // 200, or 503 if the database throws or takes too long.
+        .Taking()
+).Unredirected()
     .Unlimited()
 ```
 
-The client doesn't see why it failed. If you want the reason in the log, log `query.Exception`.
+`DatabaseCheck` returns `Done` or `Unavailable`, and [you can copy it](use-cases.md#a-hoster-asks-if-the-app-works).
+Without the package, use a method that returns a `OneOf`, and
+[an answer for each outcome](routes.md#an-answer-for-each-outcome).
 
-Anyone can call this route, and each request asks the database again. So keep the check small.
+The client doesn't see the exception. Anyone can call this route, so keep the check small.
 
 ### Use the health checks of ASP.NET
 
@@ -247,7 +229,7 @@ It returns 200 or 503 too. A check has no time limit there, unless you give `Add
 
 ### Let the hoster in
 
-You see at the route [who may call it](adr/0026-a-hoster-asks-at-a-route.md):
+You see at the route who may call it:
 
 | If the app has | Write this, so that the hoster gets its answer |
 | --- | --- |

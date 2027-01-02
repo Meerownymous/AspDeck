@@ -12,7 +12,7 @@ new Roles(team.RolesOf)
 
 A route needs a role if the `NeedsRole` of its [`IAccess`](0004-a-route-is-closed-until-it-is-opened.md) says so, or if
 it has an `[Authorize]` with roles. AspDeck calls the function once per request, and
-[cancels it if the request ends first](0032-a-call-takes-its-cancellation-token.md).
+[cancels it if the request ends first](../logins.md#roles-from-your-own-app).
 
 ## Why
 
