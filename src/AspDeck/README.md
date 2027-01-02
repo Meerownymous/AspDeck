@@ -165,6 +165,7 @@ The app doesn't start in these cases, and the exception tells you why:
 - A route takes a `User` and is open to everyone.
 - A `RouteValue` asks for a placeholder that the path doesn't have.
 - A `Cycle` or `Jobs` has no `.Doing(…)`, or more than one.
+- Two `Cycle` with `.WithTurns(…)` have the same name, or two `Jobs`.
 
 The package also has an analyzer. It reports:
 
