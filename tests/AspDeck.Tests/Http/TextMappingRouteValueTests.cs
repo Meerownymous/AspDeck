@@ -25,6 +25,21 @@ public sealed class TextMappingRouteValueTests
         );
 
     [Fact]
+    public async Task MapsUnchangedTextOfEnum() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.OK, "\"Orange\""),
+            await new HostAnswers(
+                new TestedApp(
+                    new Routes(
+                        new Get("/cups/{value}")
+                            .Taking(new TextMappingRouteValue<Color>("value", text => text.TrimStart('S')))
+                            .Responding(color => $"{color}", new Ok200())
+                    )
+                )
+            ).Answer("/cups/SOrange")
+        );
+
+    [Fact]
     public async Task RefusesMissingText() =>
         Assert.Equal(
             HttpStatusCode.BadRequest,

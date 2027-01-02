@@ -183,7 +183,7 @@ public sealed class ClosedNestingsTests
                 "DistinctLogin",
                 "DynamicEndpointRefusingRoute", "Get", "HttpMethodRoute", "Intercepted", "JoinedLogin", "JoinedRoute",
                 "Limited", "LoginRoute", "MarkedRoute", "MarkReadingLogin", "Open", "OpenApiRoute", "OpenIdLogin", "Patch",
-                "Post", "Put", "RespondingRoute`1", "RouteGroup", "TakingRoute`1", "Uncompressed",
+                "Post", "Put", "RespondingRoute`1", "RouteGroup", "SingleNameRoute", "TakingRoute`1", "Uncompressed",
                 "Unlimited", "Unredirected"
             ],
             new[] { typeof(IRoute).Assembly, typeof(OpenApiRoute).Assembly, typeof(OpenIdLogin).Assembly }
