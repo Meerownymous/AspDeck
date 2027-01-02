@@ -73,8 +73,8 @@ public sealed class Open(IAccess access, params IRoute[] routes) : RouteEnvelope
                 .ToArray()
         )
             endpoint.Metadata.Add(policy);
-        new PolicyMarkingEndpointCheck(
-            new CallerEndpointCheck(
+        new PolicyMarkingEndpointChange(
+            new CallerCheckingEndpointChange(
                 schemes,
                 async (caller, cancel) =>
                     (access.NeedsLogin() is false || logins.All(login => login.Knows(caller)))

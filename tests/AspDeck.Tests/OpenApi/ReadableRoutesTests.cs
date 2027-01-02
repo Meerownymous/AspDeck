@@ -247,7 +247,7 @@ public sealed class ReadableRoutesTests
                                         endpoints
                                             .MapGet("/checked", () => "Green tea")
                                             .Finally(
-                                                new CallerEndpointCheck(
+                                                new CallerCheckingEndpointChange(
                                                     [],
                                                     (_, _) => Task.FromResult(false),
                                                     (_, _) => Task.FromResult(false)
