@@ -31,9 +31,9 @@ You see in the app which paths it answers, and who may call them. AspDeck alread
 
 - Without `.Unredirected()`, a hoster over HTTP gets a 307. Some hosters count that as healthy.
 - `.Unredirected()` needs a path without parameters.
-- Each request runs the check, so a stranger can keep it busy.
+- Each request runs the check, so strangers can keep it busy.
 - A description of the API shows the route.
-- ASP.NET checks `AllowedHosts` first, and returns 400 for an IP address that isn't in it.
+- ASP.NET checks `AllowedHosts` and returns 400 for an IP address that isn't in it.
 
 ## Rejected
 
