@@ -7,9 +7,9 @@ namespace Shop;
 /// Routes that read and change the size of a shelf.
 /// </summary>
 public sealed class ShelfSizeRoutes(IShelf shelf) : RouteEnvelope(
-    new RouteGroup("/settings",
-        new Get("/shelf", () => shelf.Size()),
-        new Put("/shelf")
+    new RouteGroup("/settings/shelf",
+        new Get("/", () => shelf.Size()),
+        new Put("/")
             .Taking(new JsonBody<ShelfSize>())
             .Responding(shelf.Resize, new Ok200(), new Unprocessable422())
     )

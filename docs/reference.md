@@ -208,6 +208,7 @@ own, inherit from `XmlRepositoryEnvelope`, which takes two functions. If you wri
 | [`DECK1002_DroppedTask`](adr/0052-work-is-waited-for-or-stops-the-build.md) | `AspDeck` | the work of a `Cycle` or `Jobs` ignores a `Task` |
 | [`DECK1003_UnansweredRefusal`](adr/0057-a-common-refusal-has-a-usual-answer.md) | `AspDeck` | a route leaves an `IRefusal` of your app without an answer |
 | [`DECK2001_RoutePathLine`](rules/DECK2001_RoutePathLine.md) | `AspDeck.Snippers` | the path of a route stands on a line below it |
+| [`DECK2002_ScatteredRoutes`](rules/DECK2002_ScatteredRoutes.md) | `AspDeck.Snippers` | routes begin with the same part, and no `RouteGroup` holds them |
 
 `AspDeck.Snippers` comes as two packages. With `AspDeck.Snippers.Harsh` a broken rule fails the build, and with
 `AspDeck.Snippers.Tolerant` it is a warning.

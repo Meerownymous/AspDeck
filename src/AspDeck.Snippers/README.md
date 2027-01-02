@@ -1,6 +1,6 @@
 # AspDeck.Snippers
 
-The rules for the layout of routes in an app with [AspDeck](https://www.nuget.org/packages/AspDeck). If you break a
+The rules for the style of routes in an app with [AspDeck](https://www.nuget.org/packages/AspDeck). If you break a
 rule, the build shows you the line.
 
 There are two packages with the same rules. Install one of them:
@@ -19,6 +19,7 @@ dotnet add package AspDeck.Snippers.Harsh
 | Id | Rule |
 | --- | --- |
 | [DECK2001_RoutePathLine](https://github.com/Meerownymous/AspDeck/blob/main/docs/rules/DECK2001_RoutePathLine.md) | A path stands on the line of its route |
+| [DECK2002_ScatteredRoutes](https://github.com/Meerownymous/AspDeck/blob/main/docs/rules/DECK2002_ScatteredRoutes.md) | Routes with the same first part are in one group |
 
 ```csharp
 // Breaks the rule

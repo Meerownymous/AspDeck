@@ -11,18 +11,20 @@ var todos = new RamTodos();
 await new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
-        new Get("/todos", () => todos.All()),
-        new Get("/todos/{id}",
-            new TodoSearch(todos)
-                .Taking(new RouteValue<Guid>("id"))
-        ),
-        new Post("/todos",
-            new TodoCreation(todos)
-                .Taking(new JsonBody<NewTodo>())
-        ),
-        new Post("/todos/{id}/done",
-            new TodoCompletion(todos)
-                .Taking(new RouteValue<Guid>("id"))
+        new RouteGroup("/todos",
+            new Get("/", () => todos.All()),
+            new Get("/{id}",
+                new TodoSearch(todos)
+                    .Taking(new RouteValue<Guid>("id"))
+            ),
+            new Post("/",
+                new TodoCreation(todos)
+                    .Taking(new JsonBody<NewTodo>())
+            ),
+            new Post("/{id}/done",
+                new TodoCompletion(todos)
+                    .Taking(new RouteValue<Guid>("id"))
+            )
         )
     )
 ).RunAsync();

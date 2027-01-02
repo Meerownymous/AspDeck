@@ -70,8 +70,10 @@ public sealed class OnErrorTests
             new TestedApp(
                 () => WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment }),
                 new Routes(
-                    new Get("/orders", () => "Green tea"),
-                    new Get("/orders", () => "Black tea")
+                    new RouteGroup("/orders",
+                        new Get("/", () => "Green tea"),
+                        new Get("/", () => "Black tea")
+                    )
                 )
             );
         await app.StartAsync();

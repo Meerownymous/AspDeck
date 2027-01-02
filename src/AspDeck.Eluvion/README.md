@@ -32,11 +32,13 @@ var todos = new ConcurrentQueue<Todo>();
 await new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
-        new Get("/todos", () => todos.ToArray()),
-        new Post("/todos",
-            new TodoCreation(todos)
-                // 201 with the Todo, or 422 with the text.
-                .Taking(new JsonBody<NewTodo>())
+        new RouteGroup("/todos",
+            new Get("/", () => todos.ToArray()),
+            new Post("/",
+                new TodoCreation(todos)
+                    // 201 with the Todo, or 422 with the text.
+                    .Taking(new JsonBody<NewTodo>())
+            )
         )
     )
 ).RunAsync();
