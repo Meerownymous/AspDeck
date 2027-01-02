@@ -19,7 +19,7 @@ public sealed class UncheckedNullsTests
         Assert.Equal(
             expected,
             (
-                await new HostAnswers(new TeaApp(new Json(new UncheckedNulls())))
+                await new HostAnswers(new TeaApp(new JsonRules(new UncheckedNulls())))
                     .Answer(
                         new HttpRequestMessage(HttpMethod.Post, "/cups")
                         {
@@ -36,7 +36,7 @@ public sealed class UncheckedNullsTests
             await new HostAnswers(
                 new PostApp(
                     (Cup cup) => cup,
-                    new Json(new UncheckedNulls())
+                    new JsonRules(new UncheckedNulls())
                 )
             ).Answer(
                 new HttpRequestMessage(HttpMethod.Post, "/drinks")

@@ -154,7 +154,7 @@ public sealed class RefusedValuesReportTests
     {
         using var app =
             new TeaApp(
-                new Json(
+                new JsonRules(
                     new GivenJsonRules(options =>
                     {
                         options.RespectNullableAnnotations = false;
@@ -288,7 +288,7 @@ public sealed class RefusedValuesReportTests
     {
         using var app =
             new TeaApp(
-                new Json(new GivenJsonRules(options => options.Converters.Insert(0, new FailingSizeConverter())))
+                new JsonRules(new GivenJsonRules(options => options.Converters.Insert(0, new FailingSizeConverter())))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -311,7 +311,7 @@ public sealed class RefusedValuesReportTests
     {
         using var app =
             new TeaApp(
-                new Json(
+                new JsonRules(
                     new GivenJsonRules(options =>
                         options.TypeInfoResolver = JsonTypeInfoResolver.Combine(CupContext.Default)
                     )
