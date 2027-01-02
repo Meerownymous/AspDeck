@@ -21,6 +21,8 @@ These tables list all the classes that you can build an app from.
 | `TurnTakingWork` | Repeats some work. If it has turns, only one server works at a time. `Cycle`, `Jobs` and `FixedTimesWork` use it. |
 | `FixedTimesWork` | Does some work at fixed times. If it has turns, only one server works at a time. `Cycle` uses it. |
 | `VerifiedPause` | Stops the app from starting if a pause is below a millisecond or above 49 days. `Cycle` and `Jobs` use it. |
+| `NamedRole` | Gives a role to the client with the given name. It ignores [names from a provider](logins.md#a-role-for-one-client). |
+| `RoleAddingIngredient` | Adds roles that a function finds for a request. `Roles` and `NamedRole` use it. |
 | `Roles` | Gives users your own roles in addition to those from the login. The app asks for them at each request. |
 | `TestLogin` | Runs every request of a test as one user with the roles you choose. It is in `AspDeck.Testing`. |
 | `AllowedOrigins` | Lists the websites whose pages may call the app. |

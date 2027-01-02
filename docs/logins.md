@@ -500,7 +500,8 @@ new Closed(
 ```
 
 `NewArticle` and `Theme` are records that we wrote ourselves. The roles come from the `login`, for example from an
-`OpenIdLogin`. A `BasicAuthLogin` and an `ApiKeyLogin` have no roles, so their clients get 403 here.
+`OpenIdLogin`. A `BasicAuthLogin` and an `ApiKeyLogin` have no roles, so their clients get 403 here. A
+[`NamedRole`](#a-role-for-one-client) changes that.
 
 | Login | Caller without a login | User without the role |
 | --- | --- | --- |
@@ -508,6 +509,29 @@ new Closed(
 | `OpenIdLogin` | 401 | 403 |
 | a cookie of ASP.NET, on a route whose function takes or returns a record | 401 | 403 |
 | a cookie of ASP.NET, on any other route | a redirect to its login page | a redirect to its page for denied access |
+
+## A role for one client
+
+> **Ada:** As the owner of the shop, I want to change the settings with my own login.\
+> **Dev:** As a developer, I want to say in one line who the admin is.
+
+`NamedRole` gives a role to the client with this name. Put it into the list of your app, next to the `Routes`:
+
+```csharp
+new NamedRole("admin", settings.Value("Admin:ClientId"))
+```
+
+The name is the `ClientId` of a `BasicAuthLogin`, the client name of an `ApiKeyLogin` or the user of a `TestLogin`. An app
+can have several `NamedRole`, also for the same role, and `Roles` next to them.
+
+| What happens | Result |
+| --- | --- |
+| the name differs in upper and lower case | the client doesn't get the role |
+| the setting is missing or empty | the app doesn't start, and the error names the setting |
+| a person from an `OpenIdLogin` has the same name | they don't get the role, because people can choose their name at many providers |
+| a `BasicAuthLogin` and an `ApiKeyLogin` have a client with this name | both clients get the role |
+
+People from a provider get their roles from the provider, or from [`Roles`](#roles-from-your-own-app) by their `Id`.
 
 ## Roles from your own app
 
@@ -534,6 +558,9 @@ new WebApp(
     )
 )
 ```
+
+Check the `Id` of a user here, not the `Name`. Two logins can have different users with the same name, and a name doesn't say
+which login it comes from.
 
 The app calls this function [at each request](adr/0005-an-app-adds-roles-at-each-request.md) to a route that needs a role. It
 doesn't call it for other routes. If `team` takes a role away from a user, the role is gone at their next click.

@@ -97,7 +97,10 @@ public sealed class TeaShop(
                 4
             )
         ),
-        new Roles(user => user.Name == settings.Value("Admin:ClientId") ? ["admin"] : []),
+        new NamedRole(
+            "admin",
+            settings.Value("Admin:ClientId")
+        ),
         new OpenApiDescription().WithClosed(),
         new RequestLimit(
             100,
