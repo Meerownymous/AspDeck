@@ -59,6 +59,7 @@ public sealed class StaticFiles(
                         other.Path == new NormalizedPaths(path)
                             .Single()
                     );
+                RefuseMissingFolder(served);
                 var deeperPaths =
                     new DeeperPaths(
                         served.Path,
@@ -117,6 +118,8 @@ public sealed class StaticFiles(
         return options;
     }
 
+    private static void RefuseMissingFolder(ServedFolder folder) => folder.Files.GetDirectoryContents("");
+
     private static void RefuseHiddenRoute(WebApplication app, ServedFolder folder, Func<string, bool> isServed)
     {
         foreach (var hidden in
@@ -139,7 +142,8 @@ public sealed class StaticFiles(
     private static bool IsOpen(PathString file, PathString path, PathString[] deeperPaths) =>
         file.StartsWithSegments(path)
         && deeperPaths.Any(deeper => file.StartsWithSegments(deeper)) is false
-        && HasHiddenPart(file) is false;
+        && HasHiddenPart(file) is false
+        && HasOneSpelling(file);
 
     private static bool IsServed(string file, StaticFileOptions options) =>
         options.FileProvider is IFileProvider folder
@@ -158,6 +162,10 @@ public sealed class StaticFiles(
                 : new FileExtensionContentTypeProvider();
         return options.ServeUnknownFileTypes || endings.TryGetContentType(file, out var _);
     }
+
+    private static bool HasOneSpelling(PathString path) =>
+        $"{path.Value}".Contains("//") is false
+        && $"{path.Value}".Contains('\\') is false;
 
     private static bool HasHiddenPart(PathString path) =>
         path.HasValue

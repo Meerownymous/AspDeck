@@ -10,18 +10,19 @@ namespace AspDeck.Ingredient;
 /// Files in a folder of an app.
 /// </summary>
 // It looks for the folder where the app runs and next to its program. It also finds the web root of ASP.NET, usually
-// wwwroot, in the project the app was built from. It throws if there is no such folder, or if the app itself is in it.
+// wwwroot, in the project the app was built from. The first read throws if there is no such folder, or if the app itself
+// is in it.
 public sealed class FolderFileProvider(
     string folder, IWebHostEnvironment environment, IConfiguration configuration
 ) : IFileProvider
 {
-    private readonly IFileProvider inner = FolderOrThrow(folder, environment, configuration);
+    private readonly Lazy<IFileProvider> inner = new(() => FolderOrThrow(folder, environment, configuration));
 
-    public IFileInfo GetFileInfo(string subpath) => inner.GetFileInfo(subpath);
+    public IFileInfo GetFileInfo(string subpath) => inner.Value.GetFileInfo(subpath);
 
-    public IDirectoryContents GetDirectoryContents(string subpath) => inner.GetDirectoryContents(subpath);
+    public IDirectoryContents GetDirectoryContents(string subpath) => inner.Value.GetDirectoryContents(subpath);
 
-    public IChangeToken Watch(string filter) => inner.Watch(filter);
+    public IChangeToken Watch(string filter) => inner.Value.Watch(filter);
 
     private static IFileProvider FolderOrThrow(
         string folder, IWebHostEnvironment environment, IConfiguration configuration

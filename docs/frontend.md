@@ -55,6 +55,7 @@ If a request fits both, only the one with the longer path answers. So `/assets/t
 | a file or folder whose name begins with a dot, except `.well-known` | `/.env`, `/.git/config.txt` |
 | a file with an extension that ASP.NET doesn't know | `/orders.db` |
 | a folder without an `index.html` | `/pictures/` |
+| a path with two slashes in a row, or with a backslash | `//assets/app.js` |
 
 The app looks for the folder in three places, and uses the first one that exists:
 
