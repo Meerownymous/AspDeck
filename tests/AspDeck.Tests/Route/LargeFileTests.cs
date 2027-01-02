@@ -91,18 +91,20 @@ public sealed class LargeFileTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Post("/videos",
-                        (Stream video, CancellationToken cancel) => videos.Save(video, cancel)
-                    ),
-                    new Get("/videos/{id}",
-                        Results<PhysicalFileHttpResult, NotFound> (Guid id) =>
-                            videos.Has(id)
-                                ? TypedResults.PhysicalFile(
-                                    videos.Path(id),
-                                    "video/mp4",
-                                    enableRangeProcessing: true
-                                )
-                                : TypedResults.NotFound()
+                    new RouteGroup("/videos",
+                        new Post("/",
+                            (Stream video, CancellationToken cancel) => videos.Save(video, cancel)
+                        ),
+                        new Get("/{id}",
+                            Results<PhysicalFileHttpResult, NotFound> (Guid id) =>
+                                videos.Has(id)
+                                    ? TypedResults.PhysicalFile(
+                                        videos.Path(id),
+                                        "video/mp4",
+                                        enableRangeProcessing: true
+                                    )
+                                    : TypedResults.NotFound()
+                        )
                     )
                 )
             );

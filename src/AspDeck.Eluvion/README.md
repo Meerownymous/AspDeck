@@ -32,12 +32,14 @@ var todos = new ConcurrentQueue<Todo>();
 await new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
-        new Get("/todos", () => todos.ToArray()),
-        new Post("/todos",
-            new TodoCreation(todos)
-                .Taking(new JsonBody<NewTodo>())
-                // 201 with the Todo. An Unacceptable gets a 422.
-                .Responding(new Created201())
+        new RouteGroup("/todos",
+            new Get("/", () => todos.ToArray()),
+            new Post("/",
+                new TodoCreation(todos)
+                    .Taking(new JsonBody<NewTodo>())
+                    // 201 with the Todo. An Unacceptable gets a 422.
+                    .Responding(new Created201())
+            )
         )
     )
 ).RunAsync();

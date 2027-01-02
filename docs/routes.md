@@ -49,19 +49,23 @@ public sealed record NewOrder(string Item);
 
 ```csharp
 new Routes(
-    // POST /orders reads {"item": "Green tea"} as a NewOrder.
-    new Post("/orders",
-        (NewOrder order) => new Order(Guid.NewGuid(), order.Item)
-    ),
-    // PUT /orders/{id} reads the id from the path
-    // and the order from the body.
-    new Put("/orders/{id}",
-        (Guid id, NewOrder order) => new Order(id, order.Item)
-    ),
-    // DELETE /orders/{id} only needs the id.
-    new Delete("/orders/{id}", (Guid id) => $"Cancelled {id}")
+    new RouteGroup("/orders",
+        // POST /orders reads {"item": "Green tea"} as a NewOrder.
+        new Post("/",
+            (NewOrder order) => new Order(Guid.NewGuid(), order.Item)
+        ),
+        // PUT /orders/{id} reads the id from the path
+        // and the order from the body.
+        new Put("/{id}",
+            (Guid id, NewOrder order) => new Order(id, order.Item)
+        ),
+        // DELETE /orders/{id} only needs the id.
+        new Delete("/{id}", (Guid id) => $"Cancelled {id}")
+    )
 )
 ```
+
+The [`RouteGroup`](#groups) puts `/orders` in front of each path inside.
 
 `Patch` works like `Put`. Use it to change a part of an order. If a function in a `Post`, `Put` or `Patch` has a record
 as a parameter, the app fills it from the body.
@@ -99,14 +103,18 @@ the types in the `OneOf`:
 
 ```csharp
 new Routes(
-    // 201 with the Todo, or 409.
-    new Post("/todos")
-        .Taking(new JsonBody<NewTodo>())
-        .Responding(todoRepo.Add, new Created201(), new Conflict409()),
-    // 200 with the Todo, or 404.
-    new Put("/todos/{id}")
-        .Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>())
-        .Responding(todoRepo.Edit, new Ok200(), new NotFound404())
+    new RouteGroup("/todos",
+        // 201 with the Todo, or 409.
+        new Post("/")
+            .Taking(new JsonBody<NewTodo>())
+            .Responding(
+                todoRepo.Add, new Created201(), new Conflict409()
+            ),
+        // 200 with the Todo, or 404.
+        new Put("/{id}")
+            .Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>())
+            .Responding(todoRepo.Edit, new Ok200(), new NotFound404())
+    )
 )
 ```
 
@@ -596,6 +604,9 @@ new Routes(
 
 A `RouteGroup` is a route too, so you can use it wherever you can use a single route. If its path contains a value, such as
 `/orders/{id}`, every route inside can use it.
+
+If two routes begin with the same part and no group holds them, [`DECK2002_ScatteredRoutes`](rules/DECK2002_ScatteredRoutes.md)
+of the package [AspDeck.Snippers](../src/AspDeck.Snippers/README.md) reports it in the build.
 
 ## Routes of ASP.NET
 
