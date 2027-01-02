@@ -38,6 +38,8 @@ public sealed class TeaShop(ISettings settings, IShelf shelf, IOrders orders) : 
     new JoinedIngredient(
         new StaticFiles(),
         new Routes(
+            new Get("/health", () => "ok")
+                .Unlimited(),
             new Get("/products", shelf.Products()),
             new Closed(
                 new JoinedLogin(
@@ -55,7 +57,6 @@ public sealed class TeaShop(ISettings settings, IShelf shelf, IOrders orders) : 
         ),
         new Roles(user => user.Name == settings.Value("Admin:ClientId") ? ["admin"] : []),
         new OpenApiDescription().WithClosed(),
-        new Health(),
         new RequestLimit(
             100,
             TimeSpan.FromMinutes(1)

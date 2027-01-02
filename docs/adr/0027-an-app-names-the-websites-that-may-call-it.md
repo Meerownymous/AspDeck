@@ -26,7 +26,7 @@ We want to host a frontend separately from its API, and the frontend has to be a
 - A page of any other website can't read an answer. Without a login by cookie or Basic Auth, its simple `POST` still
   takes effect.
 - The cookie of an `OpenIdLogin` is `SameSite=Lax`, so browsers only send it within one domain.
-- A browser blocks a call that `Https` redirects, and a call to `/health`.
+- A browser blocks a call that `Https` redirects.
 - Every other answer has `Vary: Origin`, for caches.
 - A feature can change the `CorsPolicy`, such as the headers a page can read.
 - A route with `[EnableCors]` or `[DisableCors]` returns 500.

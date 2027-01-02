@@ -5,8 +5,7 @@ This page explains what you can set up when your app runs on a server. The
 
 ## HTTPS
 
-`Https` redirects each request over HTTP to the same page over HTTPS. The only exception is
-[`/health`](#health-checks). Files, routes, the login and unknown paths
+`Https` redirects each request over HTTP to the same page over HTTPS. Files, routes, the login and unknown paths
 [are all redirected](adr/0024-a-request-over-http-goes-to-https.md):
 
 ```csharp
@@ -35,6 +34,9 @@ The redirect goes to the first of these ports that exists:
 
 **If your proxy removes HTTPS, `Https` on its own redirects forever**, because each request reaches the app over HTTP. Add a
 [`ReverseProxy`](#behind-a-proxy) to fix that.
+
+If a route also has to answer over HTTP, write `.Unredirected()` behind it. You need this for
+[your hoster](#let-the-hoster-in).
 
 When everything works, you can tell browsers to use only HTTPS for a year, on the subdomains too:
 
@@ -164,95 +166,109 @@ new StartWarning(
 
 ## Health checks
 
-A hoster is where your app runs, such as Azure or Kubernetes. It regularly asks the app if it still works, and `Health`
-answers:
+A hoster is where your app runs, such as Azure or Kubernetes. It regularly asks the app if it still works. You give it an
+ordinary route for that:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
-    // GET /health returns 200, with or without a login.
-    new Health(),
     new Https(),
-    new Routes(new Get("/orders", () => "Two green teas"))
+    new RequestLimit(100, TimeSpan.FromMinutes(1)),
+    new Routes(
+        // The hoster may ask over HTTP, and as often as it wants.
+        new Get("/health", () => "ok")
+            .Unredirected()
+            .Unlimited(),
+        new Get("/orders", () => "Two green teas")
+    )
 )
 ```
 
-If the app hangs, it doesn't answer, and the hoster restarts it. You can also add your own checks. If one of them fails, the
-answer is 503. A second `Health` has its own path and its own checks:
+If the app hangs, it doesn't answer, and the hoster restarts it.
+
+### Check the database
+
+The route can also check something that the app needs, and return 503 if it fails. This method gives the database three
+seconds:
 
 ```csharp
-new Health(),
-new Health("/ready")
-    .Check(
-        "disk",
-        () => new DriveInfo("/").AvailableFreeSpace > 1_000_000_000
-    )
-    // cancel tells the check to stop when its time is over.
-    .Check("database", cancel => database.Answers(cancel))
-    // Each check has five seconds instead of three.
-    .Within(TimeSpan.FromSeconds(5))
+// Success and Error are in OneOf.Types.
+public async Task<OneOf<Success, Error>> State(
+    CancellationToken cancel
+)
+{
+    var query = Ping(cancel);
+    await Task.WhenAny(
+        query,
+        Task.Delay(TimeSpan.FromSeconds(3), cancel)
+    );
+    return query.IsCompletedSuccessfully
+        ? new Success()
+        : new Error();
+}
 ```
 
-| A check can be | Example |
+In the route, each outcome has [its answer](routes.md#an-answer-for-each-outcome):
+
+```csharp
+new Get("/health")
+    .Taking()
+    // 200, or 503 if the database throws or takes too long.
+    .Responding(database.State, new Ok200(), new Unavailable503())
+    .Unredirected()
+    .Unlimited()
+```
+
+The client doesn't see why it failed. If you want the reason in the log, log `query.Exception`.
+
+Anyone can call this route, and each request asks the database again. So keep the check small.
+
+### Use the health checks of ASP.NET
+
+ASP.NET has its own health checks, and NuGet has ready ones for many databases. You put them into an `AsRoute`:
+
+```csharp
+new AsRoute(
+    builder => builder.Services.AddHealthChecks()
+        .AddCheck("redis", new RedisHealthCheck("localhost")),
+    endpoints => endpoints.MapHealthChecks("/health")
+).Unredirected()
+    .Unlimited()
+```
+
+It returns 200 or 503 too. A check has no time limit there, unless you give `AddCheck` a `timeout`.
+
+### Let the hoster in
+
+You see at the route [who may call it](adr/0026-a-hoster-asks-at-a-route.md):
+
+| If the app has | Write this, so that the hoster gets its answer |
 | --- | --- |
-| an async function, with or without the parameter `cancel` | `.Check("database", database.Answers)` |
-| a function that returns its result directly | `.Check("disk", () => disk.HasSpace())` |
-| an `IHealthCheck` of ASP.NET, so you can use checks from NuGet | `.Check("redis", new RedisHealthCheck("localhost"))` |
+| a `Closed` | put the route outside of it |
+| a fallback policy of ASP.NET | `new Open(new EveryoneAccess(), new Get("/health", …))` |
+| `Https`, and the hoster asks over HTTP | `.Unredirected()` behind the route. Its path can't have a parameter |
+| a `RequestLimit` | `.Unlimited()` behind the route |
 
-If a class has two methods with the same name, one with `cancel` and one without, C# can't choose between them. Write a
-lambda in that case. If your method returns a `ValueTask`, turn it into a `Task` with `.AsTask()`.
+**If you forget `.Unredirected()`, a hoster over HTTP gets a 307.** Some hosters take that for a healthy app, even if the
+check fails.
 
-As the app grows, you can move a check into its own class. `IDatabase` is an interface that we wrote ourselves:
+What you check depends on what your hoster does when it gets a 503:
 
-```csharp
-public sealed class DatabaseHealthCheck(IDatabase database)
-    : HealthCheckEnvelope(cancel => database.Answers(cancel));
-```
-
-```csharp
-new Health("/ready")
-    .Check("database", new DatabaseHealthCheck(database))
-```
-
-A check fails if it throws an exception or takes too long. The answer only says `Healthy`, `Degraded` or `Unhealthy`. You
-find the name of the check and the reason in the log.
-
-`HealthCheckEnvelope` is in `AspDeck.Check`. `HealthCheckTimeout`, the feature behind `.Within(…)`, is in `AspDeck.Feature`.
-
-**If you add a check with `AddHealthChecks` of ASP.NET, it counts for every `Health`**, including the one at
-`/health`. If you only want a check at one path, add it to the `Health` of that path. If a check has its own time limit,
-`.Within(…)` doesn't change it.
-
-In these cases, the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md):
-
-- Two `Health` have the same path.
-- Two checks in one `Health` have the same name.
-- The time limit is zero or above 49 days.
-
-Which checks you add to a path depends on what your hoster does when it gets a 503 there:
-
-| What the hoster does | Which checks to add |
+| What the hoster does | What to check |
 | --- | --- |
-| restarts the app, like a `livenessProbe` of Kubernetes | none, or only checks for problems that a restart fixes |
-| sends visitors to another server, like a `readinessProbe` | checks for problems that only affect one server, such as a full disk |
-| sends you an email | all of them, including the database |
+| restarts the app, like a `livenessProbe` of Kubernetes | nothing, or only problems that a restart fixes |
+| sends visitors to another server, like a `readinessProbe` | problems that only affect one server, such as a full disk |
+| sends you an email | everything, including the database |
 
-If the database is down, a restart doesn't fix it. It only
-[takes your app down as well](adr/0026-a-hoster-asks-at-health.md).
+If the database is down, a restart doesn't fix it. It only takes your app down as well.
 
 This is what you set at the hoster:
 
 | Setting | Value |
 | --- | --- |
-| address | `/health` or your own path, over HTTP or HTTPS. `Https` doesn't redirect it |
-| time limit | two seconds more than your checks have. The app then answers in time, and you find the reason in the log |
+| address | the path of your route, over HTTP or HTTPS |
+| time limit | two seconds more than your check has, so the app answers in time |
 | host | a host from your setting `AllowedHosts`. With any other host, the app answers 400 |
-
-Anyone can call these paths. If several requests come in at the same time, the checks only run once for all of them. They
-keep running even if one of the callers disconnects.
-
-If a check ignores `cancel`, it keeps running after its time is over. Until it ends, AspDeck doesn't start it again at that
-path, and every new request sees it as failed right away.
 
 ## Limit requests
 
@@ -305,7 +321,7 @@ only sees the address of the proxy. With a [`ReverseProxy`](#behind-a-proxy), th
 | --- | --- |
 | a route, an unknown path, the `FallbackPage`, `/login` and `/logout` | yes |
 | a file of `StaticFiles` | no |
-| the path of a `Health` | no, so a hoster never gets 429 |
+| a route with `.Unlimited()`, such as the one for [your hoster](#let-the-hoster-in) | no |
 | the preflight request, which a browser sends before it calls the app from another website | no |
 | a redirect of `Https` | no |
 

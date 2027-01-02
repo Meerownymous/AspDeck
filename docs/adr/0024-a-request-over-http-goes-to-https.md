@@ -3,8 +3,8 @@
 ## Decision
 
 `Https` redirects each request over HTTP with status 307. It runs at the place `Https`, before everything except the
-error handling, the [proxy](0025-an-app-names-its-proxy.md) and [`/health`](0026-a-hoster-asks-at-health.md). It takes
-the first port that exists:
+error handling and the [proxy](0025-an-app-names-its-proxy.md). Only an
+[`Unredirected`](0026-a-hoster-asks-at-a-route.md) answers over HTTP. It takes the first port that exists:
 
 1. the setting `HTTPS_PORT`
 2. the lowest one among the HTTPS addresses of the app
@@ -21,7 +21,6 @@ An app also has to work if only its proxy has an HTTPS address.
 
 ## Consequences
 
-- Middleware at `BeforeFiles` never sees a request over HTTP.
 - A `POST` keeps its method and body, but the first try was unencrypted.
 - For a browser, a page over HTTP is another website. Its `POST` gets 403 from the [rule for a login by cookie or Basic
   Auth](0021-a-rule-says-which-requests-pass.md).

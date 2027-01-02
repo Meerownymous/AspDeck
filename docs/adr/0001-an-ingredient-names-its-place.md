@@ -20,8 +20,7 @@ A wrong order could break an app without a hint. In 0.6.0 a valid login gets 401
   [`AllowedOrigins`](0027-an-app-names-the-websites-that-may-call-it.md) let through. `BeforeLogin` sees the requests
   that no file answers. `BeforeRoute` knows the user, because `Login` checks access before it.
 - The error handling is at `OnError` and covers everything after it.
-  [Compression](0028-an-app-compresses-text-over-https.md), the [proxy](0025-an-app-names-its-proxy.md) and
-  [`/health`](0026-a-hoster-asks-at-health.md) come next.
+  [Compression](0028-an-app-compresses-text-over-https.md) and the [proxy](0025-an-app-names-its-proxy.md) come next.
 - Files come before [route and login](0022-a-file-goes-ahead-of-the-login.md), so they are open to everyone.
 - Ingredients at the same place have no order. Only the [routes always go first](0054-an-app-builds-its-routes-last.md).
 - The order does matter for ASP.NET log targets added by hand: [ADR 0014](0014-a-log-goes-to-named-targets.md).
