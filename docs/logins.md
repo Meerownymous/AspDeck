@@ -536,7 +536,7 @@ If you use a policy of ASP.NET that checks a role in its own function, the app c
 roles.
 
 When the user leaves the page, nobody needs the answer any more. Add `cancel` to your function and pass it on to the
-database. The database call then [stops together with the request](adr/0032-a-call-takes-its-cancellation-token.md):
+database. The database call then stops together with the request:
 
 ```csharp
 new Roles((user, cancel) => team.Roles(user.Id, cancel))

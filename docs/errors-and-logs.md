@@ -58,9 +58,9 @@ new OnError(
 )
 ```
 
-`InDevelopment()` and `InProduction()` limit a feature to one environment. For any other environment, use `In("Staging")`
-with its name. Without a feature, `OnError` logs each exception as an error. If two of these features apply in the same
-environment, the app [doesn't start](adr/0012-a-feature-changes-an-ingredient.md).
+`InDevelopment()` and `InProduction()` limit a feature to one environment. For any other environment, use
+`In("Staging")` with its name. Without a feature, `OnError` logs each exception as an error. If two of these features
+apply in the same environment, the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md).
 
 Features are in `AspDeck.Feature`, and `LogLevel` comes from `Microsoft.Extensions.Logging`.
 

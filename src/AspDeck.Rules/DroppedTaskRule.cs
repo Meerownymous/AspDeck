@@ -21,7 +21,7 @@ public sealed class DroppedTaskRule() : RuleEnvelope(
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "The app would never see a failure of the Task.",
-        helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0052-work-is-waited-for-or-stops-the-build.md"
+        helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0011-an-app-brings-its-analyzer.md"
     ),
     new OperationInspection<IObjectCreationOperation>(
         (context, creation, descriptor) =>

@@ -26,17 +26,16 @@ app lets a partner in, it keeps this protection.
 
 ## Consequences
 
-- Websites in [`AllowedOrigins`](0027-an-app-names-the-websites-that-may-call-it.md) pass, some [only without a
-  login](0035-a-named-website-may-call-without-cookies.md).
+- Websites in [`AllowedOrigins`](0027-an-app-names-the-websites-that-may-call-it.md) pass, some
+  [only without a login](0035-a-named-website-may-call-without-cookies.md).
 - It covers open routes and `/logout`, but skips a route with `ShortCircuit`.
 - It runs after the login, so a provider's `POST` gets through.
-- If a proxy changes the `Host`, requests without `Sec-Fetch-Site` can get 403, unless the app [names
-  it](0025-an-app-names-its-proxy.md).
+- If a proxy changes the `Host`, requests without `Sec-Fetch-Site` can get 403, unless the app
+  [names it](0025-an-app-names-its-proxy.md).
 - It ignores the scheme of `Origin`, because a proxy may remove HTTPS. With an old browser, a page over HTTP then
   passes.
 - With any other login, or none, an `AllowedRequests` turns the check on.
-- The [function](0036-an-interface-names-a-concept.md) only sees what the check would refuse. For a stricter rule, write
-  a middleware.
+- The function only sees what the check would refuse. For a stricter rule, write a middleware.
 - Other websites can still call a `GET` that changes something, and open a WebSocket.
 
 ## Rejected

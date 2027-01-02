@@ -479,5 +479,4 @@ public async Task RefusesCountWithoutServer() =>
 
 `RamOrders` keeps the orders in memory. `Yield` runs the chain, and it comes from `Eluvion.UseCase`.
 
-[ADR 0050](adr/0050-a-package-answers-with-a-use-case.md) and
-[ADR 0057](adr/0057-a-common-outcome-has-a-usual-answer.md) explain the reasons.
+[ADR 0057](adr/0057-a-common-outcome-has-a-usual-answer.md) explains the reasons.

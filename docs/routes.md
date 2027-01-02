@@ -33,8 +33,8 @@ Add a `CancellationToken` to the parameters of your function. ASP.NET cancels it
 new Get("/orders", (CancellationToken cancel) => orders.All(cancel))
 ```
 
-Here `orders` passes the token on to the database. Your function can have other parameters too. If the read then throws an
-`OperationCanceledException`, you [won't see an error in the log](adr/0032-a-call-takes-its-cancellation-token.md).
+Here `orders` passes the token on to the database. Your function can have other parameters too. If the read then throws
+an `OperationCanceledException`, you won't see an error in the log.
 
 ## Values from the body
 
@@ -311,8 +311,6 @@ You can also write your own answer and choose its status:
 public sealed class Gone() : CaseAnswerEnvelope(new EmptyCaseAnswer(410));
 ```
 
-[ADR 0049](adr/0049-a-route-names-an-answer-for-each-outcome.md) explains the reasons.
-
 ## A redirect, a file or a text with a status
 
 > **Ada:** As a user, I want to download my invoice.\
@@ -343,7 +341,6 @@ this, it's shorter to write a [function next to the other answers](#the-address-
 `Results<…>` and the result types come from `Microsoft.AspNetCore.Http.HttpResults`, and `TypedResults` comes from
 `Microsoft.AspNetCore.Http`. For a redirect, a file or a text, the
 [description](frontend.md#describe-the-routes-with-openapi) always says 200, even if the route sends another status.
-[ADR 0042](adr/0042-a-route-names-http-only-for-another-status-than-200.md) explains when to use which form.
 
 ## A list without a function
 
@@ -406,8 +403,7 @@ new Get("/orders.csv", new CsvHttpAnswer(orders.All()))
 The first function can have the same parameters as a route function. In the second function, you add what the answer needs
 to the endpoint, such as a filter. `HttpAnswerEnvelope` and `AsHttpAnswer` come from `AspDeck.Http`.
 
-If an answer fails while the app starts, the message
-[tells you which route it is](adr/0048-a-route-takes-its-answer-as-an-object.md). If your answer takes a record that a
+If an answer fails while the app starts, the message tells you which route it is. If your answer takes a record that a
 `Get` can't fill, the app doesn't start. The compiler doesn't warn you about it here.
 
 ## Missing and wrong values
@@ -453,7 +449,7 @@ new WebApp(
     new Url("http://localhost:5001"),
     // "small" instead of "Small", in requests and answers.
     new JsonRules(new CamelCaseEnums()),
-    new Routes(new OrderRoutes(orders))
+    new Routes(new Post("/orders", orders.Add))
 )
 ```
 
@@ -579,8 +575,7 @@ A `JsonBody` differs from a function in three details:
 | a value before the body can't be read | The 400 doesn't list the broken rules of the body. | The 400 lists them. |
 | the endpoint has your own filter, for example from an [`Intercepted`](middleware.md#a-ready-filter) | The filter runs, and the app sends the 400 after `next` returns. | The filter doesn't run. |
 
-[ADR 0051](adr/0051-aspnet-validates-a-json-body.md) and [ADR 0055](adr/0055-an-app-checks-every-rule.md) explain the
-reasons.
+[ADR 0055](adr/0055-an-app-checks-every-rule.md) explains the reasons.
 
 ## Groups
 
@@ -661,32 +656,3 @@ new WebApp(
 These changes have to happen before the app starts. If you change a group later, for example in a hosted service, nothing
 happens. If you change a single route later, you get an exception.
 [ADR 0054](adr/0054-an-app-builds-its-routes-last.md) explains the reasons.
-
-## A class for several routes
-
-> **Ada:** As a user, I want orders to work the same way in every app.\
-> **Dev:** As a developer, I want to reuse a part of one app in the next one.
-
-We put the routes into a class and give it a name. `IOrders` is our own interface, and it finds the orders:
-
-```csharp
-public sealed record NoSuchOrder(Guid Id);
-
-public interface IOrders
-{
-    Task<Order[]> All();
-    Task<OneOf<Order, NoSuchOrder>> Search(Guid id);
-}
-
-public sealed class OrderRoutes(IOrders orders) : RouteEnvelope(
-    new RouteGroup("/orders",
-        new Get("/", () => orders.All()),
-        new Get("/{id}")
-            .Taking(new RouteValue<Guid>("id"))
-            .Responding(orders.Search, new Ok200(), new NotFound404())
-    )
-);
-```
-
-Now an app can list `new OrderRoutes(orders)` in its `Routes`, next to other routes or inside a `Closed`. If your part
-contains more than routes, use an `IngredientEnvelope`.

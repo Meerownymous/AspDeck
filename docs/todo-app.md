@@ -278,4 +278,4 @@ its own factory and gets its own app, so no test sees the todos of another one.
 | [Use cases](use-cases.md) | more outcomes, how to send the address of a new object, a wish made from the path and the body |
 | [Eluvion](https://github.com/Meerownymous/Eluvion) | all kinds of steps |
 | [Tests](tests.md) | more about running the app in memory, and how to test with a logged-in user |
-| [Decision 0050](adr/0050-a-package-answers-with-a-use-case.md) | why the package works this way |
+| [Decision 0057](adr/0057-a-common-outcome-has-a-usual-answer.md) | why each outcome has a usual answer |

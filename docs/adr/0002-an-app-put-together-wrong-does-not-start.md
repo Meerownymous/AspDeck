@@ -7,15 +7,14 @@ An app does not start in twelve cases:
 - An ingredient needs another one that is missing, such as a login.
 - Two ingredients do what only one can do, such as error handling.
 - ASP.NET cannot call the function of a route, such as a `Get` with a record, or
-  [an answer](0048-a-route-takes-its-answer-as-an-object.md) fails.
-- A `Get` takes a [`JsonBody`](0049-a-route-names-an-answer-for-each-outcome.md).
+  [an answer](../routes.md#write-your-own-answer) fails.
+- A `Get` takes a [`JsonBody`](../routes.md#an-answer-for-each-outcome).
 - ASP.NET cannot read a path, such as `/orders/{id}/{id}`.
 - A login or a policy isn't ready when the app starts.
 - A `JoinedLogin` is empty.
 - A route that is open to everyone [takes a `User`](0006-a-route-takes-its-user-as-a-parameter.md).
-- A route answers the path of a login or of
-  [the description](0030-an-app-describes-its-routes.md).
-- A file [answers the path of a route](0038-a-file-leaves-a-fixed-path-to-its-route.md).
+- A route answers the path of a login or of [the description](0030-an-app-describes-its-routes.md).
+- A file [answers the path of a route](0022-a-file-goes-ahead-of-the-login.md).
 - ASP.NET would open a route in a `Closed`, for example because of `[AllowAnonymous]`, or
   [skip](0043-middleware-may-stand-around-routes.md) an `Intercepted`.
 - Something from this table is missing.
@@ -23,7 +22,7 @@ An app does not start in twelve cases:
 | Where | What is missing |
 | --- | --- |
 | `StaticFiles` | [the folder](0022-a-file-goes-ahead-of-the-login.md) |
-| `FallbackPage` | [the page](0023-an-unknown-path-gets-the-page.md) |
+| `FallbackPage` | [the page](../frontend.md#answer-unknown-paths-with-the-page) |
 | `.Except(…)`, `.Cached(…)` | the slash at the start of the path |
 | `ReverseProxy` | [an address](0025-an-app-names-its-proxy.md) |
 | `AllowedOrigins` | [an origin](0027-an-app-names-the-websites-that-may-call-it.md) |
@@ -35,7 +34,7 @@ The exception names the ingredients at fault.
 
 ## Why
 
-An app that started anyway could hide the mistake. In 0.6.0 a second `Cycle` never runs.
+An app that started anyway could hide the mistake.
 
 ## Consequences
 
