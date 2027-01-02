@@ -126,9 +126,11 @@ public sealed class CallbackPathsTests
             new TestedApp(
                 new Routes(
                     new Get("/login", new LoginAnswer(login)),
-                    new Post("/callback", new LoginCallbackAnswer(login)),
                     new Post("/logout", new LogoutAnswer(login)),
-                    new Get("/callback", new LogoutCallbackAnswer(login)),
+                    new RouteGroup("/callback",
+                        new Post("/", new LoginCallbackAnswer(login)),
+                        new Get("/", new LogoutCallbackAnswer(login))
+                    ),
                     new Closed(login)
                 )
             );
