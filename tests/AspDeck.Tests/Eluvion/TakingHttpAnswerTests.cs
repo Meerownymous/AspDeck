@@ -329,7 +329,7 @@ public sealed class TakingHttpAnswerTests
     [Fact]
     public void RefusesNumberForId() =>
         Assert.Equal(
-            ["CS1929"],
+            ["CS1503"],
             new CompilerErrors(
                 new OrderingCode(
                     """
@@ -342,8 +342,8 @@ public sealed class TakingHttpAnswerTests
         );
 
     [Theory]
-    [InlineData("new Ordering(orders).Taking(new JsonBody<Order>())", "CS1929")]
-    [InlineData("new Ordering(orders).Taking(new RouteValue<Guid>(\"id\"))", "CS1929")]
+    [InlineData("new Ordering(orders).Taking(new JsonBody<Order>())", "CS1503")]
+    [InlineData("new Ordering(orders).Taking(new RouteValue<Guid>(\"id\"))", "CS1503")]
     [InlineData("orders.Taking(new JsonBody<NewOrder>())", "CS1929")]
     public void RefusesMistakeAtCompileTime(string useCase, string error) =>
         Assert.Equal(

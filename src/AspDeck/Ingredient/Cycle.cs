@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using AspDeck.Feature;
+using AspDeck.Null;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -23,18 +24,19 @@ public sealed class Cycle : IngredientEnvelope
     private const int MAX_WAIT_HOURS = 1;
 
     private readonly string name;
-    private readonly Func<CancellationToken, Task> work;
+    private readonly Func<Func<CancellationToken, Task>> startAsWork;
     private readonly (TimeSpan[] Pauses, TimeProvider Clock) timing;
     private readonly (IFeature<FirstRuns>[] FirstRuns, IFeature<RunTimes>[] RunTimes, TurnFeature[] Turns) features;
 
     private Cycle(
         string name,
-        Func<CancellationToken, Task> work,
+        Func<Func<CancellationToken, Task>> startAsWork,
         (TimeSpan[] Pauses, TimeProvider Clock) timing,
         (IFeature<FirstRuns>[] FirstRuns, IFeature<RunTimes>[] RunTimes, TurnFeature[] Turns) features
     ) : base(
         new AsIngredient(builder =>
         {
+            var work = startAsWork();
             var startAsFirstRun = FirstRun(features.FirstRuns, builder.Environment);
             var waitAtFirst =
                 (CancellationToken cancel) =>
@@ -74,7 +76,7 @@ public sealed class Cycle : IngredientEnvelope
     )
     {
         this.name = name;
-        this.work = work;
+        this.startAsWork = startAsWork;
         this.timing = timing;
         this.features = features;
     }
@@ -90,7 +92,7 @@ public sealed class Cycle : IngredientEnvelope
         params IFeature<FirstRuns>[] features
     ) : this(
         name,
-        work,
+        () => work,
         ([pause], clock),
         (features, [], [])
     )
@@ -197,7 +199,7 @@ public sealed class Cycle : IngredientEnvelope
     /// </summary>
     public Cycle(string name, Func<CancellationToken, Task> work, TimeProvider clock) : this(
         name,
-        work,
+        () => work,
         ([], clock),
         ([], [], [])
     )
@@ -242,11 +244,62 @@ public sealed class Cycle : IngredientEnvelope
     { }
 
     /// <summary>
+    /// Cycle that uses the given clock and whose work is made when the app starts.
+    /// </summary>
+    public Cycle(
+        string name,
+        TimeSpan pause,
+        INonNull<Func<CancellationToken, Task>> work,
+        TimeProvider clock,
+        params IFeature<FirstRuns>[] features
+    ) : this(
+        name,
+        work.Value,
+        ([pause], clock),
+        (features, [], [])
+    )
+    { }
+
+    /// <summary>
+    /// Cycle whose work is made when the app starts.
+    /// </summary>
+    public Cycle(
+        string name,
+        TimeSpan pause,
+        INonNull<Func<CancellationToken, Task>> work,
+        params IFeature<FirstRuns>[] features
+    ) : this(
+        name,
+        pause,
+        work,
+        TimeProvider.System,
+        features
+    )
+    { }
+
+    /// <summary>
+    /// Cycle that uses the given clock, needs fixed times, and whose work is made when the app starts.
+    /// </summary>
+    public Cycle(string name, INonNull<Func<CancellationToken, Task>> work, TimeProvider clock) : this(
+        name,
+        work.Value,
+        ([], clock),
+        ([], [], [])
+    )
+    { }
+
+    /// <summary>
+    /// Cycle that needs fixed times and whose work is made when the app starts.
+    /// </summary>
+    public Cycle(string name, INonNull<Func<CancellationToken, Task>> work) : this(name, work, TimeProvider.System)
+    { }
+
+    /// <summary>
     /// The given cycle with more features.
     /// </summary>
     public Cycle(Cycle cycle, params IFeature<FirstRuns>[] features) : this(
         cycle.name,
-        cycle.work,
+        cycle.startAsWork,
         cycle.timing,
         ([.. cycle.features.FirstRuns, .. features], cycle.features.RunTimes, cycle.features.Turns)
     )
@@ -258,7 +311,7 @@ public sealed class Cycle : IngredientEnvelope
     // If there are two of these features, the last one wins.
     public Cycle(Cycle cycle, TurnFeature turns) : this(
         cycle.name,
-        cycle.work,
+        cycle.startAsWork,
         cycle.timing,
         (cycle.features.FirstRuns, cycle.features.RunTimes, [.. cycle.features.Turns, turns])
     )
@@ -270,7 +323,7 @@ public sealed class Cycle : IngredientEnvelope
     // If there are two of these features, the last one wins.
     public Cycle(Cycle cycle, IFeature<RunTimes> runTimes) : this(
         cycle.name,
-        cycle.work,
+        cycle.startAsWork,
         cycle.timing,
         (cycle.features.FirstRuns, [.. cycle.features.RunTimes, runTimes], cycle.features.Turns)
     )

@@ -459,6 +459,8 @@ public sealed class DatabaseAnswer(IDatabase database)
 
 `IDatabase` is our own interface, and `Ping` sends the database a small query.
 
+A use case can also run [without a request](cycles.md#let-a-use-case-do-the-work), for example every night.
+
 ## A test runs a use case without a server
 
 > **Ada:** As a user, I want the rules for my orders to still work in each new version.\

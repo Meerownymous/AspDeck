@@ -86,6 +86,7 @@ public sealed class TodoAsOutcome()
 | no value from the request, for a wish that is a `ValueTuple` | `new Get("/health", new DatabaseCheck(database).Taking())` |
 | a wish made from one value | `new TodoClosing(todos).Taking(new RouteValue<Guid>("id"), id => new TodoToClose(id))` |
 | a wish made from the path and the body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>(), (id, content) => new TodoEdit(id, content))` |
+| a use case every night, with a setting | `new Cycle("old todos", new TodoDeletion(todos).Taking(() => new TodosToDelete(settings.Value("Todos:Days", 365).Ranged(1, 3_650)))).DailyAt(new TimeOnly(3, 0), zone)` |
 | 201 with the header `Location` | `.Responding(todo => TypedResults.Created($"/todos/{todo.Id}", todo))` |
 | another answer to a refusal on one route | `.Responding(new Ok200(), new NotFound404())` |
 | another answer to a refusal in the whole app | `new RefusalAnswers(new AnswerTo<NoSuch>(new NotFound404()))` |
@@ -94,8 +95,8 @@ public sealed class TodoAsOutcome()
 | one answer for each outcome, in the same order | `.Responding(new Created201(), new Unprocessable422(), new Conflict409())` |
 | a use case in a test | `await new TodoCreation(todos).Yield(new NewTodo("Buy tea"))` |
 
-`TodoSearch`, `TodoClosing`, `TodoEditing` and `DatabaseCheck` are use cases like `TodoCreation`. `TodoToClose` and
-`TodoEdit` are records.
+`TodoSearch`, `TodoClosing`, `TodoEditing`, `TodoDeletion` and `DatabaseCheck` are use cases like `TodoCreation`.
+`TodoToClose`, `TodoEdit` and `TodosToDelete` are records.
 
 ## Rules
 
@@ -113,6 +114,8 @@ public sealed class TodoAsOutcome()
   compiles.
 - `Ok200`, `Created201` and `Unprocessable422` send the outcome as JSON. `NoContent204`, `NotFound404` and `Conflict409`
   have no body.
+- In a `Cycle`, `.Taking(…)` takes a function. The app calls it once, when it starts, and a wrong setting keeps the app from
+  starting. If the use case returns an `IRefusal`, the cycle logs an error.
 - If a value can't be read, the app returns 400, and the use case doesn't run.
 - If you use a `JsonBody` in a `Get` or `Delete`, the compiler warns you with `DECK1001_UnfillableRecord`, and the app
   doesn't start.
