@@ -11,6 +11,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Assets", "Assets", "{114E64
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspDeck.Rules", "src\AspDeck.Rules\AspDeck.Rules.csproj", "{AD564D0F-3BB9-4FA6-8515-0A34FB878639}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspDeck.Snippers", "src\AspDeck.Snippers\AspDeck.Snippers.csproj", "{9C34E531-AC2C-41E4-A012-0057704EC635}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspDeck.Azure", "src\AspDeck.Azure\AspDeck.Azure.csproj", "{F6599E65-D163-49E3-8AB6-E387FAE53A8F}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AspDeck.Azure.Tests", "tests\AspDeck.Azure.Tests\AspDeck.Azure.Tests.csproj", "{DD9D6129-FF6D-4AAE-8A5A-65E9530E95E6}"
@@ -51,6 +53,10 @@ Global
 		{AD564D0F-3BB9-4FA6-8515-0A34FB878639}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{AD564D0F-3BB9-4FA6-8515-0A34FB878639}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{AD564D0F-3BB9-4FA6-8515-0A34FB878639}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9C34E531-AC2C-41E4-A012-0057704EC635}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9C34E531-AC2C-41E4-A012-0057704EC635}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9C34E531-AC2C-41E4-A012-0057704EC635}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9C34E531-AC2C-41E4-A012-0057704EC635}.Release|Any CPU.Build.0 = Release|Any CPU
 		{F6599E65-D163-49E3-8AB6-E387FAE53A8F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{F6599E65-D163-49E3-8AB6-E387FAE53A8F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F6599E65-D163-49E3-8AB6-E387FAE53A8F}.Release|Any CPU.ActiveCfg = Release|Any CPU

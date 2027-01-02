@@ -487,6 +487,7 @@ If you are looking for something specific, one of these pages has it:
 | [Jobs](docs/jobs.md) | work that survives a restart |
 | [Tests](docs/tests.md) | how to test requests, users, jobs and turns |
 | [Middleware](docs/middleware.md) | the places where your own code can run, and how to run code around some routes |
+| [AspDeck.Snippers](src/AspDeck.Snippers/README.md) | a package that checks the layout of your routes in the build |
 | [Reference](docs/reference.md) | tables with all classes |
 | [Glossary](GLOSSARY.md) | the words we use |
 | [Decisions](docs/adr) | why things are the way they are |

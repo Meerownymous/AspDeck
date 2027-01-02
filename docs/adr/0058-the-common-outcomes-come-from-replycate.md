@@ -4,19 +4,8 @@ Amends [ADR 0057](0057-a-common-outcome-has-a-usual-answer.md).
 
 ## Decision
 
-`AspDeck.Eluvion` answers the outcomes of [Replycate](https://github.com/Meerownymous/Replycate):
-
-| Refusal | Status |
-| --- | --- |
-| `NoSuch` | 404 |
-| `Expired` | 410 |
-| `Unacceptable` | 422 |
-| `Forbidden` | 403 |
-| `Conflict`, `Incomplete` | 409 |
-| `TooMany` | 429 |
-| `Unavailable` | 503 |
-
-`Done` gets 200, `Created` 201 and `Accepted` 202.
+`AspDeck.Eluvion` answers the outcomes of [Replycate](https://github.com/Meerownymous/Replycate), which Eluvion brings
+along. `Incomplete` gets a 409, like `Conflict`.
 
 ## Why
 

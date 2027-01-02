@@ -388,8 +388,7 @@ public sealed class StaticFilesTests
                 [("wwwroot/teas/green/index.html", "<h1>Tea</h1>")],
                 new StaticFiles(),
                 new Routes(
-                    new RouteGroup(
-                        "/teas",
+                    new RouteGroup("/teas",
                         new RouteGroup("/green", new Get("/", () => "Green tea"))
                     )
                 )

@@ -8,11 +8,7 @@ A use case after `.Taking(…)` is an HTTP answer. It gives each outcome its usu
 new Post("/todos", new TodoCreation(todos).Taking(new JsonBody<NewTodo>()))
 ```
 
-| Outcome | Usual answer |
-| --- | --- |
-| a plain value | 200 with the value |
-| `Done`, `Created`, `Accepted` | 200, 201, 202 |
-| a refusal of [ADR 0058](0058-the-common-outcomes-come-from-replycate.md) | its status with its `Content()` |
+[The guide](../use-cases.md#the-usual-answer-to-an-outcome) lists them.
 
 An app replaces an answer, or adds one to an `IRefusal` of its own:
 

@@ -20,8 +20,7 @@ public sealed class GetTests
         using var app =
             new TestedApp(
                 new Routes(
-                    new Get(
-                        "/orders/{id}",
+                    new Get("/orders/{id}",
                         (Guid id) => new Order(id)
                     )
                 )
@@ -43,8 +42,7 @@ public sealed class GetTests
             await new HostAnswers(
                 new TestedApp(
                     new Routes(
-                        new Get(
-                            "/orders/{number}",
+                        new Get("/orders/{number}",
                             async (int number) =>
                             {
                                 await Task.Yield();

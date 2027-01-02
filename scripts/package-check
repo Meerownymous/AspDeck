@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Packs AspDeck and both packages of its rules, and builds the canary with them, to prove that every rule runs.
+#
+# A rule is proven by two files: docs/rules/ID.md is its page, and tests/AspDeck.Canary/ID.cs breaks it once.
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+version="0.0.0-check"
+# The physical path, for the compiler matches an .editorconfig to a source by it, and macOS links /var to /private/var.
+made="$(mktemp -d)"
+work="$(cd "${made:?mktemp made no folder}" && pwd -P)"
+trap 'rm -rf "$work"' EXIT
+export DOTNET_CLI_UI_LANGUAGE=en
+
+rules="$(cd "$repo/docs/rules" && ls DECK*.md | sed 's/\.md$//')"
+
+failed() {
+    echo "FAILED: $1" >&2
+    [ -z "${2:-}" ] || cat "$work/$2.log" >&2
+    exit 1
+}
+
+# A cache of its own keeps the packages of this check out of the cache of the machine.
+export NUGET_PACKAGES="$work/cache"
+
+# A copy of the sources keeps the restore and the build of this check out of the folders of the repo.
+mkdir "$work/sources"
+tar -C "$repo" --exclude bin --exclude obj -cf - .editorconfig Directory.Build.props snippers.exceptions \
+    src/AspDeck src/AspDeck.Rules src/AspDeck.Snippers |
+    tar -C "$work/sources" -xf -
+for project in AspDeck AspDeck.Snippers; do
+    dotnet pack "$work/sources/src/$project" --configuration Release --output "$work/packages" -p:Version="$version" > "$work/pack.log" 2>&1 ||
+        failed "$project was to pack" pack
+done
+
+# Sets up a project of its own with every breach, AspDeck and the given packages.
+project() {
+    local name="$1"
+    shift
+    mkdir "$work/$name"
+    cp "$repo"/tests/AspDeck.Canary/*.cs "$work/$name/"
+    echo 'root = true' > "$work/$name/.editorconfig"
+    {
+        echo '<Project Sdk="Microsoft.NET.Sdk">'
+        echo '  <PropertyGroup><TargetFramework>net10.0</TargetFramework>'
+        echo "  <RestoreAdditionalProjectSources>$work/packages</RestoreAdditionalProjectSources></PropertyGroup>"
+        echo '  <ItemGroup>'
+        for package in AspDeck "$@"; do
+            echo "    <PackageReference Include=\"$package\" Version=\"$version\" />"
+        done
+        echo '  </ItemGroup>'
+        echo '</Project>'
+    } > "$work/$name/$name.csproj"
+}
+
+builds() {
+    dotnet build "$work/$1" > "$work/$1.log" 2>&1 || failed "$1 was to build" "$1"
+}
+
+breaks() {
+    ! dotnet build "$work/$1" > "$work/$1.log" 2>&1 || failed "$1 built, so nothing stopped it" "$1"
+    ! grep -q "error CS" "$work/$1.log" || failed "$1 has a mistake of its own, so it doesn't prove a rule" "$1"
+}
+
+# The rule reports its own breach at the given severity, and nothing else reports it a second time.
+reports() {
+    # The summary at the end of the log repeats each report.
+    sed '/^Build \(FAILED\|succeeded\)/,$d' "$work/$1.log" > "$work/$1.reports"
+    grep -q "$2\.cs(.*: $3 $2:" "$work/$1.reports" || failed "$1 has no $3 $2 in $2.cs" "$1"
+    [ "$(grep -c ": \(error\|warning\) $2:" "$work/$1.reports")" = 1 ] || failed "$1 was to report $2 once" "$1"
+}
+
+# Says that the project stops with the given id.
+stops() {
+    breaks "$1"
+    grep -q "error $2:" "$work/$1.log" || failed "$1 was to end in $2" "$1"
+}
+
+project Harsh AspDeck.Snippers.Harsh
+breaks Harsh
+project Tolerant AspDeck.Snippers.Tolerant
+builds Tolerant
+project Raised AspDeck.Snippers.Tolerant
+{ echo '[*.cs]'; for rule in $rules; do echo "dotnet_diagnostic.$rule.severity = error"; done; } >> "$work/Raised/.editorconfig"
+breaks Raised
+for rule in $rules; do
+    reports Harsh "$rule" error
+    reports Tolerant "$rule" warning
+    reports Raised "$rule" error
+    echo "$rule fails the build with Harsh and warns with Tolerant"
+done
+
+project Alone
+builds Alone
+! grep -q "DECK2" "$work/Alone.log" || failed "AspDeck without a package of its rules was to report none of them" Alone
+
+project Both AspDeck.Snippers.Harsh AspDeck.Snippers.Tolerant
+stops Both DECK901_PackageChoice
+
+project Silenced AspDeck.Snippers.Harsh
+sed -i.bak 's|<TargetFramework>|<RunAnalyzers>false</RunAnalyzers><TargetFramework>|' "$work/Silenced/Silenced.csproj"
+stops Silenced DECK902_SkippedRules
+
+project Building AspDeck.Snippers.Harsh
+sed -i.bak 's|<TargetFramework>|<RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild><TargetFramework>|' "$work/Building/Building.csproj"
+stops Building DECK902_SkippedRules
