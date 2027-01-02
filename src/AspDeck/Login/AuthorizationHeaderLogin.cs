@@ -66,8 +66,7 @@ public sealed class AuthorizationHeaderLogin(
 
     private static void RefuseSharedCredentials(IServiceCollection services, KnownClient added)
     {
-        foreach (
-            var other in
+        foreach (var other in
             services
                 .Where(service => service.ServiceType == typeof(KnownClient))
                 .Select(service => service.ImplementationInstance)

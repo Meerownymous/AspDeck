@@ -20,8 +20,7 @@ public sealed class OperationNamingDocumentTransformer : IOpenApiDocumentTransfo
             new DescribedOperations(document)
                 .OrderBy(route => string.IsNullOrEmpty(route.Operation.OperationId))
                 .ToArray();
-        foreach (
-            var (operation, name) in
+        foreach (var (operation, name) in
             described
                 .Select(route => route.Operation)
                 .Zip(

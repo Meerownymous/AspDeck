@@ -69,8 +69,7 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
                 services
                     .GetRequiredService<IOptions<AuthorizationOptions>>()
                     .Value;
-            if (
-                new[] { options.DefaultPolicy, options.FallbackPolicy }
+            if (new[] { options.DefaultPolicy, options.FallbackPolicy }
                     .OfType<AuthorizationPolicy>()
                     .SelectMany(policy => policy.AuthenticationSchemes)
                     .Intersect(
@@ -87,8 +86,7 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
 
         private static void RefuseSecondLogin(EndpointBuilder endpoint)
         {
-            if (
-                endpoint.Metadata
+            if (endpoint.Metadata
                     .OfType<ILogin>()
                     .Count() > 1
             )
@@ -99,8 +97,7 @@ public sealed class Closed(ILogin login, params IRoute[] routes) : RouteEnvelope
 
         private static void RefuseAllowAnonymous(EndpointBuilder endpoint)
         {
-            if (
-                endpoint.Metadata
+            if (endpoint.Metadata
                     .OfType<IAllowAnonymous>()
                     .Any()
             )

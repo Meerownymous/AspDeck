@@ -69,8 +69,7 @@ public sealed class ContentGivingCaseAnswer(ICaseAnswer inner, Func<Type, Type> 
 
     private static void NameContent(Type refusal, Type content, IList<object> metadata)
     {
-        foreach (
-            var described in
+        foreach (var described in
             metadata
                 .OfType<IProducesResponseTypeMetadata>()
                 .Where(described => described.Type == refusal)

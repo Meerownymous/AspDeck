@@ -58,8 +58,7 @@ public sealed class CallbackPaths(
     private static string UnsharedPath(Line line, string[] allowedMethods, IReadOnlyList<RouteEndpoint> routes)
     {
         var path = CheckedPath(line, allowedMethods, routes);
-        if (
-            routes
+        if (routes
                 .Where(route => IsPart(route, line) is false)
                 .Select(Path)
                 .Contains(path, StringComparer.OrdinalIgnoreCase)

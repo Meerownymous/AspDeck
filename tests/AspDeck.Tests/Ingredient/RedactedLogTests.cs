@@ -683,8 +683,7 @@ public sealed class RedactedLogTests
         const int TARGETS = 2;
         const int PERMUTATIONS_OF_FOUR = 4 * 3 * 2;
         var notes = new ConcurrentQueue<string>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new RedactedLog()
                     .Showing<Customer>(customer => customer.Id),

@@ -81,8 +81,7 @@ public sealed class ResponseCompressionTests
     public async Task CountsProtocolOfVisitorBehindProxy(string scheme, string encoding)
     {
         var answers = new List<string>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new IIngredient[] { new ReverseProxy("10.0.0.4"), new UncheckedReverseProxy() }
                 .SelectMany(proxy => new AllPermutations<IIngredient>(proxy, new ResponseCompression()))
         )
@@ -160,8 +159,7 @@ public sealed class ResponseCompressionTests
         const int PERMUTATIONS_OF_FIVE = 5 * 4 * 3 * 2;
         using var folder = new TempDirectory();
         var texts = new List<string>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new ResponseCompression().AlsoOverHttps(),
                 new StaticFiles(),

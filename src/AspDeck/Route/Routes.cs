@@ -73,8 +73,7 @@ public sealed class Routes(params IRoute[] routes) : IngredientEnvelope(
         {
             var sourceSnapshot = endpoints.DataSources.ToArray();
             inner.Map(endpoints);
-            foreach (
-                var source in
+            foreach (var source in
                 endpoints.DataSources
                     .Except(sourceSnapshot)
                     .ToArray()

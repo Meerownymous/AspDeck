@@ -26,8 +26,7 @@ public sealed class TakingNonNull<TWish, TOutcome>(
 {
     private static void ThrowIfRefused(TOutcome outcome)
     {
-        foreach (
-            var refusal in
+        foreach (var refusal in
             Enumerable
                 .Repeat(outcome, 1)
                 .OfType<IOneOf>()

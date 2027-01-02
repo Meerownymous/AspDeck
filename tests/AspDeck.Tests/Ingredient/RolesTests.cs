@@ -89,8 +89,7 @@ public sealed class RolesTests
         Task<string[]> LateRolesOf(User user) => Task.FromResult<string[]>([$"{user.Name} late"]);
         string[] ReadyRolesOf(User user) => [$"{user.Name} ready"];
         var statuses = new List<HttpStatusCode>();
-        foreach (
-            var (roles, role) in
+        foreach (var (roles, role) in
             new[]
             {
                 (new Roles(RolesOf), "ada True"),

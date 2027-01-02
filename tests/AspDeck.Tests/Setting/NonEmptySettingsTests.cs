@@ -13,8 +13,7 @@ public sealed class NonEmptySettingsTests
                 "shop",
                 new GivenSettings(("Name", ""), ("Countries:0", "DE"), ("Countries:1", ""), ("Teas:Green", ""))
             );
-        foreach (
-            var read in
+        foreach (var read in
             new Action[]
             {
                 () => settings.Value("Name"),

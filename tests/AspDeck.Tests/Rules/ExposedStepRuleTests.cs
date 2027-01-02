@@ -6,7 +6,7 @@ namespace AspDeck.Tests.Rules;
 public sealed class ExposedStepRuleTests
 {
     [Theory]
-    [InlineData("new Routes(new Get(\"/\", new Doubling().RetryingWhen(number => number > 1, attempts: 2).Taking(new QueryValue<int>(\"id\", 1))))", "RetryingWhen")]
+    [InlineData("new Routes(new Get(\"/\", new Doubling().Extended(new Unextending()).Taking(new QueryValue<int>(\"id\", 1))))", "Extended")]
     [InlineData("new Routes(new Get(\"/\", (int id) => new AsSeed<int>(id).Craft(new Doubled()).Craft(new Doubled())))", "Craft")]
     [InlineData("new Routes(new Get(\"/\", (int id) => orders.Count(new Doubled())))", "Doubled")]
     [InlineData("new Routes(new RouteGroup(\"/a\", new Get(\"/\", (int id) => new Doubling().Yield(id))))", "Yield")]

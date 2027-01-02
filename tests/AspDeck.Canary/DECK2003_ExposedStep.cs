@@ -1,13 +1,12 @@
-using System;
-using AspDeck.Eluvion;
+using System.Threading;
 using AspDeck.Route;
-using Eluvion;
-using Eluvion.UseCase;
+using Eluvion.Seed;
 
-public sealed class SaucerRoutes(IUseCase<ValueTuple, int> counting) : RouteEnvelope(
-    new Get("/saucers",
-        counting
-            .RetryingWhen(count => count == 0, attempts: 2)
-            .Taking()
+public sealed class SaucerRoutes() : RouteEnvelope(
+    new Get("/saucers/{size}",
+        (int size, CancellationToken cancel) =>
+            new AsSeed<int>(size)
+                .Craft(inches => inches * 2)
+                .Yield(cancel)
     )
 );

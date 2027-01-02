@@ -23,8 +23,7 @@ public sealed class RequiredLog() : IngredientEnvelope(
 
     private static void RefuseSilence(WebApplication app)
     {
-        if (
-            app.Services
+        if (app.Services
                 .GetServices<ILoggerProvider>()
                 .Any(provider =>
                     provider.CreateLogger(CATEGORY)
@@ -39,8 +38,7 @@ public sealed class RequiredLog() : IngredientEnvelope(
 
     private static void WarnOfLevel(WebApplication app)
     {
-        if (
-            app.Services
+        if (app.Services
                 .GetRequiredService<ILoggerFactory>()
                 .CreateLogger(CATEGORY)
                 .IsEnabled(LogLevel.Critical) is false

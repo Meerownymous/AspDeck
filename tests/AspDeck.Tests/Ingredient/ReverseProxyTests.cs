@@ -201,8 +201,7 @@ public sealed class ReverseProxyTests
         using var provider = new ProviderApp("ada");
         await provider.StartAsync();
         var answers = new List<Answer>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new ReverseProxy("10.0.0.4"),
                 new Https(),

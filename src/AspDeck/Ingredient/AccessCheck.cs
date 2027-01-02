@@ -18,8 +18,7 @@ public sealed class AccessCheck() : IngredientEnvelope(
 {
     private static void AddCheckBehindErrors(WebApplication app)
     {
-        if (
-            app.Services
+        if (app.Services
                 .GetRequiredService<IServiceProviderIsService>()
                 .IsService(typeof(IAuthenticationSchemeProvider))
         )

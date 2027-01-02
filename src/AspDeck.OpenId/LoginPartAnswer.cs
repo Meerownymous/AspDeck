@@ -34,8 +34,7 @@ public sealed class LoginPartAnswer(ILogin login, string answerName, IHttpAnswer
 {
     private static void RefuseClosed(EndpointBuilder route, string answerName)
     {
-        if (
-            route.Metadata
+        if (route.Metadata
                 .OfType<ILogin>()
                 .Any()
         )
@@ -46,8 +45,7 @@ public sealed class LoginPartAnswer(ILogin login, string answerName, IHttpAnswer
 
     private static void RefuseUnknownLogin(IServiceProvider services, string scheme)
     {
-        if (
-            services
+        if (services
                 .GetKeyedServices<string>(scheme)
                 .Any() is false
         )

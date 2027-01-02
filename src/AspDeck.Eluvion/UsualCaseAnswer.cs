@@ -87,8 +87,7 @@ public sealed class UsualCaseAnswer : ICaseAnswer
 
     private static void RefuseSecondGoodCase(Type[] cases)
     {
-        if (
-            cases
+        if (cases
                 .Where(declared => declared.IsAssignableTo(typeof(IRefusal)) is false)
                 .Where(declared => declared.Assembly != typeof(IRefusal).Assembly)
                 .Take(2)

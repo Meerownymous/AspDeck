@@ -54,8 +54,7 @@ public sealed class PathJoiningDocumentTransformer : IOpenApiDocumentTransformer
 
     private static void LogEqualRoutes(IEnumerable<ApiDescription> routes, ILogger log)
     {
-        foreach (
-            var equalRoutes in
+        foreach (var equalRoutes in
             routes
                 .GroupBy(
                     route => $"{route.HttpMethod} /{WithoutNames($"{route.RelativePath}").TrimEnd('/')}",
@@ -92,8 +91,7 @@ public sealed class PathJoiningDocumentTransformer : IOpenApiDocumentTransformer
 
     private static void RenameValues(OpenApiOperation operation, Dictionary<string, string> newNames)
     {
-        foreach (
-            var value in
+        foreach (var value in
             new[] { operation.Parameters }
                 .OfType<IList<IOpenApiParameter>>()
                 .SelectMany(values => values)

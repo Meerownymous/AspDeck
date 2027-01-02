@@ -265,8 +265,7 @@ public sealed class RequestCheckTests
                     {
                         request.Request.Method = method;
                         request.Request.Headers.Origin = origin;
-                        foreach (
-                            var (name, value) in
+                        foreach (var (name, value) in
                             new[] { ("Content-Type", contentType), ("Cookie", cookie), ("Authorization", authorization) }
                                 .Where(header => header.Item2.Length > 0)
                         )

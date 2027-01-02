@@ -20,8 +20,7 @@ public sealed class LogTests
     {
         const int PERMUTATIONS_OF_THREE = 3 * 2;
         var messages = new ConcurrentQueue<string>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new Url("http://localhost:5001"),
                 new Routes(new Get("/hello", () => "Hello!")),
@@ -122,8 +121,7 @@ public sealed class LogTests
     {
         const int PERMUTATIONS_OF_THREE = 3 * 2;
         var messages = new ConcurrentQueue<string>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new Url("http://localhost:5001"),
                 new AsIngredient(builder =>

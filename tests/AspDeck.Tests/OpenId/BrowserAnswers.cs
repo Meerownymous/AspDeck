@@ -66,8 +66,7 @@ public sealed class BrowserAnswers(IHost app, IHost provider, CookieContainer co
             cookies.GetCookieHeader(url)
         );
         var response = await client.SendAsync(request, CancellationToken.None);
-        foreach (
-            var cookie in
+        foreach (var cookie in
             response.Headers
                 .Where(header => header.Key == "Set-Cookie")
                 .SelectMany(header => header.Value)

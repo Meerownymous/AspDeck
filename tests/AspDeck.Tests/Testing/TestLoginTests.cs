@@ -44,8 +44,7 @@ public sealed class TestLoginTests
     {
         const int PERMUTATIONS_OF_THREE = 3 * 2;
         var statuses = new List<HttpStatusCode>();
-        foreach (
-            var ingredients in
+        foreach (var ingredients in
             new AllPermutations<IIngredient>(
                 new TestLogin("ada", role),
                 new Routes(new Get("/drafts", [Authorize(Roles = "editor")] () => "Green tea")),

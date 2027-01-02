@@ -66,8 +66,7 @@ public sealed class StaticFiles(params IFeature<StaticFileOptions>[] features) :
 
     private static void RefuseHiddenRoute(WebApplication app, StaticFileOptions options)
     {
-        foreach (
-            var hidden in
+        foreach (var hidden in
             new FileHiddenRoutes(
                 app.Services
                     .GetRequiredService<EndpointDataSource>()

@@ -148,8 +148,7 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
         start.RegisterCompilationEndAction(end =>
         {
             if (apps.Any() && hiddenAnswers.IsEmpty && answered.Any(IsOpen) is false)
-                foreach (
-                    var (open, place) in
+                foreach (var (open, place) in
                     openRefusals
                         .Where(open => IsOpen(open.Refusal) is false)
                         .Where(open => answered.Any(known => Answers(known, open.Refusal, end.Compilation)) is false)
