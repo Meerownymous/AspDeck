@@ -9,7 +9,7 @@ namespace Todos.UseCases;
 /// Saves a new todo, or refuses a blank title.
 /// </summary>
 public sealed class TodoCreation(ITodos todos)
-    : UseCaseEnvelope<NewTodo, OneOf<Todo, Unacceptable>>(wish =>
+    : UseCaseEnvelope<NewTodo, OneOf<Created<Todo>, Unacceptable>>(wish =>
         wish
             .VerifiedAgainst(new BlankTitle())
             .Craft(new WishAsTodo())

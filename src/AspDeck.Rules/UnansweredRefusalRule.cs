@@ -7,24 +7,23 @@ using Microsoft.CodeAnalysis.Operations;
 namespace AspDeck.Rules;
 
 /// <summary>
-/// Analyzer that reports an error if a route leaves a refusal without an answer.
+/// Analyzer that reports an error if a route leaves an outcome of its use case without an answer.
 /// </summary>
-// It only checks an app that is a single project. In any other app, only the start finds the missing answer.
+// It only looks for the answer to a refusal in an app that is a single project. In any other app, only the start finds that it is
+// missing.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
 {
     private readonly DiagnosticDescriptor descriptor =
         new DiagnosticDescriptor(
             id: "DECK1003_UnansweredRefusal",
-            title: "A refusal has no answer",
-            messageFormat:
-            "'{0}' has no answer. Name one at the route, or for the whole app: "
-            + "new RefusalAnswers(new AnswerTo<{0}>(new Conflict409())).",
+            title: "An outcome has no answer",
+            messageFormat: "'{0}' has no answer. {1}.",
             category: "AspDeck",
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true,
             description: "An app with such a route does not start.",
-            helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/use-cases.md#the-usual-answer-to-a-refusal",
+            helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/use-cases.md#the-usual-answer-to-an-outcome",
             customTags: WellKnownDiagnosticTags.CompilationEnd
         );
 
@@ -37,8 +36,43 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var smarts = Known(start.Compilation, "AspDeck.Eluvion.RespondingSmarts");
+            if (smarts.Count > 0)
+                CheckGoodCases(start);
             if (smarts.Count > 0 && start.Compilation.SourceModule.ReferencedAssemblySymbols.Any(KnowsAspDeck) is false)
                 Check(start, smarts);
+        });
+    }
+
+    private void CheckGoodCases(CompilationStartAnalysisContext start)
+    {
+        var httpAnswer = Known(start.Compilation, "AspDeck.IHttpAnswer");
+        var refusal = Known(start.Compilation, "Replycate.IRefusal");
+        var secondGoodCases = new ConcurrentQueue<Diagnostic>();
+        start.RegisterOperationAction(
+            found =>
+            {
+                var goodCases =
+                    Cases(found.Operation, httpAnswer)
+                        .Where(declared => IsOpen(declared) is false)
+                        .Where(declared => IsRefusal(declared, refusal) is false)
+                        .Where(declared => IsOfReplycate(declared) is false)
+                        .ToArray();
+                if (goodCases.Length > 1)
+                    secondGoodCases.Enqueue(
+                        Diagnostic.Create(
+                            descriptor,
+                            found.Operation.Syntax.GetLocation(),
+                            Code(goodCases[1]),
+                            $"The good outcome is '{Code(goodCases[0])}' already. Name an answer for each outcome with .Responding(…)"
+                        )
+                    );
+            },
+            OperationKind.Conversion
+        );
+        start.RegisterCompilationEndAction(end =>
+        {
+            foreach (var secondGoodCase in secondGoodCases)
+                end.ReportDiagnostic(secondGoodCase);
         });
     }
 
@@ -48,6 +82,7 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
         var app = Known(start.Compilation, "AspDeck.WebApp");
         var refusal = Known(start.Compilation, "Replycate.IRefusal");
         var caseAnswer = Known(start.Compilation, "AspDeck.ICaseAnswer");
+        var httpAnswer = Known(start.Compilation, "AspDeck.IHttpAnswer");
         var sources =
             Known(start.Compilation, "AspDeck.IIngredient", "AspDeck.IFeature`1", "AspDeck.IRoute", "AspDeck.ILogin");
         var apps = new ConcurrentQueue<ITypeSymbol>();
@@ -57,7 +92,8 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
             new ConcurrentQueue<ITypeSymbol>(
                 Known(
                     start.Compilation, "Replycate.NoSuch", "Replycate.Unacceptable",
-                    "Replycate.Forbidden", "Replycate.Conflict", "Replycate.Incomplete"
+                    "Replycate.Forbidden", "Replycate.Conflict", "Replycate.Incomplete",
+                    "Replycate.Expired", "Replycate.TooMany", "Replycate.Unavailable"
                 )
             );
         start.RegisterOperationAction(
@@ -65,6 +101,11 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
             {
                 switch (found.Operation)
                 {
+                    case IConversionOperation:
+                        foreach (var declared in Cases(found.Operation, httpAnswer))
+                            if (IsRefusal(declared, refusal))
+                                openRefusals.Enqueue((declared, found.Operation.Syntax.GetLocation()));
+                        break;
                     case IObjectCreationOperation { Type: INamedTypeSymbol created } when app.Contains(created):
                         apps.Enqueue(created);
                         break;
@@ -87,7 +128,8 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
             },
             OperationKind.ObjectCreation,
             OperationKind.Invocation,
-            OperationKind.TypeOf
+            OperationKind.TypeOf,
+            OperationKind.Conversion
         );
         start.RegisterSymbolAction(
             declaration =>
@@ -116,11 +158,33 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
                         Diagnostic.Create(
                             descriptor,
                             place,
-                            open.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)
+                            Code(open),
+                            $"Name one at the route, or for the whole app: new RefusalAnswers(new AnswerTo<{Code(open)}>(new Conflict409()))"
                         )
                     );
         });
     }
+
+    private static ImmutableArray<ITypeSymbol> Cases(IOperation operation, ImmutableHashSet<ITypeSymbol> httpAnswer) =>
+        operation is IConversionOperation
+        {
+            Type: { } target,
+            Operand.Type: INamedTypeSymbol { Name: "TakingHttpAnswer", Arity: 2 } answer
+        } && httpAnswer.Contains(target)
+            ? answer.TypeArguments[1] is INamedTypeSymbol { Name: "OneOf", ContainingNamespace.Name: "OneOf" } union
+                ? union.TypeArguments
+                : ImmutableArray.Create(answer.TypeArguments[1])
+            : ImmutableArray<ITypeSymbol>.Empty;
+
+    private static bool IsRefusal(ITypeSymbol declared, ImmutableHashSet<ITypeSymbol> refusal) =>
+        declared.AllInterfaces
+            .Append(declared)
+            .Any(refusal.Contains);
+
+    private static bool IsOfReplycate(ITypeSymbol declared) =>
+        declared.ContainingAssembly is { Name: "Replycate" };
+
+    private static string Code(ITypeSymbol declared) => declared.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
 
     private static bool Answers(ITypeSymbol known, ITypeSymbol refusal, Compilation compilation) =>
         compilation.ClassifyCommonConversion(known, refusal).IsIdentity

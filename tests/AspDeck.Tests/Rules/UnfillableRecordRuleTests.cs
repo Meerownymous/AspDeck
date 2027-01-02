@@ -31,6 +31,7 @@ public sealed class UnfillableRecordRuleTests
     [InlineData("new Get(\"/orders/{id}\").Taking(new RouteValue<Guid>(\"id\"), new JsonBody<NewOrder>()).Responding(Orders.Change, new Ok200())", "GET")]
     [InlineData("new Get(\"/{a}/{b}\").Taking(new RouteValue<int>(\"a\"), new JsonBody<NewOrder>(), new RouteValue<int>(\"b\"), new LoggedInUser(), new RouteValue<int>(\"a\")).Responding((a, order, b, user, c) => order.Item, new Ok200())", "GET")]
     [InlineData("new Get(\"/orders\", ordering.Taking(new JsonBody<NewOrder>()).Responding(new Ok200(), new NotFound404()))", "GET")]
+    [InlineData("new Get(\"/orders\", ordering.Taking(new JsonBody<NewOrder>()))", "GET")]
     [InlineData("new Delete(\"/orders/{id}\", ordering.Taking(new RouteValue<Guid>(\"id\"), new JsonBody<NewOrder>(), (id, order) => order).Responding(new Ok200(), new NotFound404()))", "DELETE")]
     [InlineData("new RouteGroup(\"/shop\", new Get(\"/orders\").Taking(new JsonBody<NewOrder>()).Responding(Orders.Item, new Ok200()))", "GET")]
     public void WarnsOfJsonBody(string route, string method)

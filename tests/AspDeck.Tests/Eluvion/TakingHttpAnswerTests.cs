@@ -15,7 +15,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
 
-public sealed class TakingUseCaseTests
+public sealed class TakingHttpAnswerTests
 {
     [Fact]
     public async Task HandsBodyToUseCase()

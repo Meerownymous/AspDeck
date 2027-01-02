@@ -13,12 +13,12 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1>> useCase,
         ICaseAnswer first
     )
         where TCase1 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new UsualCaseAnswer()
         );
@@ -28,13 +28,13 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2>> useCase,
         ICaseAnswer first
     )
         where TCase1 : IRefusal
         where TCase2 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new UsualCaseAnswer(),
             new UsualCaseAnswer()
@@ -45,13 +45,13 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2>> useCase,
         ICaseAnswer first,
         ICaseAnswer second
     )
         where TCase2 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new ContentGivingCaseAnswer(second),
             new UsualCaseAnswer()
@@ -62,14 +62,14 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
         ICaseAnswer first
     )
         where TCase1 : IRefusal
         where TCase2 : IRefusal
         where TCase3 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new UsualCaseAnswer(),
             new UsualCaseAnswer(),
@@ -81,14 +81,14 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
         ICaseAnswer first,
         ICaseAnswer second
     )
         where TCase2 : IRefusal
         where TCase3 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new ContentGivingCaseAnswer(second),
             new UsualCaseAnswer(),
@@ -100,14 +100,14 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>> useCase,
         ICaseAnswer first,
         ICaseAnswer second,
         ICaseAnswer third
     )
         where TCase3 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new ContentGivingCaseAnswer(second),
             new ContentGivingCaseAnswer(third),
@@ -119,7 +119,7 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
         ICaseAnswer first
     )
         where TCase1 : IRefusal
@@ -127,7 +127,7 @@ public static partial class RespondingSmarts
         where TCase3 : IRefusal
         where TCase4 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new UsualCaseAnswer(),
             new UsualCaseAnswer(),
@@ -140,7 +140,7 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
         ICaseAnswer first,
         ICaseAnswer second
     )
@@ -148,7 +148,7 @@ public static partial class RespondingSmarts
         where TCase3 : IRefusal
         where TCase4 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new ContentGivingCaseAnswer(second),
             new UsualCaseAnswer(),
@@ -161,7 +161,7 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
         ICaseAnswer first,
         ICaseAnswer second,
         ICaseAnswer third
@@ -169,7 +169,7 @@ public static partial class RespondingSmarts
         where TCase3 : IRefusal
         where TCase4 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new ContentGivingCaseAnswer(second),
             new ContentGivingCaseAnswer(third),
@@ -182,7 +182,7 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>> useCase,
         ICaseAnswer first,
         ICaseAnswer second,
         ICaseAnswer third,
@@ -190,7 +190,7 @@ public static partial class RespondingSmarts
     )
         where TCase4 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new ContentGivingCaseAnswer(second),
             new ContentGivingCaseAnswer(third),
@@ -203,7 +203,7 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
         ICaseAnswer first
     )
         where TCase1 : IRefusal
@@ -212,7 +212,7 @@ public static partial class RespondingSmarts
         where TCase4 : IRefusal
         where TCase5 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new UsualCaseAnswer(),
             new UsualCaseAnswer(),
@@ -226,7 +226,7 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
         ICaseAnswer first,
         ICaseAnswer second
     )
@@ -235,7 +235,7 @@ public static partial class RespondingSmarts
         where TCase4 : IRefusal
         where TCase5 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new ContentGivingCaseAnswer(second),
             new UsualCaseAnswer(),
@@ -249,7 +249,7 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
         ICaseAnswer first,
         ICaseAnswer second,
         ICaseAnswer third
@@ -258,7 +258,7 @@ public static partial class RespondingSmarts
         where TCase4 : IRefusal
         where TCase5 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new ContentGivingCaseAnswer(second),
             new ContentGivingCaseAnswer(third),
@@ -272,7 +272,7 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
         ICaseAnswer first,
         ICaseAnswer second,
         ICaseAnswer third,
@@ -281,7 +281,7 @@ public static partial class RespondingSmarts
         where TCase4 : IRefusal
         where TCase5 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new ContentGivingCaseAnswer(second),
             new ContentGivingCaseAnswer(third),
@@ -295,7 +295,7 @@ public static partial class RespondingSmarts
     /// </summary>
     [OverloadResolutionPriority(2)]
     public static IHttpAnswer Responding<TWish, TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-        this TakingUseCase<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
+        this TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>> useCase,
         ICaseAnswer first,
         ICaseAnswer second,
         ICaseAnswer third,
@@ -304,7 +304,7 @@ public static partial class RespondingSmarts
     )
         where TCase5 : IRefusal =>
         new RespondingHttpAnswer<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>(
-            useCase,
+            new TakingHttpAnswer<TWish, OneOf<TCase0, TCase1, TCase2, TCase3, TCase4, TCase5>>.Outcome(useCase),
             new ContentGivingCaseAnswer(first),
             new ContentGivingCaseAnswer(second),
             new ContentGivingCaseAnswer(third),

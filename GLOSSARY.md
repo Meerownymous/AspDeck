@@ -133,7 +133,7 @@ uses a case answer without a body, such as `NoContent204`.
 _Avoid_: HTTP result, status object
 
 **Usual answer**:
-The **Case answer** that the whole app gives to one kind of refusal, such as 404 to a `NoSuch`. A route can name
+The **Case answer** that the whole app gives to one kind of outcome, such as 404 to a `NoSuch`. A route can name
 another one.
 _Avoid_: default answer, global answer
 

@@ -11,7 +11,7 @@ new Get("/orders").Taking(new JsonBody<NewOrder>())
 ```
 
 [`DECK1002_DroppedTask`](0052-work-is-waited-for-or-stops-the-build.md) stops the build if your code drops a `Task`,
-and [`DECK1003_UnansweredRefusal`](0057-a-common-refusal-has-a-usual-answer.md) if a refusal has no answer.
+and [`DECK1003_UnansweredRefusal`](0057-a-common-outcome-has-a-usual-answer.md) if a refusal has no answer.
 
 Rules of style are in [`AspDeck.Snippers`](../../src/AspDeck.Snippers/README.md).
 

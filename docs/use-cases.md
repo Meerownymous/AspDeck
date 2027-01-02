@@ -48,7 +48,7 @@ The order of the answers matters: the first answer belongs to the first outcome 
 | Answer | What it sends |
 | --- | --- |
 | `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the outcome as JSON |
-| `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
+| `NoContent204`, `NotFound404`, `Conflict409`, `Unavailable503` | 204, 404, 409 or 503 without a body |
 | [your own answer](routes.md#your-own-value-or-answer), such as `Gone` | what you choose |
 
 | What happens | What the app answers |
@@ -88,37 +88,45 @@ Now the app doesn't compile until we add a third answer to the route:
 | a `OneOf` with two to six outcomes | one answer for each outcome, in the same order |
 | your own class that derives from `OneOfBase` | This doesn't work. Let the use case return the `OneOf` itself. |
 
-A [refusal of Eluvion](#the-usual-answer-to-a-refusal) doesn't need an answer at the route.
+If each outcome has a [usual answer](#the-usual-answer-to-an-outcome), you leave out `.Responding(…)`.
 
 If you write one answer for a whole `OneOf`, or one answer too many, your code doesn't compile. But the compiler can't see
 if two answers are in the wrong order. `.Responding(new NotFound404(), new Ok200())` compiles, and the client gets a 404 for
 an order that exists.
 
-## The usual answer to a refusal
+## The usual answer to an outcome
 
 > **Ada:** As a user, I want to read why the shop refuses my order.\
 > **Dev:** As a developer, I don't want to repeat the same 404 at each route.
 
-Eluvion brings along the package [Replycate](https://github.com/Meerownymous/Replycate), which has five refusals that most
-apps need. Each of them has a usual answer, so the route only says how it answers the result:
+Eluvion brings along the package [Replycate](https://github.com/Meerownymous/Replycate), which has the outcomes that most
+apps need. Each of them has a usual answer, and so has a plain value. The route then only says where the wish comes from:
 
 ```csharp
 // The use case returns a OneOf<Order, NoSuch<Guid>>.
 new Get("/orders/{id}",
     new OrderSearch(orders)
-        .Taking(new RouteValue<Guid>("id"))
         // 200 with the Order, or 404 with the id.
-        .Responding(new Ok200())
+        .Taking(new RouteValue<Guid>("id"))
 )
 ```
+
+| Good outcome | Usual answer |
+| --- | --- |
+| a plain value, such as an `Order` | 200 with the value as JSON |
+| `Done` | 200 without a body |
+| `Created<Order>` | 201 with the `Order` as JSON |
+| `Accepted<Guid>` | 202 with the `Guid` as JSON |
 
 | Refusal | Usual answer |
 | --- | --- |
 | `NoSuch` | 404 |
+| `Expired` | 410 |
 | `Unacceptable` | 422 |
 | `Forbidden` | 403 |
-| `Conflict` | 409 |
-| `Incomplete` | 409 |
+| `Conflict`, `Incomplete` | 409 |
+| `TooMany` | 429 |
+| `Unavailable` | 503 |
 
 The client gets the content of the refusal, and the
 [description of the app](frontend.md#describe-the-routes-with-openapi) lists it:
@@ -132,8 +140,13 @@ The client gets the content of the refusal, and the
 A content only sends what its declared class has. If you put a `PricedTea` into a `NoSuch<Tea>`, its price stays in the
 app.
 
-In the `OneOf`, the refusals come last. You name an answer for each outcome before them, or also for some of the
-refusals:
+A `OneOf` can have only one plain outcome, because the app can't tell which of two is the good one. For an `Order` beside
+a `RefusedCount`, name the answers.
+
+### Another answer on one route
+
+With `.Responding(…)`, a route names its own answers. If the refusals come last in the `OneOf`, you can leave out their
+answers:
 
 ```csharp
 // The use case returns a OneOf<Order, NoSuch<Guid>, Conflict>.
@@ -194,12 +207,13 @@ new RefusalAnswers(
 
 | What is missing | What happens |
 | --- | --- |
-| the answer to an outcome that is no `IRefusal` | It doesn't compile. |
+| the answer to a second plain outcome, without `.Responding(…)` | The app doesn't start, and the analyzer reports the error `DECK1003_UnansweredRefusal`. |
+| the answer to a plain outcome, in `.Responding(…)` | It doesn't compile. |
 | the answer to an `IRefusal` of your own | The app doesn't start, and the analyzer reports the error `DECK1003_UnansweredRefusal`. |
 
-The analyzer only checks an app that is a single project. If the project references another one that uses AspDeck, a
-missing answer only shows when the app starts. The same goes if your code takes an ingredient, a route or a login as a
-parameter, or registers an `ICaseAnswer` itself.
+The analyzer only looks for the answer to an `IRefusal` in an app that is a single project. If the project references
+another one that uses AspDeck, a missing answer only shows when the app starts. The same goes if your code takes an
+ingredient, a route or a login as a parameter, or registers an `ICaseAnswer` itself.
 
 ## A function sends the address of a new order
 
@@ -401,6 +415,50 @@ new Put("/orders/{id}",
 values, in the order of `.Taking(…)`. If the app refuses one of them, neither the function nor the use case runs. If you
 have many values, it's often clearer to put them into one record in the body.
 
+## A hoster asks if the app works
+
+> **Ada:** As a user, I want the shop to come back by itself after a failure.\
+> **Dev:** As a developer, I want a check of the database that reads like every other route.
+
+The route for your [hoster](production.md#health-checks) can also run a use case. The check needs nothing from the
+request, so `.Taking()` is empty:
+
+```csharp
+new Get("/health",
+    new DatabaseCheck(database)
+        // 200 without a body, or 503 with the text.
+        .Taking()
+).Unredirected()
+    .Unlimited()
+```
+
+The wish is an empty `ValueTuple`. If the database throws or needs more than three seconds, the outcome is an
+`Unavailable`:
+
+```csharp
+public sealed class DatabaseCheck(IDatabase database)
+    : UseCaseEnvelope<ValueTuple, OneOf<Done, Unavailable>>(wish =>
+        wish.CraftOrElse(
+            new DatabaseAnswer(database),
+            (Exception _) =>
+                new Unavailable("The database does not answer.")
+        )
+    );
+
+public sealed class DatabaseAnswer(IDatabase database)
+    : CraftEnvelope<ValueTuple, Done>(async (_, cancel) =>
+    {
+        await database.Ping(cancel)
+            .WaitAsync(
+                TimeSpan.FromSeconds(3),
+                cancel
+            );
+        return new Done();
+    });
+```
+
+`IDatabase` is our own interface, and `Ping` sends the database a small query.
+
 ## A test runs a use case without a server
 
 > **Ada:** As a user, I want the rules for my orders to still work in each new version.\
@@ -419,4 +477,4 @@ public async Task RefusesCountWithoutServer() =>
 `RamOrders` keeps the orders in memory. `Yield` runs the chain, and it comes from `Eluvion.UseCase`.
 
 [ADR 0050](adr/0050-a-package-answers-with-a-use-case.md) and
-[ADR 0057](adr/0057-a-common-refusal-has-a-usual-answer.md) explain the reasons.
+[ADR 0057](adr/0057-a-common-outcome-has-a-usual-answer.md) explain the reasons.

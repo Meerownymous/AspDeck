@@ -14,8 +14,14 @@ namespace AspDeck.Eluvion;
 /// Answer that gets the content of a refusal instead of the refusal.
 /// </summary>
 // Any other value stays as it is. The content only shows what its declared class has.
-public sealed class ContentGivingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
+public sealed class ContentGivingCaseAnswer(ICaseAnswer inner, Func<Type, Type> classAsDeclared) : ICaseAnswer
 {
+    /// <summary>
+    /// Answer to a refusal of the class that the route declares.
+    /// </summary>
+    public ContentGivingCaseAnswer(ICaseAnswer inner) : this(inner, declared => declared)
+    { }
+
     public IResult Result<T>(T value) =>
         Enumerable
             .Repeat(value, 1)
@@ -23,7 +29,7 @@ public sealed class ContentGivingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
             .Select(refusal =>
                 ContentResult(
                     refusal.Content(),
-                    Content(typeof(T))
+                    Content(classAsDeclared(typeof(T)))
                 )
             ).Concat(
                 Enumerable
@@ -33,7 +39,7 @@ public sealed class ContentGivingCaseAnswer(ICaseAnswer inner) : ICaseAnswer
 
     public void Describe<T>(EndpointBuilder endpoint)
     {
-        var content = Content(typeof(T));
+        var content = Content(classAsDeclared(typeof(T)));
         if (content == typeof(string))
             inner.Describe<string>(endpoint);
         else if (content == typeof(object))

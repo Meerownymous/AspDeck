@@ -116,6 +116,7 @@ Each of them is an `IEnumerable<TimeSpan>` of .NET, so you can also pass your ow
 | `RespondingHttpAnswer` | an answer for each of one to six outcomes |
 | `RespondingResultHttpAnswer` | a result of ASP.NET for each of one to six outcomes |
 | `RespondingMixedHttpAnswer` | a result of ASP.NET for the first of two to six outcomes, and an answer for each of the others |
+| `TakingHttpAnswer` | the usual answer to the outcome of a use case, in `AspDeck.Eluvion`. Its wish is nothing, a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
 | `OutcomelessHttpAnswer` | an answer without a body, after a method that returns nothing is done |
 | `OutcomeHttpAnswer` | the result that a function makes from an outcome |
 | `StatusListingHttpAnswer` | the result that a function makes from an outcome. It also lists each fixed status. |
@@ -144,7 +145,6 @@ another answer. Classes without a package here are in `AspDeck.Http`. You can al
 | `BodyExpectingValue` | another value. The app doesn't start if the HTTP method has no body. |
 | `IncompleteListRefusingValue` | another value that was read from JSON. It refuses a [null in a list](routes.md#a-null-in-a-list). |
 | `ProblemDescribingValue` | another value. OpenAPI describes its 400 with the list of errors. |
-| `TakingUseCase` | the outcome of a use case, in `AspDeck.Eluvion`. Its wish is a value, or [what a function makes](use-cases.md#a-wish-made-of-one-value) from one to five values. |
 
 A `MethodRequestValue` is the outcome of a method that takes such values. You give a route its values with `.Taking(…)`,
 which returns a `TakingRoute`. Then `.Responding(…)` returns a `RespondingRoute`.
@@ -161,7 +161,8 @@ Classes without a package here are in `AspDeck.Http`.
 | `JsonCaseAnswer` | a status you choose, with the value as JSON |
 | `EmptyCaseAnswer` | a status you choose, without a body |
 | `ContentCaseAnswer` | a status you choose, with a text as it is and everything else as JSON |
-| `UsualCaseAnswer` | the [usual answer](use-cases.md#the-usual-answer-to-a-refusal) to a refusal. It is in `AspDeck.Eluvion`, and a route uses it by itself. |
+| `UsualCaseAnswer` | the [usual answer](use-cases.md#the-usual-answer-to-an-outcome) to an outcome, or to each case of a `OneOf`. It is in `AspDeck.Eluvion`, and a route uses it by itself. |
+| `GoodCaseAnswer` | the usual answer to an outcome of a class that is no refusal. It is in `AspDeck.Eluvion`, and a route uses it by itself. |
 | `ContentGivingCaseAnswer` | another answer, with the content of a refusal instead of the refusal. It is in `AspDeck.Eluvion`, and a route uses it by itself. |
 | `BodyRefusingCaseAnswer` | the same as the answer you give it. If that answer has a body, the app doesn't start. |
 

@@ -8,6 +8,8 @@ public sealed class UnansweredRefusalRuleTests
 {
     [Theory]
     [InlineData("new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())", "SoldOut")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", ordering.Taking(new RouteValue<int>(\"id\")))", "SoldOut")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", sale.Taking(new RouteValue<int>(\"id\")))", "SoldOut<int>")]
     [InlineData("new WebApp(), sale.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())", "SoldOut<int>")]
     [InlineData("new WebApp(), sale.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<SoldOut<string>>(new Conflict409())", "SoldOut<int>")]
     [InlineData("new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<NoSuch>(new NotFound404())", "SoldOut")]
@@ -29,11 +31,38 @@ public sealed class UnansweredRefusalRuleTests
     [InlineData("new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<SoldOut>(new Conflict409())")]
     [InlineData("new WebApp(), sale.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<SoldOut>(new Conflict409())")]
     [InlineData("ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", search.Taking(new RouteValue<int>(\"id\")))")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", ordering.Taking(new RouteValue<int>(\"id\"))), new AnswerTo<SoldOut>(new Conflict409())")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200(), new Conflict409()))")]
     public void PassesOtherCode(string objects) =>
         Assert.Empty(
             new ReportedMessages(
                 new UnansweredRefusalRule(),
                 new RefusalCode(objects)
+            )
+        );
+
+    [Theory]
+    [InlineData("new Get(\"/{id}\", closing.Taking(new RouteValue<int>(\"id\")))")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", closing.Taking(new RouteValue<int>(\"id\")))")]
+    public void ReportsSecondGoodOutcome(string objects) =>
+        Assert.Equal(
+            ["'int' has no answer. The good outcome is 'string' already. Name an answer for each outcome with .Responding(…)."],
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(objects, "", "int")
+            )
+        );
+
+    [Theory]
+    [InlineData("new Get(\"/{id}\", closing.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200(), new Conflict409()))", "int")]
+    [InlineData("new Get(\"/{id}\", closing.Taking(new RouteValue<int>(\"id\")))", "Done")]
+    [InlineData("new Get(\"/{id}\", closing.Taking(new RouteValue<int>(\"id\")))", "Created<int>")]
+    public void PassesAnsweredGoodOutcome(string objects, string outcome) =>
+        Assert.Empty(
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(objects, "", outcome)
             )
         );
 
@@ -96,6 +125,9 @@ public sealed class UnansweredRefusalRuleTests
     [InlineData("Forbidden")]
     [InlineData("Conflict")]
     [InlineData("Incomplete")]
+    [InlineData("Expired")]
+    [InlineData("TooMany")]
+    [InlineData("Unavailable<int>")]
     [InlineData("Incomplete<int>")]
     public void PassesCommonRefusal(string refusal) =>
         Assert.Empty(
