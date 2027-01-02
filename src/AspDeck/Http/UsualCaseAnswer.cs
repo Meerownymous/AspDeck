@@ -10,9 +10,7 @@ namespace AspDeck.Http;
 /// <summary>
 /// Answer that the whole app gives to an outcome, or to each case of a OneOf.
 /// </summary>
-// A good outcome gets its answer from GoodCaseAnswer. A refusal gets its content with a 404 for NoSuch, 422 for Unacceptable, 403
-// for Forbidden, 409 for Conflict and Incomplete, 410 for Expired, 429 for TooMany and 503 for Unavailable, unless the app has its
-// own answer. It throws when its endpoint is built if a refusal has no answer or if two cases would be the good one.
+// It throws if a refusal has no answer, or if two cases could be the good one.
 public sealed class UsualCaseAnswer(Func<Type, Type> classAsDeclared) : ICaseAnswer
 {
     private readonly (Type Refusal, int Status)[] usualStatuses =

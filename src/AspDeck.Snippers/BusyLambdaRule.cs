@@ -7,7 +7,7 @@ using Snippers.Boilerplate;
 
 namespace AspDeck.Snippers;
 
-/// <summary>Rule that a lambda in the parts of an app only fills a wish, and never asks the memory.</summary>
+/// <summary>Rule that a lambda in the ingredients of an app only fills a wish, and never asks the memory.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BusyLambdaRule() : RuleEnvelope(
     "DECK2004_BusyLambda",

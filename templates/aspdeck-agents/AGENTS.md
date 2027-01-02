@@ -1,7 +1,7 @@
 # Working with AspDeck
 
 This project is a web app with [AspDeck](https://github.com/Meerownymous/AspDeck). You write such an app as a list of
-parts: you give objects to a `WebApp`, and it configures ASP.NET. If you need to call `builder` or `app`, do it in an
+ingredients: you give objects to a `WebApp`, and it configures ASP.NET. If you need to call `builder` or `app`, do it in an
 `AsIngredient`.
 
 ## AspDeck.Snippers
@@ -95,7 +95,7 @@ public sealed class Orders
 
 ## What belongs in the WebApp
 
-The parts say what the app does, when and for whom. A reader understands each line without opening a class. Only four
+The ingredients say what the app does, when and for whom. A reader understands each line without opening a class. Only four
 kinds of objects belong there:
 
 | Kind | Examples |

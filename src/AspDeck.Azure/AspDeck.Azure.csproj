@@ -2,6 +2,7 @@
 
     <!-- NuGet shows this page at the package, so its links are whole addresses. -->
     <PropertyGroup>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
 

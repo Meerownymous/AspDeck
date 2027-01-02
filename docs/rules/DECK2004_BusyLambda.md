@@ -36,5 +36,5 @@ It looks at everything you pass to a `WebApp`, and at what a class of yours pass
 
 - A lambda that fills the wish with values of the request or with settings
 - A function that answers a request, such as `new Get("/hello", () => "Hello")`, even with a decision or a block
-- A function in `.Responding(…)`, `Roles`, `OnError`, `LazyIngredient` or another part of AspDeck
+- A function in `.Responding(…)`, `Roles`, `OnError`, `LazyIngredient` or another class of AspDeck
 - A lambda in `.Taking(…)` that calls a method of your own, because the rule doesn't know what the method does

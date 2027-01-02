@@ -153,7 +153,9 @@ counts.
 
 | What happens | What the cycle does |
 | --- | --- |
-| the app is off or its server sleeps at 03:00 | it leaves this run out, and the next one comes at the next time |
+| the app is off at 03:00 | it leaves this run out, and the next one comes at the next time |
+| the server sleeps at 03:00 and wakes within an hour | it runs right away. If the next time is less than two hours after 03:00, it only waits for half of that time |
+| the server sleeps longer | it leaves this run out |
 | the work still runs when the next time comes | it leaves that time out |
 | the clock skips the time, such as 02:30 in Berlin in March | it runs at 03:30 on that day |
 | the time comes twice, such as 02:30 in Berlin in October | it runs at the first one. If the work runs in every hour of the day, it runs in both |

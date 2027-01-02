@@ -69,7 +69,7 @@ For any other folder or project, add `<None Include="dist/**" CopyToOutputDirect
 project, with the name of your folder.
 
 The app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md) in these cases, and the message names the
-part:
+ingredient:
 
 | Mistake | What to do |
 | --- | --- |
