@@ -60,6 +60,7 @@ public sealed class AppCode(string parts) : TextEnvelope(
                 Orders orders,
                 Apia.IMemory memory,
                 TimeProvider clock,
+                IBacklog<int> numbers,
                 IUseCase<Period, int> counting
             ) => new({{parts}});
         }
