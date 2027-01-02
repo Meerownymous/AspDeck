@@ -1,8 +1,7 @@
 using AspDeck.Feature;
-using AspDeck.Ingredient;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AspDeck.Eluvion;
+namespace AspDeck.Ingredient;
 
 /// <summary>
 /// Ingredient that sets the answers of the whole app to refusals.

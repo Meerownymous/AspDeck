@@ -11,11 +11,14 @@ public sealed class RefusalCode(string objects, string declarations, string refu
         #nullable enable annotations
         using System;
         using AspDeck;
+        using System.Threading.Tasks;
         using AspDeck.Eluvion;
+        using AspDeck.Feature;
         using AspDeck.Http;
         using AspDeck.Ingredient;
         using AspDeck.Route;
         using Eluvion;
+        using Eluvion.UseCase;
         using Microsoft.AspNetCore.Builder;
         using Microsoft.Extensions.DependencyInjection;
         using OneOf;
@@ -42,6 +45,9 @@ public sealed class RefusalCode(string objects, string declarations, string refu
                 IUseCase<int, OneOf<string, {{refusal}}>> closing
             ) =>
                 new object[] { {{objects}} };
+
+            private static Task<OneOf<string, SoldOut>> Found(int id) =>
+                Task.FromResult<OneOf<string, SoldOut>>(new SoldOut("tea"));
         }
         """
     )

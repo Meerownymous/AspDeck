@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace AspDeck.Rules;
 
 /// <summary>
-/// Analyzer that reports an error if a route leaves an outcome of its use case without an answer.
+/// Analyzer that reports an error if a route leaves an outcome of its function or use case without an answer.
 /// </summary>
 // It only looks for the answer to a refusal in an app that is a single project. In any other app, only the start finds that it is
 // missing.
@@ -35,11 +35,11 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(start =>
         {
-            var smarts = Known(start.Compilation, "AspDeck.Eluvion.RespondingSmarts");
-            if (smarts.Count > 0)
+            var answers = Known(start.Compilation, "AspDeck.Http.UsualCaseAnswer");
+            if (answers.Count > 0)
                 CheckGoodCases(start);
-            if (smarts.Count > 0 && start.Compilation.SourceModule.ReferencedAssemblySymbols.Any(KnowsAspDeck) is false)
-                Check(start, smarts);
+            if (answers.Count > 0 && start.Compilation.SourceModule.ReferencedAssemblySymbols.Any(KnowsAspDeck) is false)
+                Check(start);
         });
     }
 
@@ -52,7 +52,7 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
             found =>
             {
                 var goodCases =
-                    Cases(found.Operation, httpAnswer)
+                    Cases(found.Operation, httpAnswer, refusal)
                         .Where(declared => IsOpen(declared) is false)
                         .Where(declared => IsRefusal(declared, refusal) is false)
                         .Where(declared => IsOfReplycate(declared) is false)
@@ -76,9 +76,10 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
         });
     }
 
-    private void Check(CompilationStartAnalysisContext start, ImmutableHashSet<ITypeSymbol> smarts)
+    private void Check(CompilationStartAnalysisContext start)
     {
-        var answerTo = Known(start.Compilation, "AspDeck.Eluvion.AnswerTo`1");
+        var smarts = Known(start.Compilation, "AspDeck.Eluvion.RespondingSmarts");
+        var answerTo = Known(start.Compilation, "AspDeck.Feature.AnswerTo`1");
         var app = Known(start.Compilation, "AspDeck.WebApp");
         var refusal = Known(start.Compilation, "Replycate.IRefusal");
         var caseAnswer = Known(start.Compilation, "AspDeck.ICaseAnswer");
@@ -102,7 +103,7 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
                 switch (found.Operation)
                 {
                     case IConversionOperation:
-                        foreach (var declared in Cases(found.Operation, httpAnswer))
+                        foreach (var declared in Cases(found.Operation, httpAnswer, refusal))
                             if (IsRefusal(declared, refusal))
                                 openRefusals.Enqueue((declared, found.Operation.Syntax.GetLocation()));
                         break;
@@ -164,16 +165,53 @@ public sealed class UnansweredRefusalRule : DiagnosticAnalyzer
         });
     }
 
-    private static ImmutableArray<ITypeSymbol> Cases(IOperation operation, ImmutableHashSet<ITypeSymbol> httpAnswer) =>
-        operation is IConversionOperation
-        {
-            Type: { } target,
-            Operand.Type: INamedTypeSymbol { Name: "TakingHttpAnswer", Arity: 2 } answer
-        } && httpAnswer.Contains(target)
-            ? answer.TypeArguments[1] is INamedTypeSymbol { Name: "OneOf", ContainingNamespace.Name: "OneOf" } union
-                ? union.TypeArguments
-                : ImmutableArray.Create(answer.TypeArguments[1])
-            : ImmutableArray<ITypeSymbol>.Empty;
+    private static ImmutableArray<ITypeSymbol> Cases(
+        IOperation operation,
+        ImmutableHashSet<ITypeSymbol> httpAnswer,
+        ImmutableHashSet<ITypeSymbol> refusal
+    ) =>
+        operation is not IConversionOperation { Type: { } target } conversion
+            ? ImmutableArray<ITypeSymbol>.Empty
+            : conversion.Operand.Type is INamedTypeSymbol { Name: "TakingHttpAnswer", Arity: 2 } answer && httpAnswer.Contains(target)
+                ? CasesOf(answer.TypeArguments[1])
+                : IsRouteFunction(conversion, target)
+                    ? UsualCases(conversion, refusal)
+                    : ImmutableArray<ITypeSymbol>.Empty;
+
+    private static ImmutableArray<ITypeSymbol> UsualCases(
+        IConversionOperation function,
+        ImmutableHashSet<ITypeSymbol> refusal
+    )
+    {
+        var cases =
+            new[] { function.OperatorMethod?.ReturnType, function.Operand.Type }
+                .OfType<INamedTypeSymbol>()
+                .Select(declared => declared.DelegateInvokeMethod)
+                .OfType<IMethodSymbol>()
+                .Take(1)
+                .Select(call => Awaited(call.ReturnType))
+                .SelectMany(outcome => CasesOf(outcome))
+                .ToImmutableArray();
+        return
+            cases.Any(declared => IsRefusal(declared, refusal) || IsOfReplycate(declared))
+                ? cases
+                : ImmutableArray<ITypeSymbol>.Empty;
+    }
+
+    private static bool IsRouteFunction(IConversionOperation function, ITypeSymbol target) =>
+        target.SpecialType == SpecialType.System_Delegate
+        && function.Parent is IArgumentOperation { Parent: IObjectCreationOperation { Type.ContainingNamespace: { } home } }
+        && home.ToDisplayString() is "AspDeck.Route" or "AspDeck.Http";
+
+    private static ITypeSymbol Awaited(ITypeSymbol result) =>
+        result is INamedTypeSymbol { Name: "Task" or "ValueTask", Arity: 1 } task
+            ? task.TypeArguments[0]
+            : result;
+
+    private static ImmutableArray<ITypeSymbol> CasesOf(ITypeSymbol outcome) =>
+        outcome is INamedTypeSymbol { Name: "OneOf", ContainingNamespace.Name: "OneOf" } union
+            ? union.TypeArguments
+            : ImmutableArray.Create(outcome);
 
     private static bool IsRefusal(ITypeSymbol declared, ImmutableHashSet<ITypeSymbol> refusal) =>
         declared.AllInterfaces

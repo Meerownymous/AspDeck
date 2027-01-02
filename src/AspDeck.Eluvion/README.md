@@ -83,7 +83,7 @@ public sealed class TodoAsOutcome()
 | What you want | Code |
 | --- | --- |
 | a wish from the path | `new Get("/todos/{id}", new TodoSearch(todos).Taking(new RouteValue<Guid>("id")))` |
-| no value from the request, for a wish that is a `ValueTuple` | `new Get("/health", new DatabaseCheck(database).Taking())` |
+| no value from the request, for a wish that is a `ValueTuple` | `new Get("/health", (CancellationToken cancel) => new DatabaseCheck(database).Yield(new ValueTuple(), cancel))` |
 | a wish made from one value | `new TodoClosing(todos).Taking(new RouteValue<Guid>("id"), id => new(id))` |
 | a wish made from the path and the body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>(), (id, content) => new(id, content))` |
 | a use case every night, with a setting | `new Cycle("old todos", new TodoDeletion(todos).Taking(() => new(settings.Value("Todos:Days", 365).Ranged(1, 3_650)))).DailyAt(new TimeOnly(3, 0), zone)` |
@@ -103,7 +103,7 @@ Their wishes are records, and C# knows which one `new(…)` makes.
 - A use case takes one wish. It returns a plain value or a `OneOf` with two to six outcomes. You can't use a
   `OneOfBase`.
 - Without `.Responding(…)`, each outcome gets its usual answer. A plain value gets 200 as JSON.
-  The table below shows the outcomes of Replycate, which Eluvion brings along.
+  The table below shows the outcomes of Replycate, which AspDeck brings along.
 - The body is the content of the outcome as JSON. In a refusal, a text is sent as it is. `Done` has no body.
 - If a `OneOf` has two plain outcomes, such as a `Todo` and a `SoldOut` that is no `IRefusal`, name the answers with
   `.Responding(…)`. Without it, the compiler reports `DECK1003_UnansweredRefusal`, and the app doesn't start.

@@ -1,12 +1,11 @@
 using System.Collections.Concurrent;
-using AspDeck.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OneOf;
 using Replycate;
 
-namespace AspDeck.Eluvion;
+namespace AspDeck.Http;
 
 /// <summary>
 /// Answer that the whole app gives to an outcome, or to each case of a OneOf.
@@ -14,7 +13,7 @@ namespace AspDeck.Eluvion;
 // A good outcome gets its answer from GoodCaseAnswer. A refusal gets its content with a 404 for NoSuch, 422 for Unacceptable, 403
 // for Forbidden, 409 for Conflict and Incomplete, 410 for Expired, 429 for TooMany and 503 for Unavailable, unless the app has its
 // own answer. It throws when its endpoint is built if a refusal has no answer or if two cases would be the good one.
-public sealed class UsualCaseAnswer : ICaseAnswer
+public sealed class UsualCaseAnswer(Func<Type, Type> classAsDeclared) : ICaseAnswer
 {
     private readonly (Type Refusal, int Status)[] usualStatuses =
     [
@@ -30,6 +29,12 @@ public sealed class UsualCaseAnswer : ICaseAnswer
 
     private readonly ConcurrentDictionary<Type, Type[]> namesByRefusal = new();
 
+    /// <summary>
+    /// Answer to an outcome of the class that the route declares.
+    /// </summary>
+    public UsualCaseAnswer() : this(declared => declared)
+    { }
+
     public IResult Result<T>(T value) =>
         new ServiceResult(services =>
             Enumerable
@@ -37,23 +42,26 @@ public sealed class UsualCaseAnswer : ICaseAnswer
                 .OfType<IOneOf>()
                 .Select(outcome =>
                     AnswerOrThrow(
-                        Cases(typeof(T))[outcome.Index],
+                        Cases(classAsDeclared(typeof(T)))[outcome.Index],
                         services
                     ).Result(outcome.Value)
                 ).Concat(
                     Enumerable
                         .Repeat(value, 1)
                         .Select(outcome =>
-                            AnswerOrThrow(typeof(T), services)
-                                .Result(outcome)
+                            AnswerOrThrow(
+                                classAsDeclared(typeof(T)),
+                                services
+                            ).Result(outcome)
                         )
                 ).First()
         );
 
     public void Describe<T>(EndpointBuilder endpoint)
     {
-        RefuseSecondGoodCase(Cases(typeof(T)));
-        foreach (var declared in Cases(typeof(T)))
+        var cases = Cases(classAsDeclared(typeof(T)));
+        RefuseSecondGoodCase(cases);
+        foreach (var declared in cases)
             AnswerOrThrow(declared, endpoint.ApplicationServices)
                 .Describe<IRefusal>(endpoint);
     }
@@ -105,7 +113,7 @@ public sealed class UsualCaseAnswer : ICaseAnswer
             : outcome.Assembly == typeof(IOneOf).Assembly
                 ? outcome.GenericTypeArguments
                 : throw new InvalidOperationException(
-                    $"The outcome {Code(outcome)} derives from OneOfBase. Let the use case return the OneOf itself."
+                    $"The outcome {Code(outcome)} derives from OneOfBase. Return the OneOf itself."
                 );
 
     private static Type[] Names(Type refusal) =>

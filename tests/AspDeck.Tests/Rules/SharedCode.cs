@@ -10,7 +10,7 @@ public sealed class SharedCode() : TextEnvelope(
         """
         using System.Security.Claims;
         using AspDeck;
-        using AspDeck.Eluvion;
+        using AspDeck.Feature;
         using AspDeck.Http;
         using AspDeck.Ingredient;
         using Eluvion;

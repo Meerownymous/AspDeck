@@ -245,6 +245,21 @@ You can't use one function for a whole `OneOf`, because that doesn't compile. A 
 [an answer](#a-method-that-returns-nothing), because there is no value to give to a function. `TypedResults` comes from
 `Microsoft.AspNetCore.Http`.
 
+### The usual answer to an outcome
+
+AspDeck brings along the package [Replycate](https://github.com/Meerownymous/Replycate), which has the outcomes that most
+apps need. If your function returns one, the route knows the answer:
+
+```csharp
+// OneOf<Order, NoSuch<Guid>> Search(Guid id)
+// 200 with the order, or 404 with the id.
+new Get("/orders/{id}", (Guid id) => orders.Search(id))
+```
+
+It doesn't matter if the function returns a `Task`. This table shows [every usual answer](use-cases.md#the-usual-answer-to-an-outcome),
+and with `RefusalAnswers` you [change one for the whole app](use-cases.md#another-answer-for-the-whole-app). If an outcome
+has no answer, the app doesn't start. A function with any other result answers as in ASP.NET.
+
 ### A method that returns nothing
 
 If a method is `void` or returns a plain `Task`, give it one answer:

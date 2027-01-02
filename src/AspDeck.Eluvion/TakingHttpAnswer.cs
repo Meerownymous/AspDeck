@@ -33,14 +33,6 @@ public sealed class TakingHttpAnswer<TWish, TOutcome>(IRequestValue<TOutcome> ou
 public static partial class TakingSmarts
 {
     /// <summary>
-    /// Usual answer to the outcome of a use case that needs nothing from a request.
-    /// </summary>
-    public static TakingHttpAnswer<ValueTuple, TOutcome> Taking<TOutcome>(
-        this IUseCase<ValueTuple, TOutcome> useCase
-    ) =>
-        new TakingHttpAnswer<ValueTuple, TOutcome>(useCase, new EmptyRequestValue());
-
-    /// <summary>
     /// Usual answer to the outcome of the use case for a wish from a request.
     /// </summary>
     public static TakingHttpAnswer<TWish, TOutcome> Taking<TWish, TOutcome>(

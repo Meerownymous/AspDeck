@@ -158,7 +158,7 @@ new Routes(
 ```
 
 **Leave out `.Responding(…)` if the usual answers fit.** Each outcome of the package Replycate has one. It comes with
-Eluvion:
+AspDeck:
 
 | Outcome | Usual answer |
 | --- | --- |

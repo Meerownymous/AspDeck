@@ -13,6 +13,11 @@ public sealed class UnansweredRefusalRuleTests
     [InlineData("new WebApp(), sale.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())", "SoldOut<int>")]
     [InlineData("new WebApp(), sale.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<SoldOut<string>>(new Conflict409())", "SoldOut<int>")]
     [InlineData("new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200()), new AnswerTo<NoSuch>(new NotFound404())", "SoldOut")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", (int id) => OneOf<string, SoldOut>.FromT1(new SoldOut(\"tea\")))", "SoldOut")]
+    [InlineData("new WebApp(), new Post(\"/{id}\", (int id) => ordering.Yield(id))", "SoldOut")]
+    [InlineData("new WebApp(), new Put(\"/{id}\", async (int id) => await sale.Yield(id))", "SoldOut<int>")]
+    [InlineData("new WebApp(), new Patch(\"/{id}\", Found)", "SoldOut")]
+    [InlineData("new WebApp(), new Delete(\"/{id}\", new Func<int, ValueTask<SoldOut>>(id => default))", "SoldOut")]
     public void ReportsRefusalWithoutAnswer(string objects, string refusal) =>
         Assert.Equal(
             [
@@ -25,6 +30,24 @@ public sealed class UnansweredRefusalRuleTests
             )
         );
 
+    [Fact]
+    public void ReportsRefusalOfObjectThatConvertsToFunction() =>
+        Assert.Single(
+            new ReportedMessages(
+                new UnansweredRefusalRule(),
+                new RefusalCode(
+                    "new WebApp(), new Get(\"/sale\", new Sale())",
+                    """
+                    public sealed class Sale
+                    {
+                        public static implicit operator Func<Task<OneOf<string, SoldOut>>>(Sale sale) =>
+                            () => Task.FromResult<OneOf<string, SoldOut>>("tea");
+                    }
+                    """
+                )
+            )
+        );
+
     [Theory]
     [InlineData("new WebApp(), search.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200())")]
     [InlineData("new WebApp(), ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200(), new Conflict409())")]
@@ -34,6 +57,11 @@ public sealed class UnansweredRefusalRuleTests
     [InlineData("new WebApp(), new Get(\"/{id}\", search.Taking(new RouteValue<int>(\"id\")))")]
     [InlineData("new WebApp(), new Get(\"/{id}\", ordering.Taking(new RouteValue<int>(\"id\"))), new AnswerTo<SoldOut>(new Conflict409())")]
     [InlineData("new WebApp(), new Get(\"/{id}\", ordering.Taking(new RouteValue<int>(\"id\")).Responding(new Ok200(), new Conflict409()))")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", (int id) => search.Yield(id))")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", (int id) => ordering.Yield(id)), new AnswerTo<SoldOut>(new Conflict409())")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", (int id) => \"tea\")")]
+    [InlineData("new WebApp(), new Func<SoldOut>(() => new SoldOut(\"tea\"))")]
+    [InlineData("new WebApp(), new Get(\"/{id}\", (int id) => OneOf<string, int>.FromT0(\"tea\"))")]
     public void PassesOtherCode(string objects) =>
         Assert.Empty(
             new ReportedMessages(
@@ -45,6 +73,7 @@ public sealed class UnansweredRefusalRuleTests
     [Theory]
     [InlineData("new Get(\"/{id}\", closing.Taking(new RouteValue<int>(\"id\")))")]
     [InlineData("new WebApp(), new Get(\"/{id}\", closing.Taking(new RouteValue<int>(\"id\")))")]
+    [InlineData("new Get(\"/{id}\", (int id) => OneOf<string, int, NoSuch>.FromT1(1))")]
     public void ReportsSecondGoodOutcome(string objects) =>
         Assert.Equal(
             ["'int' has no answer. The good outcome is 'string' already. Name an answer for each outcome with .Responding(…)."],

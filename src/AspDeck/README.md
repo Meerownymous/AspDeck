@@ -109,6 +109,7 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | --- | --- |
 | pass values from the path and the query to a function | `new Get("/todos/{id}/tags", (Guid id, int page = 1) => todos.Tags(id, page))` |
 | pass a JSON body to a function | `new Put("/todos/{id}", (Guid id, NewTodo wish) => todos.Edit(id, wish))` |
+| answer 200 or 404, if the function returns a `OneOf<Todo, NoSuch>` | `new Get("/todos/{id}", (Guid id) => todos.Search(id))` |
 | get the logged-in user, inside a `Closed` | `new Get("/me", (User user) => user.Name)` |
 | call a method that returns nothing | `new Delete("/todos").Taking().Responding(todos.Clear, new NoContent204())` |
 | send 201 with the header `Location` | `new Post("/todos").Taking(new JsonBody<NewTodo>()).Responding(todos.Create, todo => TypedResults.Created($"/todos/{todo.Id}", todo))` |
@@ -153,7 +154,7 @@ Namespaces:
 - `AspDeck.Login`: `BasicAuthLogin`, `ApiKeyLogin`, `JoinedLogin`. `AspDeck.Access`: `RoleAccess`, `EveryoneAccess`. `AspDeck.Setting`:
   `AppSettings`
 - `AspDeck.Feature`: `CamelCaseEnums`, `NoLogging` and the other features
-- `Microsoft.Extensions.Hosting`: `RunAsync`. `OneOf`: `OneOf<…>`, whose package comes with AspDeck
+- `Microsoft.Extensions.Hosting`: `RunAsync`. `OneOf`: `OneOf<…>`. `Replycate`: `NoSuch`, `Conflict` and the other outcomes. Both packages come with AspDeck
 
 The app doesn't start in these cases, and the exception tells you why:
 
@@ -168,7 +169,7 @@ The package also has an analyzer. It reports:
 
 - `DECK1001_UnfillableRecord`, warning: a `Get` or `Delete` takes a record or a `Base64Body`, and has no body to fill it.
 - `DECK1002_DroppedTask`, error: a lambda of a `Cycle` or `Jobs` ignores a `Task`. Return it or await it.
-- `DECK1003_UnansweredRefusal`, error: with `AspDeck.Eluvion`, a route leaves an `IRefusal` of your app without an answer.
+- `DECK1003_UnansweredRefusal`, error: a route leaves an `IRefusal` of your app without an answer.
 
 What else you should know:
 
