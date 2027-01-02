@@ -32,12 +32,50 @@ public sealed class StrictJson() : IngredientEnvelope(
             options.TypeInfoResolver =
                 resolver
                     .WithAddedModifier(RequireStructValues)
+                    .WithAddedModifier(RefuseUnsetProperties)
                     .WithAddedModifier(RefuseIncompleteLists);
     }
 
     private static IEnumerable<IJsonTypeInfoResolver> Resolvers(JsonSerializerOptions options) =>
         new[] { options.TypeInfoResolver }
             .OfType<IJsonTypeInfoResolver>();
+
+    private static void RefuseUnsetProperties(JsonTypeInfo shape)
+    {
+        if (shape.Kind == JsonTypeInfoKind.Object && shape.Options.RespectNullableAnnotations)
+        {
+            var nullFree = new Lazy<JsonPropertyInfo[]>(() => NullFreeProperties(shape));
+            shape.OnDeserialized +=
+                record =>
+                {
+                    if (nullFree.Value.Any(property => IsNull(property, record)))
+                        throw UnsetRefusal(nullFree.Value.Where(property => IsNull(property, record)));
+                };
+        }
+    }
+
+    private static JsonException UnsetRefusal(IEnumerable<JsonPropertyInfo> unset)
+    {
+        var refusal = new JsonException("A property has no value.");
+        foreach (var property in unset)
+            refusal.Data[property.Name] = "The value is missing.";
+        return refusal;
+    }
+
+    private static JsonPropertyInfo[] NullFreeProperties(JsonTypeInfo shape) =>
+        new JsonFilledProperties(shape)
+            .Where(property => property.IsSetNullable is false && IsSetByConstructor(property) is false)
+            .ToArray();
+
+    private static bool IsSetByConstructor(JsonPropertyInfo property) =>
+        new NullFallback<JsonParameterInfo, bool>(
+            property.AssociatedParameter,
+            _ => true,
+            () => false
+        ).Value();
+
+    private static bool IsNull(JsonPropertyInfo property, object record) =>
+        property.Get is { } value && value(record) is not { };
 
     private static void RefuseIncompleteLists(JsonTypeInfo shape)
     {
