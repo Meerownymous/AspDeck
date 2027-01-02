@@ -210,7 +210,8 @@ new Get("/health",
 Without the package, use a method that returns a `OneOf`, and
 [an answer for each outcome](routes.md#an-answer-for-each-outcome).
 
-The client doesn't see the exception. Anyone can call this route, so keep the check small.
+The client doesn't see the exception, but a [`FailureLog`](use-cases.md#the-log-says-why-it-failed) can write its kind into
+the log. Anyone can call this route, so keep the check small.
 
 ### Use the health checks of ASP.NET
 

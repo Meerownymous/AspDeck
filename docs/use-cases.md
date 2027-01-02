@@ -467,6 +467,88 @@ public sealed class DatabaseAnswer(IDatabase database)
 
 `IDatabase` is our own interface, and `Ping` sends the database a small query.
 
+### The log says why it failed
+
+> **Ada:** As a user, I want somebody to find out quickly why the shop is down.\
+> **Dev:** As a developer, I want to see whether the password is wrong or the database is gone.
+
+The hoster only gets "The database does not answer." The reason belongs into the log. A `FailureLog` writes it there. We
+add it to the app and pass it to the use case:
+
+```csharp
+using AspDeck.Eluvion;
+
+var log = new FailureLog("database check");
+
+new WebApp(
+    new Url("http://localhost:5001"),
+    log,
+    new Routes(
+        new Get("/health",
+            new DatabaseCheck(database, log)
+                .Taking()
+        ).Unredirected()
+            .Unlimited()
+    )
+)
+```
+
+For the use case, the log is an effect that takes an exception. So the check keeps the exception for one more step:
+
+```csharp
+public sealed class DatabaseCheck(
+    IDatabase database, IEffect<Exception> log
+)
+    : UseCaseEnvelope<ValueTuple, OneOf<Done, Unavailable>>(wish =>
+        wish
+            .CraftOrElse(
+                new DatabaseAnswer(database),
+                (Exception failure) => failure
+            ).Effect(new LoggedFailure(log))
+            .Craft(new AnswerAsHealth())
+    );
+
+public sealed class LoggedFailure(IEffect<Exception> log)
+    : EffectEnvelope<OneOf<Done, Exception>>((answer, cancel) =>
+        answer.Match(
+            _ => Task.CompletedTask,
+            failure => log.Act(failure, cancel)
+        )
+    );
+
+public sealed class AnswerAsHealth()
+    : CraftEnvelope<
+        OneOf<Done, Exception>,
+        OneOf<Done, Unavailable>
+    >(answer =>
+        answer.MapT1(_ =>
+            new Unavailable("The database does not answer.")
+        )
+    );
+```
+
+`IEffect` is in `Eluvion`, and `EffectEnvelope` is in `Eluvion.Effect`. If the password is wrong, the log has this error:
+
+```text
+The database check failed: PostgresException 28P01
+```
+
+| What the line has | Example |
+| --- | --- |
+| the class of the exception and of each one inside it | `NpgsqlException, SocketException` |
+| the SQL state, if a database refused something | `28P01` for a wrong password in Postgres |
+
+**It never has the message of an exception**, because that can contain an address, a user or a password.
+
+| What happens | What you see |
+| --- | --- |
+| the `FailureLog` isn't in the app, and the check fails | The route returns 500. The log has an exception that tells you to add it, with the same kinds. |
+| the same `FailureLog` is in two apps, or its name is empty | The app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md). |
+| a check fails again and again | The log gets one line for each request. |
+
+In a test without an app, pass your own effect to the use case, such as
+`new AsEffect<Exception>(failure => failures.Add(failure))`.
+
 A use case can also run [without a request](cycles.md#let-a-use-case-do-the-work), for example every night.
 
 ## A test runs a use case without a server
