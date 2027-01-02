@@ -11,14 +11,14 @@ namespace AspDeck.Http;
 /// <summary>
 /// Value read from JSON that is refused with 400 if it is a list with a null in it.
 /// </summary>
-// It doesn't look into a record. A list of nullable structs may hold null.
-public sealed class NullItemRefusingValue<T>(IRequestValue<T> inner) : RequestValueEnvelope<T>(
+// The lists in a record don't count. A list of nullable structs may hold null.
+public sealed class IncompleteListRefusingValue<T>(IRequestValue<T> inner) : RequestValueEnvelope<T>(
     async request =>
         (
             await inner.Value(request)
         ).Match<OneOf<T, RefusedRequest>>(
             value =>
-                HoldsNull(value, request)
+                MissesValue(value, request)
                     ? new RefusedRequest(StatusCodes.Status400BadRequest)
                     : value,
             refused => refused
@@ -27,7 +27,7 @@ public sealed class NullItemRefusingValue<T>(IRequestValue<T> inner) : RequestVa
 )
     where T : notnull
 {
-    private static bool HoldsNull(T value, HttpContext request)
+    private static bool MissesValue(T value, HttpContext request)
     {
         var options =
             request.RequestServices
@@ -35,9 +35,9 @@ public sealed class NullItemRefusingValue<T>(IRequestValue<T> inner) : RequestVa
                 .Value.SerializerOptions;
         return
             options.RespectNullableAnnotations
-            && new NullItemChecks(
-                options.GetTypeInfo(typeof(T)),
-                []
-            ).Any(holdNull => holdNull([value]));
+            && new IncompleteLists(
+                value,
+                new NullFreeDepths(typeof(T), [], options)
+            ).Any();
     }
 }

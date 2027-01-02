@@ -8,7 +8,7 @@ namespace AspDeck;
 /// Properties of a record that get their value from JSON.
 /// </summary>
 // The property for unknown members is not one of them.
-public sealed class FilledProperties(JsonTypeInfo record) : IEnumerable<JsonPropertyInfo>
+public sealed class JsonFilledProperties(JsonTypeInfo record) : IEnumerable<JsonPropertyInfo>
 {
     public IEnumerator<JsonPropertyInfo> GetEnumerator() =>
         record.Properties

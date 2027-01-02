@@ -12,7 +12,7 @@ public sealed class JsonBody<T>() : RequestValueEnvelope<T>(
     new BodyExpectingValue<T>(
         nameof(JsonBody<>),
         new ProblemDescribingValue<T>(
-            new NullItemRefusingValue<T>(
+            new IncompleteListRefusingValue<T>(
                 new ParameterRequestValue<T>(keep =>
                     ([FromBody] T body, HttpContext request) => keep(request, body)
                 )

@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using AspDeck.Null;
@@ -16,8 +15,12 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
     private const string UNREADABLE = "The value cannot be read.";
 
     public IEnumerator<RefusedValue> GetEnumerator() =>
-        RefusedAt("", json, shape, [])
-            .GetEnumerator();
+        RefusedAt(
+            "",
+            json,
+            shape,
+            new NullFreeDepths(shape.Type, [], shape.Options)
+        ).GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
@@ -25,13 +28,13 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
         string path,
         JsonElement json,
         JsonTypeInfo shape,
-        IEnumerable<NullabilityInfo> declared
+        IEnumerable<int> nullFreeDepths
     ) =>
         (shape.Kind, json.ValueKind) switch
         {
             (JsonTypeInfoKind.Object, JsonValueKind.Object) => RefusedMembers(path, json, shape),
-            (JsonTypeInfoKind.Enumerable, JsonValueKind.Array) => RefusedElements(path, json, shape, declared),
-            (JsonTypeInfoKind.Dictionary, JsonValueKind.Object) => RefusedEntries(path, json, shape, declared),
+            (JsonTypeInfoKind.Enumerable, JsonValueKind.Array) => RefusedElements(path, json, shape, nullFreeDepths),
+            (JsonTypeInfoKind.Dictionary, JsonValueKind.Object) => RefusedEntries(path, json, shape, nullFreeDepths),
             _ => CanRead(json, shape) ? [] : [new(path, UNREADABLE)]
         };
 
@@ -44,82 +47,105 @@ public sealed class RefusedValues(JsonElement json, JsonTypeInfo shape) : IEnume
                     member => member.Value,
                     NameComparer(shape.Options)
                 );
-        foreach (
-            var property in
-            new FilledProperties(DerivedOrUnderlyingShape(json, shape))
-        )
+        foreach (var property in FilledProperties(json, shape))
         {
             var memberPath = MemberPath(path, property.Name);
             if (valuesByName.Contains(property.Name) is false && property.IsRequired)
                 yield return new(memberPath, MISSING);
             foreach (var value in valuesByName[property.Name].Where(_ => HasOwnFormat(property, shape) is false))
-            {
-                var valueShape = shape.Options.GetTypeInfo(property.PropertyType);
-                var allowsNull = AllowsNull(property);
-                if (value.ValueKind != JsonValueKind.Null)
-                    foreach (
-                        var refused in
-                        RefusedAt(
-                            memberPath,
-                            value,
-                            valueShape,
-                            new PropertyNullability(property)
-                        )
-                    )
-                        yield return refused;
-                else if (RefusesNull(value, valueShape, allowsNull is false))
-                    yield return new(memberPath, MISSING);
-            }
+                foreach (var refused in RefusedMember(memberPath, value, property))
+                    yield return refused;
         }
     }
+
+    private static IEnumerable<JsonPropertyInfo> FilledProperties(JsonElement json, JsonTypeInfo shape) =>
+        new JsonFilledProperties(DerivedOrUnderlyingShape(json, shape));
+
+    private static IEnumerable<RefusedValue> RefusedMember(
+        string path,
+        JsonElement json,
+        JsonPropertyInfo property
+    )
+    {
+        var shape = property.Options.GetTypeInfo(property.PropertyType);
+        return
+            json.ValueKind == JsonValueKind.Null
+                ? MissingValue(
+                    path,
+                    json,
+                    shape,
+                    AllowsNull(property) is false
+                )
+                : RefusedAt(
+                    path,
+                    json,
+                    shape,
+                    new NullFreeDepths(property)
+                );
+    }
+
+    private static RefusedValue[] MissingValue(
+        string path,
+        JsonElement json,
+        JsonTypeInfo shape,
+        bool isDeclaredNotNull
+    ) =>
+        RefusesNull(json, shape, isDeclaredNotNull)
+            ? [new(path, MISSING)]
+            : [];
 
     private static IEnumerable<RefusedValue> RefusedElements(
         string path,
         JsonElement json,
         JsonTypeInfo shape,
-        IEnumerable<NullabilityInfo> declared
+        IEnumerable<int> nullFreeDepths
     ) =>
-        RefusedItems(
+        RefusedListValues(
             json.EnumerateArray()
                 .Select((element, index) => ($"{path}[{index}]", element)),
             shape,
-            declared
+            nullFreeDepths
         );
 
     private static IEnumerable<RefusedValue> RefusedEntries(
         string path,
         JsonElement json,
         JsonTypeInfo shape,
-        IEnumerable<NullabilityInfo> declared
+        IEnumerable<int> nullFreeDepths
     ) =>
-        RefusedItems(
+        RefusedListValues(
             json.EnumerateObject()
                 .Select(entry => (MemberPath(path, entry.Name), entry.Value)),
             shape,
-            declared
+            nullFreeDepths
         );
 
-    private static IEnumerable<RefusedValue> RefusedItems(
-        IEnumerable<(string Path, JsonElement Json)> items,
+    private static IEnumerable<RefusedValue> RefusedListValues(
+        IEnumerable<(string Path, JsonElement Json)> values,
         JsonTypeInfo shape,
-        IEnumerable<NullabilityInfo> declared
+        IEnumerable<int> nullFreeDepths
     )
     {
-        var nullability =
-            new ItemNullability(shape, declared)
-                .ToArray();
-        var refusesNull =
-            new NullItemRefusal(shape, nullability)
-                .Value();
+        var depthsInList = nullFreeDepths.ToArray();
         return
             ElementShapes(shape)
-                .SelectMany(itemShape =>
-                    items.SelectMany(item =>
-                        item.Json.ValueKind != JsonValueKind.Null
-                            ? RefusedAt(item.Path, item.Json, itemShape, nullability)
-                            : RefusesNull(item.Json, itemShape, refusesNull)
-                                ? [new(item.Path, MISSING)]
-                                : []
+                .SelectMany(valueShape =>
+                    values.SelectMany(value =>
+                        value.Json.ValueKind == JsonValueKind.Null
+                            ? MissingValue(
+                                value.Path,
+                                value.Json,
+                                valueShape,
+                                depthsInList.Contains(0)
+                            )
+                            : RefusedAt(
+                                value.Path,
+                                value.Json,
+                                valueShape,
+                                depthsInList
+                                    .Where(depth => depth > 0)
+                                    .Select(depth => depth - 1)
+                            )
                     )
                 );
     }

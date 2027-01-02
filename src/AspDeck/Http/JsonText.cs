@@ -17,7 +17,7 @@ public sealed class JsonText<T>(IRequestValue<string> json) : RequestValueEnvelo
     new ProblemDescribingValue<T>(
         new TextReadingValue(
             json,
-            new NullItemRefusingValue<T>(
+            new IncompleteListRefusingValue<T>(
                 new ParameterRequestValue<T>(
                     keep => ([FromBody] T value, HttpContext request) => keep(request, value),
                     (_, _) => { }
