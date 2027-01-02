@@ -90,25 +90,20 @@ mkdir tea
 cd tea
 ```
 
-Next we need AspDeck itself. This guide is about version 0.7.0, which is not on NuGet yet. The package there is 0.6.0,
-and it works differently. So we get the code from GitHub:
-
-```bash
-git clone https://github.com/Meerownymous/AspDeck.git
-```
-
-Now we create our own project next to it and connect the two:
+Now we create our project and add AspDeck to it:
 
 ```bash
 dotnet new web -n TeaShop
-dotnet add TeaShop reference AspDeck/src/AspDeck/AspDeck.csproj
 cd TeaShop
+dotnet add package AspDeck
 ```
 
-The first command makes a project called `TeaShop`. The second one says that `TeaShop` uses AspDeck. We stay in the
-folder `TeaShop` for the rest of this guide.
+The first command makes a project called `TeaShop`, and the last one gets AspDeck from NuGet. We stay in the folder
+`TeaShop` for the rest of this guide.
 
-AspDeck has not reached version 1.0, so names can still change.
+This guide needs version 0.7.0 or later, and the
+[release notes](https://github.com/Meerownymous/AspDeck/releases/tag/0.7.0) show what has changed since 0.6.0. AspDeck has
+not reached version 1.0, so names can still change.
 
 ## A Place to Put Things
 

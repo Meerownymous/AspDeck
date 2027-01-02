@@ -96,8 +96,6 @@ OpenID Connect. This login has its own package:
 dotnet add package AspDeck.OpenId
 ```
 
-The package comes with version 0.7.0. Until then, [get the code from GitHub](../README.md#starting-from-scratch).
-
 ```csharp
 new Closed(
     // Reads Login:Authority, Login:ClientId and Login:Secret.

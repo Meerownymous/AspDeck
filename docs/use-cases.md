@@ -18,9 +18,6 @@ We need one more package. It installs Eluvion too:
 dotnet add package AspDeck.Eluvion
 ```
 
-The package will be released with version 0.7.0. Until then, we
-[get the code from GitHub](../README.md#starting-from-scratch).
-
 The input of a use case is called a wish. Here it is a `NewOrder`, and the use case has two outcomes:
 
 ```csharp

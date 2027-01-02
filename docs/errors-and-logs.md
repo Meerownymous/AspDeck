@@ -104,8 +104,11 @@ reads the setting itself:
 new Url(() => settings.Value("Shop:Url"))
 ```
 
-If your app runs on Azure App Service, add the `AzureTarget` from the package `AspDeck.Azure`. The package comes with version
-0.7.0. Until then, you can [take the code from GitHub](../README.md#starting-from-scratch):
+If your app runs on Azure App Service, add the `AzureTarget` from the package `AspDeck.Azure`:
+
+```bash
+dotnet add package AspDeck.Azure
+```
 
 ```csharp
 new Log(

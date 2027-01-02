@@ -19,9 +19,6 @@ one more sentence, so even an app with many routes is easy to read.
 dotnet add package AspDeck.Eluvion
 ```
 
-The package will be released with version 0.7.0. Until then, you can [get the code from
-GitHub](../README.md#starting-from-scratch).
-
 You find the whole code in [examples](../examples), in the folders that begin with `Todos`. To start the app, run this
 in the folder of the repo:
 

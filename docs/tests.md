@@ -8,8 +8,8 @@ guide](tea-shop.md#a-test-checks-that-the-orders-stay-closed).
 > **Ada:** As a user, I want an app that still works after each change.\
 > **Dev:** As a developer, I want to run many tests at once, and none of them should wait for a port.
 
-Add the package `AspDeck.Testing` to your test project. It comes with version 0.7.0. Until then, [take the code from
-GitHub](../README.md#starting-from-scratch). Its `TestedApp` takes the same ingredients as a `WebApp`:
+Add the package `AspDeck.Testing` to your test project. Its `TestedApp` takes the same ingredients as a
+`WebApp`:
 
 ```csharp
 // The app starts, answers GET /orders and stops again.

@@ -215,8 +215,7 @@ Next to `TeaShop` we create a test project. We use xUnit here, but any test fram
 cd ..
 dotnet new xunit -n TeaShop.Tests
 dotnet add TeaShop.Tests reference TeaShop/TeaShop.csproj
-dotnet add TeaShop.Tests reference \
-    AspDeck/src/AspDeck.Testing/AspDeck.Testing.csproj
+dotnet add TeaShop.Tests package AspDeck.Testing
 ```
 
 We put this into `TeaShop.Tests/ShopRoutesTests.cs`:
@@ -437,7 +436,7 @@ You need an account at a provider to try this. If you don't have one, keep the `
 This login needs one more package:
 
 ```bash
-dotnet add reference ../AspDeck/src/AspDeck.OpenId/AspDeck.OpenId.csproj
+dotnet add package AspDeck.OpenId
 ```
 
 In `Program.cs` we add `using AspDeck.OpenId;` and change the login:
@@ -803,11 +802,10 @@ The login cookie works only if both addresses are on the same domain and use HTT
 > **Dev:** As a developer, I want a tool to write the client code of my frontend.
 
 A frontend in TypeScript should know our routes and their data. OpenAPI is a file format for this, and there are tools
-that [write the client code](frontend.md#describe-the-routes-with-openapi) from it. We need one more project:
+that [write the client code](frontend.md#describe-the-routes-with-openapi) from it. We need one more package:
 
 ```bash
-dotnet add reference \
-    ../AspDeck/src/AspDeck.OpenApi/AspDeck.OpenApi.csproj
+dotnet add package AspDeck.OpenApi
 ```
 
 With `using AspDeck.OpenApi;` we can add this ingredient:
