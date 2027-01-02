@@ -309,12 +309,16 @@ new Cycle("old orders")
     )
 ```
 
-C# knows the class of the wish from the use case, so `new(…)` is enough. The app makes the wish once, when it starts,
-and every run gets the same one. A cycle with a pause takes a use case too.
+C# knows the class of the wish from the use case, so `new(…)` is enough. Every run gets a new wish, with the date of that
+run for example. A cycle with a pause takes a use case too.
+
+The app also makes one wish when it starts, only to find an unusable setting. So your function runs once more than the
+use case, and should only read values.
 
 | What happens | What the app does |
 | --- | --- |
 | a setting has an unusable value | it doesn't start, and the message names the setting |
+| your function throws before a later run | it logs an error with the name of the cycle, and the next run comes as usual |
 | the use case returns a refusal, such as an `Unavailable` | it logs an error with the name of the cycle and the refusal, and the next run comes as usual |
 | the use case returns anything else | it logs nothing |
 

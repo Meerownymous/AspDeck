@@ -140,6 +140,7 @@ Each of them has its wish as a nested record, and C# knows which one `new(…)` 
   later.
 - A use case takes one wish, or none as a `UseCaseEnvelope<TOutcome>`. Without a wish, hand it to the route or to
   `.Doing(…)` without `.Taking(…)`.
+- In a `Cycle`, each run gets a new wish. The app also makes one when it starts, so an unusable setting stops the start.
 - A use case returns a plain value or a `OneOf` with two to six outcomes. You can't use a `OneOfBase`.
 - Without `.Responding(…)`, each outcome gets its usual answer. A plain value gets 200 as JSON.
   The table below shows the outcomes of Replycate, which AspDeck brings along.
