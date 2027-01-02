@@ -7,6 +7,7 @@ namespace AspDeck.Eluvion;
 /// <summary>
 /// Work that runs a use case with the same wish each time.
 /// </summary>
+// The function makes the wish as soon as somebody asks for the work, which a Cycle does when the app starts.
 public sealed class TakingWork<TWish, TOutcome>(
     IUseCase<TWish, TOutcome> useCase,
     Func<TWish> wish
