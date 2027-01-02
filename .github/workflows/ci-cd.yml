@@ -95,7 +95,7 @@ jobs:
           for project in $PROJECTS_TO_BUILD; do
             if [[ $project != *"Tests"* ]]; then
               echo "Packing $(basename "$project" .csproj) from $project with version $CURRENT_TAG"
-              dotnet pack "$project" --configuration Release --output "./artifacts" -p:PackageVersion=$CURRENT_TAG
+              dotnet pack "$project" --configuration Release --output "./artifacts" -p:Version=$CURRENT_TAG
             fi
           done
         shell: bash
