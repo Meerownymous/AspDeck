@@ -110,6 +110,7 @@ checks the rest. `.editorconfig` lists the exceptions for names, and
 | an ingredient, a route, a feature and `WebApp` | a name without the noun of its interface: `Url`, `Routes`, `Get`, `NoLogging` | an app reads like a list of what it has: `new WebApp(new Url(…), new Routes(…))` |
 | a value of a request, and an answer to an outcome | a name without the noun of its interface: `JsonBody`, `Ok200` | a route reads like one sentence: `.Taking(new JsonBody<NewOrder>()).Responding(orders.Add, new Created201(), new Conflict409())` |
 | a use case of Eluvion and its steps | a name without the noun of its interface: `Ordering`, `WishAsOrder` | Eluvion names a step after its result, so a chain reads like a sentence |
+| a class of `IScalar`, ours or Tonga's | a name without the noun: `RangedNumber`, `UnrefusedOutcome` | it is named after the value it returns |
 | `NullFallback` | `SNIP1016_NullLiteral` around one comparison, `SNIP1026_NullableSignature` on the value it takes | a third-party API returns null, and only this class deals with it |
 | a class of Tonga's `IText` | a name without the noun: `UnusedUrl` | Tonga names its own texts the same way, such as `Trimmed` and `Joined` |
 

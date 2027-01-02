@@ -1,4 +1,4 @@
-using AspDeck.Null;
+using AspDeck.Scalar;
 using Eluvion;
 using Eluvion.UseCase;
 
@@ -8,10 +8,10 @@ namespace AspDeck.Eluvion;
 /// Work that runs a use case with the same wish each time.
 /// </summary>
 // The function makes the wish as soon as somebody asks for the work, which a Cycle does when the app starts.
-public sealed class TakingNonNull<TWish, TOutcome>(
+public sealed class TakingWork<TWish, TOutcome>(
     IUseCase<TWish, TOutcome> useCase,
     Func<TWish> wish
-) : NonNullEnvelope<Func<CancellationToken, Task<TOutcome>>>(() =>
+) : ScalarEnvelope<Func<CancellationToken, Task<TOutcome>>>(() =>
 {
     var made = wish();
     return cancel => useCase.Yield(made, cancel);
@@ -25,9 +25,9 @@ public static partial class TakingSmarts
     /// <summary>
     /// Work that runs the use case with the wish that the function makes when the app starts.
     /// </summary>
-    public static TakingNonNull<TWish, TOutcome> Taking<TWish, TOutcome>(
+    public static TakingWork<TWish, TOutcome> Taking<TWish, TOutcome>(
         this IUseCase<TWish, TOutcome> useCase,
         Func<TWish> wish
     ) =>
-        new TakingNonNull<TWish, TOutcome>(useCase, wish);
+        new TakingWork<TWish, TOutcome>(useCase, wish);
 }

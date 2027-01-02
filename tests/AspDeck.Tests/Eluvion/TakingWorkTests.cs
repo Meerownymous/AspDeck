@@ -6,7 +6,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
 
-public sealed class TakingNonNullTests
+public sealed class TakingWorkTests
 {
     [Fact]
     public async Task HandsSameWishToEachRun()

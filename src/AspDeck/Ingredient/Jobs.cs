@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using AspDeck.Feature;
-using AspDeck.Null;
+using AspDeck.Scalar;
 using AspDeck.Retry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -30,13 +30,13 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     private const int MAX_RETRY_PAUSE_DAYS = 49;
 
     private readonly string name;
-    private readonly (IBacklog<TJob> Backlog, INonNull<Func<TJob, CancellationToken, Task>>[] Works) duty;
+    private readonly (IBacklog<TJob> Backlog, IScalar<Func<TJob, CancellationToken, Task>>[] Works) duty;
     private readonly (TimeSpan Pause, TimeProvider Clock) timing;
     private readonly (IFeature<IList<RetryRule>>[] Retries, TurnFeature[] Turns, ParallelFeature[] Parallelisms) features;
 
     private Jobs(
         string name,
-        (IBacklog<TJob> Backlog, INonNull<Func<TJob, CancellationToken, Task>>[] Works) duty,
+        (IBacklog<TJob> Backlog, IScalar<Func<TJob, CancellationToken, Task>>[] Works) duty,
         (TimeSpan Pause, TimeProvider Clock) timing,
         (IFeature<IList<RetryRule>>[] Retries, TurnFeature[] Turns, ParallelFeature[] Parallelisms) features
     ) : base(
@@ -123,7 +123,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     /// <summary>
     /// The given jobs, done by work that is made when the app starts.
     /// </summary>
-    public Jobs(Jobs<TJob> jobs, INonNull<Func<TJob, CancellationToken, Task>> work) : this(
+    public Jobs(Jobs<TJob> jobs, IScalar<Func<TJob, CancellationToken, Task>> work) : this(
         jobs.name,
         (jobs.duty.Backlog, [.. jobs.duty.Works, work]),
         jobs.timing,
@@ -168,7 +168,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
 
     private static Func<TJob, CancellationToken, Task> WorkOrThrow(
         string name,
-        INonNull<Func<TJob, CancellationToken, Task>>[] works
+        IScalar<Func<TJob, CancellationToken, Task>>[] works
     ) =>
         works switch
         {
@@ -541,60 +541,60 @@ public static partial class DoingSmarts
     /// Jobs with the given work.
     /// </summary>
     public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, Func<TJob, CancellationToken, Task<TOutcome>> work) =>
-        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob, TOutcome>(work));
+        new Jobs<TJob>(jobs, new RefusalThrowingJobWork<TJob, TOutcome>(work));
 
     /// <summary>
     /// Jobs whose work has no outcome.
     /// </summary>
     // Because Task is a type parameter here, an object that converts to a function can't get in and lose its outcome.
     public static Jobs<TJob> Doing<TJob, TTask>(this Jobs<TJob> jobs, Func<TJob, CancellationToken, TTask> work) where TTask : Task =>
-        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob>(work));
+        new Jobs<TJob>(jobs, new CancellableJobWork<TJob>(work));
 
     /// <summary>
     /// Jobs whose work gets no cancellation signal.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, Func<TJob, Task<TOutcome>> work) =>
-        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob, TOutcome>(work));
+        new Jobs<TJob>(jobs, new RefusalThrowingJobWork<TJob, TOutcome>(work));
 
     /// <summary>
     /// Jobs whose work gets no cancellation signal and has no outcome.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public static Jobs<TJob> Doing<TJob>(this Jobs<TJob> jobs, Func<TJob, Task> work) =>
-        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob>(work));
+        new Jobs<TJob>(jobs, new CancellableJobWork<TJob>(work));
 
     /// <summary>
     /// Jobs whose work returns a ValueTask.
     /// </summary>
     [OverloadResolutionPriority(-2)]
     public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, Func<TJob, ValueTask<TOutcome>> work) =>
-        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob, TOutcome>(work));
+        new Jobs<TJob>(jobs, new RefusalThrowingJobWork<TJob, TOutcome>(work));
 
     /// <summary>
     /// Jobs whose work returns a ValueTask without an outcome.
     /// </summary>
     [OverloadResolutionPriority(-2)]
     public static Jobs<TJob> Doing<TJob>(this Jobs<TJob> jobs, Func<TJob, ValueTask> work) =>
-        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob>(work));
+        new Jobs<TJob>(jobs, new CancellableJobWork<TJob>(work));
 
     /// <summary>
     /// Jobs whose work is done when the function returns.
     /// </summary>
     [OverloadResolutionPriority(-3)]
     public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, Func<TJob, TOutcome> work) =>
-        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob, TOutcome>(work));
+        new Jobs<TJob>(jobs, new RefusalThrowingJobWork<TJob, TOutcome>(work));
 
     /// <summary>
     /// Jobs whose work is done when the function returns, without an outcome.
     /// </summary>
     [OverloadResolutionPriority(-3)]
     public static Jobs<TJob> Doing<TJob>(this Jobs<TJob> jobs, Action<TJob> work) =>
-        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob>(work));
+        new Jobs<TJob>(jobs, new CancellableJobWork<TJob>(work));
 
     /// <summary>
     /// Jobs whose work is made for each of them.
     /// </summary>
-    public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, INonNull<Func<TJob, CancellationToken, Task<TOutcome>>> work) =>
-        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob, TOutcome>(work));
+    public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, IScalar<Func<TJob, CancellationToken, Task<TOutcome>>> work) =>
+        new Jobs<TJob>(jobs, new RefusalThrowingJobWork<TJob, TOutcome>(work));
 }

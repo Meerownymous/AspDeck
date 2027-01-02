@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using AspDeck.Feature;
-using AspDeck.Null;
+using AspDeck.Scalar;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -25,13 +25,13 @@ public sealed class Cycle : IngredientEnvelope
     private const int MAX_WAIT_HOURS = 1;
 
     private readonly string name;
-    private readonly INonNull<Func<CancellationToken, Task>>[] works;
+    private readonly IScalar<Func<CancellationToken, Task>>[] works;
     private readonly (TimeSpan[] Pauses, TimeProvider Clock) timing;
     private readonly (IFeature<FirstRuns>[] FirstRuns, IFeature<RunTimes>[] RunTimes, TurnFeature[] Turns) features;
 
     private Cycle(
         string name,
-        INonNull<Func<CancellationToken, Task>>[] works,
+        IScalar<Func<CancellationToken, Task>>[] works,
         (TimeSpan[] Pauses, TimeProvider Clock) timing,
         (IFeature<FirstRuns>[] FirstRuns, IFeature<RunTimes>[] RunTimes, TurnFeature[] Turns) features
     ) : base(
@@ -124,7 +124,7 @@ public sealed class Cycle : IngredientEnvelope
     /// <summary>
     /// The given cycle, doing work that is made when the app starts.
     /// </summary>
-    public Cycle(Cycle cycle, INonNull<Func<CancellationToken, Task>> work) : this(
+    public Cycle(Cycle cycle, IScalar<Func<CancellationToken, Task>> work) : this(
         cycle.name,
         [.. cycle.works, work],
         cycle.timing,
@@ -169,7 +169,7 @@ public sealed class Cycle : IngredientEnvelope
 
     private static Func<CancellationToken, Task> WorkOrThrow(
         string name,
-        INonNull<Func<CancellationToken, Task>>[] works
+        IScalar<Func<CancellationToken, Task>>[] works
     ) =>
         works switch
         {
@@ -333,60 +333,60 @@ public static partial class DoingSmarts
     /// Cycle that does the given work.
     /// </summary>
     public static Cycle Doing<TOutcome>(this Cycle cycle, Func<CancellationToken, Task<TOutcome>> work) =>
-        new Cycle(cycle, new WorkNonNull<TOutcome>(work));
+        new Cycle(cycle, new RefusalThrowingWork<TOutcome>(work));
 
     /// <summary>
     /// Cycle that does work without an outcome.
     /// </summary>
     // Because Task is a type parameter here, an object that converts to a function can't get in and lose its outcome.
     public static Cycle Doing<TTask>(this Cycle cycle, Func<CancellationToken, TTask> work) where TTask : Task =>
-        new Cycle(cycle, new WorkNonNull(work));
+        new Cycle(cycle, new CancellableWork(work));
 
     /// <summary>
     /// Cycle whose work gets no cancellation signal.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public static Cycle Doing<TOutcome>(this Cycle cycle, Func<Task<TOutcome>> work) =>
-        new Cycle(cycle, new WorkNonNull<TOutcome>(work));
+        new Cycle(cycle, new RefusalThrowingWork<TOutcome>(work));
 
     /// <summary>
     /// Cycle whose work gets no cancellation signal and has no outcome.
     /// </summary>
     [OverloadResolutionPriority(-1)]
     public static Cycle Doing(this Cycle cycle, Func<Task> work) =>
-        new Cycle(cycle, new WorkNonNull(work));
+        new Cycle(cycle, new CancellableWork(work));
 
     /// <summary>
     /// Cycle whose work returns a ValueTask.
     /// </summary>
     [OverloadResolutionPriority(-2)]
     public static Cycle Doing<TOutcome>(this Cycle cycle, Func<ValueTask<TOutcome>> work) =>
-        new Cycle(cycle, new WorkNonNull<TOutcome>(work));
+        new Cycle(cycle, new RefusalThrowingWork<TOutcome>(work));
 
     /// <summary>
     /// Cycle whose work returns a ValueTask without an outcome.
     /// </summary>
     [OverloadResolutionPriority(-2)]
     public static Cycle Doing(this Cycle cycle, Func<ValueTask> work) =>
-        new Cycle(cycle, new WorkNonNull(work));
+        new Cycle(cycle, new CancellableWork(work));
 
     /// <summary>
     /// Cycle whose work is done when the function returns.
     /// </summary>
     [OverloadResolutionPriority(-3)]
     public static Cycle Doing<TOutcome>(this Cycle cycle, Func<TOutcome> work) =>
-        new Cycle(cycle, new WorkNonNull<TOutcome>(work));
+        new Cycle(cycle, new RefusalThrowingWork<TOutcome>(work));
 
     /// <summary>
     /// Cycle whose work is done when the function returns, without an outcome.
     /// </summary>
     [OverloadResolutionPriority(-3)]
     public static Cycle Doing(this Cycle cycle, Action work) =>
-        new Cycle(cycle, new WorkNonNull(work));
+        new Cycle(cycle, new CancellableWork(work));
 
     /// <summary>
     /// Cycle whose work is made when the app starts.
     /// </summary>
-    public static Cycle Doing<TOutcome>(this Cycle cycle, INonNull<Func<CancellationToken, Task<TOutcome>>> work) =>
-        new Cycle(cycle, new WorkNonNull<TOutcome>(work));
+    public static Cycle Doing<TOutcome>(this Cycle cycle, IScalar<Func<CancellationToken, Task<TOutcome>>> work) =>
+        new Cycle(cycle, new RefusalThrowingWork<TOutcome>(work));
 }

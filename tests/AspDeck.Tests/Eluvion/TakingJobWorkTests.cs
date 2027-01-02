@@ -12,7 +12,7 @@ using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
 
-public sealed class TakingJobNonNullTests
+public sealed class TakingJobWorkTests
 {
     [Fact]
     public async Task MakesWishOfEachJob()

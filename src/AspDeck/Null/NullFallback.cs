@@ -1,3 +1,5 @@
+using AspDeck.Scalar;
+
 namespace AspDeck.Null;
 
 /// <summary>
@@ -7,7 +9,7 @@ namespace AspDeck.Null;
 #pragma warning disable SNIP1026_NullableSignature
 public sealed class NullFallback<T, TResult>(T? value, Func<T, TResult> valueAsResult, Func<TResult> fallback)
 #pragma warning restore SNIP1026_NullableSignature
-    : NonNullEnvelope<TResult>(() =>
+    : ScalarEnvelope<TResult>(() =>
 #pragma warning disable SNIP1016_NullLiteral
         value == null ? fallback() : valueAsResult(value)
 #pragma warning restore SNIP1016_NullLiteral
@@ -20,7 +22,7 @@ public sealed class NullFallback<T, TResult>(T? value, Func<T, TResult> valueAsR
 #pragma warning disable SNIP1026_NullableSignature
 public sealed class NullFallback<T>(T? value, Func<T> fallback)
 #pragma warning restore SNIP1026_NullableSignature
-    : NonNullEnvelope<T>(() =>
+    : ScalarEnvelope<T>(() =>
         new NullFallback<T, T>(value, given => given, fallback)
             .Value()
     );
