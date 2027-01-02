@@ -194,16 +194,12 @@ If the app hangs, it doesn't answer, and the hoster restarts it.
 
 ### Check the database
 
-The route can also run a use case that checks what the app needs. A health check needs nothing from the request, so the
-route gets a function:
+The route can also run a use case that checks what the app needs:
 
 ```csharp
-new Get("/health",
-    // 200, or 503 if the database throws or takes too long.
-    (CancellationToken cancel) =>
-        new DatabaseCheck(database)
-            .Yield(new ValueTuple(), cancel)
-).Unredirected()
+// 200, or 503 if the database throws or takes too long.
+new Get("/health", new DatabaseCheck(database))
+    .Unredirected()
     .Unlimited()
 ```
 

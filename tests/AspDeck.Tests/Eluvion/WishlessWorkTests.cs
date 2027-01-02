@@ -9,6 +9,39 @@ namespace AspDeck.Tests.Eluvion;
 
 public sealed class WishlessWorkTests
 {
+    [Theory]
+    [InlineData("pause")]
+    [InlineData("times")]
+    public async Task RunsInCycle(string form)
+    {
+        var run = new TaskCompletionSource();
+        var check =
+            new DatabaseCheck(
+                new LambdaDatabase(_ =>
+                {
+                    run.TrySetResult();
+                    return Task.CompletedTask;
+                })
+            );
+        using var app =
+            new TestedApp(
+                form == "pause"
+                    ? new Cycle(
+                        "check",
+                        TimeSpan.FromDays(1)
+                    ).Doing(check)
+                    : new Cycle(
+                        "check",
+                        new JumpingClock(DateTimeOffset.UnixEpoch)
+                    ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                        .Doing(check)
+            );
+        await app.StartAsync();
+        await run.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(run.Task.IsCompletedSuccessfully);
+    }
+
     [Fact]
     public async Task LogsRefusalInCycle()
     {

@@ -197,7 +197,7 @@ new Jobs<Order>("order mails", newOrders)
 ```
 
 A step, a chain or a retry of Eluvion belongs in the use case. A health check of the database is a use case too. It
-returns `Done` or `Unavailable`.
+returns `Done` or `Unavailable`. It has no wish, so the route takes it without `.Taking(…)`.
 
 ## Where to read more
 

@@ -9,8 +9,8 @@ namespace AspDeck.Tests.Eluvion;
 /// Done if the database answers, or Unavailable.
 /// </summary>
 public sealed class DatabaseCheck(IDatabase database)
-    : UseCaseEnvelope<ValueTuple, OneOf<Done, Unavailable>>(wish =>
-        wish.CraftOrElse(
+    : UseCaseEnvelope<OneOf<Done, Unavailable>>(start =>
+        start.CraftOrElse(
             new DatabaseAnswer(database),
             (Exception _) =>
                 new Unavailable("The database does not answer.")
