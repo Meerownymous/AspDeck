@@ -86,8 +86,10 @@ public sealed class OpenIdLoginTests
                         new Routes(
                             new ProviderRoutes(
                                 new OpenIdLogin(new ShopSettings()),
-                                new Get("/orders", () => new Answer(HttpStatusCode.OK, "Green tea")),
-                                new Get("/orders/text", () => "Green tea"),
+                                new RouteGroup("/orders",
+                                    new Get("/", () => new Answer(HttpStatusCode.OK, "Green tea")),
+                                    new Get("/text", () => "Green tea")
+                                ),
                                 new Get("/authorized", [Authorize] () => "Green tea"),
                                 new Open(new RoleAccess("admin"), new Get("/settings", () => "dark"))
                             )

@@ -189,7 +189,8 @@ todo in a single step, so two requests at the same moment don't get in each othe
 > **Ada:** As a user, if the app gives a wrong answer, I want it fixed on the same day.\
 > **Dev:** As a developer, I want to see each path with its answers in one place.
 
-This is the whole `Program.cs`, without its `using` lines. If you need a fifth route, you add one more entry:
+This is the whole `Program.cs`, without its `using` lines. Every path begins with `/todos`, so the routes are in one
+`RouteGroup`, and each of them only has the rest of its path. If you need a fifth route, you add one more entry:
 
 ```csharp
 var todos = new RamTodos();
@@ -197,21 +198,23 @@ var todos = new RamTodos();
 await new WebApp(
     new Url("http://localhost:5001"),
     new Routes(
-        new Get("/todos", () => todos.All()),
-        new Get("/todos/{id}",
-            new TodoSearch(todos)
-                .Taking(new RouteValue<Guid>("id"))
-                .Responding(new Ok200())
-        ),
-        new Post("/todos",
-            new TodoCreation(todos)
-                .Taking(new JsonBody<NewTodo>())
-                .Responding(new Created201())
-        ),
-        new Post("/todos/{id}/done",
-            new TodoCompletion(todos)
-                .Taking(new RouteValue<Guid>("id"))
-                .Responding(new Ok200())
+        new RouteGroup("/todos",
+            new Get("/", () => todos.All()),
+            new Get("/{id}",
+                new TodoSearch(todos)
+                    .Taking(new RouteValue<Guid>("id"))
+                    .Responding(new Ok200())
+            ),
+            new Post("/",
+                new TodoCreation(todos)
+                    .Taking(new JsonBody<NewTodo>())
+                    .Responding(new Created201())
+            ),
+            new Post("/{id}/done",
+                new TodoCompletion(todos)
+                    .Taking(new RouteValue<Guid>("id"))
+                    .Responding(new Ok200())
+            )
         )
     )
 ).RunAsync();

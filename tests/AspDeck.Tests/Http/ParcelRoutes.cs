@@ -20,21 +20,23 @@ public sealed class ParcelRoutes(List<NewParcel> notes) : RouteEnvelope(
                 .Taking(new JsonBody<NewParcel>())
                 .Responding(TypedResults.Ok, _ => TypedResults.NotFound())
         ),
-        new Post("/shops/{shop}/function", (int shop, NewParcel parcel) => Note(notes, parcel)),
-        new Post("/shops/{shop}/method")
-            .Taking(new RouteValue<int>("shop"), new JsonBody<NewParcel>())
-            .Responding((_, parcel) => Note(notes, parcel), new Ok200()),
-        new Post("/shops/{shop}/use-case",
-            new WishNoting<NewParcel>(notes)
-                .Taking(
-                    new MethodRequestValue<(int, NewParcel), NewParcel>(
-                        new JoinedRequestValue<int, NewParcel>(
-                            new RouteValue<int>("shop"),
-                            new JsonBody<NewParcel>()
-                        ),
-                        values => values.Item2
-                    )
-                ).Responding(TypedResults.Ok, _ => TypedResults.NotFound())
+        new RouteGroup("/shops",
+            new Post("/{shop}/function", (int shop, NewParcel parcel) => Note(notes, parcel)),
+            new Post("/{shop}/method")
+                .Taking(new RouteValue<int>("shop"), new JsonBody<NewParcel>())
+                .Responding((_, parcel) => Note(notes, parcel), new Ok200()),
+            new Post("/{shop}/use-case",
+                new WishNoting<NewParcel>(notes)
+                    .Taking(
+                        new MethodRequestValue<(int, NewParcel), NewParcel>(
+                            new JoinedRequestValue<int, NewParcel>(
+                                new RouteValue<int>("shop"),
+                                new JsonBody<NewParcel>()
+                            ),
+                            values => values.Item2
+                        )
+                    ).Responding(TypedResults.Ok, _ => TypedResults.NotFound())
+            )
         ),
         new RouteGroup("/group",
             new Post("/function", (NewParcel parcel) => Note(notes, parcel)),

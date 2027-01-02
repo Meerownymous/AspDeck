@@ -80,10 +80,10 @@ public sealed class OpenApiRouteTests
             OpenApiDocument.Parse(
                 (
                     await new DescriptionAnswers(
-                        new JoinedRoute(
-                            new Get("/orders/{id:int}", (int id) => id),
-                            new Get("/orders/{name}", (string name) => name),
-                            new Put("/orders/{number}", (int number) => number)
+                        new RouteGroup("/orders",
+                            new Get("/{id:int}", (int id) => id),
+                            new Get("/{name}", (string name) => name),
+                            new Put("/{number}", (int number) => number)
                         )
                     ).Answer("/openapi.json")
                 ).Body,
@@ -579,14 +579,18 @@ public sealed class OpenApiRouteTests
                 await new DescriptionAnswers(
                     new JoinedRoute(
                         new Get("/", () => "Green tea"),
-                        new Get("/orders", () => "Green tea"),
-                        new Post("/orders", () => "Green tea"),
-                        new Get("/orders/{id}", (int id) => id),
-                        new Get("/orders/by/id", () => "Green tea"),
-                        new Delete("/orders/{orderId}/line-items", (int orderId) => orderId),
-                        new Get("/named", [EndpointName("allTeas")] () => "Green tea"),
-                        new Get("/teas", () => "Green tea"),
-                        new Get("/named/late", [EndpointName("getTeas")] () => "Green tea")
+                        new RouteGroup("/orders",
+                            new Get("/", () => "Green tea"),
+                            new Post("/", () => "Green tea"),
+                            new Get("/{id}", (int id) => id),
+                            new Get("/by/id", () => "Green tea"),
+                            new Delete("/{orderId}/line-items", (int orderId) => orderId)
+                        ),
+                        new RouteGroup("/named",
+                            new Get("/", [EndpointName("allTeas")] () => "Green tea"),
+                            new Get("/late", [EndpointName("getTeas")] () => "Green tea")
+                        ),
+                        new Get("/teas", () => "Green tea")
                     ),
                     "paths",
                     path,

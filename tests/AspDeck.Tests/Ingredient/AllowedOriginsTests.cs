@@ -90,9 +90,11 @@ public sealed class AllowedOriginsTests
                 new TestedApp(
                     new AllowedOrigins("https://shop.example"),
                     new Routes(
-                        new Put("/orders/7", () => "Changed"),
-                        new Patch("/orders/7", () => "Changed"),
-                        new Delete("/orders/7", () => "Changed")
+                        new RouteGroup("/orders/7",
+                            new Put("/", () => "Changed"),
+                            new Patch("/", () => "Changed"),
+                            new Delete("/", () => "Changed")
+                        )
                     )
                 )
             ).Answer(

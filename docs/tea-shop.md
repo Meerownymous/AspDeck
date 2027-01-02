@@ -22,10 +22,10 @@ public sealed class OrderRoutes(Orders orders) : RouteEnvelope(
 );
 ```
 
-The `RouteGroup` puts `/orders` in front of each path inside. `RouteEnvelope` is a base class. We give it a route, and
+`RouteEnvelope` is a base class. We give it a route, and
 then our class is a route too. (The `orders` in the first line is the parameter of the constructor.)
 
-In `Program.cs` we replace the two order routes with our new class:
+In `Program.cs` we replace the group with the order routes with our new class:
 
 ```csharp
 new Closed(
