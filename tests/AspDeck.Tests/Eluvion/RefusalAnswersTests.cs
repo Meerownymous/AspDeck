@@ -31,6 +31,23 @@ public sealed class RefusalAnswersTests
         );
 
     [Fact]
+    public async Task ReplacesUsualAnswerWithoutResponding() =>
+        Assert.Equal(
+            new Answer(HttpStatusCode.Gone, "7"),
+            await new HostAnswers(
+                new TestedApp(
+                    new RefusalAnswers(new AnswerTo<NoSuch>(new JsonCaseAnswer(410))),
+                    new Routes(
+                        new Get("/orders/{position}",
+                            new OutcomeAtPosition<OneOf<Order, NoSuch<int>>>(new NoSuch<int>(7))
+                                .Taking(new RouteValue<int>("position"))
+                        )
+                    )
+                )
+            ).Answer("/orders/0")
+        );
+
+    [Fact]
     public async Task KeepsUsualAnswerToOthers() =>
         Assert.Equal(
             new Answer(HttpStatusCode.Conflict, "Shipped"),

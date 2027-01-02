@@ -1,12 +1,22 @@
-# The common refusals come from Replycate
+# The common outcomes come from Replycate
 
-Amends [ADR 0057](0057-a-common-refusal-has-a-usual-answer.md).
+Amends [ADR 0057](0057-a-common-outcome-has-a-usual-answer.md).
 
 ## Decision
 
-`AspDeck.Eluvion` answers the refusals of [Replycate](https://github.com/Meerownymous/Replycate), which Eluvion brings
-along. `Incomplete` is new and gets a 409, like `Conflict`. An app writes `using Replycate;` and no longer
-`using Eluvion.Refusal;`.
+`AspDeck.Eluvion` answers the outcomes of [Replycate](https://github.com/Meerownymous/Replycate):
+
+| Refusal | Status |
+| --- | --- |
+| `NoSuch` | 404 |
+| `Expired` | 410 |
+| `Unacceptable` | 422 |
+| `Forbidden` | 403 |
+| `Conflict`, `Incomplete` | 409 |
+| `TooMany` | 429 |
+| `Unavailable` | 503 |
+
+`Done` gets 200, `Created` 201 and `Accepted` 202.
 
 ## Why
 
@@ -18,8 +28,9 @@ part, and the client can try again later.
 
 ## Consequences
 
-- A new kind of refusal in Replycate needs an answer here, in `UsualCaseAnswer` and in `UnansweredRefusalRule`.
-- The package needs Eluvion 0.5.0 or later.
+- A new outcome in Replycate needs an answer here, in `GoodCaseAnswer` or in `UsualCaseAnswer` and
+  `UnansweredRefusalRule`.
+- The package needs Eluvion 0.5.0 and Replycate 0.2.0 or later.
 - `AspDeck` itself still references neither Eluvion nor Replycate. Its rule only compares names.
 
 ## Rejected

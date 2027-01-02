@@ -37,12 +37,12 @@ address of a new order, only because the route sends it as `Location`.
 - For functions, the description lists each result whose class has a fixed status, such as `Created`. It leaves out a
   `TypedResults.Json` or a `Results.Ok`.
 - A use case gets the [token](0032-a-call-takes-its-cancellation-token.md) of the request.
-- A refusal has [a usual answer](0057-a-common-refusal-has-a-usual-answer.md).
+- A route leaves out `.Responding(…)` if each outcome has [a usual answer](0057-a-common-outcome-has-a-usual-answer.md).
 - A route can name the method of a use case without the package:
   `.Responding(new Ordering(orders).Yield, new Created201(), new Unprocessable422())`.
 - `TypedResults.Conflict` sends its outcome to the caller, and `new Conflict409()` keeps it in the app.
 
 ## Rejected
 
-- An interface for a use case that takes a request: the outcome of a use case is already an `IRequestValue`.
+- An interface for a use case that takes a request: `.Taking(…)` already returns an `IHttpAnswer`.
 - `.Responding(…)` on every `IRequestValue`: it would compile on a `JsonBody`.

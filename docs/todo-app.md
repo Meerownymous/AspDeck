@@ -8,12 +8,11 @@ come from [Eluvion](https://github.com/Meerownymous/Eluvion). The package `AspDe
 new Post("/todos",
     new TodoCreation(todos)
         .Taking(new JsonBody<NewTodo>())
-        .Responding(new Created201())
 )
 ```
 
-You can read this route like a sentence. It creates a todo from the JSON body and returns 201. Each new route adds
-one more sentence, so even an app with many routes is easy to read.
+You can read this route like a sentence. It creates a todo from the JSON body, and the app answers with 201. Each new
+route adds one more sentence, so even an app with many routes is easy to read.
 
 ```bash
 dotnet add package AspDeck.Eluvion
@@ -85,7 +84,8 @@ $ curl http://localhost:5001/todos
 > **Dev:** As a developer, I want to keep everything about HTTP in the route.
 
 The list needs no input from the user, so a function was enough. Now we write our first use case. It takes the id and
-has two possible outcomes, a `Todo` or a `NoSuch`, one of the refusals that Eluvion brings:
+has two possible outcomes, a `Todo` or a `NoSuch`, one of the refusals of the package
+[Replycate](https://github.com/Meerownymous/Replycate):
 
 ```csharp
 public sealed class TodoSearch(ITodos todos)
@@ -94,14 +94,13 @@ public sealed class TodoSearch(ITodos todos)
     );
 ```
 
-It has only one step, `FoundTodo`, a small class that looks up the todo in the `ITodos`. The route says where the id
-comes from, and how it answers the todo:
+It has only one step, `FoundTodo`, a small class that looks up the todo in the `ITodos`. The route only says
+where the id comes from:
 
 ```csharp
 new Get("/todos/{id}",
     new TodoSearch(todos)
         .Taking(new RouteValue<Guid>("id"))
-        .Responding(new Ok200())
 )
 ```
 
@@ -111,8 +110,8 @@ new Get("/todos/{id}",
 | an id that no todo has | 404 with the id |
 | `/todos/tea`, where `tea` isn't an id | 400, and the use case doesn't run |
 
-The 404 is the [usual answer](use-cases.md#the-usual-answer-to-a-refusal) to a `NoSuch`, so no route repeats it. For an
-outcome without a usual answer, such as a second kind of todo, the app doesn't compile until the route names one.
+The route names no answer, because each outcome has a [usual one](use-cases.md#the-usual-answer-to-an-outcome): 200 for a
+`Todo`, 404 for a `NoSuch`. For a second good outcome, the app doesn't compile until the route names the answers.
 
 ## A new todo passes a chain of steps
 
@@ -123,7 +122,7 @@ This use case has several steps, which run from top to bottom:
 
 ```csharp
 public sealed class TodoCreation(ITodos todos)
-    : UseCaseEnvelope<NewTodo, OneOf<Todo, Unacceptable>>(wish =>
+    : UseCaseEnvelope<NewTodo, OneOf<Created<Todo>, Unacceptable>>(wish =>
         wish
             .VerifiedAgainst(new BlankTitle())
             .Craft(new WishAsTodo())
@@ -137,11 +136,20 @@ chain with an `Unacceptable`, and nothing is saved:
 
 ```csharp
 public sealed class BlankTitle()
-    : CraftEnvelope<NewTodo, IOptional<OneOf<Todo, Unacceptable>>>(
-        new ConditionalCraft<NewTodo, OneOf<Todo, Unacceptable>>(
+    : CraftEnvelope<NewTodo, IOptional<OneOf<Created<Todo>, Unacceptable>>>(
+        new ConditionalCraft<NewTodo, OneOf<Created<Todo>, Unacceptable>>(
             wish => string.IsNullOrWhiteSpace(wish.Title),
             _ => new Unacceptable("A todo needs a title.")
         )
+    );
+```
+
+The last step puts the todo into a `Created`, so the app answers with 201 instead of 200:
+
+```csharp
+public sealed class TodoAsOutcome()
+    : CraftEnvelope<Todo, OneOf<Created<Todo>, Unacceptable>>(todo =>
+        new Created<Todo>(todo)
     );
 ```
 
@@ -151,7 +159,6 @@ The route takes the wish from the JSON body:
 new Post("/todos",
     new TodoCreation(todos)
         .Taking(new JsonBody<NewTodo>())
-        .Responding(new Created201())
 )
 ```
 
@@ -177,7 +184,6 @@ The app only needs the id here, so the request has no body:
 new Post("/todos/{id}/done",
     new TodoCompletion(todos)
         .Taking(new RouteValue<Guid>("id"))
-        .Responding(new Ok200())
 )
 ```
 
@@ -201,17 +207,14 @@ await new WebApp(
         new Get("/todos/{id}",
             new TodoSearch(todos)
                 .Taking(new RouteValue<Guid>("id"))
-                .Responding(new Ok200())
         ),
         new Post("/todos",
             new TodoCreation(todos)
                 .Taking(new JsonBody<NewTodo>())
-                .Responding(new Created201())
         ),
         new Post("/todos/{id}/done",
             new TodoCompletion(todos)
                 .Taking(new RouteValue<Guid>("id"))
-                .Responding(new Ok200())
         )
     )
 ).RunAsync();

@@ -35,9 +35,8 @@ await new WebApp(
         new Get("/todos", () => todos.ToArray()),
         new Post("/todos",
             new TodoCreation(todos)
+                // 201 with the Todo, or 422 with the text.
                 .Taking(new JsonBody<NewTodo>())
-                // 201 with the Todo. An Unacceptable gets a 422.
-                .Responding(new Created201())
         )
     )
 ).RunAsync();
@@ -46,7 +45,7 @@ public sealed record NewTodo(string Title);
 public sealed record Todo(Guid Id, string Title);
 
 public sealed class TodoCreation(ConcurrentQueue<Todo> todos)
-    : UseCaseEnvelope<NewTodo, OneOf<Todo, Unacceptable>>(wish =>
+    : UseCaseEnvelope<NewTodo, OneOf<Created<Todo>, Unacceptable>>(wish =>
         wish
             .VerifiedAgainst(new BlankTitle())
             .Craft(new WishAsTodo())
@@ -56,8 +55,8 @@ public sealed class TodoCreation(ConcurrentQueue<Todo> todos)
 
 // If the title is blank, the use case ends with an Unacceptable.
 public sealed class BlankTitle()
-    : CraftEnvelope<NewTodo, IOptional<OneOf<Todo, Unacceptable>>>(
-        new ConditionalCraft<NewTodo, OneOf<Todo, Unacceptable>>(
+    : CraftEnvelope<NewTodo, IOptional<OneOf<Created<Todo>, Unacceptable>>>(
+        new ConditionalCraft<NewTodo, OneOf<Created<Todo>, Unacceptable>>(
             wish => string.IsNullOrWhiteSpace(wish.Title),
             _ => new Unacceptable("A todo needs a title.")
         )
@@ -72,21 +71,23 @@ public sealed class InTodos(ConcurrentQueue<Todo> todos)
     : EffectEnvelope<Todo>(todo => todos.Enqueue(todo));
 
 public sealed class TodoAsOutcome()
-    : CraftEnvelope<Todo, OneOf<Todo, Unacceptable>>(todo => todo);
+    : CraftEnvelope<Todo, OneOf<Created<Todo>, Unacceptable>>(todo =>
+        new Created<Todo>(todo)
+    );
 ```
 
 ## Parts
 
 | What you want | Code |
 | --- | --- |
-| a wish from the path | `new Get("/todos/{id}", new TodoSearch(todos).Taking(new RouteValue<Guid>("id")).Responding(new Ok200()))` |
+| a wish from the path | `new Get("/todos/{id}", new TodoSearch(todos).Taking(new RouteValue<Guid>("id")))` |
 | a wish made from one value | `new TodoClosing(todos).Taking(new RouteValue<Guid>("id"), id => new TodoToClose(id))` |
 | a wish made from the path and the body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>(), (id, content) => new TodoEdit(id, content))` |
 | 201 with the header `Location` | `.Responding(todo => TypedResults.Created($"/todos/{todo.Id}", todo))` |
 | another answer to a refusal on one route | `.Responding(new Ok200(), new NotFound404())` |
 | another answer to a refusal in the whole app | `new RefusalAnswers(new AnswerTo<NoSuch>(new NotFound404()))` |
 | an answer to a refusal of your own | `new RefusalAnswers(new AnswerTo<SoldOut>(new ContentCaseAnswer(409)))` |
-| a single outcome | `.Responding(new Ok200())` |
+| another answer to a single outcome | `.Responding(new NoContent204())` |
 | one answer for each outcome, in the same order | `.Responding(new Created201(), new Unprocessable422(), new Conflict409())` |
 | a use case in a test | `await new TodoCreation(todos).Yield(new NewTodo("Buy tea"))` |
 
@@ -97,8 +98,12 @@ records.
 
 - A use case takes one wish. It returns a plain value or a `OneOf` with two to six outcomes. You can't use a
   `OneOfBase`.
-- The refusals of Replycate, which Eluvion brings along, have a usual answer: 404 for `NoSuch`, 422 for `Unacceptable`,
-  403 for `Forbidden`, and 409 for `Conflict` and `Incomplete`. The body is their content, a text as it is and everything else as JSON. They come last in the `OneOf`.
+- Without `.Responding(…)`, each outcome gets its usual answer. A plain value gets 200 as JSON.
+  The table below shows the outcomes of Replycate, which Eluvion brings along.
+- The body is the content of the outcome as JSON. In a refusal, a text is sent as it is. `Done` has no body.
+- If a `OneOf` has two plain outcomes, such as a `Todo` and a `SoldOut` that is no `IRefusal`, name the answers with
+  `.Responding(…)`. Without it, the compiler reports `DECK1003_UnansweredRefusal`, and the app doesn't start.
+- In `.Responding(…)`, you can leave out the answers to the refusals at the end of the `OneOf`.
 - If an `IRefusal` of your own has no answer, the compiler reports the error `DECK1003_UnansweredRefusal`, and the app
   doesn't start. In an app of several projects, only the start tells you.
 - If you list too few or too many answers, your code doesn't compile. If you mix up the order of two answers, it still
@@ -111,6 +116,14 @@ records.
 - `.Taking` and `.Responding` need `using AspDeck.Eluvion;`. The chain needs `using Eluvion.Seed;`, and `Yield` needs
   `using Eluvion.UseCase;`.
 - If the user leaves the page, each step of the use case is told through its `CancellationToken`.
+
+| Outcome | Usual answer |
+| --- | --- |
+| `Done`, `Created`, `Accepted` | 200, 201, 202 |
+| `NoSuch`, `Expired` | 404, 410 |
+| `Unacceptable`, `Forbidden` | 422, 403 |
+| `Conflict`, `Incomplete` | 409 |
+| `TooMany`, `Unavailable` | 429, 503 |
 
 ## Links
 
