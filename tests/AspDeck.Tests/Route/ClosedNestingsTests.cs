@@ -169,7 +169,7 @@ public sealed class ClosedNestingsTests
     [Fact]
     public void CoverEveryPlaceOfClosed() =>
         Assert.Equal(
-            (1 + 14 + 147) * 5,
+            (1 + 18 + 243) * 5,
             new ClosedNestings(2)
                 .Select(blocks => string.Join(" > ", blocks))
                 .Distinct()
