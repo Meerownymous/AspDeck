@@ -6,15 +6,11 @@ namespace AspDeck.Http;
 /// <summary>
 /// Metadata of a request value that has another name than its parameter.
 /// </summary>
-public sealed class NamedBindingMetadata(string name, ParameterInfo parameter) : IParameterBindingMetadata
+public sealed record NamedBindingMetadata(string Name, ParameterInfo ParameterInfo) : IParameterBindingMetadata
 {
-    public string Name => name;
-
     public bool HasTryParse => true;
 
     public bool HasBindAsync => false;
 
-    public ParameterInfo ParameterInfo => parameter;
-
-    public bool IsOptional => parameter.HasDefaultValue;
+    public bool IsOptional => ParameterInfo.HasDefaultValue;
 }
