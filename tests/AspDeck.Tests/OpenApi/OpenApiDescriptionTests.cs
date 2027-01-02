@@ -196,7 +196,7 @@ public sealed class OpenApiDescriptionTests
             new AllPermutations<IIngredient>(
                 new OpenApiDescription(new ShopTitleFeature()),
                 new Routes(new Get("/tea", () => "Green tea")),
-                new Json(new GivenJsonRules(options => options.WriteIndented = true)),
+                new JsonRules(new GivenJsonRules(options => options.WriteIndented = true)),
                 new OnError(_ => Results.Text("Sorry"))
             )
         )

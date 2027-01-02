@@ -42,7 +42,7 @@ These tables list all the classes that you can build an app from.
 | `StartWarning` | Logs a warning when the app starts, if a function finds a reason for it. |
 | `StartWarningsReport` | Logs each `StartWarning`. If the app has a `StopAtWarnings`, it stops the app from starting. Built in. |
 | `RequiredLog` | Stops the app from starting if no target writes the log. Built in. |
-| `Json` | Changes the built-in strict rules for JSON with [features](routes.md#missing-and-wrong-values). |
+| `JsonRules` | Changes the built-in strict rules for JSON with [features](routes.md#missing-and-wrong-values). |
 | `StrictJson` | Returns 400 if a value in the JSON is missing or unreadable. Built in. |
 | `ParameterValidation` | Returns 400 if a value breaks a [rule](routes.md#rules-for-a-value) such as `[Range]`. Built in. |
 | `RefusedValuesReport` | Lists the missing and unreadable values in the 400 of `StrictJson`, which uses it. |
@@ -82,8 +82,8 @@ These tables list all the classes that you can build an app from.
 | `AddressLimitBypass` | `RequestLimit` | Users with a login pass even if their IP address has used up its limit. Short form: `.UsersBypassAddressLimit()` |
 | `HstsMaxAge` | `Https` | Sets how long a browser stays with HTTPS. Short form: `.For(…)` |
 | `Subdomains` | `Https` | A browser stays with HTTPS on each subdomain too. Short form: `.WithSubdomains()` |
-| `CamelCaseEnums` | `Json` | The app writes the names of enums in camelCase, and reads them in any case. |
-| `UncheckedNulls` | `Json` | A value in the JSON of requests and answers can be null, even if it isn't nullable, such as a `string`. |
+| `CamelCaseEnums` | `JsonRules` | The app writes the names of enums in camelCase, and reads them in any case. |
+| `UncheckedNulls` | `JsonRules` | A value in the JSON of requests and answers can be null, even if it isn't nullable, such as a `string`. |
 | `RolesClaim` | `OpenIdLogin` | Sets the claim that has the roles. It is in `AspDeck.OpenId`. Short form: `.RolesFrom(…)` |
 | `JoinedFeature` | every ingredient with features | Combines several features into one. |
 

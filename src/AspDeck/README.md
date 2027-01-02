@@ -90,7 +90,7 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | send `index.html` if no route has the path | `new FallbackPage().Except("/api")` |
 | redirect to HTTPS, and turn on HSTS | `new Https()` |
 | trust the forwarded headers of this proxy | `new ReverseProxy("10.0.0.4")` |
-| write enums in camelCase in the JSON | `new Json(new CamelCaseEnums())` |
+| write enums in camelCase in the JSON | `new JsonRules(new CamelCaseEnums())` |
 | choose what the app sends after an exception, instead of a 500 | `new OnError(exception => Results.Text("Try again.", statusCode: 503))` |
 | do some work when the app starts, and again after each pause | `new Cycle("cleanup", TimeSpan.FromMinutes(10), cancel => todos.CleanUp(cancel))` |
 | do some work every night at three, in your time zone | `new Cycle("cleanup", cancel => todos.CleanUp(cancel)).DailyAt(new TimeOnly(3, 0), zone)` |

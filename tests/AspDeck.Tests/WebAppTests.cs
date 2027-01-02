@@ -104,7 +104,7 @@ public sealed class WebAppTests
                         new Get("/places", (HttpResponse response) => $"{response.Headers["Places"]}")
                     )
                 ),
-                new Json()
+                new JsonRules()
             )
         )
         {

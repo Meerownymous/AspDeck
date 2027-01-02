@@ -356,7 +356,7 @@ public sealed class OpenApiRouteTests
                                 new OpenApiRoute(),
                                 new Post("/tallies", (Tally tally) => tally)
                             ),
-                            new Json(
+                            new JsonRules(
                                 new GivenJsonRules(options => options.NumberHandling = JsonNumberHandling.WriteAsString)
                             )
                         )

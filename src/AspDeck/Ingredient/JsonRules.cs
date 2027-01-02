@@ -5,14 +5,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspDeck.Ingredient;
 
 /// <summary>
-/// Ingredient that changes how an app reads and writes JSON.
+/// Rules by which an app reads and writes JSON.
 /// </summary>
 // Rules that no feature changes stay strict. If two of the given features change the same rule, the last one counts. It
 // throws during configuration if the app has another one.
-public sealed class Json(params IFeature<JsonSerializerOptions>[] features) : IngredientEnvelope(
+public sealed class JsonRules(params IFeature<JsonSerializerOptions>[] features) : IngredientEnvelope(
     new OnePerPurposeIngredient(
         "JSON rules",
-        nameof(Json),
+        nameof(JsonRules),
         new AsIngredient(builder =>
             builder.Services.ConfigureHttpJsonOptions(options =>
                 new JoinedFeature<JsonSerializerOptions>(
