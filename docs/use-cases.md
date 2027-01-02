@@ -479,6 +479,7 @@ add it to the app and pass it to the use case:
 
 ```csharp
 using AspDeck.Eluvion;
+using Eluvion.UseCase;
 
 var log = new FailureLog("database check");
 
@@ -487,8 +488,9 @@ new WebApp(
     log,
     new Routes(
         new Get("/health",
-            new DatabaseCheck(database, log)
-                .Taking()
+            (CancellationToken cancel) =>
+                new DatabaseCheck(database, log)
+                    .Yield(new ValueTuple(), cancel)
         ).Unredirected()
             .Unlimited()
     )

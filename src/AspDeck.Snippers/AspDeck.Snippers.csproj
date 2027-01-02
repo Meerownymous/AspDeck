@@ -40,7 +40,7 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
         <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" PrivateAssets="all" />
-        <PackageReference Include="Snippers.Boilerplate" Version="0.1.0-preview.17" PrivateAssets="all" />
+        <PackageReference Include="Snippers.Boilerplate" Version="0.1.0-preview.18" PrivateAssets="all" />
         <!-- A record needs a type that netstandard2.0 doesn't have, and this package writes it into the assembly. -->
         <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
     </ItemGroup>
