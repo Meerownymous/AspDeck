@@ -17,6 +17,7 @@ public sealed class CaseAnswerEnvelopeTests
     [InlineData("no content", HttpStatusCode.NoContent, "")]
     [InlineData("not found", HttpStatusCode.NotFound, "")]
     [InlineData("conflict", HttpStatusCode.Conflict, "")]
+    [InlineData("unavailable", HttpStatusCode.ServiceUnavailable, "")]
     [InlineData("own", (HttpStatusCode)410, "")]
     public async Task SendsItsStatusAndBody(string name, HttpStatusCode status, string body) =>
         Assert.Equal(
@@ -36,6 +37,7 @@ public sealed class CaseAnswerEnvelopeTests
                                     ["no content"] = new NoContent204(),
                                     ["not found"] = new NotFound404(),
                                     ["conflict"] = new Conflict409(),
+                                    ["unavailable"] = new Unavailable503(),
                                     ["own"] = new Gone()
                                 }[name]
                             )

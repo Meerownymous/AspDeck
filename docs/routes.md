@@ -143,7 +143,7 @@ If a method takes many values, it's often clearer to put them into a record.
 | Answer | What it sends |
 | --- | --- |
 | `Ok200`, `Created201`, `Unprocessable422` | 200, 201 or 422 with the value as JSON |
-| `NoContent204`, `NotFound404`, `Conflict409` | 204, 404 or 409 without a body |
+| `NoContent204`, `NotFound404`, `Conflict409`, `Unavailable503` | 204, 404, 409 or 503 without a body |
 
 ### A value from the query
 
@@ -445,14 +445,14 @@ If a client sends `{"item": null, "size": "Huge"}`, it gets a 400, and the answe
 If a value has a default, such as `Note`, the client can leave it out. Enums are read and written by their names. The answer
 lists at most a hundred values.
 
-If you want other rules, add a `Json`. It starts with the strict rules, and each [feature](errors-and-logs.md#features)
+If you want other rules, add `JsonRules`. They start with the strict rules, and each [feature](errors-and-logs.md#features)
 changes one of them:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
     // "small" instead of "Small", in requests and answers.
-    new Json(new CamelCaseEnums()),
+    new JsonRules(new CamelCaseEnums()),
     new Routes(new OrderRoutes(orders))
 )
 ```
@@ -473,7 +473,7 @@ public sealed class KebabCaseNames()
     );
 ```
 
-An app has one `Json` with all its features. If you add a second one, the app
+An app has one object `JsonRules` with all its features. If you add a second one, the app
 [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md). The features and `FeatureEnvelope` are in
 `AspDeck.Feature`.
 

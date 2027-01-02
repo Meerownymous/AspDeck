@@ -30,7 +30,7 @@ public sealed class EnumNamingOperationTransformerTests
                 await new JsonPartAnswers(
                     new HostAnswers(
                         new TestedApp(
-                            new Json(new CamelCaseEnums()),
+                            new JsonRules(new CamelCaseEnums()),
                             new Routes(
                                 new OpenApiRoute(),
                                 new Get("/query", (CupSize size) => "tea"),
@@ -61,7 +61,7 @@ public sealed class EnumNamingOperationTransformerTests
                 await new JsonPartAnswers(
                     new HostAnswers(
                         new TestedApp(
-                            new Json(new CamelCaseEnums()),
+                            new JsonRules(new CamelCaseEnums()),
                             new Routes(
                                 new OpenApiRoute(),
                                 new Get("/cups/{size}",
@@ -88,7 +88,7 @@ public sealed class EnumNamingOperationTransformerTests
                 await new JsonPartAnswers(
                     new HostAnswers(
                         new TestedApp(
-                            new Json(
+                            new JsonRules(
                                 new CamelCaseEnums()
                                     .In(rules == "CamelCase" ? "Production" : "Staging")
                             ),

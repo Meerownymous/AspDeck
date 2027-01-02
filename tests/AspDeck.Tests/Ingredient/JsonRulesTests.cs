@@ -14,14 +14,14 @@ using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
 
-public sealed class JsonTests
+public sealed class JsonRulesTests
 {
     [Fact]
     public async Task ReplacesStrictRules()
     {
         using var app =
             new TeaApp(
-                new Json(
+                new JsonRules(
                     new GivenJsonRules(options =>
                     {
                         options.RespectNullableAnnotations = false;
@@ -49,7 +49,7 @@ public sealed class JsonTests
     {
         using var app =
             new TeaApp(
-                new Json(new GivenJsonRules(options => options.PropertyNamingPolicy = JsonNamingPolicy.KebabCaseUpper))
+                new JsonRules(new GivenJsonRules(options => options.PropertyNamingPolicy = JsonNamingPolicy.KebabCaseUpper))
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -67,12 +67,12 @@ public sealed class JsonTests
     {
         using var app =
             new TeaApp(
-                new Json(),
-                new Json()
+                new JsonRules(),
+                new JsonRules()
             );
 
         Assert.Contains(
-            "Json, Json",
+            "JsonRules, JsonRules",
             (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
         );
     }
@@ -82,7 +82,7 @@ public sealed class JsonTests
     {
         using var app =
             new TeaApp(
-                new Json(
+                new JsonRules(
                     new GivenJsonRules(options =>
                         options.Converters.Add(
                             new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper, allowIntegerValues: false)
@@ -112,7 +112,7 @@ public sealed class JsonTests
             new Answer(HttpStatusCode.OK, "\"EXTRA_LARGE\""),
             await new HostAnswers(
                 new TestedApp(
-                    new Json(
+                    new JsonRules(
                         new CamelCaseEnums(),
                         new GivenJsonRules(options =>
                             options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper))
@@ -129,7 +129,7 @@ public sealed class JsonTests
             new Answer(HttpStatusCode.OK, "\"ExtraLarge\""),
             await new HostAnswers(
                 new TestedApp(
-                    new Json(
+                    new JsonRules(
                         new CamelCaseEnums()
                             .In("Staging")
                     ),

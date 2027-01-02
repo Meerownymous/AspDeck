@@ -24,7 +24,7 @@ public sealed class CamelCaseEnumsTests
             await new HostAnswers(
                 new PostApp(
                     (Dictionary<string, CupSize> sizes) => sizes["cup"],
-                    new Json(new CamelCaseEnums())
+                    new JsonRules(new CamelCaseEnums())
                 )
             ).Answer(
                 new HttpRequestMessage(HttpMethod.Post, "/drinks")
@@ -50,7 +50,7 @@ public sealed class CamelCaseEnumsTests
                 await new JsonPartAnswers(
                     new HostAnswers(
                         new TestedApp(
-                            new Json(new CamelCaseEnums()),
+                            new JsonRules(new CamelCaseEnums()),
                             new Routes(
                                 new OpenApiRoute(),
                                 new Post("/cups", (Cup cup) => $"{cup}")

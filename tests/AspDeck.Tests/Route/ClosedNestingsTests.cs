@@ -169,7 +169,7 @@ public sealed class ClosedNestingsTests
     [Fact]
     public void CoverEveryPlaceOfClosed() =>
         Assert.Equal(
-            (1 + 14 + 147) * 5,
+            (1 + 18 + 243) * 5,
             new ClosedNestings(2)
                 .Select(blocks => string.Join(" > ", blocks))
                 .Distinct()
@@ -184,7 +184,8 @@ public sealed class ClosedNestingsTests
                 "DistinctLogin",
                 "DynamicEndpointRefusingRoute", "Get", "HttpMethodRoute", "Intercepted", "JoinedLogin", "JoinedRoute",
                 "Limited", "LoginRoute", "MarkedRoute", "MarkReadingLogin", "Open", "OpenApiRoute", "OpenIdLogin", "Patch",
-                "Post", "Put", "RespondingRoute`1", "RouteGroup", "TakingRoute`1", "Uncompressed"
+                "Post", "Put", "RespondingRoute`1", "RouteGroup", "TakingRoute`1", "Uncompressed",
+                "Unlimited", "Unredirected"
             ],
             new[] { typeof(IRoute).Assembly, typeof(OpenApiRoute).Assembly, typeof(OpenIdLogin).Assembly }
                 .SelectMany(assembly => assembly.GetExportedTypes())

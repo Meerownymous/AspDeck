@@ -4,7 +4,7 @@ AspDeck lets you build a web app for ASP.NET from objects.
 
 These are the words of version 0.7.0. We decided on them in [docs/adr](docs/adr). The code already uses **Ingredient**,
 **Feature**, **Purpose**, **Target**, **Place**, **Setting**, **Login**, **Login key**, **API key**, **Provider**,
-**Access**, **Role**, **Middleware**, **Filter**, **Request check**, **Request limit**, **Origin**, **Proxy**, **Health check**,
+**Access**, **Role**, **Middleware**, **Filter**, **Request check**, **Request limit**, **Origin**, **Proxy**,
 **Description**, **Personal data**, **HTTP answer**, **Validation rule**, **Request value**, **Outcome**,
 **Case answer**, **Usual answer**, **Use case**, **Wish**, **Route group**, **Cycle**, **Fixed times**, **Turn**, **User**, **Start warning**, **Job**,
 **Jobs**, **Backlog** and **Retry**.
@@ -101,11 +101,6 @@ _Avoid_: domain, site, URL
 Server that receives the requests of visitors and passes them on to the app, such as nginx. Developers call it a reverse
 proxy.
 _Avoid_: gateway, load balancer, forwarder
-
-**Health check**:
-Tells you whether something that the app needs is working right now, such as its disk. The hoster asks at `/health`, or
-at a path you choose, whether all checks pass.
-_Avoid_: probe, heartbeat, monitor
 
 **Description**:
 List of the routes of an app or a **Route group**, in a form that tools can read. It shows which values each route takes

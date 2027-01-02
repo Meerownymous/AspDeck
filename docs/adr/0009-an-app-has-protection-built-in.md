@@ -9,7 +9,7 @@ An app has four ingredients that you don't have to add:
 - A value that breaks a [rule of its record](0055-an-app-checks-every-rule.md) gets 400.
 - With a login by cookie or Basic Auth, a check refuses requests that another website sends in the name of a user.
 
-An ingredient that the app adds for the same purpose has the last word. An `OnError` answers first, and a `Json` changes
+An ingredient that the app adds for the same purpose has the last word. An `OnError` answers first, and `JsonRules` change
 the strict rules. An `AllowedRequests` [adds requests that pass the check](0021-a-rule-says-which-requests-pass.md).
 
 ## Why

@@ -240,7 +240,7 @@ public sealed class ParameterValidationTests
             (
                 await new PostedParcelAnswers(
                     body,
-                    new Json(
+                    new JsonRules(
                         new GivenJsonRules(options =>
                             options.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.Preserve
                         )
