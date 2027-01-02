@@ -1,9 +1,9 @@
-using AspDeck.Eluvion;
+using AspDeck.Null;
 using OneOf;
 using Replycate;
 using Xunit;
 
-namespace AspDeck.Tests.Eluvion;
+namespace AspDeck.Tests.Null;
 
 public sealed class UnrefusedNonNullTests
 {
@@ -16,9 +16,19 @@ public sealed class UnrefusedNonNullTests
         );
 
     [Fact]
+    public void WritesNoTextOfGoodOutcome()
+    {
+        var texts = new List<string>();
+        new UnrefusedNonNull<IFormattable>(new NotingFormattable(texts), refusal => refusal.Kind)
+            .Value();
+
+        Assert.Empty(texts);
+    }
+
+    [Fact]
     public void RefusesRefusalWithKindAndContent() =>
         Assert.Equal(
-            "The use case refused: NoSuch, NoSuch { 7 }",
+            "The work refused: NoSuch, NoSuch { 7 }",
             Assert.Throws<InvalidOperationException>(() =>
                 new UnrefusedNonNull<OneOf<string, NoSuch<int>>>(
                     new NoSuch<int>(7),

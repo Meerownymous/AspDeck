@@ -7,20 +7,15 @@ namespace AspDeck.Eluvion;
 /// <summary>
 /// Work that runs a use case with a wish made of each job.
 /// </summary>
-// If the use case refuses a wish, the run fails. Its exception only names the class of the refusal, because the content can
-// be a part of the job.
 public sealed class TakingJobNonNull<TJob, TWish, TOutcome>(
     IUseCase<TWish, TOutcome> useCase,
     Func<TJob, TWish> jobAsWish
-) : NonNullEnvelope<Func<TJob, CancellationToken, Task>>(() =>
-    async (job, cancel) =>
-        new UnrefusedNonNull<TOutcome>(
-            await useCase.Yield(
-                jobAsWish(job),
-                cancel
-            ),
-            refusal => refusal.Kind
-        ).Value()
+) : NonNullEnvelope<Func<TJob, CancellationToken, Task<TOutcome>>>(() =>
+    (job, cancel) =>
+        useCase.Yield(
+            jobAsWish(job),
+            cancel
+        )
 );
 
 /// <summary>

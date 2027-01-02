@@ -28,6 +28,11 @@ public sealed class IngredientCode(string ingredient) : TextEnvelope(
 
         public sealed class Sending(Action send) : Task(send);
 
+        public sealed class Cleanup
+        {
+            public static implicit operator Func<CancellationToken, Task<int>>(Cleanup _) => _ => Task.FromResult(1);
+        }
+
         public static class Shop
         {
             public static async void SendAtOnce(string mail) => await Task.Yield();

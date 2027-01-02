@@ -5,7 +5,9 @@
 `.AtOnce(4)` runs up to four jobs of one kind at once, in no order:
 
 ```csharp
-new Jobs<Mail>("mails", mails, mail => smtp.Send(mail)).AtOnce(4)
+new Jobs<Mail>("mails", mails)
+    .AtOnce(4)
+    .Doing(mail => smtp.Send(mail))
 ```
 
 - If the list is empty and another job may run, `Jobs` ask for new ones while the others run. If there are none, they

@@ -8,6 +8,8 @@ using AspDeck.Tests.Rules;
 using AspDeck.Tests.Turn;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using OneOf;
+using Replycate;
 using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
@@ -23,14 +25,12 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    () => firstRun.TrySetResult("invitations")
-                ),
+                    TimeSpan.FromMinutes(10)
+                ).Doing(() => firstRun.TrySetResult("invitations")),
                 new Cycle(
                     "sessions",
-                    TimeSpan.FromMinutes(5),
-                    () => secondRun.TrySetResult("sessions")
-                )
+                    TimeSpan.FromMinutes(5)
+                ).Doing(() => secondRun.TrySetResult("sessions"))
             );
         await app.StartAsync();
 
@@ -52,12 +52,6 @@ public sealed class CycleTests
                 new Cycle(
                     "invitations",
                     TimeSpan.FromMinutes(10),
-                    async _ =>
-                    {
-                        steps.Enqueue("begin");
-                        await Task.Delay(10);
-                        steps.Enqueue("end");
-                    },
                     new WaitChangingClock(pause =>
                     {
                         steps.Enqueue($"{pause}");
@@ -65,7 +59,12 @@ public sealed class CycleTests
                             thirdPause.TrySetResult();
                         return TimeSpan.Zero;
                     })
-                )
+                ).Doing(async _ =>
+                {
+                    steps.Enqueue("begin");
+                    await Task.Delay(10);
+                    steps.Enqueue("end");
+                })
             );
         await app.StartAsync();
         await thirdPause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -84,13 +83,12 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    async () =>
-                    {
-                        await Task.Yield();
-                        result.TrySetResult("removed");
-                    }
-                )
+                    TimeSpan.FromMinutes(10)
+                ).Doing(async () =>
+                {
+                    await Task.Yield();
+                    result.TrySetResult("removed");
+                })
             );
         await app.StartAsync();
 
@@ -109,9 +107,8 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    () => beginning.TrySetResult()
-                ),
+                    TimeSpan.FromMinutes(10)
+                ).Doing(() => beginning.TrySetResult()),
                 new AsIngredient(builder =>
                     builder.Services.AddHostedService(_ =>
                         new GivenStart(async () =>
@@ -139,9 +136,8 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    () => beginning.TrySetResult()
-                ),
+                    TimeSpan.FromMinutes(10)
+                ).Doing(() => beginning.TrySetResult()),
                 new AsIngredient(builder =>
                     builder.Services.AddHostedService(_ =>
                         new GivenStart(async () =>
@@ -169,13 +165,12 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    () =>
-                    {
-                        beginning.TrySetResult();
-                        gate.Wait();
-                    }
-                )
+                    TimeSpan.FromMinutes(10)
+                ).Doing(() =>
+                {
+                    beginning.TrySetResult();
+                    gate.Wait();
+                })
             );
         var appStart = Task.Run(() => app.StartAsync());
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -207,18 +202,17 @@ public sealed class CycleTests
                 new Cycle(
                     "invitations",
                     TimeSpan.FromMinutes(10),
-                    _ =>
-                    {
-                        runs.Enqueue("run");
-                        if (runs.Count == 2)
-                            secondRun.TrySetResult();
-                        return
-                            runs.Count == 1
-                                ? throw (cancelled ? new OperationCanceledException() : new TimeoutException())
-                                : Task.CompletedTask;
-                    },
                     new WaitChangingClock(TimeSpan.Zero)
-                )
+                ).Doing(_ =>
+                {
+                    runs.Enqueue("run");
+                    if (runs.Count == 2)
+                        secondRun.TrySetResult();
+                    return
+                        runs.Count == 1
+                            ? throw (cancelled ? new OperationCanceledException() : new TimeoutException())
+                            : Task.CompletedTask;
+                })
             );
         await app.StartAsync();
         await secondRun.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -243,13 +237,12 @@ public sealed class CycleTests
                 ),
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    cancel =>
-                    {
-                        beginning.TrySetResult();
-                        return Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    }
-                )
+                    TimeSpan.FromMinutes(10)
+                ).Doing(cancel =>
+                {
+                    beginning.TrySetResult();
+                    return Task.Delay(Timeout.InfiniteTimeSpan, cancel);
+                })
             );
         await app.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -279,14 +272,12 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    work
-                ),
+                    TimeSpan.FromMinutes(10)
+                ).Doing(work),
                 new Cycle(
                     "sessions",
-                    TimeSpan.FromMinutes(5),
-                    work
-                )
+                    TimeSpan.FromMinutes(5)
+                ).Doing(work)
             );
         await app.StartAsync();
         beginning.Wait(TimeSpan.FromSeconds(10));
@@ -306,14 +297,13 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    async cancel =>
-                    {
-                        using var note = cancel.Register(() => stopSignal.TrySetResult("signalled"));
-                        beginning.TrySetResult();
-                        await stopSignal.Task;
-                    }
-                )
+                    TimeSpan.FromMinutes(10)
+                ).Doing(async cancel =>
+                {
+                    using var note = cancel.Register(() => stopSignal.TrySetResult("signalled"));
+                    beginning.TrySetResult();
+                    await stopSignal.Task;
+                })
             );
         await app.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -334,14 +324,13 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    async () =>
-                    {
-                        beginning.TrySetResult();
-                        await Task.Delay(100);
-                        ended = true;
-                    }
-                )
+                    TimeSpan.FromMinutes(10)
+                ).Doing(async () =>
+                {
+                    beginning.TrySetResult();
+                    await Task.Delay(100);
+                    ended = true;
+                })
             );
         await app.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -364,13 +353,12 @@ public sealed class CycleTests
                 ),
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    () =>
-                    {
-                        beginning.TrySetResult();
-                        return gate.Task;
-                    }
-                )
+                    TimeSpan.FromMinutes(10)
+                ).Doing(() =>
+                {
+                    beginning.TrySetResult();
+                    return gate.Task;
+                })
             );
         await app.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -397,18 +385,17 @@ public sealed class CycleTests
                 ),
                 new Cycle(
                     "invitations",
-                    TimeSpan.FromMinutes(10),
-                    async cancel =>
-                    {
-                        beginning.TrySetResult();
-                        await Record.ExceptionAsync(() =>
-                            new TaskCompletionSource()
-                                .Task
-                                .WaitAsync(cancel)
-                        );
-                        gate.Wait();
-                    }
-                )
+                    TimeSpan.FromMinutes(10)
+                ).Doing(async cancel =>
+                {
+                    beginning.TrySetResult();
+                    await Record.ExceptionAsync(() =>
+                        new TaskCompletionSource()
+                            .Task
+                            .WaitAsync(cancel)
+                    );
+                    gate.Wait();
+                })
             );
         await app.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -438,15 +425,14 @@ public sealed class CycleTests
                 new Cycle(
                     "invitations",
                     TimeSpan.FromMinutes(10),
-                    _ =>
-                    {
-                        runs.Enqueue("run");
-                        if (runs.Count == 2)
-                            secondRun.TrySetResult("second run");
-                        throw new TimeoutException();
-                    },
                     new WaitChangingClock(TimeSpan.Zero)
-                )
+                ).Doing(() =>
+                {
+                    runs.Enqueue("run");
+                    if (runs.Count == 2)
+                        secondRun.TrySetResult("second run");
+                    throw new TimeoutException();
+                })
             );
         await app.StartAsync();
 
@@ -465,13 +451,12 @@ public sealed class CycleTests
                 new Cycle(
                     "invitations",
                     TimeSpan.FromMinutes(10),
-                    _ => Task.CompletedTask,
                     new WaitChangingClock(_ =>
                     {
                         firstPause.TrySetResult();
                         return Timeout.InfiniteTimeSpan;
                     })
-                )
+                ).Doing(_ => Task.CompletedTask)
             );
         await app.StartAsync();
         await firstPause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -496,9 +481,8 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "invitations",
-                    TimeSpan.Parse(pause),
-                    () => { }
-                )
+                    TimeSpan.Parse(pause)
+                ).Doing(() => { })
             );
 
         Assert.Equal(
@@ -522,18 +506,17 @@ public sealed class CycleTests
                 new Cycle(
                     "invitations",
                     TimeSpan.Parse(pause),
-                    _ =>
-                    {
-                        foreach (var earlierPause in pauses)
-                            secondRun.TrySetResult(earlierPause);
-                        return Task.CompletedTask;
-                    },
                     new WaitChangingClock(wait =>
                     {
                         pauses.Enqueue($"{wait}");
                         return TimeSpan.Zero;
                     })
-                )
+                ).Doing(_ =>
+                {
+                    foreach (var earlierPause in pauses)
+                        secondRun.TrySetResult(earlierPause);
+                    return Task.CompletedTask;
+                })
             );
         await app.StartAsync();
 
@@ -562,16 +545,15 @@ public sealed class CycleTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    _ =>
-                    {
-                        moment.TrySetResult(clock.GetUtcNow());
-                        return new TaskCompletionSource().Task;
-                    },
                     clock
                 ).FirstRunAt(
                     TimeOnly.Parse(time),
                     TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")
-                )
+                ).Doing(_ =>
+                {
+                    moment.TrySetResult(clock.GetUtcNow());
+                    return new TaskCompletionSource().Task;
+                })
             );
         await app.StartAsync();
 
@@ -597,13 +579,13 @@ public sealed class CycleTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    _ =>
+                    clock
+                ).FirstRunAt(TimeOnly.MinValue, TimeZoneInfo.Utc)
+                    .Doing(_ =>
                     {
                         moment.TrySetResult(clock.GetUtcNow());
                         return new TaskCompletionSource().Task;
-                    },
-                    clock
-                ).FirstRunAt(TimeOnly.MinValue, TimeZoneInfo.Utc)
+                    })
             );
         await app.StartAsync();
 
@@ -626,15 +608,15 @@ public sealed class CycleTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromHours(1),
-                    _ =>
+                    clock
+                ).FirstRunAfter(delay)
+                    .Doing(_ =>
                     {
                         moments.Enqueue(clock.GetUtcNow() - start);
                         if (moments.Count == 3)
                             thirdRun.TrySetResult();
                         return Task.CompletedTask;
-                    },
-                    clock
-                ).FirstRunAfter(delay)
+                    })
             );
         await app.StartAsync();
         await thirdRun.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -665,7 +647,9 @@ public sealed class CycleTests
                 moment.TrySetResult($"{clock.GetUtcNow() - start}");
                 return new TaskCompletionSource().Task;
             };
-        var cycle = new Cycle("reminders", pause, work, clock);
+        var cycle =
+            new Cycle("reminders", pause, clock)
+                .Doing(work);
         using var app =
             new TestedApp(
                 form switch
@@ -678,7 +662,13 @@ public sealed class CycleTests
                         cycle
                             .FirstRunAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
                             .FirstRunAfter(delay),
-                    "constructor" => new Cycle("reminders", pause, work, clock, new FirstRunDelay(delay)),
+                    "constructor" =>
+                        new Cycle(
+                            "reminders",
+                            pause,
+                            clock,
+                            new FirstRunDelay(delay)
+                        ).Doing(work),
                     _ =>
                         new Cycle(
                             cycle,
@@ -704,9 +694,9 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "reminders",
-                    TimeSpan.FromDays(1),
-                    () => runs.Enqueue("run")
+                    TimeSpan.FromDays(1)
                 ).FirstRunAfter(delay)
+                    .Doing(() => runs.Enqueue("run"))
             );
         await app.StartAsync();
         await app.StopAsync()
@@ -724,9 +714,9 @@ public sealed class CycleTests
             new TestedApp(
                 new Cycle(
                     "reminders",
-                    TimeSpan.FromDays(1),
-                    () => { }
+                    TimeSpan.FromDays(1)
                 ).FirstRunAfter(TimeSpan.Parse(wait))
+                    .Doing(() => { })
             );
 
         Assert.StartsWith(
@@ -767,35 +757,45 @@ public sealed class CycleTests
                 form switch
                 {
                     "signal" =>
-                        new Cycle("reminders", day, _ => run.CancelAsync(), turns),
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(_ => run.CancelAsync()),
                     "async signal" =>
-                        new Cycle("reminders", day, async _ => await run.CancelAsync(), turns),
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(async _ => await run.CancelAsync()),
                     "method with signal" =>
-                        new Cycle(
-                            "reminders",
-                            day,
-                            new Func<CancellationToken, Task>(_ => run.CancelAsync()).Invoke,
-                            turns
-                        ),
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(new Func<CancellationToken, Task>(_ => run.CancelAsync()).Invoke),
                     "task" =>
-                        new Cycle("reminders", day, () => run.CancelAsync(), turns),
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(() => run.CancelAsync()),
                     "async task" =>
-                        new Cycle("reminders", day, async () => await run.CancelAsync(), turns),
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(async () => await run.CancelAsync()),
                     "method with task" =>
-                        new Cycle("reminders", day, run.CancelAsync, turns),
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(run.CancelAsync),
                     "action" =>
-                        new Cycle("reminders", day, () => run.Cancel(), turns),
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(() => run.Cancel()),
                     "method without task" =>
-                        new Cycle("reminders", day, run.Cancel, turns),
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(run.Cancel),
                     "value task" =>
-                        new Cycle("reminders", day, () => new ValueTask(run.CancelAsync()), turns),
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(() => new ValueTask(run.CancelAsync())),
                     _ =>
-                        new Cycle(
-                            "reminders",
-                            day,
-                            new Func<ValueTask>(() => new ValueTask(run.CancelAsync())).Invoke,
-                            turns
-                        )
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(new Func<ValueTask>(() => new ValueTask(run.CancelAsync())).Invoke)
                 }
             );
         await app.StartAsync();
@@ -840,30 +840,40 @@ public sealed class CycleTests
                 form switch
                 {
                     "task" =>
-                        new Cycle("reminders", day, () => task()),
+                        new Cycle("reminders", day)
+                            .Doing(() => task()),
                     "task with result" =>
-                        new Cycle("reminders", day, () => number()),
+                        new Cycle("reminders", day)
+                            .Doing(() => number()),
                     "value task" =>
-                        new Cycle("reminders", day, () => valueTask()),
+                        new Cycle("reminders", day)
+                            .Doing(() => valueTask()),
                     "async value task" =>
-                        new Cycle("reminders", day, async () => await valueTask()),
+                        new Cycle("reminders", day)
+                            .Doing(async () => await valueTask()),
                     "async value task with result" =>
-                        new Cycle("reminders", day, async () => await valueTaskNumber()),
+                        new Cycle("reminders", day)
+                            .Doing(async () => await valueTaskNumber()),
                     "method with task" =>
-                        new Cycle("reminders", day, task.Invoke),
+                        new Cycle("reminders", day)
+                            .Doing(task.Invoke),
                     "method with value task" =>
-                        new Cycle("reminders", day, valueTask.Invoke),
+                        new Cycle("reminders", day)
+                            .Doing(valueTask.Invoke),
                     "value task and feature" =>
                         new Cycle(
                             "reminders",
                             day,
-                            () => valueTask(),
                             new FirstRunDelay(TimeSpan.Zero)
-                        ),
+                        ).Doing(() => valueTask()),
                     "value task and turns" =>
-                        new Cycle("reminders", day, () => valueTask(), turns),
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(() => valueTask()),
                     _ =>
-                        new Cycle("reminders", day, async () => await valueTask(), turns)
+                        new Cycle("reminders", day)
+                            .WithTurns(turns)
+                            .Doing(async () => await valueTask())
                 }
             );
         await app.StartAsync();
@@ -874,7 +884,103 @@ public sealed class CycleTests
     }
 
     [Theory]
-    [InlineData("new Cycle(\"mails\", pause, cancel => smtp.PostUntil(\"ada\", cancel))", "CS0029")]
+    [InlineData("task")]
+    [InlineData("async task")]
+    [InlineData("method with task")]
+    [InlineData("signal")]
+    [InlineData("async signal")]
+    [InlineData("method with signal")]
+    [InlineData("value task")]
+    [InlineData("result")]
+    public async Task LogsRefusalOfEachFormOfWork(string form)
+    {
+        var failure = new TaskCompletionSource<string>();
+        var day = TimeSpan.FromDays(1);
+        OneOf<Done, Unavailable> outcome = new Unavailable("The printer is off.");
+        var task = () => Task.FromResult(outcome);
+        Func<Task<OneOf<Done, Unavailable>>> refuse = () => task();
+        Func<CancellationToken, Task<OneOf<Done, Unavailable>>> refuseUntil = _ => task();
+        using var app =
+            new TestedApp(
+                new Log(
+                    new ProviderTarget(() =>
+                        new GivenLoggerProvider(new ErrorNotingLogger(failure))
+                    )
+                ),
+                form switch
+                {
+                    "task" =>
+                        new Cycle("reminders", day)
+                            .Doing(() => task()),
+                    "async task" =>
+                        new Cycle("reminders", day)
+                            .Doing(async () => await task()),
+                    "method with task" =>
+                        new Cycle("reminders", day)
+                            .Doing(refuse.Invoke),
+                    "signal" =>
+                        new Cycle("reminders", day)
+                            .Doing(_ => task()),
+                    "async signal" =>
+                        new Cycle("reminders", day)
+                            .Doing(async _ => await task()),
+                    "method with signal" =>
+                        new Cycle("reminders", day)
+                            .Doing(refuseUntil.Invoke),
+                    "value task" =>
+                        new Cycle("reminders", day)
+                            .Doing(() => new ValueTask<OneOf<Done, Unavailable>>(task())),
+                    _ =>
+                        new Cycle("reminders", day)
+                            .Doing(() => outcome)
+                }
+            );
+        await app.StartAsync();
+
+        Assert.Contains(
+            "The work refused: Unavailable { The printer is off. }",
+            await failure.Task.WaitAsync(TimeSpan.FromSeconds(10))
+        );
+    }
+
+    [Fact]
+    public async Task StopsStartWithoutWork()
+    {
+        using var app =
+            new TestedApp(
+                new Cycle(
+                    "reminders",
+                    TimeSpan.FromDays(1)
+                )
+            );
+
+        Assert.Equal(
+            "The cycle reminders has no work. Add .Doing(…).",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task StopsStartWithTwoWorks()
+    {
+        using var app =
+            new TestedApp(
+                new Cycle(
+                    "reminders",
+                    TimeSpan.FromDays(1)
+                ).Doing(() => { })
+                    .Doing(() => { })
+            );
+
+        Assert.Equal(
+            "The cycle reminders has more than one work. Remove all but one.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("new Cycle(\"mails\", pause).Doing(cancel => smtp.PostUntil(\"ada\", cancel))", "CS0315")]
+    [InlineData("new Cycle(\"mails\", pause).Doing(new Cleanup())", "CS1503")]
     public void CompilesNoWorkOfAnotherForm(string ingredient, string error) =>
         Assert.Contains(
             error,

@@ -194,10 +194,9 @@ public sealed class RamTurnsTests
             new TestedApp(
                 new Cycle(
                     "reminders",
-                    TimeSpan.FromDays(1),
-                    () => sent.TrySetResult(),
-                    turns
-                )
+                    TimeSpan.FromDays(1)
+                ).WithTurns(turns)
+                    .Doing(() => sent.TrySetResult())
             );
         await app.StartAsync();
         await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));

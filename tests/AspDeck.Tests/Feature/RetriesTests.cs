@@ -23,9 +23,8 @@ public sealed class RetriesTests
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
                     ),
-                    _ => throw new TimeoutException(),
                     new Retries(new SingleTry())
-                )
+                ).Doing(_ => throw new TimeoutException())
             );
         await app.StartAsync();
 
@@ -46,9 +45,9 @@ public sealed class RetriesTests
                     new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 5000),
                         outcome
-                    ),
-                    _ => throw new TimeoutException()
+                    )
                 ).WithRetries(new EndlessTries())
+                    .Doing(_ => throw new TimeoutException())
             );
         await app.StartAsync();
 
@@ -73,14 +72,13 @@ public sealed class RetriesTests
                     new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), failedTries),
                         outcome
-                    ),
-                    _ => throw new TimeoutException()
+                    )
                 ).WithRetries(
                     [
                         TimeSpan.FromMinutes(1),
                         TimeSpan.FromMinutes(5)
                     ]
-                )
+                ).Doing(_ => throw new TimeoutException())
             );
         await app.StartAsync();
 
@@ -103,9 +101,9 @@ public sealed class RetriesTests
                     new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
-                    ),
-                    _ => declined ? throw new UnauthorizedAccessException() : throw new TimeoutException()
+                    )
                 ).WithRetries(failure => failure is UnauthorizedAccessException ? new SingleTry() : new GrowingPauses())
+                    .Doing(_ => declined ? throw new UnauthorizedAccessException() : throw new TimeoutException())
             );
         await app.StartAsync();
 
@@ -126,9 +124,9 @@ public sealed class RetriesTests
                     new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
-                    ),
-                    _ => throw new TimeoutException()
+                    )
                 ).WithRetries(_ => throw new FormatException())
+                    .Doing(_ => throw new TimeoutException())
             );
         await app.StartAsync();
 
@@ -152,13 +150,12 @@ public sealed class RetriesTests
                     new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
-                    ),
-                    _ => throw new TimeoutException()
+                    )
                 ).WithRetries(
                     [
                         TimeSpan.FromTicks(ticks)
                     ]
-                )
+                ).Doing(_ => throw new TimeoutException())
             );
         await app.StartAsync();
 
@@ -185,9 +182,9 @@ public sealed class RetriesTests
                     new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
-                    ),
-                    _ => throw new TimeoutException()
+                    )
                 ).WithRetries(_ => throw new FormatException())
+                    .Doing(_ => throw new TimeoutException())
             );
         await app.StartAsync();
         await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -212,10 +209,10 @@ public sealed class RetriesTests
                     new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
-                    ),
-                    _ => throw new TimeoutException()
+                    )
                 ).WithRetries(new EndlessTries())
                     .WithRetries(new SingleTry())
+                    .Doing(_ => throw new TimeoutException())
             );
         await app.StartAsync();
 
@@ -237,10 +234,9 @@ public sealed class RetriesTests
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
                     ),
-                    _ => throw new TimeoutException(),
                     new Retries(new SingleTry())
                         .In("Desk")
-                )
+                ).Doing(_ => throw new TimeoutException())
             );
         await app.StartAsync();
 

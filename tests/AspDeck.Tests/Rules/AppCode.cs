@@ -61,7 +61,8 @@ public sealed class AppCode(string parts) : TextEnvelope(
                 Apia.IMemory memory,
                 TimeProvider clock,
                 IBacklog<int> numbers,
-                IUseCase<Period, int> counting
+                IUseCase<Period, int> counting,
+                IUseCase<ValueTuple, int> tidying
             ) => new({{parts}});
         }
         """

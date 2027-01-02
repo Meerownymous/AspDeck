@@ -24,17 +24,14 @@ public sealed class CycleAtFixedTimesTests
         var clock = new JumpingClock(new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero));
         var night = new TimeOnly(3, 0);
         var cycle =
-            new Cycle(
-                "reminders",
-                _ =>
+            new Cycle("reminders", clock)
+                .Doing(_ =>
                 {
                     runs.Enqueue($"{clock.GetUtcNow():MM-dd HH:mm}");
                     if (runs.Count == 3)
                         thirdRun.TrySetResult();
                     return Task.CompletedTask;
-                },
-                clock
-            );
+                });
         using var app =
             new TestedApp(
                 form switch
@@ -70,9 +67,9 @@ public sealed class CycleAtFixedTimesTests
         var clock = new JumpingClock(new DateTimeOffset(2026, 1, 10, 0, 30, 0, TimeSpan.Zero));
         using var app =
             new TestedApp(
-                new Cycle(
-                    "reminders",
-                    async _ =>
+                new Cycle("reminders", clock)
+                    .At("0 * * * *", TimeZoneInfo.Utc)
+                    .Doing(async _ =>
                     {
                         runs.Enqueue($"{clock.GetUtcNow():HH:mm}");
                         if (runs.Count == 2)
@@ -81,9 +78,7 @@ public sealed class CycleAtFixedTimesTests
                             TimeSpan.FromMinutes(150),
                             clock
                         );
-                    },
-                    clock
-                ).At("0 * * * *", TimeZoneInfo.Utc)
+                    })
             );
         await app.StartAsync();
         await secondRun.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -104,11 +99,6 @@ public sealed class CycleAtFixedTimesTests
             new TestedApp(
                 new Cycle(
                     "reminders",
-                    _ =>
-                    {
-                        runs.Enqueue("run");
-                        return Task.CompletedTask;
-                    },
                     new WaitChangingClock(
                         new GivenWallClock(() => runs.IsEmpty ? time : time.AddSeconds(-1)),
                         wait =>
@@ -119,6 +109,11 @@ public sealed class CycleAtFixedTimesTests
                         }
                     )
                 ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                    .Doing(_ =>
+                    {
+                        runs.Enqueue("run");
+                        return Task.CompletedTask;
+                    })
             );
         await app.StartAsync();
 
@@ -142,33 +137,29 @@ public sealed class CycleAtFixedTimesTests
                     form switch
                     {
                         "signal" =>
-                            new Cycle(
-                                "reminders",
-                                _ =>
+                            new Cycle("reminders")
+                                .Doing(_ =>
                                 {
                                     run.TrySetResult(form);
                                     return Task.CompletedTask;
-                                }
-                            ),
+                                }),
                         "task" =>
-                            new Cycle(
-                                "reminders",
-                                async () =>
+                            new Cycle("reminders")
+                                .Doing(async () =>
                                 {
                                     await Task.Yield();
                                     run.TrySetResult(form);
-                                }
-                            ),
+                                }),
                         "value task" =>
-                            new Cycle(
-                                "reminders",
-                                () =>
+                            new Cycle("reminders")
+                                .Doing(() =>
                                 {
                                     run.TrySetResult(form);
                                     return ValueTask.CompletedTask;
-                                }
-                            ),
-                        _ => new Cycle("reminders", () => { run.TrySetResult(form); })
+                                }),
+                        _ =>
+                            new Cycle("reminders")
+                                .Doing(() => { run.TrySetResult(form); })
                     },
                     new DayPickingRunTimes(
                         _ => true,
@@ -199,7 +190,9 @@ public sealed class CycleAtFixedTimesTests
     public async Task StopsStartWithoutValidTimes(string form, string message)
     {
         var night = new TimeOnly(3, 0);
-        var cycle = new Cycle("reminders", () => { });
+        var cycle =
+            new Cycle("reminders")
+                .Doing(() => { });
         using var app =
             new TestedApp(
                 form switch
@@ -208,9 +201,9 @@ public sealed class CycleAtFixedTimesTests
                     "both" =>
                         new Cycle(
                             "reminders",
-                            TimeSpan.FromDays(1),
-                            () => { }
-                        ).DailyAt(night, TimeZoneInfo.Utc),
+                            TimeSpan.FromDays(1)
+                        ).DailyAt(night, TimeZoneInfo.Utc)
+                            .Doing(() => { }),
                     "pattern" => cycle.At("61 3 * * *", TimeZoneInfo.Utc),
                     "day" => cycle.MonthlyAt(32, night, TimeZoneInfo.Utc),
                     _ =>
@@ -242,11 +235,6 @@ public sealed class CycleAtFixedTimesTests
             new TestedApp(
                 new Cycle(
                     "reminders",
-                    _ =>
-                    {
-                        notes.Enqueue("run");
-                        return Task.CompletedTask;
-                    },
                     new WaitChangingClock(
                         new JumpingClock(new DateTimeOffset(2026, 1, 10, 3, 0, 0, TimeSpan.Zero)),
                         wait =>
@@ -268,7 +256,11 @@ public sealed class CycleAtFixedTimesTests
                                     ? throw new TimeoutException()
                                     : Task.FromResult(answer != "refused");
                         })
-                    )
+                    ).Doing(_ =>
+                    {
+                        notes.Enqueue("run");
+                        return Task.CompletedTask;
+                    })
             );
         await app.StartAsync();
         await longWait.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -287,7 +279,7 @@ public sealed class CycleAtFixedTimesTests
         var clock = new JumpingClock(new DateTimeOffset(2026, 1, 10, 3, 0, 0, TimeSpan.Zero));
         using var app =
             new TestedApp(
-                new Cycle("reminders", _ => Task.CompletedTask, clock)
+                new Cycle("reminders", clock)
                     .DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
                     .WithTurns(
                         new AsTurns((_, _, _, _) =>
@@ -297,7 +289,7 @@ public sealed class CycleAtFixedTimesTests
                                 nextDay.TrySetResult();
                             throw new TimeoutException();
                         })
-                    )
+                    ).Doing(_ => Task.CompletedTask)
             );
         await app.StartAsync();
         await nextDay.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -321,16 +313,14 @@ public sealed class CycleAtFixedTimesTests
             );
         using var app =
             new TestedApp(
-                new Cycle(
-                    "reminders",
-                    _ =>
+                new Cycle("reminders", clock)
+                    .DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                    .FirstRunAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                    .Doing(_ =>
                     {
                         run.TrySetResult($"{clock.GetUtcNow():dd HH:mm}");
                         return Task.CompletedTask;
-                    },
-                    clock
-                ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
-                    .FirstRunAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                    })
             );
         await app.StartAsync();
 
@@ -351,15 +341,13 @@ public sealed class CycleAtFixedTimesTests
             );
         using var app =
             new TestedApp(
-                new Cycle(
-                    "reminders",
-                    _ =>
+                new Cycle("reminders", clock)
+                    .DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                    .Doing(_ =>
                     {
                         run.TrySetResult($"{clock.GetUtcNow():dd}");
                         return Task.CompletedTask;
-                    },
-                    clock
-                ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                    })
             );
         await app.StartAsync();
 
@@ -380,11 +368,6 @@ public sealed class CycleAtFixedTimesTests
             new TestedApp(
                 new Cycle(
                     "reminders",
-                    _ =>
-                    {
-                        worked = true;
-                        return Task.CompletedTask;
-                    },
                     new WaitChangingClock(
                         new GivenWallClock(() => worked ? time.AddSeconds(-1) : time),
                         _ => Timeout.InfiniteTimeSpan
@@ -398,7 +381,11 @@ public sealed class CycleAtFixedTimesTests
                                 secondTake.TrySetResult();
                             return Task.FromResult(true);
                         })
-                    )
+                    ).Doing(_ =>
+                    {
+                        worked = true;
+                        return Task.CompletedTask;
+                    })
             );
         await app.StartAsync();
         await secondTake.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -427,11 +414,6 @@ public sealed class CycleAtFixedTimesTests
             (string app, TaskCompletionSource nextWait) =>
                 new Cycle(
                     "reminders",
-                    _ =>
-                    {
-                        runs.Enqueue(app);
-                        return Task.CompletedTask;
-                    },
                     new WaitChangingClock(
                         new GivenWallClock(() => time),
                         wait =>
@@ -442,7 +424,12 @@ public sealed class CycleAtFixedTimesTests
                         }
                     )
                 ).At(pattern, TimeZoneInfo.Utc)
-                    .WithTurns(turns);
+                    .WithTurns(turns)
+                    .Doing(_ =>
+                    {
+                        runs.Enqueue(app);
+                        return Task.CompletedTask;
+                    });
         using var first = new TestedApp(cycle("first", firstWait));
         using var second = new TestedApp(cycle("second", secondWait));
         await first.StartAsync();

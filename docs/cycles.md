@@ -8,18 +8,15 @@ guide](tea-shop.md#a-cycle-repeats-work-by-itself).
 > **Ada:** As a user, I want old invitations to disappear, so nobody uses one by mistake.\
 > **Dev:** As a developer, I want to clean up every ten minutes without a second program.
 
-A `Cycle` has a name, a pause and the work it repeats:
+A `Cycle` has a name and a pause, and `.Doing(…)` gives it the work:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
     new Routes(new Get("/hello", () => "Hello!")),
     // invitations is an object you write.
-    new Cycle(
-        "old invitations",
-        TimeSpan.FromMinutes(10),
-        () => invitations.RemoveOld()
-    )
+    new Cycle("old invitations", TimeSpan.FromMinutes(10))
+        .Doing(() => invitations.RemoveOld())
 )
 ```
 
@@ -28,21 +25,19 @@ never overlap. An app can have several cycles, and they don't wait for each othe
 
 | What happens | What the cycle does |
 | --- | --- |
-| the work throws | it logs an error with its name, and the next run comes after the pause |
+| the work throws, or [returns a refusal](#when-the-work-refuses) | it logs an error with its name, and the next run comes after the pause |
 | the app stops during a pause, or before the first run | it stops waiting right away |
 | the app stops during the work | the app waits for the work until the `ShutdownTimeout` of ASP.NET is over. That is 30 seconds for the whole app |
 | the app runs on two servers | each of them does the work, unless they [take turns](#take-turns-on-several-servers) |
+| the cycle has no `.Doing(…)` or more than one | the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
 | the pause is below a millisecond or above 49 days, or `.FirstRunAfter(…)` has a time below zero or above 49 days | the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
 
 If your work takes long, let it take the signal that the app is stopping. Pass the signal on, and the work can end
 early:
 
 ```csharp
-new Cycle(
-    "old invitations",
-    TimeSpan.FromMinutes(10),
-    cancel => invitations.RemoveOld(cancel)
-)
+new Cycle("old invitations", TimeSpan.FromMinutes(10))
+    .Doing(cancel => invitations.RemoveOld(cancel))
 ```
 
 The function returns a `Task` or a `ValueTask`, or does its work before it returns. The page about jobs shows [what to
@@ -52,16 +47,24 @@ write for other functions](jobs.md#give-the-work-as-a-function), and which code 
 is](adr/0031-a-cycle-runs-as-the-app-starts.md). So a daily reminder should remember that it was sent, or [take
 turns](#take-turns-on-several-servers). Otherwise, each new version of the app sends it again.
 
+### When the work refuses
+
+If your function returns an `IRefusal` of [Replycate](https://github.com/Meerownymous/Replycate), alone or in a `OneOf`,
+the run has failed. The log shows the refusal, such as `Unavailable { The mail server is down. }`.
+
+A lambda with a block drops what it calls, so this one never sees a refusal: `async () => { await reminders.Send(); }`.
+Write `() => reminders.Send()` instead.
+
 ## Choose the first run
 
 > **Dev:** As a developer, I want the reminders to go out at night, even if I deploy a new version at noon.
 
 ```csharp
-new Cycle("reminders", TimeSpan.FromDays(1), () => reminders.Send())
+new Cycle("reminders", TimeSpan.FromDays(1))
     .FirstRunAt(
         new TimeOnly(3, 0),
         TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin")
-    )
+    ).Doing(() => reminders.Send())
 ```
 
 If every run should come at the same time, [use fixed times](#run-at-fixed-times). With
@@ -87,7 +90,8 @@ change:
 | exists twice, such as 02:30 in Berlin in October | comes at whichever of the two is next |
 
 The features behind these smarts are `new FirstRunTime(…)` and `new FirstRunDelay(…)`, in `AspDeck.Feature`. If the
-cycle should only wait in production, write `new Cycle(cycle, new FirstRunDelay(span).InProduction())`.
+cycle should only wait in production, write
+`new Cycle("reminders", pause, new FirstRunDelay(span).InProduction())`.
 
 ## Run at fixed times
 
@@ -101,24 +105,28 @@ var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
 var night = new TimeOnly(3, 0);
 
 // Every day at 03:00.
-new Cycle("reminders", () => reminders.Send())
+new Cycle("reminders")
     .DailyAt(night, berlin)
+    .Doing(() => reminders.Send())
 
 // Every Monday at 03:00.
-new Cycle("reminders", () => reminders.Send())
+new Cycle("reminders")
     .WeeklyAt(DayOfWeek.Monday, night, berlin)
+    .Doing(() => reminders.Send())
 
 // On the first of each month at 03:00.
-new Cycle("reminders", () => reminders.Send())
+new Cycle("reminders")
     .MonthlyAt(1, night, berlin)
+    .Doing(() => reminders.Send())
 ```
 
 For everything else, there is `.At(…)` with a cron pattern:
 
 ```csharp
 // Every 15 minutes from 08:00 to 17:45, from Monday to Friday.
-new Cycle("reminders", () => reminders.Send())
+new Cycle("reminders")
     .At("*/15 8-17 * * MON-FRI", berlin)
+    .Doing(() => reminders.Send())
 ```
 
 A pattern has five fields, with spaces between them:
@@ -162,16 +170,12 @@ The features behind these smarts are `DailyRunTime`, `WeeklyRunTime`, `MonthlyRu
 > **Dev:** As a developer, I want to add a server, and nobody gets a second email.
 
 ```csharp
-new Cycle(
-    "reminders",
-    TimeSpan.FromDays(1),
-    cancel => reminders.Send(cancel),
-    new PostgresTurns(database)
-)
+new Cycle("reminders", TimeSpan.FromDays(1))
+    .WithTurns(new PostgresTurns(database))
+    .Doing(cancel => reminders.Send(cancel))
 ```
 
-You can also write `.WithTurns(new PostgresTurns(database))` after a cycle. It does the same and also works for a cycle
-with [a clock](#grow). If you give a cycle turns twice, the last ones count.
+If you give a cycle turns twice, the last ones count.
 
 The server that has the turn does the work. After the work, it keeps the turn for one more pause. The others ask again
 every minute, or after the pause if that is shorter. AspDeck tells the turns apart by name, so give each cycle a
@@ -196,9 +200,10 @@ If your work ignores the signal, it keeps running while the other server works t
 A cycle with [fixed times](#run-at-fixed-times) takes turns with `.WithTurns(…)`:
 
 ```csharp
-new Cycle("reminders", cancel => reminders.Send(cancel))
+new Cycle("reminders")
     .DailyAt(new TimeOnly(3, 0), berlin)
     .WithTurns(new PostgresTurns(database))
+    .Doing(cancel => reminders.Send(cancel))
 ```
 
 It asks differently from a cycle with a pause:
@@ -287,17 +292,18 @@ For your tests, the package `AspDeck.Testing` has [turns in memory](tests.md#tes
 With the package [`AspDeck.Eluvion`](use-cases.md), a cycle runs a use case. In `.Taking(…)`, you say which wish it gets:
 
 ```csharp
-new Cycle(
-    "old orders",
-    new OrderDeletion(orders)
-        .Taking(() =>
-            new(
-                settings.Value("Orders:Days", 365)
-                    .Ranged(1, 3_650)
-                    .Value()
+new Cycle("old orders")
+    .DailyAt(new TimeOnly(3, 0), berlin)
+    .Doing(
+        new OrderDeletion(orders)
+            .Taking(() =>
+                new(
+                    settings.Value("Orders:Days", 365)
+                        .Ranged(1, 3_650)
+                        .Value()
+                )
             )
-        )
-).DailyAt(new TimeOnly(3, 0), berlin)
+    )
 ```
 
 C# knows the class of the wish from the use case, so `new(…)` is enough. The app makes the wish once, when it starts,
@@ -311,14 +317,12 @@ and every run gets the same one. A cycle with a pause takes a use case too.
 
 So a refusal of your own needs the interface `IRefusal`, or the cycle takes it for a good outcome.
 
-The cycle only sees a refusal behind `.Taking(…)`. In these forms, it is lost without a log entry:
+If a use case needs no wish, hand it over as it is:
 
-| Form | What to do |
-| --- | --- |
-| `cancel => cleanup.Yield(…)` or `new Cycle("cleanup", new Cleanup(orders))` | use `.Taking(…)` |
-| your own function that returns a refusal | let it throw an exception instead |
-
-If a use case needs no wish, write `.Taking(ValueTuple.Create)`.
+```csharp
+new Cycle("cleanup", TimeSpan.FromDays(1))
+    .Doing(new Cleanup(orders))
+```
 
 Without a use case, a [`LazyIngredient`](settings.md#read-a-value) reads the setting when the app starts.
 
@@ -331,15 +335,13 @@ shows what runs and when:
 new WebApp(
     new Url("http://localhost:5001"),
     new Routes(new Get("/hello", () => "Hello!")),
-    new Cycle(
-        "old invitations",
-        TimeSpan.FromMinutes(10),
-        cancel => invitations.RemoveOld(cancel)
-    ),
-    new Cycle("reminders", () => reminders.Send())
+    new Cycle("old invitations", TimeSpan.FromMinutes(10))
+        .Doing(cancel => invitations.RemoveOld(cancel)),
+    new Cycle("reminders")
         .DailyAt(new TimeOnly(3, 0), berlin)
+        .Doing(() => reminders.Send())
 )
 ```
 
-If the work of a `Cycle` takes the signal, you can also give the cycle a `TimeProvider`, so
-[your tests don't have to wait](tests.md#test-a-failed-job).
+You can also give a cycle a `TimeProvider`, so [your
+tests don't have to wait](tests.md#test-a-failed-job).

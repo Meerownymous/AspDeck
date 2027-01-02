@@ -49,9 +49,15 @@ public sealed class TakingJobNonNullTests
             new TestedApp(
                 form switch
                 {
-                    "plain" => new Jobs<Mail>("mails", mails, work),
-                    "pause" => new Jobs<Mail>("mails", mails, work, pause),
-                    _ => new Jobs<Mail>("mails", mails, work, pause, TimeProvider.System)
+                    "plain" =>
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(work),
+                    "pause" =>
+                        new Jobs<Mail>("mails", mails, pause)
+                            .Doing(work),
+                    _ =>
+                        new Jobs<Mail>("mails", mails, pause, TimeProvider.System)
+                            .Doing(work)
                 }
             );
         await app.StartAsync();
@@ -61,19 +67,6 @@ public sealed class TakingJobNonNullTests
             await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10))
         );
     }
-
-    [Fact]
-    public async Task FailsWithSingleRefusal() =>
-        Assert.Equal(
-            "The use case refused: Conflict",
-            (
-                await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    new OutcomeAtPosition<Conflict>(new Conflict("Busy"))
-                        .Taking((Mail _) => 0)
-                        .Value()(new Mail("ada"), CancellationToken.None)
-                )
-            ).Message
-        );
 
     [Fact]
     public async Task FailsJobRefusedAtLastTry()
@@ -86,10 +79,12 @@ public sealed class TakingJobNonNullTests
                     new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
-                    ),
-                    new OutcomeAtPosition<OneOf<Done, Unavailable>>(new Unavailable("The printer is off."))
-                        .Taking((Mail _) => 0)
+                    )
                 ).WithRetries(new SingleTry())
+                    .Doing(
+                        new OutcomeAtPosition<OneOf<Done, Unavailable>>(new Unavailable("The printer is off."))
+                            .Taking((Mail _) => 0)
+                    )
             );
         await app.StartAsync();
 
@@ -116,7 +111,8 @@ public sealed class TakingJobNonNullTests
                     new OutcomeNotingBacklog<Mail>(
                         new DueJob<Mail>(new Mail("ada"), 0),
                         outcome
-                    ),
+                    )
+                ).Doing(
                     new OutcomeAtPosition<OneOf<Done, NoSuch<string>>>(new NoSuch<string>("ada"))
                         .Taking((Mail _) => 0)
                 )
@@ -126,7 +122,7 @@ public sealed class TakingJobNonNullTests
 
         Assert.Equal(
             "Warning: One of the jobs mails failed at try 1. The next one comes after 00:01:00. "
-            + "System.InvalidOperationException: The use case refused: NoSuch",
+            + "System.InvalidOperationException: The work refused: NoSuch",
             Assert.Single(messages, message => message.StartsWith("Warning"))
                 .Split(Environment.NewLine)[0]
         );

@@ -10,7 +10,7 @@ public sealed class ExposedStepRuleTests
     [InlineData("new Routes(new Get(\"/\", (int id) => new AsSeed<int>(id).Craft(new Doubled()).Craft(new Doubled())))", "Craft")]
     [InlineData("new Routes(new Get(\"/\", (int id) => orders.Count(new Doubled())))", "Doubled")]
     [InlineData("new Routes(new RouteGroup(\"/a\", new Get(\"/\", (int id) => new Doubling().Yield(id))))", "Yield")]
-    [InlineData("new LazyIngredient(() => { var span = TimeSpan.FromDays(1); return new Cycle(\"count\", cancel => counting.Yield(new(span), cancel), clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc); })", "Yield")]
+    [InlineData("new LazyIngredient(() => { var span = TimeSpan.FromDays(1); return new Cycle(\"count\", clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc).Doing(cancel => counting.Yield(new(span), cancel)); })", "Yield")]
     public void ReportsStep(string part, string name) =>
         Assert.Equal(
             [$"'{name}' shows how a use case works. Put it into a use case, and hand that over with .Taking(…)."],
@@ -23,8 +23,9 @@ public sealed class ExposedStepRuleTests
     [Theory]
     [InlineData("new Routes(new Get(\"/\", new Doubling().Taking(new QueryValue<int>(\"id\", 1))))")]
     [InlineData("new Routes(new Get(\"/\", counting.Taking(new QueryValue<int>(\"days\", 1), days => new(TimeSpan.FromDays(days))).Responding(new Ok200())))")]
-    [InlineData("new Cycle(\"count\", counting.Taking(() => new(TimeSpan.FromDays(settings.Value(\"Days\", 1).Ranged(1, 9).Value()))), clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)")]
-    [InlineData("new Jobs<int>(\"numbers\", numbers, new Doubling().Taking((int number) => number))")]
+    [InlineData("new Cycle(\"count\", clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc).Doing(counting.Taking(() => new(TimeSpan.FromDays(settings.Value(\"Days\", 1).Ranged(1, 9).Value()))))")]
+    [InlineData("new Cycle(\"tidy\", TimeSpan.FromDays(1)).Doing(tidying)")]
+    [InlineData("new Jobs<int>(\"numbers\", numbers).Doing(new Doubling().Taking((int number) => number))")]
     [InlineData("new Routes(new Get(\"/\", () => \"Hello\"))")]
     [InlineData("new Routes(new Get(\"/\", (int id) => orders.Found(id)))")]
     public void PassesUseCaseAndPlainCode(string part) =>

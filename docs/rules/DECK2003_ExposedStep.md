@@ -35,7 +35,7 @@ It looks at everything you pass to a `WebApp`, and at what a class of yours pass
 
 ## What passes
 
-- A use case with `.Taking(…)` and `.Responding(…)`
+- A use case with `.Taking(…)` and `.Responding(…)`, or one in `.Doing(…)`
 - The chain inside a use case
 - An app without Eluvion
 - A part that you create outside of these places, such as in a variable or a method

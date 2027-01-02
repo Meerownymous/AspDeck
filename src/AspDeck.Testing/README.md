@@ -51,8 +51,8 @@ public sealed class DraftTests
 | to read headers or send several requests | `await app.StartAsync(); using var client = app.GetTestClient();` |
 | to be logged in as a user with roles | `new TestLogin("ada", "editor", "admin")` |
 | to keep the jobs of a `Jobs` in memory | `new RamBacklog<Mail>(mail, otherMail)` |
-| to keep turns in memory, as if several servers shared them | `new Jobs<Mail>("mails", new RamBacklog<Mail>(mail), (job, cancel) => smtp.Send(job, cancel), new RamTurns())` |
-| to test a retry without waiting for it | `var clock = new JumpingClock(start); new Jobs<Mail>("mails", new RamBacklog<Mail>(clock, mail), (job, cancel) => smtp.Send(job, cancel), TimeSpan.FromSeconds(5), clock)` |
+| to keep turns in memory, as if several servers shared them | `new Jobs<Mail>("mails", new RamBacklog<Mail>(mail)).WithTurns(new RamTurns()).Doing((job, cancel) => smtp.Send(job, cancel))` |
+| to test a retry without waiting for it | `var clock = new JumpingClock(start); new Jobs<Mail>("mails", new RamBacklog<Mail>(clock, mail), TimeSpan.FromSeconds(5), clock).Doing((job, cancel) => smtp.Send(job, cancel))` |
 | to choose the settings in the test | `new GivenSettings(("Login:ClientId", "ada"), ("Login:Secret", "tea"))` |
 
 `app` is a `TestedApp`. It is an `IHost`, so declare it with `using`. `GetTestClient` is in

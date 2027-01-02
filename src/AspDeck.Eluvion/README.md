@@ -86,8 +86,9 @@ public sealed class TodoAsOutcome()
 | no value from the request, for a wish that is a `ValueTuple` | `new Get("/health", (CancellationToken cancel) => new DatabaseCheck(database).Yield(new ValueTuple(), cancel))` |
 | a wish made from one value | `new TodoClosing(todos).Taking(new RouteValue<Guid>("id"), id => new(id))` |
 | a wish made from the path and the body | `new TodoEditing(todos).Taking(new RouteValue<Guid>("id"), new JsonBody<NewTodo>(), (id, content) => new(id, content))` |
-| a use case every night, with a setting | `new Cycle("old todos", new TodoDeletion(todos).Taking(() => new(settings.Value("Todos:Days", 365).Ranged(1, 3_650).Value()))).DailyAt(new TimeOnly(3, 0), zone)` |
-| a use case for each job, which makes the wish | `new Jobs<Mail>("mails", mails, new Sending(smtp).Taking((Mail mail) => new(mail.To, mail.Text)))` |
+| a use case every night, with a setting | `new Cycle("old todos").DailyAt(new TimeOnly(3, 0), zone).Doing(new TodoDeletion(todos).Taking(() => new(settings.Value("Todos:Days", 365).Ranged(1, 3_650).Value())))` |
+| a use case for each job, which makes the wish | `new Jobs<Mail>("mails", mails).Doing(new Sending(smtp).Taking((Mail mail) => new(mail.To, mail.Text)))` |
+| a use case without a wish after each pause | `new Cycle("check", TimeSpan.FromMinutes(10)).Doing(new DatabaseCheck(database))` |
 | 201 with the header `Location` | `.Responding(todo => TypedResults.Created($"/todos/{todo.Id}", todo))` |
 | another answer to a refusal on one route | `.Responding(new Ok200(), new NotFound404())` |
 | another answer to a refusal in the whole app | `new RefusalAnswers(new AnswerTo<NoSuch>(new NotFound404()))` |
@@ -116,13 +117,13 @@ Their wishes are records, and C# knows which one `new(…)` makes.
 - `Ok200`, `Created201` and `Unprocessable422` send the outcome as JSON. `NoContent204`, `NotFound404` and `Conflict409`
   have no body.
 - In a `Cycle`, `.Taking(…)` takes a function. The app calls it once, when it starts, and a wrong setting keeps the app from
-  starting. If the use case returns an `IRefusal`, the cycle logs an error.
+  starting. A use case without a wish goes into `.Doing(…)` as it is. If it returns an `IRefusal`, the cycle logs an error.
 - In `Jobs`, `.Taking(…)` takes a function with the class of the job: `(Mail mail) => …`. If the use case returns an `IRefusal`,
   the job counts as failed and is tried again.
 - If a value can't be read, the app returns 400, and the use case doesn't run.
 - If you use a `JsonBody` in a `Get` or `Delete`, the compiler warns you with `DECK1001_UnfillableRecord`, and the app
   doesn't start.
-- `.Taking` and `.Responding` need `using AspDeck.Eluvion;`. The chain needs `using Eluvion.Seed;`, and `Yield` needs
+- `.Taking`, `.Responding` and `.Doing` with a use case need `using AspDeck.Eluvion;`. The chain needs `using Eluvion.Seed;`, and `Yield` needs
   `using Eluvion.UseCase;`.
 - If the user leaves the page, each step of the use case is told through its `CancellationToken`.
 

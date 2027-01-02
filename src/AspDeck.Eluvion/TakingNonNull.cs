@@ -7,20 +7,14 @@ namespace AspDeck.Eluvion;
 /// <summary>
 /// Work that runs a use case with the same wish each time.
 /// </summary>
-// The function makes the wish as soon as somebody asks for the work, which a Cycle does when the app starts. If the use case
-// refuses the wish, the run fails, and its exception shows the refusal.
+// The function makes the wish as soon as somebody asks for the work, which a Cycle does when the app starts.
 public sealed class TakingNonNull<TWish, TOutcome>(
     IUseCase<TWish, TOutcome> useCase,
     Func<TWish> wish
-) : NonNullEnvelope<Func<CancellationToken, Task>>(() =>
+) : NonNullEnvelope<Func<CancellationToken, Task<TOutcome>>>(() =>
 {
     var made = wish();
-    return
-        async cancel =>
-            new UnrefusedNonNull<TOutcome>(
-                await useCase.Yield(made, cancel),
-                refusal => refusal.Content
-            ).Value();
+    return cancel => useCase.Yield(made, cancel);
 });
 
 /// <summary>
