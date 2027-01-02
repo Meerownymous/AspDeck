@@ -2,10 +2,12 @@
 
 ## Decision
 
-A `Cycle` with turns runs on one server at a time. The turns are the last argument, or come by `.WithTurns(…)`:
+A `Cycle` with turns runs on one server at a time. They come by `.WithTurns(…)`:
 
 ```csharp
-new Cycle("reminders", TimeSpan.FromDays(1), () => reminders.Send(), turns)
+new Cycle("reminders", TimeSpan.FromDays(1))
+    .WithTurns(turns)
+    .Doing(() => reminders.Send())
 ```
 
 The app implements `ITurns`:

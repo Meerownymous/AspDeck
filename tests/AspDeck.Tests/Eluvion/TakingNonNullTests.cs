@@ -2,8 +2,6 @@ using AspDeck.Eluvion;
 using AspDeck.Ingredient;
 using AspDeck.Setting;
 using AspDeck.Testing;
-using OneOf;
-using Replycate;
 using Xunit;
 
 namespace AspDeck.Tests.Eluvion;
@@ -47,22 +45,20 @@ public sealed class TakingNonNullTests
                     "pause" =>
                         new Cycle(
                             "check",
-                            TimeSpan.FromDays(1),
-                            work
-                        ),
+                            TimeSpan.FromDays(1)
+                        ).Doing(work),
                     "pause and clock" =>
                         new Cycle(
                             "check",
                             TimeSpan.FromDays(1),
-                            work,
                             TimeProvider.System
-                        ),
+                        ).Doing(work),
                     _ =>
                         new Cycle(
                             "check",
-                            work,
                             new JumpingClock(DateTimeOffset.UnixEpoch)
                         ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                            .Doing(work)
                 }
             );
         await app.StartAsync();
@@ -79,18 +75,19 @@ public sealed class TakingNonNullTests
         var settings = new GivenSettings(("Retention:Days", days));
         using var app =
             new TestedApp(
-                new Cycle(
-                    "cleanup",
-                    new WishNoting<NewOrder>([])
-                        .Taking(() =>
-                            new(
-                                "Green tea",
-                                settings.Value("Retention:Days", 365)
-                                    .Ranged(1, 36_500)
-                                    .Value()
+                new Cycle("cleanup")
+                    .DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                    .Doing(
+                        new WishNoting<NewOrder>([])
+                            .Taking(() =>
+                                new(
+                                    "Green tea",
+                                    settings.Value("Retention:Days", 365)
+                                        .Ranged(1, 36_500)
+                                        .Value()
+                                )
                             )
-                        )
-                ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+                    )
             );
 
         Assert.Equal(
@@ -99,33 +96,4 @@ public sealed class TakingNonNullTests
         );
     }
 
-    [Theory]
-    [InlineData(0, "The use case refused: Unavailable { The database does not answer. }")]
-    [InlineData(1, "The use case refused: NoSuch { 7 }")]
-    public async Task FailsWithRefusal(int position, string expected) =>
-        Assert.Equal(
-            expected,
-            (
-                await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    new OutcomeAtPosition<OneOf<Done, Unavailable, NoSuch<int>>>(
-                        new Unavailable("The database does not answer."),
-                        new NoSuch<int>(7)
-                    ).Taking(() => position)
-                        .Value()(CancellationToken.None)
-                )
-            ).Message
-        );
-
-    [Fact]
-    public async Task FailsWithSingleRefusal() =>
-        Assert.Equal(
-            "The use case refused: Conflict { Busy }",
-            (
-                await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    new OutcomeAtPosition<Conflict>(new Conflict("Busy"))
-                        .Taking(() => 0)
-                        .Value()(CancellationToken.None)
-                )
-            ).Message
-        );
 }

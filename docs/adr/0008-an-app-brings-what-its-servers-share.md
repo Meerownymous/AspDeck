@@ -9,14 +9,12 @@ without it an ingredient works for one server. The keys are an `IXmlRepository` 
 interface `ITurns`.
 
 ```csharp
-new Cycle("reminders", TimeSpan.FromDays(1), () => …)
+new Cycle("reminders", TimeSpan.FromDays(1))
+    .Doing(() => …)
 
-new Cycle(
-    "reminders",
-    TimeSpan.FromDays(1),
-    () => …,
-    new PostgresTurns(database)
-)
+new Cycle("reminders", TimeSpan.FromDays(1))
+    .WithTurns(new PostgresTurns(database))
+    .Doing(() => …)
 ```
 
 ## Why

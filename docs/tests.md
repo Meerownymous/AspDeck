@@ -119,13 +119,12 @@ using var app =
         new Jobs<Mail>(
             "mails",
             new RamBacklog<Mail>(mails),
-            (mail, _) =>
-            {
-                sent.TrySetResult(mail);
-                return Task.CompletedTask;
-            },
             TimeSpan.FromMilliseconds(10)
-        )
+        ).Doing((mail, _) =>
+        {
+            sent.TrySetResult(mail);
+            return Task.CompletedTask;
+        })
     );
 await app.StartAsync();
 using var client = app.GetTestClient();
@@ -171,17 +170,16 @@ using var app =
         new Jobs<Mail>(
             "mails",
             new RamBacklog<Mail>(clock, mail),
-            (_, _) =>
-            {
-                tries.Enqueue($"{clock.GetUtcNow() - start}");
-                if (tries.Count == 1)
-                    throw new TimeoutException();
-                sent.TrySetResult();
-                return Task.CompletedTask;
-            },
             TimeSpan.FromSeconds(5),
             clock
-        )
+        ).Doing((_, _) =>
+        {
+            tries.Enqueue($"{clock.GetUtcNow() - start}");
+            if (tries.Count == 1)
+                throw new TimeoutException();
+            sent.TrySetResult();
+            return Task.CompletedTask;
+        })
     );
 await app.StartAsync();
 await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -206,12 +204,9 @@ var turns = new RamTurns();
 var sent = new TaskCompletionSource();
 using var app =
     new TestedApp(
-        new Cycle(
-            "reminders",
-            TimeSpan.FromDays(1),
-            () => sent.TrySetResult(),
-            turns
-        )
+        new Cycle("reminders", TimeSpan.FromDays(1))
+            .WithTurns(turns)
+            .Doing(() => sent.TrySetResult())
     );
 await app.StartAsync();
 await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -237,16 +232,15 @@ var delivery =
     new Jobs<Mail>(
         "mails",
         new RamBacklog<Mail>(mail, otherMail),
-        async (job, _) =>
+        TimeSpan.FromMilliseconds(10)
+    ).WithTurns(new RamTurns())
+        .Doing(async (job, _) =>
         {
             await bothStarted.Task;
             sent.Enqueue(job);
             if (job == otherMail)
                 allSent.TrySetResult();
-        },
-        TimeSpan.FromMilliseconds(10),
-        new RamTurns()
-    );
+        });
 using var first = new TestedApp(delivery);
 using var second = new TestedApp(delivery);
 await first.StartAsync();

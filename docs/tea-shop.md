@@ -573,11 +573,10 @@ Some work does not start with a request, for example cleaning up old data. A `Cy
 Here we only print the number of orders every ten minutes:
 
 ```csharp
-new Cycle(
-    "count orders",
-    TimeSpan.FromMinutes(10),
-    () => Console.WriteLine($"{orders.All().Length} orders")
-)
+new Cycle("count orders", TimeSpan.FromMinutes(10))
+    .Doing(() =>
+        Console.WriteLine($"{orders.All().Length} orders")
+    )
 ```
 
 The work runs for the first time right after the app starts. After each run, the app waits ten minutes. If the work
@@ -594,7 +593,8 @@ We can send the email for an order after the request is done. If the shop has a 
 together with a job for the email. `Jobs` then does each waiting job, even after a restart:
 
 ```csharp
-new Jobs<Mail>("mails", mails, mail => smtp.Send(mail))
+new Jobs<Mail>("mails", mails)
+    .Doing(mail => smtp.Send(mail))
 ```
 
 We write `mails` and `smtp` ourselves. The page about [jobs](jobs.md) shows the table behind `mails`. After a crash a
@@ -1002,11 +1002,10 @@ public sealed class TeaShop(
                 )
             )
         ),
-        new Cycle(
-            "count orders",
-            TimeSpan.FromMinutes(10),
-            () => Console.WriteLine($"{orders.All().Length} orders")
-        ),
+        new Cycle("count orders", TimeSpan.FromMinutes(10))
+            .Doing(() =>
+                Console.WriteLine($"{orders.All().Length} orders")
+            ),
         new OnError(exception =>
             Results.Text("Sorry, please try again.", statusCode: 500)
         )

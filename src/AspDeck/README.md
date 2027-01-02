@@ -94,9 +94,9 @@ Lower-case names such as `todos`, `team` or `smtp` are your own objects.
 | trust the forwarded headers of this proxy | `new ReverseProxy("10.0.0.4")` |
 | write enums in camelCase in the JSON | `new JsonRules(new CamelCaseEnums())` |
 | choose what the app sends after an exception, instead of a 500 | `new OnError(exception => Results.Text("Try again.", statusCode: 503))` |
-| do some work when the app starts, and again after each pause | `new Cycle("cleanup", TimeSpan.FromMinutes(10), cancel => todos.CleanUp(cancel))` |
-| do some work every night at three, in your time zone | `new Cycle("cleanup", cancel => todos.CleanUp(cancel)).DailyAt(new TimeOnly(3, 0), zone)` |
-| do stored jobs. The app looks for new ones every 5 s and tries each job up to 14 times | `new Jobs<Mail>("mails", mails, (mail, cancel) => smtp.Send(mail, cancel))` |
+| do some work when the app starts, and again after each pause | `new Cycle("cleanup", TimeSpan.FromMinutes(10)).Doing(cancel => todos.CleanUp(cancel))` |
+| do some work every night at three, in your time zone | `new Cycle("cleanup").DailyAt(new TimeOnly(3, 0), zone).Doing(cancel => todos.CleanUp(cancel))` |
+| do stored jobs. The app looks for new ones every 5 s and tries each job up to 14 times | `new Jobs<Mail>("mails", mails).Doing((mail, cancel) => smtp.Send(mail, cancel))` |
 | allow other websites to call the app (CORS) | `new AllowedOrigins("https://www.shop.example")` |
 | limit the requests of each user or IP address | `new RequestLimit(100, TimeSpan.FromMinutes(1))` |
 | give a role to one client of a `BasicAuthLogin` or an `ApiKeyLogin` | `new NamedRole("admin", settings.Value("Admin:ClientId"))` |
@@ -164,6 +164,7 @@ The app doesn't start in these cases, and the exception tells you why:
 - A `Closed` is inside another `Closed`.
 - A route takes a `User` and is open to everyone.
 - A `RouteValue` asks for a placeholder that the path doesn't have.
+- A `Cycle` or `Jobs` has no `.Doing(…)`, or more than one.
 
 The package also has an analyzer. It reports:
 
@@ -192,6 +193,8 @@ What else you should know:
 - If your proxy handles HTTPS and talks to the app over HTTP, add a `ReverseProxy`. Otherwise `Https` redirects forever.
 - If you have several servers, each one runs every `Cycle` and all `Jobs`. To let the servers take turns, add
   `.WithTurns(…)` with your own `ITurns`.
+- If the work of a `Cycle` or `Jobs` returns an `IRefusal`, it has failed. An `async mail => { await …; }` drops the refusal,
+  so write `mail => …`.
 - After a crash, a job may run twice. Give each job an id, so the receiver can see that it already got this one.
 
 ## More

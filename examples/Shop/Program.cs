@@ -82,13 +82,11 @@ public sealed class TeaShop(
         new Cycle(
             "shelf refill",
             TimeSpan.FromMinutes(1),
-            shelf.Refill,
             clock
-        ),
+        ).Doing(shelf.Refill),
         new Jobs<Mail>(
             "mails",
             mails,
-            send,
             TimeSpan.FromSeconds(1),
             clock
         ).WithRetries(
@@ -96,7 +94,7 @@ public sealed class TeaShop(
                 TimeSpan.FromSeconds(5),
                 4
             )
-        ),
+        ).Doing(send),
         new NamedRole(
             "admin",
             settings.Value("Admin:ClientId")

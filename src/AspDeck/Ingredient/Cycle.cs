@@ -17,26 +17,27 @@ namespace AspDeck.Ingredient;
 // when the work ends. With fixed times, a time that passes while the work runs is left out. If there are two features of
 // a kind, the last one wins. If a run throws, the error is logged, and the next run still happens. When the app stops, the
 // work gets a signal and any wait ends. The app waits for the work as long as its ShutdownTimeout allows. It throws during
-// configuration if the pause is below a millisecond or above 49 days, or if it needs either a pause or fixed times. With
-// turns, it only works while it has the turn of its name, and it keeps the turn for a while after its work.
+// configuration if the pause is below a millisecond or above 49 days, or if it needs either a pause or fixed times. No
+// work, or more than one, throws too. With turns, it only works while it has the turn of its name, and it keeps the turn
+// for a while after its work.
 public sealed class Cycle : IngredientEnvelope
 {
     private const int MAX_WAIT_HOURS = 1;
 
     private readonly string name;
-    private readonly Func<Func<CancellationToken, Task>> startAsWork;
+    private readonly INonNull<Func<CancellationToken, Task>>[] works;
     private readonly (TimeSpan[] Pauses, TimeProvider Clock) timing;
     private readonly (IFeature<FirstRuns>[] FirstRuns, IFeature<RunTimes>[] RunTimes, TurnFeature[] Turns) features;
 
     private Cycle(
         string name,
-        Func<Func<CancellationToken, Task>> startAsWork,
+        INonNull<Func<CancellationToken, Task>>[] works,
         (TimeSpan[] Pauses, TimeProvider Clock) timing,
         (IFeature<FirstRuns>[] FirstRuns, IFeature<RunTimes>[] RunTimes, TurnFeature[] Turns) features
     ) : base(
         new AsIngredient(builder =>
         {
-            var work = startAsWork();
+            var work = WorkOrThrow(name, works);
             var startAsFirstRun = FirstRun(features.FirstRuns, builder.Environment);
             var waitAtFirst =
                 (CancellationToken cancel) =>
@@ -76,7 +77,7 @@ public sealed class Cycle : IngredientEnvelope
     )
     {
         this.name = name;
-        this.startAsWork = startAsWork;
+        this.works = works;
         this.timing = timing;
         this.features = features;
     }
@@ -84,15 +85,9 @@ public sealed class Cycle : IngredientEnvelope
     /// <summary>
     /// Cycle that uses the given clock.
     /// </summary>
-    public Cycle(
-        string name,
-        TimeSpan pause,
-        Func<CancellationToken, Task> work,
-        TimeProvider clock,
-        params IFeature<FirstRuns>[] features
-    ) : this(
+    public Cycle(string name, TimeSpan pause, TimeProvider clock, params IFeature<FirstRuns>[] features) : this(
         name,
-        () => work,
+        [],
         ([pause], clock),
         (features, [], [])
     )
@@ -101,105 +96,20 @@ public sealed class Cycle : IngredientEnvelope
     /// <summary>
     /// Cycle that uses the system clock.
     /// </summary>
-    public Cycle(
-        string name,
-        TimeSpan pause,
-        Func<CancellationToken, Task> work,
-        params IFeature<FirstRuns>[] features
-    ) : this(
+    public Cycle(string name, TimeSpan pause, params IFeature<FirstRuns>[] features) : this(
         name,
         pause,
-        work,
         TimeProvider.System,
         features
     )
     { }
 
     /// <summary>
-    /// Cycle whose work gets no cancellation signal.
-    /// </summary>
-    public Cycle(string name, TimeSpan pause, Func<Task> work, params IFeature<FirstRuns>[] features) : this(
-        name,
-        pause,
-        _ => work(),
-        features
-    )
-    { }
-
-    /// <summary>
-    /// Cycle whose work returns a ValueTask.
-    /// </summary>
-    [OverloadResolutionPriority(-1)]
-    public Cycle(string name, TimeSpan pause, Func<ValueTask> work, params IFeature<FirstRuns>[] features) : this(
-        name,
-        pause,
-        _ =>
-            work()
-                .AsTask(),
-        features
-    )
-    { }
-
-    /// <summary>
-    /// Cycle whose work is done when the function returns.
-    /// </summary>
-    [OverloadResolutionPriority(-1)]
-    public Cycle(string name, TimeSpan pause, Action work, params IFeature<FirstRuns>[] features) : this(
-        name,
-        pause,
-        _ =>
-        {
-            work();
-            return Task.CompletedTask;
-        },
-        features
-    )
-    { }
-
-    /// <summary>
-    /// Cycle that runs on one server at a time.
-    /// </summary>
-    public Cycle(string name, TimeSpan pause, Func<CancellationToken, Task> work, ITurns turns) : this(
-        new Cycle(name, pause, work),
-        new TurnTaking(turns)
-    )
-    { }
-
-    /// <summary>
-    /// Cycle that runs on one server at a time and whose work gets no cancellation signal.
-    /// </summary>
-    public Cycle(string name, TimeSpan pause, Func<Task> work, ITurns turns) : this(
-        new Cycle(name, pause, work),
-        new TurnTaking(turns)
-    )
-    { }
-
-    /// <summary>
-    /// Cycle that runs on one server at a time and whose work returns a ValueTask.
-    /// </summary>
-    [OverloadResolutionPriority(-1)]
-    public Cycle(string name, TimeSpan pause, Func<ValueTask> work, ITurns turns) : this(
-        new Cycle(name, pause, work),
-        new TurnTaking(turns)
-    )
-    { }
-
-    /// <summary>
-    /// Cycle that runs on one server at a time and whose work is done when the function returns.
-    /// </summary>
-    [OverloadResolutionPriority(-1)]
-    public Cycle(string name, TimeSpan pause, Action work, ITurns turns) : this(
-        new Cycle(name, pause, work),
-        new TurnTaking(turns)
-    )
-    { }
-
-    /// <summary>
     /// Cycle that uses the given clock and needs fixed times.
     /// </summary>
-    public Cycle(string name, Func<CancellationToken, Task> work, TimeProvider clock) : this(
+    public Cycle(string name, TimeProvider clock) : this(
         name,
-        () => work,
+        [],
         ([], clock),
         ([], [], [])
     )
@@ -208,90 +118,18 @@ public sealed class Cycle : IngredientEnvelope
     /// <summary>
     /// Cycle that needs fixed times.
     /// </summary>
-    public Cycle(string name, Func<CancellationToken, Task> work) : this(name, work, TimeProvider.System)
+    public Cycle(string name) : this(name, TimeProvider.System)
     { }
 
     /// <summary>
-    /// Cycle that needs fixed times and whose work gets no cancellation signal.
+    /// The given cycle, doing work that is made when the app starts.
     /// </summary>
-    public Cycle(string name, Func<Task> work) : this(name, _ => work())
-    { }
-
-    /// <summary>
-    /// Cycle that needs fixed times and whose work returns a ValueTask.
-    /// </summary>
-    [OverloadResolutionPriority(-1)]
-    public Cycle(string name, Func<ValueTask> work) : this(
-        name,
-        _ =>
-            work()
-                .AsTask()
+    public Cycle(Cycle cycle, INonNull<Func<CancellationToken, Task>> work) : this(
+        cycle.name,
+        [.. cycle.works, work],
+        cycle.timing,
+        cycle.features
     )
-    { }
-
-    /// <summary>
-    /// Cycle that needs fixed times and whose work is done when the function returns.
-    /// </summary>
-    [OverloadResolutionPriority(-1)]
-    public Cycle(string name, Action work) : this(
-        name,
-        _ =>
-        {
-            work();
-            return Task.CompletedTask;
-        }
-    )
-    { }
-
-    /// <summary>
-    /// Cycle that uses the given clock and whose work is made when the app starts.
-    /// </summary>
-    public Cycle(
-        string name,
-        TimeSpan pause,
-        INonNull<Func<CancellationToken, Task>> work,
-        TimeProvider clock,
-        params IFeature<FirstRuns>[] features
-    ) : this(
-        name,
-        work.Value,
-        ([pause], clock),
-        (features, [], [])
-    )
-    { }
-
-    /// <summary>
-    /// Cycle whose work is made when the app starts.
-    /// </summary>
-    public Cycle(
-        string name,
-        TimeSpan pause,
-        INonNull<Func<CancellationToken, Task>> work,
-        params IFeature<FirstRuns>[] features
-    ) : this(
-        name,
-        pause,
-        work,
-        TimeProvider.System,
-        features
-    )
-    { }
-
-    /// <summary>
-    /// Cycle that uses the given clock, needs fixed times, and whose work is made when the app starts.
-    /// </summary>
-    public Cycle(string name, INonNull<Func<CancellationToken, Task>> work, TimeProvider clock) : this(
-        name,
-        work.Value,
-        ([], clock),
-        ([], [], [])
-    )
-    { }
-
-    /// <summary>
-    /// Cycle that needs fixed times and whose work is made when the app starts.
-    /// </summary>
-    public Cycle(string name, INonNull<Func<CancellationToken, Task>> work) : this(name, work, TimeProvider.System)
     { }
 
     /// <summary>
@@ -299,7 +137,7 @@ public sealed class Cycle : IngredientEnvelope
     /// </summary>
     public Cycle(Cycle cycle, params IFeature<FirstRuns>[] features) : this(
         cycle.name,
-        cycle.startAsWork,
+        cycle.works,
         cycle.timing,
         ([.. cycle.features.FirstRuns, .. features], cycle.features.RunTimes, cycle.features.Turns)
     )
@@ -311,7 +149,7 @@ public sealed class Cycle : IngredientEnvelope
     // If there are two of these features, the last one wins.
     public Cycle(Cycle cycle, TurnFeature turns) : this(
         cycle.name,
-        cycle.startAsWork,
+        cycle.works,
         cycle.timing,
         (cycle.features.FirstRuns, cycle.features.RunTimes, [.. cycle.features.Turns, turns])
     )
@@ -323,11 +161,22 @@ public sealed class Cycle : IngredientEnvelope
     // If there are two of these features, the last one wins.
     public Cycle(Cycle cycle, IFeature<RunTimes> runTimes) : this(
         cycle.name,
-        cycle.startAsWork,
+        cycle.works,
         cycle.timing,
         (cycle.features.FirstRuns, [.. cycle.features.RunTimes, runTimes], cycle.features.Turns)
     )
     { }
+
+    private static Func<CancellationToken, Task> WorkOrThrow(
+        string name,
+        INonNull<Func<CancellationToken, Task>>[] works
+    ) =>
+        works switch
+        {
+            [var work] => work.Value(),
+            [] => throw new InvalidOperationException($"The cycle {name} has no work. Add .{nameof(DoingSmarts.Doing)}(…)."),
+            _ => throw new InvalidOperationException($"The cycle {name} has more than one work. Remove all but one.")
+        };
 
     private static IIngredient PausingWork(
         string name,
@@ -473,4 +322,71 @@ public static partial class CycleSmarts
     /// </summary>
     public static Cycle WithTurns(this Cycle cycle, ITurns turns) =>
         new Cycle(cycle, new TurnTaking(turns));
+}
+
+/// <summary>
+/// Smarts that give a cycle its work.
+/// </summary>
+public static partial class DoingSmarts
+{
+    /// <summary>
+    /// Cycle that does the given work.
+    /// </summary>
+    public static Cycle Doing<TOutcome>(this Cycle cycle, Func<CancellationToken, Task<TOutcome>> work) =>
+        new Cycle(cycle, new WorkNonNull<TOutcome>(work));
+
+    /// <summary>
+    /// Cycle that does work without an outcome.
+    /// </summary>
+    // Because Task is a type parameter here, an object that converts to a function can't get in and lose its outcome.
+    public static Cycle Doing<TTask>(this Cycle cycle, Func<CancellationToken, TTask> work) where TTask : Task =>
+        new Cycle(cycle, new WorkNonNull(work));
+
+    /// <summary>
+    /// Cycle whose work gets no cancellation signal.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public static Cycle Doing<TOutcome>(this Cycle cycle, Func<Task<TOutcome>> work) =>
+        new Cycle(cycle, new WorkNonNull<TOutcome>(work));
+
+    /// <summary>
+    /// Cycle whose work gets no cancellation signal and has no outcome.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public static Cycle Doing(this Cycle cycle, Func<Task> work) =>
+        new Cycle(cycle, new WorkNonNull(work));
+
+    /// <summary>
+    /// Cycle whose work returns a ValueTask.
+    /// </summary>
+    [OverloadResolutionPriority(-2)]
+    public static Cycle Doing<TOutcome>(this Cycle cycle, Func<ValueTask<TOutcome>> work) =>
+        new Cycle(cycle, new WorkNonNull<TOutcome>(work));
+
+    /// <summary>
+    /// Cycle whose work returns a ValueTask without an outcome.
+    /// </summary>
+    [OverloadResolutionPriority(-2)]
+    public static Cycle Doing(this Cycle cycle, Func<ValueTask> work) =>
+        new Cycle(cycle, new WorkNonNull(work));
+
+    /// <summary>
+    /// Cycle whose work is done when the function returns.
+    /// </summary>
+    [OverloadResolutionPriority(-3)]
+    public static Cycle Doing<TOutcome>(this Cycle cycle, Func<TOutcome> work) =>
+        new Cycle(cycle, new WorkNonNull<TOutcome>(work));
+
+    /// <summary>
+    /// Cycle whose work is done when the function returns, without an outcome.
+    /// </summary>
+    [OverloadResolutionPriority(-3)]
+    public static Cycle Doing(this Cycle cycle, Action work) =>
+        new Cycle(cycle, new WorkNonNull(work));
+
+    /// <summary>
+    /// Cycle whose work is made when the app starts.
+    /// </summary>
+    public static Cycle Doing<TOutcome>(this Cycle cycle, INonNull<Func<CancellationToken, Task<TOutcome>>> work) =>
+        new Cycle(cycle, new WorkNonNull<TOutcome>(work));
 }

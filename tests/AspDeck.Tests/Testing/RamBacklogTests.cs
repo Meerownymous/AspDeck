@@ -200,13 +200,12 @@ public sealed class RamBacklogTests
                 new Jobs<Mail>(
                     "mails",
                     new RamBacklog<Mail>(mails),
-                    (mail, _) =>
-                    {
-                        sent.TrySetResult(mail);
-                        return Task.CompletedTask;
-                    },
                     TimeSpan.FromMilliseconds(10)
-                )
+                ).Doing((mail, _) =>
+                {
+                    sent.TrySetResult(mail);
+                    return Task.CompletedTask;
+                })
             );
         await app.StartAsync();
         using var client = app.GetTestClient();
@@ -231,16 +230,15 @@ public sealed class RamBacklogTests
                     new Mail("ada"),
                     new Mail("dev")
                 ),
-                async (mail, _) =>
+                TimeSpan.FromMilliseconds(10)
+            ).WithTurns(new RamTurns())
+                .Doing(async (mail, _) =>
                 {
                     await bothStarted.Task;
                     sent.Enqueue(mail.To);
                     if (mail.To == "dev")
                         allSent.TrySetResult();
-                },
-                TimeSpan.FromMilliseconds(10),
-                new RamTurns()
-            );
+                });
         using var first = new TestedApp(delivery);
         using var second = new TestedApp(delivery);
         await first.StartAsync();
@@ -266,17 +264,16 @@ public sealed class RamBacklogTests
                 new Jobs<Mail>(
                     "mails",
                     new RamBacklog<Mail>(clock, new Mail("ada")),
-                    (_, _) =>
-                    {
-                        tries.Enqueue($"{clock.GetUtcNow() - start}");
-                        if (tries.Count == 1)
-                            throw new TimeoutException();
-                        sent.TrySetResult();
-                        return Task.CompletedTask;
-                    },
                     TimeSpan.FromSeconds(5),
                     clock
-                )
+                ).Doing((_, _) =>
+                {
+                    tries.Enqueue($"{clock.GetUtcNow() - start}");
+                    if (tries.Count == 1)
+                        throw new TimeoutException();
+                    sent.TrySetResult();
+                    return Task.CompletedTask;
+                })
             );
         await app.StartAsync();
         await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));

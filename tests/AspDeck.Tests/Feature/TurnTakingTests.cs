@@ -23,11 +23,6 @@ public sealed class TurnTakingTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    _ =>
-                    {
-                        runs.Enqueue("first");
-                        return Task.CompletedTask;
-                    },
                     new WaitChangingClock(wait =>
                     {
                         if (wait == TimeSpan.FromDays(1))
@@ -35,17 +30,17 @@ public sealed class TurnTakingTests
                         return Timeout.InfiniteTimeSpan;
                     })
                 ).WithTurns(turns)
+                    .Doing(_ =>
+                    {
+                        runs.Enqueue("first");
+                        return Task.CompletedTask;
+                    })
             );
         using var second =
             new TestedApp(
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    _ =>
-                    {
-                        runs.Enqueue("second");
-                        return Task.CompletedTask;
-                    },
                     new WaitChangingClock(wait =>
                     {
                         if (wait == TimeSpan.FromDays(1) || wait == TimeSpan.FromMinutes(1))
@@ -53,6 +48,11 @@ public sealed class TurnTakingTests
                         return Timeout.InfiniteTimeSpan;
                     })
                 ).WithTurns(turns)
+                    .Doing(_ =>
+                    {
+                        runs.Enqueue("second");
+                        return Task.CompletedTask;
+                    })
             );
         await first.StartAsync();
         await firstWait.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -87,11 +87,6 @@ public sealed class TurnTakingTests
                             new Cycle(
                                 "reminders",
                                 TimeSpan.FromDays(1),
-                                _ =>
-                                {
-                                    runs.Enqueue(round);
-                                    return Task.CompletedTask;
-                                },
                                 new WaitChangingClock(wait =>
                                 {
                                     if (wait == TimeSpan.FromDays(1) || wait == TimeSpan.FromMinutes(1))
@@ -99,6 +94,11 @@ public sealed class TurnTakingTests
                                     return Timeout.InfiniteTimeSpan;
                                 })
                             ).WithTurns(turns)
+                                .Doing(_ =>
+                                {
+                                    runs.Enqueue(round);
+                                    return Task.CompletedTask;
+                                })
                         )
                     ).ToArray();
             foreach (var app in apps)
@@ -135,12 +135,6 @@ public sealed class TurnTakingTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    _ =>
-                    {
-                        steps.Enqueue("run");
-                        run.TrySetResult();
-                        return new TaskCompletionSource().Task;
-                    },
                     new WaitChangingClock(wait =>
                     {
                         if (run.Task.IsCompleted is false)
@@ -149,6 +143,12 @@ public sealed class TurnTakingTests
                         return run.Task.IsCompleted ? Timeout.InfiniteTimeSpan : TimeSpan.Zero;
                     })
                 ).WithTurns(turns)
+                    .Doing(_ =>
+                    {
+                        steps.Enqueue("run");
+                        run.TrySetResult();
+                        return new TaskCompletionSource().Task;
+                    })
             );
         await app.StartAsync();
         await run.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -170,13 +170,13 @@ public sealed class TurnTakingTests
                 new Cycle(
                     "reminders",
                     TimeSpan.Parse(pause),
-                    _ => Task.CompletedTask,
                     new WaitChangingClock(time =>
                     {
                         firstWait.TrySetResult($"{time}");
                         return Timeout.InfiniteTimeSpan;
                     })
                 ).WithTurns(new AsTurns((_, _, _, _) => Task.FromResult(false)))
+                    .Doing(_ => Task.CompletedTask)
             );
         await app.StartAsync();
 
@@ -198,7 +198,6 @@ public sealed class TurnTakingTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    _ => new TaskCompletionSource().Task,
                     new WaitChangingClock(wait =>
                     {
                         waits.Enqueue(wait);
@@ -209,6 +208,7 @@ public sealed class TurnTakingTests
                         return waits.Count < 7 ? TimeSpan.Zero : Timeout.InfiniteTimeSpan;
                     })
                 ).WithTurns(turns)
+                    .Doing(_ => new TaskCompletionSource().Task)
             );
         await app.StartAsync();
         await twoDays.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -233,8 +233,7 @@ public sealed class TurnTakingTests
             new TestedApp(
                 new Cycle(
                     "reminders",
-                    TimeSpan.Parse(pause),
-                    () => steps.Enqueue("run")
+                    TimeSpan.Parse(pause)
                 ).WithTurns(
                     new AsTurns((name, _, time, _) =>
                     {
@@ -243,7 +242,7 @@ public sealed class TurnTakingTests
                             secondTake.TrySetResult();
                         return Task.FromResult(true);
                     })
-                )
+                ).Doing(() => steps.Enqueue("run"))
             );
         await app.StartAsync();
         await secondTake.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -265,17 +264,17 @@ public sealed class TurnTakingTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    _ =>
+                    new WaitChangingClock(wait =>
+                        wait == TimeSpan.FromDays(1) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan
+                    )
+                ).WithTurns(new RamTurns(new GivenWallClock(() => now)))
+                    .Doing(_ =>
                     {
                         runs.Enqueue("run");
                         if (runs.Count == 2)
                             secondRun.TrySetResult("second run");
                         return Task.CompletedTask;
-                    },
-                    new WaitChangingClock(wait =>
-                        wait == TimeSpan.FromDays(1) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan
-                    )
-                ).WithTurns(new RamTurns(new GivenWallClock(() => now)))
+                    })
             );
         await app.StartAsync();
 
@@ -301,7 +300,6 @@ public sealed class TurnTakingTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    cancel => Task.Delay(Timeout.InfiniteTimeSpan, cancel),
                     new WaitChangingClock(wait =>
                     {
                         if (wait == TimeSpan.FromDays(1))
@@ -314,7 +312,7 @@ public sealed class TurnTakingTests
                         takes.Enqueue("take");
                         return Task.FromResult(takes.Count == 1);
                     })
-                )
+                ).Doing(cancel => Task.Delay(Timeout.InfiniteTimeSpan, cancel))
             );
         await app.StartAsync();
         await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -336,11 +334,6 @@ public sealed class TurnTakingTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    async cancel =>
-                    {
-                        await thirdTake.Task;
-                        stopped.TrySetResult(cancel.IsCancellationRequested);
-                    },
                     new WaitChangingClock(_ => takes.Count < 3 ? TimeSpan.Zero : Timeout.InfiniteTimeSpan)
                 ).WithTurns(
                     new AsTurns((_, _, _, _) =>
@@ -350,7 +343,11 @@ public sealed class TurnTakingTests
                             thirdTake.TrySetResult();
                         return takes.Count == 2 ? throw new TimeoutException() : Task.FromResult(true);
                     })
-                )
+                ).Doing(async cancel =>
+                {
+                    await thirdTake.Task;
+                    stopped.TrySetResult(cancel.IsCancellationRequested);
+                })
             );
         await app.StartAsync();
 
@@ -374,12 +371,6 @@ public sealed class TurnTakingTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    _ =>
-                    {
-                        steps.Enqueue("reminders run");
-                        run.TrySetResult();
-                        return Task.CompletedTask;
-                    },
                     new WaitChangingClock(wait =>
                         wait == TimeSpan.FromMinutes(1) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan
                     )
@@ -389,7 +380,12 @@ public sealed class TurnTakingTests
                             ? Task.FromResult(true)
                             : throw new TimeoutException()
                     )
-                )
+                ).Doing(_ =>
+                {
+                    steps.Enqueue("reminders run");
+                    run.TrySetResult();
+                    return Task.CompletedTask;
+                })
             );
         await app.StartAsync();
         await run.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -412,11 +408,6 @@ public sealed class TurnTakingTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    async cancel =>
-                    {
-                        await Record.ExceptionAsync(() => Task.Delay(Timeout.InfiniteTimeSpan, cancel));
-                        stopped.TrySetResult(takes.Count);
-                    },
                     new WaitChangingClock(wait =>
                         wait == TimeSpan.FromHours(8) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan
                     )
@@ -426,7 +417,11 @@ public sealed class TurnTakingTests
                         takes.Enqueue("take");
                         return takes.Count == 1 ? Task.FromResult(true) : throw new TimeoutException();
                     })
-                )
+                ).Doing(async cancel =>
+                {
+                    await Record.ExceptionAsync(() => Task.Delay(Timeout.InfiniteTimeSpan, cancel));
+                    stopped.TrySetResult(takes.Count);
+                })
             );
         await app.StartAsync();
 
@@ -446,11 +441,6 @@ public sealed class TurnTakingTests
                 new Cycle(
                     "reminders",
                     TimeSpan.FromDays(1),
-                    _ =>
-                    {
-                        run.TrySetResult("run");
-                        return Task.CompletedTask;
-                    },
                     new WaitChangingClock(wait =>
                         wait <= TimeSpan.FromMinutes(1) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan
                     )
@@ -460,7 +450,11 @@ public sealed class TurnTakingTests
                         takes.Enqueue("take");
                         return takes.Count == 1 ? new TaskCompletionSource<bool>().Task : Task.FromResult(true);
                     })
-                )
+                ).Doing(_ =>
+                {
+                    run.TrySetResult("run");
+                    return Task.CompletedTask;
+                })
             );
         await app.StartAsync();
 
@@ -486,8 +480,7 @@ public sealed class TurnTakingTests
                 ),
                 new Cycle(
                     "reminders",
-                    TimeSpan.FromDays(1),
-                    () => steps.Enqueue("reminders run")
+                    TimeSpan.FromDays(1)
                 ).WithTurns(
                     new AsTurns(async (name, _, span, cancel) =>
                     {
@@ -497,7 +490,7 @@ public sealed class TurnTakingTests
                             await Record.ExceptionAsync(() => Task.Delay(Timeout.InfiniteTimeSpan, cancel));
                         return throws ? throw new OperationCanceledException(cancel) : true;
                     })
-                )
+                ).Doing(() => steps.Enqueue("reminders run"))
             );
         await app.StartAsync();
         await asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -520,12 +513,7 @@ public sealed class TurnTakingTests
             new TestedApp(
                 new Cycle(
                     "reminders",
-                    TimeSpan.FromDays(1),
-                    async cancel =>
-                    {
-                        beginning.TrySetResult();
-                        await Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    }
+                    TimeSpan.FromDays(1)
                 ).WithTurns(
                     new AsTurns((_, _, span, cancel) =>
                     {
@@ -533,7 +521,11 @@ public sealed class TurnTakingTests
                         spans.Enqueue($"{span}");
                         return Task.FromResult(true);
                     })
-                )
+                ).Doing(async cancel =>
+                {
+                    beginning.TrySetResult();
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancel);
+                })
             );
         await app.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -565,12 +557,6 @@ public sealed class TurnTakingTests
             new Cycle(
                 "reminders",
                 TimeSpan.FromDays(1),
-                _ =>
-                {
-                    allSteps.Enqueue("run");
-                    end.TrySetResult();
-                    return new TaskCompletionSource().Task;
-                },
                 new WaitChangingClock(
                     new JumpingClock(new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero)),
                     wait =>
@@ -580,7 +566,12 @@ public sealed class TurnTakingTests
                         return wait > TimeSpan.FromMinutes(1) ? wait : Timeout.InfiniteTimeSpan;
                     }
                 )
-            );
+            ).Doing(_ =>
+            {
+                allSteps.Enqueue("run");
+                end.TrySetResult();
+                return new TaskCompletionSource().Task;
+            });
         using var app =
             new TestedApp(
                 form switch
@@ -600,10 +591,10 @@ public sealed class TurnTakingTests
                     "turns in constructor first" =>
                         new Cycle(
                             "reminders",
-                            TimeSpan.FromDays(1),
-                            () => allSteps.Enqueue("run"),
-                            new RamTurns()
-                        ).WithTurns(turns),
+                            TimeSpan.FromDays(1)
+                        ).WithTurns(new RamTurns())
+                            .WithTurns(turns)
+                            .Doing(() => allSteps.Enqueue("run")),
                     _ =>
                         new Cycle(
                             cycle,

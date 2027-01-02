@@ -63,10 +63,9 @@ await new WebApp(
             )
         )
     ),
-    new Cycle(
-        "all orders",
-        () => orders.Clear()
-    ).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+    new Cycle("all orders")
+        .DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+        .Doing(() => orders.Clear())
 ).RunAsync();
 
 public sealed record NewOrder(string Item);
@@ -172,29 +171,29 @@ AspDeck:
 Work that repeats is a use case in a `Cycle`. The app makes the wish once, when it starts:
 
 ```csharp
-new Cycle(
-    "old orders",
-    new OrderDeletion(orders)
-        .Taking(() =>
-            new(
-                settings.Value("Orders:Days", 365)
-                    .Ranged(1, 3_650)
-                    .Value()
+new Cycle("old orders")
+    .DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+    .Doing(
+        new OrderDeletion(orders)
+            .Taking(() =>
+                new(
+                    settings.Value("Orders:Days", 365)
+                        .Ranged(1, 3_650)
+                        .Value()
+                )
             )
-        )
-).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)
+    )
 ```
 
 Work that must survive a restart is a use case in `Jobs`. The function makes its wish from each job, and a refusal counts
 as a failed try:
 
 ```csharp
-new Jobs<Order>(
-    "order mails",
-    newOrders,
-    new OrderMailing(orders)
-        .Taking((Order order) => order.Id)
-)
+new Jobs<Order>("order mails", newOrders)
+    .Doing(
+        new OrderMailing(orders)
+            .Taking((Order order) => order.Id)
+    )
 ```
 
 A step, a chain or a retry of Eluvion belongs in the use case. A health check of the database is a use case too. It

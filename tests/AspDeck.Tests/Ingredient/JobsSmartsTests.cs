@@ -52,11 +52,6 @@ public sealed class JobsSmartsTests
                             new Jobs<Mail>(
                                 "mails",
                                 mails,
-                                async (mail, _) =>
-                                {
-                                    await Task.Yield();
-                                    sent.Enqueue(mail.To);
-                                },
                                 TimeSpan.FromSeconds(5),
                                 new WaitChangingClock(wait =>
                                 {
@@ -71,6 +66,11 @@ public sealed class JobsSmartsTests
                                             : Timeout.InfiniteTimeSpan;
                                 })
                             ).WithTurns(turns)
+                                .Doing(async (mail, _) =>
+                                {
+                                    await Task.Yield();
+                                    sent.Enqueue(mail.To);
+                                })
                         )
                     ).ToArray();
             foreach (var app in apps)
@@ -124,11 +124,6 @@ public sealed class JobsSmartsTests
                 new Jobs<Mail>(
                     "mails",
                     mails,
-                    (mail, _) =>
-                    {
-                        sent.Enqueue($"first {mail.To}");
-                        return Task.CompletedTask;
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                     {
@@ -137,19 +132,22 @@ public sealed class JobsSmartsTests
                         return Timeout.InfiniteTimeSpan;
                     })
                 ).WithTurns(turns)
+                    .Doing((mail, _) =>
+                    {
+                        sent.Enqueue($"first {mail.To}");
+                        return Task.CompletedTask;
+                    })
             );
         using var second =
             new TestedApp(
-                new Jobs<Mail>(
-                    "mails",
-                    mails,
-                    mail =>
+                new Jobs<Mail>("mails", mails)
+                    .WithTurns(turns)
+                    .Doing(mail =>
                     {
                         sent.Enqueue($"second {mail.To}");
                         end.TrySetResult();
                         return Task.CompletedTask;
-                    }
-                ).WithTurns(turns)
+                    })
             );
         await first.StartAsync();
         await idle.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -171,7 +169,6 @@ public sealed class JobsSmartsTests
                 new Jobs<Mail>(
                     "mails",
                     new RamBacklog<Mail>(new Mail("ada")),
-                    (_, _) => renewal.Task,
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                         wait == TimeSpan.FromSeconds(20) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan
@@ -196,7 +193,7 @@ public sealed class JobsSmartsTests
                         }
                         return true;
                     })
-                )
+                ).Doing((_, _) => renewal.Task)
             );
         await app.StartAsync();
         await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -221,25 +218,20 @@ public sealed class JobsSmartsTests
                 new Jobs<Mail>(
                     "mails",
                     mails,
-                    (_, _) =>
-                    {
-                        beginning.TrySetResult();
-                        return new TaskCompletionSource().Task;
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(Timeout.InfiniteTimeSpan)
                 ).WithTurns(turns)
+                    .Doing((_, _) =>
+                    {
+                        beginning.TrySetResult();
+                        return new TaskCompletionSource().Task;
+                    })
             );
         using var second =
             new TestedApp(
                 new Jobs<Mail>(
                     "mails",
                     mails,
-                    (mail, _) =>
-                    {
-                        secondRun.TrySetResult($"{mail.To} after {now - start}");
-                        return new TaskCompletionSource().Task;
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                     {
@@ -248,6 +240,11 @@ public sealed class JobsSmartsTests
                         return wait == TimeSpan.FromSeconds(5) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan;
                     })
                 ).WithTurns(turns)
+                    .Doing((mail, _) =>
+                    {
+                        secondRun.TrySetResult($"{mail.To} after {now - start}");
+                        return new TaskCompletionSource().Task;
+                    })
             );
         await crashed.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -268,13 +265,13 @@ public sealed class JobsSmartsTests
             new TestedApp(
                 new Jobs<Mail>(
                     "mails",
-                    new RamBacklog<Mail>(new Mail("ada")),
-                    (_, cancel) =>
+                    new RamBacklog<Mail>(new Mail("ada"))
+                ).WithTurns(turns)
+                    .Doing((_, cancel) =>
                     {
                         beginning.TrySetResult();
                         return Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    }
-                ).WithTurns(turns)
+                    })
             );
         await app.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -309,11 +306,6 @@ public sealed class JobsSmartsTests
                             return mails.DueJobs(cancel);
                         }
                     ),
-                    (_, _) =>
-                    {
-                        steps.Enqueue("work");
-                        return Task.CompletedTask;
-                    },
                     TimeSpan.Parse(pause)
                 ).WithTurns(
                     new AsTurns((name, _, span, _) =>
@@ -323,7 +315,11 @@ public sealed class JobsSmartsTests
                             end.TrySetResult();
                         return Task.FromResult(true);
                     })
-                )
+                ).Doing((_, _) =>
+                {
+                    steps.Enqueue("work");
+                    return Task.CompletedTask;
+                })
             );
         await app.StartAsync();
         await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -369,12 +365,6 @@ public sealed class JobsSmartsTests
                             return Task.CompletedTask;
                         }
                     ),
-                    (mail, cancel) =>
-                    {
-                        steps.Enqueue(mail.To);
-                        beginning.TrySetResult();
-                        return Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                     {
@@ -390,7 +380,12 @@ public sealed class JobsSmartsTests
                             await beginning.Task;
                         return takes.Count == 1;
                     })
-                )
+                ).Doing((mail, cancel) =>
+                {
+                    steps.Enqueue(mail.To);
+                    beginning.TrySetResult();
+                    return Task.Delay(Timeout.InfiniteTimeSpan, cancel);
+                })
             );
         await app.StartAsync();
         await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -420,11 +415,6 @@ public sealed class JobsSmartsTests
                             end.TrySetResult(mail);
                         }
                     ),
-                    (_, cancel) =>
-                    {
-                        signal.TrySetResult(cancel);
-                        return Task.CompletedTask;
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                         wait == TimeSpan.FromSeconds(10) ? Timeout.InfiniteTimeSpan : TimeSpan.FromMilliseconds(1)
@@ -437,7 +427,11 @@ public sealed class JobsSmartsTests
                             await signal.Task;
                         return takes.Count == 1;
                     })
-                )
+                ).Doing((_, cancel) =>
+                {
+                    signal.TrySetResult(cancel);
+                    return Task.CompletedTask;
+                })
             );
         await app.StartAsync();
 
@@ -457,12 +451,6 @@ public sealed class JobsSmartsTests
                 new Jobs<Mail>(
                     "mails",
                     new RamBacklog<Mail>(new Mail("ada")),
-                    (_, _) =>
-                    {
-                        steps.Enqueue("work");
-                        sent.TrySetResult();
-                        return new TaskCompletionSource().Task;
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                     {
@@ -476,7 +464,12 @@ public sealed class JobsSmartsTests
                         steps.Enqueue("take");
                         return steps.Count == 1 ? throw new TimeoutException() : Task.FromResult(true);
                     })
-                )
+                ).Doing((_, _) =>
+                {
+                    steps.Enqueue("work");
+                    sent.TrySetResult();
+                    return new TaskCompletionSource().Task;
+                })
             );
         await app.StartAsync();
         await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -493,23 +486,23 @@ public sealed class JobsSmartsTests
             new TestedApp(
                 new Cycle(
                     "mails",
-                    TimeSpan.FromDays(1),
-                    () =>
+                    TimeSpan.FromDays(1)
+                ).WithTurns(turns)
+                    .Doing(() =>
                     {
                         meeting.Signal();
                         meeting.Wait(TimeSpan.FromSeconds(10));
-                    }
-                ).WithTurns(turns),
+                    }),
                 new Jobs<Mail>(
                     "mails",
-                    new RamBacklog<Mail>(new Mail("ada")),
-                    _ =>
+                    new RamBacklog<Mail>(new Mail("ada"))
+                ).WithTurns(turns)
+                    .Doing(_ =>
                     {
                         meeting.Signal();
                         meeting.Wait(TimeSpan.FromSeconds(10));
                         return Task.CompletedTask;
-                    }
-                ).WithTurns(turns)
+                    })
             );
         await app.StartAsync();
 
@@ -540,9 +533,8 @@ public sealed class JobsSmartsTests
                 new OutcomeNotingBacklog<Mail>(
                     new DueJob<Mail>(new Mail("ada"), 0),
                     outcome
-                ),
-                _ => throw new TimeoutException()
-            );
+                )
+            ).Doing(_ => throw new TimeoutException());
         using var app =
             new TestedApp(
                 form switch
@@ -565,10 +557,10 @@ public sealed class JobsSmartsTests
                             new OutcomeNotingBacklog<Mail>(
                                 new DueJob<Mail>(new Mail("ada"), 0),
                                 outcome
-                            ),
-                            _ => throw new TimeoutException(),
-                            new RamTurns()
-                        ).WithTurns(turns),
+                            )
+                        ).WithTurns(new RamTurns())
+                            .WithTurns(turns)
+                            .Doing(_ => throw new TimeoutException()),
                     _ =>
                         new Jobs<Mail>(
                             jobs,

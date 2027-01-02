@@ -8,32 +8,28 @@ This page is about work that survives a restart. A [cycle](cycles.md) repeats it
 > **Dev:** As a developer, I want to store the order and its email together, so we never have one without the other.
 
 If a route sends the email itself, the email is lost when the app stops in between. So we store a job together with the
-order, and `Jobs` does the work:
+order, and `Jobs` does the work in `.Doing(…)`:
 
 ```csharp
 new WebApp(
     new Url("http://localhost:5001"),
     new Routes(new Post("/orders", (Order order) => orders.Add(order))),
     // mails is an IBacklog<Mail>, and smtp is an object you write.
-    new Jobs<Mail>(
-        "mails",
-        mails,
-        (mail, cancel) => smtp.Send(mail, cancel)
-    )
+    new Jobs<Mail>("mails", mails)
+        .Doing((mail, cancel) => smtp.Send(mail, cancel))
 )
 ```
 
 AspDeck asks for due jobs as soon as the app has started. It does the jobs of one kind one after another, or [several at
-once](#do-several-jobs-at-once). If there are none, it asks again after five seconds. If your function takes `cancel`,
-you can set another pause after it:
+once](#do-several-jobs-at-once). If there are none, it asks again after five seconds. You can also set
+another pause:
 
 ```csharp
 new Jobs<Mail>(
     "mails",
     mails,
-    (mail, cancel) => smtp.Send(mail, cancel),
     TimeSpan.FromSeconds(1)
-)
+).Doing((mail, cancel) => smtp.Send(mail, cancel))
 ```
 
 | What happens | What AspDeck does |
@@ -43,12 +39,13 @@ new Jobs<Mail>(
 | the work returns even though it got the signal | the job counts as done |
 | the app crashes during the work, or before the end is stored | the job runs again after the next start |
 | the work throws | AspDeck logs a warning and goes on with the other jobs. The failed job runs again after [a growing pause](#choose-how-often-a-failed-job-is-retried) |
-| the use case in `.Taking(…)` returns a [refusal](#let-a-use-case-do-the-work), such as an `Unavailable` | the same as if the work throws |
+| the work returns a [refusal](#give-the-work-as-a-function), such as an `Unavailable` | the same as if it throws |
 | the work throws on the last try, by default the 14th | AspDeck logs an error, and the job stays stored as failed |
 | the storage is down when AspDeck asks for jobs | AspDeck logs an error and asks again after the pause, or when a running job ends |
 | the storage is down when AspDeck ends or postpones a job | AspDeck logs an error and tells the storage again after the pause. Until that works, it starts no other job of this kind |
 | the app stops while the storage is down | AspDeck tells the storage once more. If that fails, the job runs again after the next start |
 | the app runs on two servers | both may do the same job, unless they [take turns](#share-the-jobs-among-several-servers) |
+| the jobs have no `.Doing(…)` or more than one | the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
 | the pause between two questions is below a millisecond or above 49 days | the app [doesn't start](adr/0002-an-app-put-together-wrong-does-not-start.md) |
 
 **A job may run twice.** An email can arrive twice if the app crashes right after the work, or if it stops then and
@@ -58,13 +55,15 @@ it. Payment services call this an idempotency key.
 The log shows the name of the `Jobs` and the exception. It doesn't show what is in a job, because an email contains an
 address, for example. Keep such data out of your own exceptions too.
 
-If a use case returns a refusal, the log only shows its class.
+If the work returns a refusal, the log only shows its class.
 
 An app can have several `Jobs`, one for each kind of job. That way, slow invoices don't delay any emails:
 
 ```csharp
-new Jobs<Mail>("mails", mails, mail => smtp.Send(mail)),
-new Jobs<Invoice>("invoices", invoices, invoice => printer.Print(invoice))
+new Jobs<Mail>("mails", mails)
+    .Doing(mail => smtp.Send(mail)),
+new Jobs<Invoice>("invoices", invoices)
+    .Doing(invoice => printer.Print(invoice))
 ```
 
 ### Give the work as a function
@@ -72,16 +71,25 @@ new Jobs<Invoice>("invoices", invoices, invoice => printer.Print(invoice))
 The function returns a `Task` or a `ValueTask`. It can also do its work before it returns, as `printer.Print` may do
 above.
 
-| Your function | What you write |
+If it takes `cancel` and returns a `ValueTask`, write `(mail, cancel) => smtp.Send(mail, cancel).AsTask()`.
+
+| What the work returns | What AspDeck does |
 | --- | --- |
-| returns a `ValueTask` with a result | `mail => smtp.Send(mail).AsTask()` |
-| takes `cancel` and returns a `ValueTask` | `(mail, cancel) => smtp.Send(mail, cancel).AsTask()` |
+| an `IRefusal` of [Replycate](https://github.com/Meerownymous/Replycate), alone or in a `OneOf` | it logs a warning with the class of the refusal, and [tries the job again](#choose-how-often-a-failed-job-is-retried) |
+| anything else | the job ends |
+
+AspDeck can't tell if a refusal is final. A job that gets a `NoSuch` or an `Unacceptable` has 14 tries too, and then stays
+stored as failed. If another try never helps, add `.WithRetries(new SingleTry())`.
+
+A lambda with a block drops what it calls, so this one never sees a refusal: `async mail => { await smtp.Send(mail); }`.
+Write `mail => smtp.Send(mail)` instead.
 
 If a lambda drops a `Task`, your code doesn't compile. Otherwise the job would end too early, and an email that fails
 after that would be lost:
 
 ```csharp
-new Jobs<Mail>("mails", mails, mail => { smtp.Send(mail); })
+new Jobs<Mail>("mails", mails)
+    .Doing(mail => { smtp.Send(mail); })
 ```
 
 ```
@@ -97,31 +105,14 @@ With the package [`AspDeck.Eluvion`](use-cases.md), a use case does each job. Th
 from the job:
 
 ```csharp
-new Jobs<Mail>(
-    "mails",
-    mails,
-    new Sending(smtp)
-        .Taking((Mail mail) => new(mail.To, mail.Text))
-)
+new Jobs<Mail>("mails", mails)
+    .Doing(
+        new Sending(smtp)
+            .Taking((Mail mail) => new(mail.To, mail.Text))
+    )
 ```
 
 If the job is the wish already, write `.Taking((Mail mail) => mail)`.
-
-| What the use case returns | What AspDeck does |
-| --- | --- |
-| an `IRefusal`, alone or in a `OneOf` | it logs a warning with the class of the refusal, and [tries the job again](#choose-how-often-a-failed-job-is-retried) |
-| anything else | the job ends |
-
-AspDeck can't tell if a refusal is final. A job that gets a `NoSuch` or an `Unacceptable` has 14 tries too, and then stays
-stored as failed. If another try never helps, add `.WithRetries(new SingleTry())`.
-
-**AspDeck only sees a refusal behind `.Taking(…)`.** In every other form, a refused job ends without a log entry, and the
-email is lost:
-
-| Form | What to do |
-| --- | --- |
-| `new Sending(smtp).Yield`, or a lambda that calls it | use `.Taking(…)` |
-| your own function that returns a refusal, such as `mail => mailbox.Send(mail)` | let it throw an exception instead |
 
 ## Do several jobs at once
 
@@ -129,7 +120,9 @@ email is lost:
 > **Dev:** As a developer, I want to send four emails at once, and if one hangs, the others still go out.
 
 ```csharp
-new Jobs<Mail>("mails", mails, mail => smtp.Send(mail)).AtOnce(4)
+new Jobs<Mail>("mails", mails)
+    .AtOnce(4)
+    .Doing(mail => smtp.Send(mail))
 ```
 
 **The jobs may finish in a different order.** A newer email may go out before an older one. Without `.AtOnce(…)`, the
@@ -166,8 +159,9 @@ to a day. The last try comes about 3.4 days after the first, so a mail server ca
 `.WithRetries(…)` you choose other pauses, from `AspDeck.Retry`:
 
 ```csharp
-new Jobs<Payment>("payments", payments, payment => bank.Pay(payment))
+new Jobs<Payment>("payments", payments)
     .WithRetries(new SingleTry())
+    .Doing(payment => bank.Pay(payment))
 ```
 
 | The pauses | How often a job is tried |
@@ -183,12 +177,12 @@ new Jobs<Payment>("payments", payments, payment => bank.Pay(payment))
 You can also decide by the exception. If the bank is down, it may work again later, but a declined card stays declined:
 
 ```csharp
-new Jobs<Payment>("payments", payments, payment => bank.Pay(payment))
+new Jobs<Payment>("payments", payments)
     .WithRetries(failure =>
         failure is CardDeclinedException
             ? new SingleTry()
             : new GrowingPauses()
-    )
+    ).Doing(payment => bank.Pay(payment))
 ```
 
 | What happens | What AspDeck does |
@@ -211,10 +205,9 @@ own machine:
 new Jobs<Mail>(
     "mails",
     mails,
-    mail => smtp.Send(mail),
     new Retries(new SingleTry())
         .InDevelopment()
-)
+).Doing(mail => smtp.Send(mail))
 ```
 
 ## Share the jobs among several servers
@@ -223,16 +216,12 @@ new Jobs<Mail>(
 > **Dev:** As a developer, I want to switch off a server, and another one goes on with the emails.
 
 ```csharp
-new Jobs<Mail>(
-    "mails",
-    mails,
-    (mail, cancel) => smtp.Send(mail, cancel),
-    new PostgresTurns(database)
-)
+new Jobs<Mail>("mails", mails)
+    .WithTurns(new PostgresTurns(database))
+    .Doing((mail, cancel) => smtp.Send(mail, cancel))
 ```
 
-If you set a pause, the turns come after it. You can also write `.WithTurns(new PostgresTurns(database))` after the
-jobs. It does the same and also works for jobs with [a clock](#grow). If you give jobs turns twice, the last ones count.
+If you give jobs turns twice, the last ones count.
 
 The servers take turns with [the same `ITurns` as a cycle](cycles.md#keep-the-turns-in-a-database). The server that has
 the turn asks for due jobs, does them and gives the turn back. The others ask again after five seconds. AspDeck tells
@@ -416,17 +405,11 @@ our cycle only stores a job for each customer, and `Jobs` sends the emails. A jo
 
 ```csharp
 // dailyMails is an object you write.
-new Cycle(
-    "tea of the day",
-    TimeSpan.FromMinutes(10),
-    cancel => dailyMails.AddMissing(cancel)
-),
-new Jobs<Mail>(
-    "mails",
-    mails,
-    (mail, cancel) => smtp.Send(mail, cancel),
-    new PostgresTurns(database)
-)
+new Cycle("tea of the day", TimeSpan.FromMinutes(10))
+    .Doing(cancel => dailyMails.AddMissing(cancel)),
+new Jobs<Mail>("mails", mails)
+    .WithTurns(new PostgresTurns(database))
+    .Doing((mail, cancel) => smtp.Send(mail, cancel))
 ```
 
 **The cycle runs every ten minutes, and the database allows one email a day for each customer.** If the cycle had a
@@ -517,16 +500,10 @@ the list shows what the app does outside of a request:
 new WebApp(
     new Url("http://localhost:5001"),
     new Routes(new Post("/orders", (Order order) => orders.Add(order))),
-    new Jobs<Mail>(
-        "mails",
-        mails,
-        (mail, cancel) => smtp.Send(mail, cancel)
-    ),
-    new Jobs<Invoice>(
-        "invoices",
-        invoices,
-        invoice => printer.Print(invoice)
-    )
+    new Jobs<Mail>("mails", mails)
+        .Doing((mail, cancel) => smtp.Send(mail, cancel)),
+    new Jobs<Invoice>("invoices", invoices)
+        .Doing(invoice => printer.Print(invoice))
 )
 ```
 

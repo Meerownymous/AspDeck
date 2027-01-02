@@ -508,8 +508,7 @@ public sealed class RedactedLogTests
                 new RedactedLog(),
                 new Jobs<Mail>(
                     "mails",
-                    new RamBacklog<Mail>(new Mail("ada")),
-                    _ => throw new TimeoutException()
+                    new RamBacklog<Mail>(new Mail("ada"))
                 ).WithTurns(
                     new AsTurns((_, _, _, _) =>
                     {
@@ -518,7 +517,7 @@ public sealed class RedactedLogTests
                             end.TrySetResult();
                         return takes.Count == 2 ? throw new TimeoutException() : Task.FromResult(true);
                     })
-                )
+                ).Doing(_ => throw new TimeoutException())
             );
         await app.StartAsync();
         await end.Task.WaitAsync(TimeSpan.FromSeconds(10));

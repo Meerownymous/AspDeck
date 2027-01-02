@@ -8,6 +8,8 @@ using AspDeck.Tests.Job;
 using AspDeck.Tests.Logger;
 using AspDeck.Tests.Rules;
 using AspDeck.Tests.Turn;
+using OneOf;
+using Replycate;
 using Xunit;
 
 namespace AspDeck.Tests.Ingredient;
@@ -22,27 +24,21 @@ public sealed class JobsTests
         var mails = new RamBacklog<Mail>(new Mail("ada"));
         using var first =
             new TestedApp(
-                new Jobs<Mail>(
-                    "mails",
-                    mails,
-                    (_, cancel) =>
+                new Jobs<Mail>("mails", mails)
+                    .Doing((_, cancel) =>
                     {
                         beginning.TrySetResult();
                         return Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    }
-                )
+                    })
             );
         using var second =
             new TestedApp(
-                new Jobs<Mail>(
-                    "mails",
-                    mails,
-                    (mail, _) =>
+                new Jobs<Mail>("mails", mails)
+                    .Doing((mail, _) =>
                     {
                         secondRun.TrySetResult(mail);
                         return Task.CompletedTask;
-                    }
-                )
+                    })
             );
         await first.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -74,16 +70,15 @@ public sealed class JobsTests
                             failedMails.Enqueue(mail);
                             return Task.CompletedTask;
                         }
-                    ),
-                    async (_, cancel) =>
-                    {
-                        beginning.TrySetResult();
-                        await Task
-                            .Delay(Timeout.InfiniteTimeSpan, cancel)
-                            .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-                        throw new IOException();
-                    }
-                )
+                    )
+                ).Doing(async (_, cancel) =>
+                {
+                    beginning.TrySetResult();
+                    await Task
+                        .Delay(Timeout.InfiniteTimeSpan, cancel)
+                        .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                    throw new IOException();
+                })
             );
         await app.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -117,18 +112,17 @@ public sealed class JobsTests
                         (_, _, _, _) => Task.CompletedTask,
                         (_, _) => Task.CompletedTask
                     ),
-                    (mail, _) =>
-                    {
-                        sent.Enqueue(mail.To);
-                        return Task.CompletedTask;
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(_ =>
                     {
                         pause.TrySetResult();
                         return Timeout.InfiniteTimeSpan;
                     })
-                )
+                ).Doing((mail, _) =>
+                {
+                    sent.Enqueue(mail.To);
+                    return Task.CompletedTask;
+                })
             );
         await app.StartAsync();
         await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -148,36 +142,34 @@ public sealed class JobsTests
                 new Jobs<Mail>(
                     "mails",
                     mails,
-                    (_, _) =>
-                    {
-                        runs.Enqueue("first");
-                        return Task.CompletedTask;
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(_ =>
                     {
                         firstPause.TrySetResult();
                         return Timeout.InfiniteTimeSpan;
                     })
-                )
+                ).Doing((_, _) =>
+                {
+                    runs.Enqueue("first");
+                    return Task.CompletedTask;
+                })
             );
         using var second =
             new TestedApp(
                 new Jobs<Mail>(
                     "mails",
                     mails,
-                    (_, _) =>
-                    {
-                        runs.Enqueue("second");
-                        return Task.CompletedTask;
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(_ =>
                     {
                         secondPause.TrySetResult();
                         return Timeout.InfiniteTimeSpan;
                     })
-                )
+                ).Doing((_, _) =>
+                {
+                    runs.Enqueue("second");
+                    return Task.CompletedTask;
+                })
             );
         await first.StartAsync();
         await firstPause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -199,17 +191,14 @@ public sealed class JobsTests
             );
         using var app =
             new TestedApp(
-                new Jobs<Mail>(
-                    "mails",
-                    mails,
-                    async (_, cancel) =>
+                new Jobs<Mail>("mails", mails)
+                    .Doing(async (_, cancel) =>
                     {
                         beginning.TrySetResult();
                         await Task
                             .Delay(Timeout.InfiniteTimeSpan, cancel)
                             .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-                    }
-                )
+                    })
             );
         await app.StartAsync();
         await beginning.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -236,19 +225,18 @@ public sealed class JobsTests
                         new Mail("ada"),
                         new Mail("dev")
                     ),
-                    async (mail, _) =>
-                    {
-                        steps.Enqueue($"begin {mail.To}");
-                        await Task.Yield();
-                        steps.Enqueue($"end {mail.To}");
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(_ =>
                     {
                         pause.TrySetResult();
                         return Timeout.InfiniteTimeSpan;
                     })
-                )
+                ).Doing(async (mail, _) =>
+                {
+                    steps.Enqueue($"begin {mail.To}");
+                    await Task.Yield();
+                    steps.Enqueue($"end {mail.To}");
+                })
             );
         await app.StartAsync();
         await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -264,24 +252,22 @@ public sealed class JobsTests
             new TestedApp(
                 new Jobs<Mail>(
                     "mails",
-                    new RamBacklog<Mail>(new Mail("ada")),
-                    (_, _) =>
-                    {
-                        meeting.Signal();
-                        meeting.Wait(TimeSpan.FromSeconds(10));
-                        return Task.CompletedTask;
-                    }
-                ),
+                    new RamBacklog<Mail>(new Mail("ada"))
+                ).Doing((_, _) =>
+                {
+                    meeting.Signal();
+                    meeting.Wait(TimeSpan.FromSeconds(10));
+                    return Task.CompletedTask;
+                }),
                 new Jobs<Guid>(
                     "invoices",
-                    new RamBacklog<Guid>(Guid.NewGuid()),
-                    (_, _) =>
-                    {
-                        meeting.Signal();
-                        meeting.Wait(TimeSpan.FromSeconds(10));
-                        return Task.CompletedTask;
-                    }
-                )
+                    new RamBacklog<Guid>(Guid.NewGuid())
+                ).Doing((_, _) =>
+                {
+                    meeting.Signal();
+                    meeting.Wait(TimeSpan.FromSeconds(10));
+                    return Task.CompletedTask;
+                })
             );
         await app.StartAsync();
 
@@ -298,13 +284,12 @@ public sealed class JobsTests
             new TestedApp(
                 new Jobs<Mail>(
                     "mails",
-                    new RamBacklog<Mail>(new Mail("ada")),
-                    async mail =>
-                    {
-                        await Task.Yield();
-                        sent.TrySetResult(mail);
-                    }
-                )
+                    new RamBacklog<Mail>(new Mail("ada"))
+                ).Doing(async mail =>
+                {
+                    await Task.Yield();
+                    sent.TrySetResult(mail);
+                })
             );
         await app.StartAsync();
 
@@ -330,19 +315,18 @@ public sealed class JobsTests
                         new Mail("ada"),
                         new Mail("dev")
                     ),
-                    (mail, _) =>
-                    {
-                        runs.Enqueue($"{mail.To} {clock.GetUtcNow() - start}");
-                        if (runs.Count == 3)
-                            lastRun.TrySetResult();
-                        return
-                            runs.Count == 1
-                                ? throw new TimeoutException()
-                                : Task.CompletedTask;
-                    },
                     TimeSpan.FromSeconds(5),
                     clock
-                )
+                ).Doing((mail, _) =>
+                {
+                    runs.Enqueue($"{mail.To} {clock.GetUtcNow() - start}");
+                    if (runs.Count == 3)
+                        lastRun.TrySetResult();
+                    return
+                        runs.Count == 1
+                            ? throw new TimeoutException()
+                            : Task.CompletedTask;
+                })
             );
         await app.StartAsync();
         await lastRun.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -380,10 +364,9 @@ public sealed class JobsTests
                             failure.TrySetResult();
                         }
                     ),
-                    (_, _) => throw new TimeoutException(),
                     TimeSpan.FromMinutes(1),
                     clock
-                )
+                ).Doing(_ => throw new TimeoutException())
             );
         await app.StartAsync();
         await failure.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -424,19 +407,18 @@ public sealed class JobsTests
                                     : backlog.DueJobs(cancel);
                         }
                     ),
-                    (_, _) =>
-                    {
-                        steps.Enqueue("work");
-                        sent.TrySetResult();
-                        return new TaskCompletionSource().Task;
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                     {
                         steps.Enqueue($"{wait}");
                         return TimeSpan.Zero;
                     })
-                )
+                ).Doing((_, _) =>
+                {
+                    steps.Enqueue("work");
+                    sent.TrySetResult();
+                    return new TaskCompletionSource().Task;
+                })
             );
         await app.StartAsync();
         await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -462,14 +444,13 @@ public sealed class JobsTests
                         new RamBacklog<Mail>(),
                         _ => throw new TimeoutException()
                     ),
-                    (_, _) => Task.CompletedTask,
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(_ =>
                     {
                         pause.TrySetResult();
                         return Timeout.InfiniteTimeSpan;
                     })
-                )
+                ).Doing((_, _) => Task.CompletedTask)
             );
         await app.StartAsync();
         await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -505,18 +486,17 @@ public sealed class JobsTests
                                     : Task.CompletedTask;
                         }
                     ),
-                    (mail, _) =>
-                    {
-                        steps.Enqueue($"send {mail.To}");
-                        return Task.CompletedTask;
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                     {
                         steps.Enqueue($"{wait}");
                         return TimeSpan.Zero;
                     })
-                )
+                ).Doing((mail, _) =>
+                {
+                    steps.Enqueue($"send {mail.To}");
+                    return Task.CompletedTask;
+                })
             );
         await app.StartAsync();
         await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -544,14 +524,13 @@ public sealed class JobsTests
                             throw new TimeoutException();
                         }
                     ),
-                    (_, _) => Task.CompletedTask,
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(_ =>
                     {
                         pause.TrySetResult();
                         return Timeout.InfiniteTimeSpan;
                     })
-                )
+                ).Doing((_, _) => Task.CompletedTask)
             );
         await app.StartAsync();
         await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -584,15 +563,14 @@ public sealed class JobsTests
                         (_, _) => Task.CompletedTask,
                         (_, _, _, _) => Task.CompletedTask,
                         (_, _) => Task.CompletedTask
-                    ),
-                    (mail, _) =>
-                    {
-                        if (mail.To == "ada")
-                            throw new TimeoutException();
-                        sent.TrySetResult(mail);
-                        return new TaskCompletionSource().Task;
-                    }
-                )
+                    )
+                ).Doing((mail, _) =>
+                {
+                    if (mail.To == "ada")
+                        throw new TimeoutException();
+                    sent.TrySetResult(mail);
+                    return new TaskCompletionSource().Task;
+                })
             );
         await app.StartAsync();
 
@@ -610,9 +588,8 @@ public sealed class JobsTests
                 new Jobs<Mail>(
                     "mails",
                     new RamBacklog<Mail>(),
-                    (_, _) => Task.CompletedTask,
                     TimeSpan.Zero
-                )
+                ).Doing((_, _) => Task.CompletedTask)
             );
 
         Assert.Equal(
@@ -657,34 +634,53 @@ public sealed class JobsTests
                 form switch
                 {
                     "signal" =>
-                        new Jobs<Mail>("mails", mails, (_, _) => run.CancelAsync(), turns),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing((_, _) => run.CancelAsync()),
                     "async signal" =>
-                        new Jobs<Mail>("mails", mails, async (_, _) => await run.CancelAsync(), turns),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(async (_, _) => await run.CancelAsync()),
                     "method with signal" =>
-                        new Jobs<Mail>("mails", mails, work.End, turns),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(work.End),
                     "signal and pause" =>
-                        new Jobs<Mail>("mails", mails, (_, _) => run.CancelAsync(), pause, turns),
+                        new Jobs<Mail>("mails", mails, pause)
+                            .WithTurns(turns)
+                            .Doing((_, _) => run.CancelAsync()),
                     "method with pause" =>
-                        new Jobs<Mail>("mails", mails, work.End, pause, turns),
+                        new Jobs<Mail>("mails", mails, pause)
+                            .WithTurns(turns)
+                            .Doing(work.End),
                     "task" =>
-                        new Jobs<Mail>("mails", mails, _ => run.CancelAsync(), turns),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(_ => run.CancelAsync()),
                     "async task" =>
-                        new Jobs<Mail>("mails", mails, async _ => await run.CancelAsync(), turns),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(async _ => await run.CancelAsync()),
                     "method with task" =>
-                        new Jobs<Mail>("mails", mails, new Func<Mail, Task>(_ => run.CancelAsync()).Invoke, turns),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(new Func<Mail, Task>(_ => run.CancelAsync()).Invoke),
                     "value task" =>
-                        new Jobs<Mail>("mails", mails, _ => new ValueTask(run.CancelAsync()), turns),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(_ => new ValueTask(run.CancelAsync())),
                     "method with value task" =>
-                        new Jobs<Mail>(
-                            "mails",
-                            mails,
-                            new Func<Mail, ValueTask>(_ => new ValueTask(run.CancelAsync())).Invoke,
-                            turns
-                        ),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(new Func<Mail, ValueTask>(_ => new ValueTask(run.CancelAsync())).Invoke),
                     "action" =>
-                        new Jobs<Mail>("mails", mails, _ => run.Cancel(), turns),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(_ => run.Cancel()),
                     _ =>
-                        new Jobs<Mail>("mails", mails, new Action<Mail>(_ => run.Cancel()).Invoke, turns)
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(new Action<Mail>(_ => run.Cancel()).Invoke)
                 }
             );
         await app.StartAsync();
@@ -759,43 +755,65 @@ public sealed class JobsTests
                 form switch
                 {
                     "task" =>
-                        new Jobs<Mail>("mails", mails, mail => task(mail)),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(mail => task(mail)),
                     "task with result" =>
-                        new Jobs<Mail>("mails", mails, mail => number(mail)),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(mail => number(mail)),
                     "value task" =>
-                        new Jobs<Mail>("mails", mails, mail => valueTask(mail)),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(mail => valueTask(mail)),
                     "async task" =>
-                        new Jobs<Mail>("mails", mails, async mail => await task(mail)),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(async mail => await task(mail)),
                     "async value task" =>
-                        new Jobs<Mail>("mails", mails, async mail => await valueTask(mail)),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(async mail => await valueTask(mail)),
                     "async value task with result" =>
-                        new Jobs<Mail>("mails", mails, async mail => await valueTaskNumber(mail)),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(async mail => await valueTaskNumber(mail)),
                     "method with task" =>
-                        new Jobs<Mail>("mails", mails, task.Invoke),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(task.Invoke),
                     "method with task with result" =>
-                        new Jobs<Mail>("mails", mails, number.Invoke),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(number.Invoke),
                     "method with value task" =>
-                        new Jobs<Mail>("mails", mails, valueTask.Invoke),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(valueTask.Invoke),
                     "action" =>
-                        new Jobs<Mail>("mails", mails, mail => action(mail)),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(mail => action(mail)),
                     "action with result" =>
-                        new Jobs<Mail>("mails", mails, mail => count(mail)),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(mail => count(mail)),
                     "action in block" =>
-                        new Jobs<Mail>("mails", mails, mail => { action(mail); }),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(mail => { action(mail); }),
                     "method without task" =>
-                        new Jobs<Mail>("mails", mails, action.Invoke),
+                        new Jobs<Mail>("mails", mails)
+                            .Doing(action.Invoke),
                     "value task and feature" =>
-                        new Jobs<Mail>("mails", mails, mail => valueTask(mail), retries),
+                        new Jobs<Mail>("mails", mails, retries)
+                            .Doing(mail => valueTask(mail)),
                     "async value task and feature" =>
-                        new Jobs<Mail>("mails", mails, async mail => await valueTask(mail), retries),
+                        new Jobs<Mail>("mails", mails, retries)
+                            .Doing(async mail => await valueTask(mail)),
                     "action and feature" =>
-                        new Jobs<Mail>("mails", mails, mail => action(mail), retries),
+                        new Jobs<Mail>("mails", mails, retries)
+                            .Doing(mail => action(mail)),
                     "value task and turns" =>
-                        new Jobs<Mail>("mails", mails, mail => valueTask(mail), turns),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(mail => valueTask(mail)),
                     "async value task and turns" =>
-                        new Jobs<Mail>("mails", mails, async mail => await valueTask(mail), turns),
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(async mail => await valueTask(mail)),
                     _ =>
-                        new Jobs<Mail>("mails", mails, mail => action(mail), turns)
+                        new Jobs<Mail>("mails", mails)
+                            .WithTurns(turns)
+                            .Doing(mail => action(mail))
                 }
             );
         await app.StartAsync();
@@ -815,10 +833,9 @@ public sealed class JobsTests
                 new Jobs<Mail>(
                     "mails",
                     new RamBacklog<Mail>(),
-                    (_, _) => Task.CompletedTask,
-                    TimeSpan.Zero,
-                    new RamTurns()
-                )
+                    TimeSpan.Zero
+                ).WithTurns(new RamTurns())
+                    .Doing((_, _) => Task.CompletedTask)
             );
 
         Assert.Equal(
@@ -870,13 +887,10 @@ public sealed class JobsTests
             new TestedApp(
                 new Cycle(
                     "tea of the day",
-                    TimeSpan.FromMinutes(10),
-                    () => addMissing()
-                ),
-                new Jobs<Mail>(
-                    "mails",
-                    mails,
-                    async (mail, cancel) =>
+                    TimeSpan.FromMinutes(10)
+                ).Doing(() => addMissing()),
+                new Jobs<Mail>("mails", mails, pause)
+                    .Doing(async (mail, cancel) =>
                     {
                         if (mail.To == "dev")
                         {
@@ -884,31 +898,24 @@ public sealed class JobsTests
                             await Task.Delay(Timeout.InfiniteTimeSpan, cancel);
                         }
                         sent.Enqueue(mail.To);
-                    },
-                    pause
-                )
+                    })
             );
         using var second =
             new TestedApp(
                 new Cycle(
                     "tea of the day",
-                    TimeSpan.FromMinutes(10),
-                    () =>
-                    {
-                        addMissing();
-                        secondRun.TrySetResult();
-                    }
-                ),
-                new Jobs<Mail>(
-                    "mails",
-                    mails,
-                    async (mail, cancel) =>
+                    TimeSpan.FromMinutes(10)
+                ).Doing(() =>
+                {
+                    addMissing();
+                    secondRun.TrySetResult();
+                }),
+                new Jobs<Mail>("mails", mails, pause)
+                    .Doing(async (mail, cancel) =>
                     {
                         await secondRun.Task.WaitAsync(cancel);
                         sent.Enqueue(mail.To);
-                    },
-                    pause
-                )
+                    })
             );
         await first.StartAsync();
         await cutOff.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -920,10 +927,95 @@ public sealed class JobsTests
     }
 
     [Theory]
-    [InlineData("new Jobs<string>(\"mails\", mails, smtp.PostCounted)", "CS1503")]
-    [InlineData("new Jobs<string>(\"mails\", mails, smtp.PostUntil)", "CS0407")]
-    [InlineData("new Jobs<string>(\"mails\", mails, (mail, cancel) => smtp.PostUntil(mail, cancel))", "CS0029")]
-    [InlineData("new Jobs<string>(\"mails\", mails, (mail, cancel) => smtp.Print(mail))", "CS0029")]
+    [InlineData("task")]
+    [InlineData("async task")]
+    [InlineData("method with task")]
+    [InlineData("signal")]
+    [InlineData("async signal")]
+    [InlineData("method with signal")]
+    [InlineData("value task")]
+    [InlineData("result")]
+    public async Task FailsWithRefusalOfEachFormOfWork(string form)
+    {
+        var end = new TaskCompletionSource<string>();
+        var mails =
+            new OutcomeNotingBacklog<string>(
+                new DueJob<string>("ada", 0),
+                end
+            );
+        OneOf<Done, Unavailable> outcome = new Unavailable("The printer is off.");
+        var task = () => Task.FromResult(outcome);
+        Func<string, Task<OneOf<Done, Unavailable>>> refuse = _ => task();
+        Func<string, CancellationToken, Task<OneOf<Done, Unavailable>>> refuseUntil = (_, _) => task();
+        using var app =
+            new TestedApp(
+                form switch
+                {
+                    "task" =>
+                        new Jobs<string>("mails", mails)
+                            .Doing(_ => task()),
+                    "async task" =>
+                        new Jobs<string>("mails", mails)
+                            .Doing(async _ => await task()),
+                    "method with task" =>
+                        new Jobs<string>("mails", mails)
+                            .Doing(refuse.Invoke),
+                    "signal" =>
+                        new Jobs<string>("mails", mails)
+                            .Doing((_, _) => task()),
+                    "async signal" =>
+                        new Jobs<string>("mails", mails)
+                            .Doing(async (_, _) => await task()),
+                    "method with signal" =>
+                        new Jobs<string>("mails", mails)
+                            .Doing(refuseUntil.Invoke),
+                    "value task" =>
+                        new Jobs<string>("mails", mails)
+                            .Doing(_ => new ValueTask<OneOf<Done, Unavailable>>(task())),
+                    _ =>
+                        new Jobs<string>("mails", mails)
+                            .Doing(_ => outcome)
+                }
+            );
+        await app.StartAsync();
+
+        Assert.Equal(
+            "1 failed, next after 00:01:00",
+            await end.Task.WaitAsync(TimeSpan.FromSeconds(10))
+        );
+    }
+
+    [Fact]
+    public async Task StopsStartWithoutWork()
+    {
+        using var app = new TestedApp(new Jobs<string>("mails", new RamBacklog<string>()));
+
+        Assert.Equal(
+            "The jobs mails have no work. Add .Doing(…).",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Fact]
+    public async Task StopsStartWithTwoWorks()
+    {
+        using var app =
+            new TestedApp(
+                new Jobs<string>("mails", new RamBacklog<string>())
+                    .Doing(_ => { })
+                    .Doing(_ => { })
+            );
+
+        Assert.Equal(
+            "The jobs mails have more than one work. Remove all but one.",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync())).Message
+        );
+    }
+
+    [Theory]
+    [InlineData("new Jobs<string>(\"mails\", mails).Doing(smtp.PostUntil)", "CS0315")]
+    [InlineData("new Jobs<string>(\"mails\", mails).Doing((mail, cancel) => smtp.PostUntil(mail, cancel))", "CS0315")]
+    [InlineData("new Jobs<string>(\"mails\", mails).Doing((mail, cancel) => smtp.Print(mail))", "CS1929")]
     public void CompilesNoWorkOfAnotherForm(string ingredient, string error) =>
         Assert.Contains(
             error,

@@ -22,7 +22,7 @@ namespace AspDeck.Ingredient;
 // app asks again after the pause or when a running job ends. If the storage can't save the outcome of a job, the app tries
 // to save it again after the pause, before it does other jobs. With turns, a server takes the turn named after the jobs,
 // does the due jobs and gives the turn back. A pause below a millisecond or above 49 days throws during configuration.
-// Fewer than one job at once throws too.
+// Fewer than one job at once, no work, or more than one throws too.
 public sealed class Jobs<TJob> : IngredientEnvelope
 {
     private const int PAUSE_SECONDS = 5;
@@ -30,13 +30,13 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     private const int MAX_RETRY_PAUSE_DAYS = 49;
 
     private readonly string name;
-    private readonly (IBacklog<TJob> Backlog, Func<TJob, CancellationToken, Task> Work) duty;
+    private readonly (IBacklog<TJob> Backlog, INonNull<Func<TJob, CancellationToken, Task>>[] Works) duty;
     private readonly (TimeSpan Pause, TimeProvider Clock) timing;
     private readonly (IFeature<IList<RetryRule>>[] Retries, TurnFeature[] Turns, ParallelFeature[] Parallelisms) features;
 
     private Jobs(
         string name,
-        (IBacklog<TJob> Backlog, Func<TJob, CancellationToken, Task> Work) duty,
+        (IBacklog<TJob> Backlog, INonNull<Func<TJob, CancellationToken, Task>>[] Works) duty,
         (TimeSpan Pause, TimeProvider Clock) timing,
         (IFeature<IList<RetryRule>>[] Retries, TurnFeature[] Turns, ParallelFeature[] Parallelisms) features
     ) : base(
@@ -44,6 +44,7 @@ public sealed class Jobs<TJob> : IngredientEnvelope
             new VerifiedPause($"work on the jobs {name}", timing.Pause),
             new AsIngredient(builder =>
             {
+                var work = WorkOrThrow(name, duty.Works);
                 var failureAsPauses = LastRule(features.Retries, builder.Environment);
                 var maxJobsAtOnce = LastLimitOrThrow(name, features.Parallelisms, builder.Environment);
                 new TurnTakingWork(
@@ -54,8 +55,15 @@ public sealed class Jobs<TJob> : IngredientEnvelope
                     _ => Task.CompletedTask,
                     logger =>
                         maxJobsAtOnce == 1
-                            ? WorkAsNextPause(name, duty, failureAsPauses, timing, logger)
-                            : ParallelRunsAsPause(name, maxJobsAtOnce, duty, failureAsPauses, timing, logger)
+                            ? WorkAsNextPause(name, (duty.Backlog, work), failureAsPauses, timing, logger)
+                            : ParallelRunsAsPause(
+                                name,
+                                maxJobsAtOnce,
+                                (duty.Backlog, work),
+                                failureAsPauses,
+                                timing,
+                                logger
+                            )
                 ).Configure(builder);
             })
         )
@@ -73,13 +81,12 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     public Jobs(
         string name,
         IBacklog<TJob> backlog,
-        Func<TJob, CancellationToken, Task> work,
         TimeSpan pause,
         TimeProvider clock,
         params IFeature<IList<RetryRule>>[] features
     ) : this(
         name,
-        (backlog, work),
+        (backlog, []),
         (pause, clock),
         (features, [], [])
     )
@@ -91,13 +98,11 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     public Jobs(
         string name,
         IBacklog<TJob> backlog,
-        Func<TJob, CancellationToken, Task> work,
         TimeSpan pause,
         params IFeature<IList<RetryRule>>[] features
     ) : this(
         name,
         backlog,
-        work,
         pause,
         TimeProvider.System,
         features
@@ -107,203 +112,22 @@ public sealed class Jobs<TJob> : IngredientEnvelope
     /// <summary>
     /// Jobs with a pause of five seconds.
     /// </summary>
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        Func<TJob, CancellationToken, Task> work,
-        params IFeature<IList<RetryRule>>[] features
-    ) : this(
+    public Jobs(string name, IBacklog<TJob> backlog, params IFeature<IList<RetryRule>>[] features) : this(
         name,
         backlog,
-        work,
         TimeSpan.FromSeconds(PAUSE_SECONDS),
         features
     )
     { }
 
     /// <summary>
-    /// Jobs whose work gets no cancellation signal.
+    /// The given jobs, done by work that is made when the app starts.
     /// </summary>
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        Func<TJob, Task> work,
-        params IFeature<IList<RetryRule>>[] features
-    ) : this(
-        name,
-        backlog,
-        (job, _) => work(job),
-        features
-    )
-    { }
-
-    /// <summary>
-    /// Jobs whose work returns a ValueTask.
-    /// </summary>
-    [OverloadResolutionPriority(-1)]
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        Func<TJob, ValueTask> work,
-        params IFeature<IList<RetryRule>>[] features
-    ) : this(
-        name,
-        backlog,
-        (job, _) =>
-            work(job)
-                .AsTask(),
-        features
-    )
-    { }
-
-    /// <summary>
-    /// Jobs whose work is done when the function returns.
-    /// </summary>
-    [OverloadResolutionPriority(-1)]
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        Action<TJob> work,
-        params IFeature<IList<RetryRule>>[] features
-    ) : this(
-        name,
-        backlog,
-        (job, _) =>
-        {
-            work(job);
-            return Task.CompletedTask;
-        },
-        features
-    )
-    { }
-
-    /// <summary>
-    /// Jobs that use the given clock and whose work is made for each job.
-    /// </summary>
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        INonNull<Func<TJob, CancellationToken, Task>> work,
-        TimeSpan pause,
-        TimeProvider clock,
-        params IFeature<IList<RetryRule>>[] features
-    ) : this(
-        name,
-        backlog,
-        (job, cancel) =>
-            work.Value()(job, cancel),
-        pause,
-        clock,
-        features
-    )
-    { }
-
-    /// <summary>
-    /// Jobs with the given pause, whose work is made for each job.
-    /// </summary>
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        INonNull<Func<TJob, CancellationToken, Task>> work,
-        TimeSpan pause,
-        params IFeature<IList<RetryRule>>[] features
-    ) : this(
-        name,
-        backlog,
-        work,
-        pause,
-        TimeProvider.System,
-        features
-    )
-    { }
-
-    /// <summary>
-    /// Jobs with a pause of five seconds, whose work is made for each job.
-    /// </summary>
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        INonNull<Func<TJob, CancellationToken, Task>> work,
-        params IFeature<IList<RetryRule>>[] features
-    ) : this(
-        name,
-        backlog,
-        work,
-        TimeSpan.FromSeconds(PAUSE_SECONDS),
-        features
-    )
-    { }
-
-    /// <summary>
-    /// Jobs done on one server at a time, with the given pause.
-    /// </summary>
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        Func<TJob, CancellationToken, Task> work,
-        TimeSpan pause,
-        ITurns turns
-    ) : this(
-        new Jobs<TJob>(name, backlog, work, pause),
-        new TurnTaking(turns)
-    )
-    { }
-
-    /// <summary>
-    /// Jobs done on one server at a time, with a pause of five seconds.
-    /// </summary>
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        Func<TJob, CancellationToken, Task> work,
-        ITurns turns
-    ) : this(
-        new Jobs<TJob>(name, backlog, work),
-        new TurnTaking(turns)
-    )
-    { }
-
-    /// <summary>
-    /// Jobs that are done on one server at a time and whose work gets no cancellation signal.
-    /// </summary>
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        Func<TJob, Task> work,
-        ITurns turns
-    ) : this(
-        new Jobs<TJob>(name, backlog, work),
-        new TurnTaking(turns)
-    )
-    { }
-
-    /// <summary>
-    /// Jobs that are done on one server at a time and whose work returns a ValueTask.
-    /// </summary>
-    [OverloadResolutionPriority(-1)]
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        Func<TJob, ValueTask> work,
-        ITurns turns
-    ) : this(
-        new Jobs<TJob>(name, backlog, work),
-        new TurnTaking(turns)
-    )
-    { }
-
-    /// <summary>
-    /// Jobs that are done on one server at a time and whose work is done when the function returns.
-    /// </summary>
-    [OverloadResolutionPriority(-1)]
-    public Jobs(
-        string name,
-        IBacklog<TJob> backlog,
-        Action<TJob> work,
-        ITurns turns
-    ) : this(
-        new Jobs<TJob>(name, backlog, work),
-        new TurnTaking(turns)
+    public Jobs(Jobs<TJob> jobs, INonNull<Func<TJob, CancellationToken, Task>> work) : this(
+        jobs.name,
+        (jobs.duty.Backlog, [.. jobs.duty.Works, work]),
+        jobs.timing,
+        jobs.features
     )
     { }
 
@@ -341,6 +165,20 @@ public sealed class Jobs<TJob> : IngredientEnvelope
         (jobs.features.Retries, jobs.features.Turns, [.. jobs.features.Parallelisms, parallelism])
     )
     { }
+
+    private static Func<TJob, CancellationToken, Task> WorkOrThrow(
+        string name,
+        INonNull<Func<TJob, CancellationToken, Task>>[] works
+    ) =>
+        works switch
+        {
+            [var work] => work.Value(),
+            [] =>
+                throw new InvalidOperationException(
+                    $"The jobs {name} have no work. Add .{nameof(DoingSmarts.Doing)}(…)."
+                ),
+            _ => throw new InvalidOperationException($"The jobs {name} have more than one work. Remove all but one.")
+        };
 
     private static RetryRule LastRule(
         IFeature<IList<RetryRule>>[] features,
@@ -692,4 +530,71 @@ public static partial class JobsSmarts
     /// </summary>
     public static Jobs<TJob> AtOnce<TJob>(this Jobs<TJob> jobs, int maxJobsAtOnce) =>
         new Jobs<TJob>(jobs, new Parallelism(maxJobsAtOnce));
+}
+
+/// <summary>
+/// Smarts that give jobs their work.
+/// </summary>
+public static partial class DoingSmarts
+{
+    /// <summary>
+    /// Jobs with the given work.
+    /// </summary>
+    public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, Func<TJob, CancellationToken, Task<TOutcome>> work) =>
+        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob, TOutcome>(work));
+
+    /// <summary>
+    /// Jobs whose work has no outcome.
+    /// </summary>
+    // Because Task is a type parameter here, an object that converts to a function can't get in and lose its outcome.
+    public static Jobs<TJob> Doing<TJob, TTask>(this Jobs<TJob> jobs, Func<TJob, CancellationToken, TTask> work) where TTask : Task =>
+        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob>(work));
+
+    /// <summary>
+    /// Jobs whose work gets no cancellation signal.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, Func<TJob, Task<TOutcome>> work) =>
+        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob, TOutcome>(work));
+
+    /// <summary>
+    /// Jobs whose work gets no cancellation signal and has no outcome.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public static Jobs<TJob> Doing<TJob>(this Jobs<TJob> jobs, Func<TJob, Task> work) =>
+        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob>(work));
+
+    /// <summary>
+    /// Jobs whose work returns a ValueTask.
+    /// </summary>
+    [OverloadResolutionPriority(-2)]
+    public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, Func<TJob, ValueTask<TOutcome>> work) =>
+        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob, TOutcome>(work));
+
+    /// <summary>
+    /// Jobs whose work returns a ValueTask without an outcome.
+    /// </summary>
+    [OverloadResolutionPriority(-2)]
+    public static Jobs<TJob> Doing<TJob>(this Jobs<TJob> jobs, Func<TJob, ValueTask> work) =>
+        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob>(work));
+
+    /// <summary>
+    /// Jobs whose work is done when the function returns.
+    /// </summary>
+    [OverloadResolutionPriority(-3)]
+    public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, Func<TJob, TOutcome> work) =>
+        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob, TOutcome>(work));
+
+    /// <summary>
+    /// Jobs whose work is done when the function returns, without an outcome.
+    /// </summary>
+    [OverloadResolutionPriority(-3)]
+    public static Jobs<TJob> Doing<TJob>(this Jobs<TJob> jobs, Action<TJob> work) =>
+        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob>(work));
+
+    /// <summary>
+    /// Jobs whose work is made for each of them.
+    /// </summary>
+    public static Jobs<TJob> Doing<TJob, TOutcome>(this Jobs<TJob> jobs, INonNull<Func<TJob, CancellationToken, Task<TOutcome>>> work) =>
+        new Jobs<TJob>(jobs, new JobWorkNonNull<TJob, TOutcome>(work));
 }

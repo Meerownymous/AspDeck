@@ -6,7 +6,8 @@ A `Cycle` with a pause does its work as soon as the app has started, and again a
 the work ends:
 
 ```csharp
-new Cycle("old invitations", TimeSpan.FromMinutes(10), cancel => invitations.RemoveOld(cancel))
+new Cycle("old invitations", TimeSpan.FromMinutes(10))
+    .Doing(cancel => invitations.RemoveOld(cancel))
 ```
 
 `.FirstRunAt(…)` and `.FirstRunAfter(…)` move the first run.
@@ -14,8 +15,12 @@ new Cycle("old invitations", TimeSpan.FromMinutes(10), cancel => invitations.Rem
 Instead of a pause, a cycle may have [fixed times](../cycles.md#run-at-fixed-times):
 
 ```csharp
-new Cycle("reminders", () => reminders.Send()).DailyAt(new TimeOnly(3, 0), zone)
-new Cycle("reminders", () => reminders.Send()).At("0 3 * * MON", zone)
+new Cycle("reminders")
+    .DailyAt(new TimeOnly(3, 0), zone)
+    .Doing(() => reminders.Send())
+new Cycle("reminders")
+    .At("0 3 * * MON", zone)
+    .Doing(() => reminders.Send())
 ```
 
 If a run throws, the error is in the log, and the next run still comes. When the app stops, the work gets a signal.

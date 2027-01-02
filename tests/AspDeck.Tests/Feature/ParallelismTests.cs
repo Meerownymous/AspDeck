@@ -20,12 +20,12 @@ public sealed class ParallelismTests
             new TestedApp(
                 new Jobs<int>(
                     "numbers",
-                    new RamBacklog<int>(1, 2),
-                    _ =>
+                    new RamBacklog<int>(1, 2)
+                ).AtOnce(2)
+                    .Doing(_ =>
                     {
                         meeting.SignalAndWait(TimeSpan.FromSeconds(30));
-                    }
-                ).AtOnce(2)
+                    })
             );
         await app.StartAsync();
 
@@ -50,8 +50,9 @@ public sealed class ParallelismTests
                             [
                                 .. Enumerable.Range(0, 24)
                             ]
-                        ),
-                        async _ =>
+                        )
+                    ).AtOnce(4)
+                        .Doing(async _ =>
                         {
                             begins.Enqueue(
                                 await places.WaitAsync(0)
@@ -61,8 +62,7 @@ public sealed class ParallelismTests
                             await Task.Delay(1);
                             places.Release();
                             done.Signal();
-                        }
-                    ).AtOnce(4)
+                        })
                 );
             await app.StartAsync();
             done.Wait(TimeSpan.FromSeconds(10));
@@ -91,15 +91,15 @@ public sealed class ParallelismTests
                             return numbers.DueJobs(cancel);
                         }
                     ),
-                    (number, cancel) =>
+                    TimeSpan.FromMilliseconds(1)
+                ).AtOnce(4)
+                    .Doing((number, cancel) =>
                     {
                         begins.Enqueue(number);
                         if (begun.IsSet is false)
                             begun.Signal();
                         return Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    },
-                    TimeSpan.FromMilliseconds(1)
-                ).AtOnce(4)
+                    })
             );
         await app.StartAsync();
         using var limit =
@@ -133,15 +133,15 @@ public sealed class ParallelismTests
                         (_, _, _, _) => Task.CompletedTask,
                         (_, _) => Task.CompletedTask
                     ),
-                    (parcel, cancel) =>
+                    TimeSpan.FromMilliseconds(1)
+                ).AtOnce(4)
+                    .Doing((parcel, cancel) =>
                     {
                         begins.Enqueue(parcel[0]);
                         if (begun.IsSet is false)
                             begun.Signal();
                         return Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    },
-                    TimeSpan.FromMilliseconds(1)
-                ).AtOnce(4)
+                    })
             );
         await app.StartAsync();
         using var limit =
@@ -176,15 +176,15 @@ public sealed class ParallelismTests
                                 .. (await numbers.DueJobs(cancel))
                                     .Take(6)
                             ]
-                        ),
-                        async number =>
+                        )
+                    ).AtOnce(4)
+                        .Doing(async number =>
                         {
                             await Task.Delay(number % 3);
                             sent.Enqueue(number);
                             if (done.IsSet is false)
                                 done.Signal();
-                        }
-                    ).AtOnce(4)
+                        })
                 );
             await app.StartAsync();
             done.Wait(TimeSpan.FromSeconds(10));
@@ -220,16 +220,16 @@ public sealed class ParallelismTests
                                 .Where(dueJob => orders.Contains(dueJob.Job))
                         ]
                     ),
-                    async (number, cancel) =>
+                    TimeSpan.FromMilliseconds(1)
+                ).AtOnce(2)
+                    .Doing(async (number, cancel) =>
                     {
                         orders.Enqueue(number + 1);
                         if (number == 39)
                             lastJob.TrySetResult();
                         if (number == 0)
                             await Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    },
-                    TimeSpan.FromMilliseconds(1)
-                ).AtOnce(2)
+                    })
             );
         await app.StartAsync();
 
@@ -259,7 +259,6 @@ public sealed class ParallelismTests
                             return numbers.DueJobs(cancel);
                         }
                     ),
-                    (_, cancel) => Task.Delay(Timeout.InfiniteTimeSpan, cancel),
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                     {
@@ -269,6 +268,7 @@ public sealed class ParallelismTests
                         return steps.Count < 8 ? TimeSpan.Zero : Timeout.InfiniteTimeSpan;
                     })
                 ).AtOnce(4)
+                    .Doing((_, cancel) => Task.Delay(Timeout.InfiniteTimeSpan, cancel))
             );
         await app.StartAsync();
         await fourthPause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -306,14 +306,14 @@ public sealed class ParallelismTests
                             noted.Signal();
                         },
                         numbers.Fail
-                    ),
-                    async number =>
+                    )
+                ).AtOnce(4)
+                    .Doing(async number =>
                     {
                         await Task.Yield();
                         if (number == 2)
                             throw new TimeoutException();
-                    }
-                ).AtOnce(4)
+                    })
             );
         await app.StartAsync();
         noted.Wait(TimeSpan.FromSeconds(10));
@@ -344,13 +344,6 @@ public sealed class ParallelismTests
                                 end.TrySetResult();
                         }
                     ),
-                    async (number, _) =>
-                    {
-                        if (number == 2)
-                            await secondWork.Task;
-                        if (number == 3)
-                            steps.Enqueue("work 3");
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                     {
@@ -358,6 +351,13 @@ public sealed class ParallelismTests
                         return wait == TimeSpan.FromSeconds(5) ? TimeSpan.FromMilliseconds(1) : wait;
                     })
                 ).AtOnce(2)
+                    .Doing(async (number, _) =>
+                    {
+                        if (number == 2)
+                            await secondWork.Task;
+                        if (number == 3)
+                            steps.Enqueue("work 3");
+                    })
             );
         await app.StartAsync();
         await end.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -416,9 +416,9 @@ public sealed class ParallelismTests
                             },
                             numbers.Postpone,
                             numbers.Fail
-                        ),
-                        _ => Task.CompletedTask
+                        )
                     ).AtOnce(4)
+                        .Doing(_ => Task.CompletedTask)
                 );
             await app.StartAsync();
             using var limit =
@@ -439,8 +439,9 @@ public sealed class ParallelismTests
             new TestedApp(
                 new Jobs<int>(
                     "numbers",
-                    new RamBacklog<int>(1, 2, 3, 4),
-                    async (number, cancel) =>
+                    new RamBacklog<int>(1, 2, 3, 4)
+                ).AtOnce(3)
+                    .Doing(async (number, cancel) =>
                     {
                         if (begun.IsSet is false)
                             begun.Signal();
@@ -449,8 +450,7 @@ public sealed class ParallelismTests
                             .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                         await Task.Delay(number * 20, CancellationToken.None);
                         ends.Enqueue(number);
-                    }
-                ).AtOnce(3)
+                    })
             );
         await app.StartAsync();
         begun.Wait(TimeSpan.FromSeconds(10));
@@ -468,12 +468,7 @@ public sealed class ParallelismTests
             new TestedApp(
                 new Jobs<int>(
                     "numbers",
-                    new RamBacklog<int>(1, 2, 3),
-                    async number =>
-                    {
-                        await Task.Delay(number * 20);
-                        done.Enqueue(number);
-                    }
+                    new RamBacklog<int>(1, 2, 3)
                 ).WithTurns(
                     new AsTurns((_, _, span, _) =>
                     {
@@ -482,6 +477,11 @@ public sealed class ParallelismTests
                         return Task.FromResult(true);
                     })
                 ).AtOnce(3)
+                    .Doing(async number =>
+                    {
+                        await Task.Delay(number * 20);
+                        done.Enqueue(number);
+                    })
             );
         await app.StartAsync();
 
@@ -502,14 +502,6 @@ public sealed class ParallelismTests
                 new Jobs<int>(
                     "numbers",
                     new RamBacklog<int>(1, 2, 3),
-                    async (_, cancel) =>
-                    {
-                        begun.Signal();
-                        await Task
-                            .Delay(Timeout.InfiniteTimeSpan, cancel)
-                            .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-                        signals.Signal();
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                         wait == TimeSpan.FromSeconds(20) ? TimeSpan.Zero : Timeout.InfiniteTimeSpan
@@ -523,6 +515,14 @@ public sealed class ParallelismTests
                         return Task.FromResult(takes.Count == 1);
                     })
                 ).AtOnce(3)
+                    .Doing(async (_, cancel) =>
+                    {
+                        begun.Signal();
+                        await Task
+                            .Delay(Timeout.InfiniteTimeSpan, cancel)
+                            .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                        signals.Signal();
+                    })
             );
         await app.StartAsync();
 
@@ -538,8 +538,11 @@ public sealed class ParallelismTests
     {
         using var app =
             new TestedApp(
-                new Jobs<int>("numbers", new RamBacklog<int>(), _ => Task.CompletedTask)
-                    .AtOnce(maxJobsAtOnce)
+                new Jobs<int>(
+                    "numbers",
+                    new RamBacklog<int>()
+                ).AtOnce(maxJobsAtOnce)
+                    .Doing(_ => Task.CompletedTask)
             );
 
         Assert.Equal(
@@ -567,16 +570,15 @@ public sealed class ParallelismTests
                     [
                         .. Enumerable.Range(0, 12)
                     ]
-                ),
-                async number =>
-                {
-                    running[number] = true;
-                    await Task.Delay(20);
-                    mostAtOnce.Enqueue(running.Count);
-                    running.TryRemove(number, out var _);
-                    done.Signal();
-                }
-            );
+                )
+            ).Doing(async number =>
+            {
+                running[number] = true;
+                await Task.Delay(20);
+                mostAtOnce.Enqueue(running.Count);
+                running.TryRemove(number, out var _);
+                done.Signal();
+            });
         using var app =
             new TestedApp(
                 form switch
@@ -618,14 +620,14 @@ public sealed class ParallelismTests
                         [
                             .. Enumerable.Range(0, 20)
                         ]
-                    ),
-                    async number =>
+                    )
+                ).AtOnce(1)
+                    .Doing(async number =>
                     {
                         await Task.Yield();
                         steps.Enqueue(number);
                         done.Signal();
-                    }
-                ).AtOnce(1)
+                    })
             );
         await app.StartAsync();
         done.Wait(TimeSpan.FromSeconds(10));
@@ -648,13 +650,6 @@ public sealed class ParallelismTests
                 new Jobs<int>(
                     "numbers",
                     new RamBacklog<int>(1, 2, 3, 4),
-                    async (number, cancel) =>
-                    {
-                        begins.Enqueue(number);
-                        if (begun.IsSet is false)
-                            begun.Signal();
-                        await Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(wait =>
                     {
@@ -671,6 +666,13 @@ public sealed class ParallelismTests
                         return Task.FromResult(takes.Count == 1);
                     })
                 ).AtOnce(3)
+                    .Doing(async (number, cancel) =>
+                    {
+                        begins.Enqueue(number);
+                        if (begun.IsSet is false)
+                            begun.Signal();
+                        await Task.Delay(Timeout.InfiniteTimeSpan, cancel);
+                    })
             );
         await app.StartAsync();
         await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -702,14 +704,14 @@ public sealed class ParallelismTests
                             ];
                         }
                     ),
-                    async (number, cancel) =>
+                    TimeSpan.FromMilliseconds(1)
+                ).AtOnce(2)
+                    .Doing(async (number, cancel) =>
                     {
                         if (number == 2)
                             secondJob.TrySetResult(number);
                         await Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    },
-                    TimeSpan.FromMilliseconds(1)
-                ).AtOnce(2)
+                    })
             );
         await app.StartAsync();
 
@@ -736,13 +738,6 @@ public sealed class ParallelismTests
                             throw new TimeoutException();
                         }
                     ),
-                    async (number, cancel) =>
-                    {
-                        if (number > 1)
-                            await Task
-                                .Delay(Timeout.InfiniteTimeSpan, cancel)
-                                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-                    },
                     TimeSpan.FromSeconds(5),
                     new WaitChangingClock(_ =>
                     {
@@ -751,6 +746,13 @@ public sealed class ParallelismTests
                         return Timeout.InfiniteTimeSpan;
                     })
                 ).AtOnce(3)
+                    .Doing(async (number, cancel) =>
+                    {
+                        if (number > 1)
+                            await Task
+                                .Delay(Timeout.InfiniteTimeSpan, cancel)
+                                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                    })
             );
         await app.StartAsync();
         await pause.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -778,15 +780,15 @@ public sealed class ParallelismTests
                                     new(2, 0)
                                 ]
                             )
-                    ),
-                    (number, cancel) =>
+                    )
+                ).AtOnce(3)
+                    .Doing((number, cancel) =>
                     {
                         begins.Enqueue(number);
                         if (begun.IsSet is false)
                             begun.Signal();
                         return Task.Delay(Timeout.InfiniteTimeSpan, cancel);
-                    }
-                ).AtOnce(3)
+                    })
             );
         await app.StartAsync();
         begun.Wait(TimeSpan.FromSeconds(10));

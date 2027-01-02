@@ -23,32 +23,56 @@ public sealed class DroppedTaskRule() : RuleEnvelope(
         description: "The app would never see a failure of the Task.",
         helpLinkUri: "https://github.com/Meerownymous/AspDeck/blob/main/docs/adr/0011-an-app-brings-its-analyzer.md"
     ),
-    new OperationInspection<IObjectCreationOperation>(
-        (context, creation, descriptor) =>
+    new OperationInspection<IInvocationOperation>(
+        (context, call, descriptor) =>
         {
-            foreach (var diagnostic in Diagnostics(creation, descriptor))
+            foreach (var diagnostic in Diagnostics(call, descriptor))
                 context.ReportDiagnostic(diagnostic);
         },
-        OperationKind.ObjectCreation
+        OperationKind.Invocation
     ).Begin
 )
 {
-    private static IEnumerable<Diagnostic> Diagnostics(IObjectCreationOperation creation, DiagnosticDescriptor descriptor) =>
-        from work in Works(creation)
-        from step in work.DescendantsAndSelf()
-        from dropped in DroppedTasks(step)
-            .Concat(AsyncVoids(step))
-        select Diagnostic.Create(descriptor, step.Syntax.GetLocation(), dropped);
+    private static IEnumerable<Diagnostic> Diagnostics(IInvocationOperation call, DiagnosticDescriptor descriptor) =>
+        from work in Works(call)
+        from dropped in work
+            .DescendantsAndSelf()
+            .SelectMany(step =>
+                DroppedTasks(step)
+                    .Concat(AsyncVoids(step))
+                    .Select(name => (step.Syntax, name))
+            ).Concat(
+                DroppedOutcomes(call)
+                    .Where(_ => ReturnsAwaited(work) is false)
+                    .Select(name => (work.Syntax, name))
+            )
+        select Diagnostic.Create(descriptor, dropped.Syntax.GetLocation(), dropped.name);
 
-    private static IEnumerable<IOperation> Works(IObjectCreationOperation creation) =>
-        new[] { creation }
+    private static IEnumerable<IOperation> Works(IInvocationOperation call) =>
+        new[] { call }
             .Where(made =>
-                $"{made.Type?.OriginalDefinition}"
-                    is "AspDeck.Ingredient.Cycle"
-                    or "AspDeck.Ingredient.Jobs<TJob>"
+                made.TargetMethod.Name == "Doing"
+                && $"{made.TargetMethod.ContainingType}" == "AspDeck.Ingredient.DoingSmarts"
             ).SelectMany(made => made.Arguments)
             .Where(argument => argument.Parameter?.Name == "work")
             .Select(argument => argument.Value);
+
+    private static IEnumerable<string> DroppedOutcomes(IInvocationOperation call) =>
+        call.TargetMethod.TypeParameters
+            .Zip(call.TargetMethod.TypeArguments, (parameter, argument) => (parameter.Name, Outcome: WithoutNullable(argument)))
+            .Where(given => given.Name == "TOutcome" && IsAwaitable(given.Outcome))
+            .Select(given => given.Outcome.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
+
+    private static bool ReturnsAwaited(IOperation work) =>
+        work
+            .Descendants()
+            .OfType<IReturnOperation>()
+            .Any(end => end.ReturnedValue is IAwaitOperation);
+
+    private static ITypeSymbol WithoutNullable(ITypeSymbol symbol) =>
+        symbol is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+            ? nullable.TypeArguments[0]
+            : symbol;
 
     private static IEnumerable<string> DroppedTasks(IOperation step) =>
         new[] { step }

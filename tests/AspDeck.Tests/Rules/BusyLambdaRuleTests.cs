@@ -20,8 +20,8 @@ public sealed class BusyLambdaRuleTests
 
     [Theory]
     [InlineData("new Routes(new Get(\"/\", counting.Taking(new QueryValue<int>(\"days\", 1), days => { var span = TimeSpan.FromDays(days); return new(span); })))")]
-    [InlineData("new Cycle(\"count\", counting.Taking(() => { return new(TimeSpan.Zero); }), clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)")]
-    [InlineData("new Jobs<int>(\"count\", numbers, counting.Taking((int days) => { return new(TimeSpan.FromDays(days)); }))")]
+    [InlineData("new Cycle(\"count\", clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc).Doing(counting.Taking(() => { return new(TimeSpan.Zero); }))")]
+    [InlineData("new Jobs<int>(\"count\", numbers).Doing(counting.Taking((int days) => { return new(TimeSpan.FromDays(days)); }))")]
     public void ReportsBlock(string part) =>
         Assert.Equal(
             ["This lambda has a block of statements. Put that into the use case, and only fill its wish here."],
@@ -45,9 +45,9 @@ public sealed class BusyLambdaRuleTests
 
     [Theory]
     [InlineData("new Routes(new Get(\"/\", counting.Taking(new QueryValue<int>(\"days\", 1), days => new(TimeSpan.FromDays(days)))))")]
-    [InlineData("new Cycle(\"count\", counting.Taking(() => new(TimeSpan.FromDays(settings.Value(\"Days\", 1).Ranged(1, 9).Value()))), clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc)")]
+    [InlineData("new Cycle(\"count\", clock).DailyAt(new TimeOnly(3, 0), TimeZoneInfo.Utc).Doing(counting.Taking(() => new(TimeSpan.FromDays(settings.Value(\"Days\", 1).Ranged(1, 9).Value()))))")]
     [InlineData("new Routes(new Get(\"/\", counting.Taking(new QueryValue<int>(\"days\", 1), days => new(TimeSpan.FromDays(days))).Responding(count => count > 0 ? Results.Ok(count) : Results.NotFound())))")]
-    [InlineData("new Jobs<int>(\"count\", numbers, counting.Taking((int days) => new(TimeSpan.FromDays(days))))")]
+    [InlineData("new Jobs<int>(\"count\", numbers).Doing(counting.Taking((int days) => new(TimeSpan.FromDays(days))))")]
     [InlineData("new Routes(new Get(\"/\", () => \"Hello\"))")]
     [InlineData("new Routes(new Get(\"/\", (int id) => id > 0 ? orders.Count(id) : 0))")]
     [InlineData("new Routes(new Get(\"/\", async (int id) => { var found = await orders.Found(id); return found; }))")]

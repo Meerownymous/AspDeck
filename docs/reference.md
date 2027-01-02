@@ -16,7 +16,7 @@ These tables list all the classes that you can build an app from.
 | `ReverseProxy` | Reads protocol, host and IP address of the visitor from the headers of the proxies you list. |
 | `UncheckedReverseProxy` | Reads protocol and IP address of the visitor from the headers of any sender. |
 | `ForwardedAddress` | Reads protocol, host and IP address of the visitor. You set it up with options of ASP.NET. The two above use it. |
-| `Cycle` | Repeats some work after a fixed pause or at [fixed times](cycles.md#run-at-fixed-times). An app can have several. The work is a function or [a use case](cycles.md#let-a-use-case-do-the-work), which `TakingNonNull` of `AspDeck.Eluvion` turns into one. |
+| `Cycle` | Repeats some work after a fixed pause or at [fixed times](cycles.md#run-at-fixed-times). An app can have several. The work is a function or [a use case](cycles.md#let-a-use-case-do-the-work), which `TakingNonNull` or `WishlessNonNull` of `AspDeck.Eluvion` turns into one. |
 | `Jobs` | Does each waiting job of one kind, even after a restart. The app keeps the jobs in an `IBacklog`. The work is a function or [a use case](jobs.md#let-a-use-case-do-the-work), which `TakingJobNonNull` of `AspDeck.Eluvion` turns into one. |
 | `TurnTakingWork` | Repeats some work. If it has turns, only one server works at a time. `Cycle`, `Jobs` and `FixedTimesWork` use it. |
 | `FixedTimesWork` | Does some work at fixed times. If it has turns, only one server works at a time. `Cycle` uses it. |
@@ -76,7 +76,7 @@ These tables list all the classes that you can build an app from.
 | `MonthlyRunTime` | `Cycle` | The work runs every month on the same day. Short form: `.MonthlyAt(…)` |
 | `CronRunTimes` | `Cycle` | The work runs at the times of a cron pattern. Short form: `.At(…)` |
 | `DayPickingRunTimes` | `Cycle` | The work runs at times you list, on the days that a function picks. The four above use it. |
-| `TurnTaking` | `Cycle`, `Jobs` | The work runs on one server at a time, and the app keeps the turns. You can also pass the turns after the work in the constructor, or use `.WithTurns(…)`. |
+| `TurnTaking` | `Cycle`, `Jobs` | The work runs on one server at a time, and the app keeps the turns. Short form: `.WithTurns(…)` |
 | `Parallelism` | `Jobs` | Sets how many jobs run at once, in no fixed order. Short form: `.AtOnce(…)` |
 | `Retries` | `Jobs` | Sets how often a failed job is tried, and how long the pauses are. Short form: `.WithRetries(…)` |
 | `AddressLimitBypass` | `RequestLimit` | Users with a login pass even if their IP address has used up its limit. Short form: `.UsersBypassAddressLimit()` |
