@@ -81,9 +81,10 @@ public sealed class TakingNonNullTests
             new TestedApp(
                 new Cycle(
                     "cleanup",
-                    new WishNoting<TimeSpan>([])
+                    new WishNoting<NewOrder>([])
                         .Taking(() =>
-                            TimeSpan.FromDays(
+                            new(
+                                "Green tea",
                                 settings.Value("Retention:Days", 365)
                                     .Ranged(1, 36_500)
                             )

@@ -291,7 +291,7 @@ new Cycle(
     "old orders",
     new OrderDeletion(orders)
         .Taking(() =>
-            new OrderDeletion.Wish(
+            new(
                 settings.Value("Orders:Days", 365)
                     .Ranged(1, 3_650)
             )
@@ -299,7 +299,8 @@ new Cycle(
 ).DailyAt(new TimeOnly(3, 0), berlin)
 ```
 
-The app makes the wish once, when it starts, and every run gets the same one. A cycle with a pause takes a use case too.
+C# knows the class of the wish from the use case, so `new(…)` is enough. The app makes the wish once, when it starts,
+and every run gets the same one. A cycle with a pause takes a use case too.
 
 | What happens | What the app does |
 | --- | --- |

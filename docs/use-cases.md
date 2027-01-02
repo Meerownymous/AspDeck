@@ -375,7 +375,8 @@ as a function would get it: `Red%20Rose` becomes `Red Rose`, and `tea%2Fgreen` k
 
 ### A wish made of one value
 
-If the wish is a record with the id in it, add a function that creates the record:
+If the wish is a record with the id in it, add a function that creates the record. C# knows its class from the use
+case, so `new(…)` is enough:
 
 ```csharp
 public sealed record OrderToClose(Guid Id);
@@ -384,7 +385,7 @@ public sealed record OrderToClose(Guid Id);
 ```csharp
 new Post("/orders/{id}/close",
     new OrderClosing(orders)
-        .Taking(new RouteValue<Guid>("id"), id => new OrderToClose(id))
+        .Taking(new RouteValue<Guid>("id"), id => new(id))
         .Responding(new Ok200(), new NotFound404())
 )
 ```
@@ -406,7 +407,7 @@ new Put("/orders/{id}",
             new RouteValue<Guid>("id"),
             new JsonBody<NewOrder>(),
             // We make one wish from the id and the body.
-            (id, content) => new OrderEdit(id, content)
+            (id, content) => new(id, content)
         ).Responding(new Ok200(), new NotFound404())
 )
 ```
